@@ -1,6 +1,6 @@
 /**
  * Sync known_status aus GitHub + optional Push bei Änderungen.
- * Cron: nur offene/unbekannte Meldungen pollen (erledigte überspringen).
+ * Cron: alle offenen Meldungen. Beim Öffnen „Meine Meldungen“: nur der aktuelle User.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import {
@@ -22,42 +22,87 @@ type SubmissionRow = {
   can_notify: number
 }
 
-async function listOpenFeedbackSubmissions(db: D1Database): Promise<SubmissionRow[]> {
+export type ProcessFeedbackStatusOptions = {
+  /** Nur Meldungen dieses Users (Live-Sync in der Feedback-UI). */
+  userId?: string
+}
+
+async function listOpenFeedbackSubmissions(
+  db: D1Database,
+  options?: ProcessFeedbackStatusOptions
+): Promise<SubmissionRow[]> {
+  const userId = options?.userId?.trim() || null
   try {
-    const res = await db
-      .prepare(
-        `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
-                COALESCE(u.push_feedback_mode, 'done') AS push_feedback_mode,
-                CASE
-                  WHEN u.push_notifications_enabled = 1
-                   AND COALESCE(u.push_feedback, 0) = 1
-                   AND EXISTS (
-                     SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id
-                   )
-                  THEN 1 ELSE 0
-                END AS can_notify
-         FROM feedback_submissions fs
-         INNER JOIN users u ON u.id = fs.user_id
-         WHERE fs.known_status IS NULL OR fs.known_status != 'erledigt'
-         ORDER BY fs.created_at DESC
-         LIMIT 100`
-      )
-      .all<SubmissionRow>()
+    const res = userId
+      ? await db
+          .prepare(
+            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+                    COALESCE(u.push_feedback_mode, 'done') AS push_feedback_mode,
+                    CASE
+                      WHEN u.push_notifications_enabled = 1
+                       AND COALESCE(u.push_feedback, 0) = 1
+                       AND EXISTS (
+                         SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id
+                       )
+                      THEN 1 ELSE 0
+                    END AS can_notify
+             FROM feedback_submissions fs
+             INNER JOIN users u ON u.id = fs.user_id
+             WHERE fs.user_id = ?
+               AND (fs.known_status IS NULL OR fs.known_status != 'erledigt')
+             ORDER BY fs.created_at DESC
+             LIMIT 50`
+          )
+          .bind(userId)
+          .all<SubmissionRow>()
+      : await db
+          .prepare(
+            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+                    COALESCE(u.push_feedback_mode, 'done') AS push_feedback_mode,
+                    CASE
+                      WHEN u.push_notifications_enabled = 1
+                       AND COALESCE(u.push_feedback, 0) = 1
+                       AND EXISTS (
+                         SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id
+                       )
+                      THEN 1 ELSE 0
+                    END AS can_notify
+             FROM feedback_submissions fs
+             INNER JOIN users u ON u.id = fs.user_id
+             WHERE fs.known_status IS NULL OR fs.known_status != 'erledigt'
+             ORDER BY fs.created_at DESC
+             LIMIT 100`
+          )
+          .all<SubmissionRow>()
     return res.results ?? []
   } catch (err) {
     // Fallback ohne can_notify / push-Spalten (ältere Migration)
     try {
-      const res = await db
-        .prepare(
-          `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
-                  'done' AS push_feedback_mode,
-                  0 AS can_notify
-           FROM feedback_submissions fs
-           WHERE fs.known_status IS NULL OR fs.known_status != 'erledigt'
-           ORDER BY fs.created_at DESC
-           LIMIT 100`
-        )
-        .all<SubmissionRow>()
+      const res = userId
+        ? await db
+            .prepare(
+              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+                      'done' AS push_feedback_mode,
+                      0 AS can_notify
+               FROM feedback_submissions fs
+               WHERE fs.user_id = ?
+                 AND (fs.known_status IS NULL OR fs.known_status != 'erledigt')
+               ORDER BY fs.created_at DESC
+               LIMIT 50`
+            )
+            .bind(userId)
+            .all<SubmissionRow>()
+        : await db
+            .prepare(
+              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+                      'done' AS push_feedback_mode,
+                      0 AS can_notify
+               FROM feedback_submissions fs
+               WHERE fs.known_status IS NULL OR fs.known_status != 'erledigt'
+               ORDER BY fs.created_at DESC
+               LIMIT 100`
+            )
+            .all<SubmissionRow>()
       return res.results ?? []
     } catch (err2) {
       console.warn('listOpenFeedbackSubmissions:', err2 ?? err)
@@ -97,7 +142,8 @@ export type FeedbackStatusPushResult = {
 }
 
 export async function processFeedbackStatusPush(
-  db: D1Database
+  db: D1Database,
+  options?: ProcessFeedbackStatusOptions
 ): Promise<FeedbackStatusPushResult> {
   const result: FeedbackStatusPushResult = {
     checked: 0,
@@ -110,7 +156,7 @@ export async function processFeedbackStatusPush(
     return result
   }
 
-  const rows = await listOpenFeedbackSubmissions(db)
+  const rows = await listOpenFeedbackSubmissions(db, options)
   if (rows.length === 0) return result
 
   result.checked = rows.length

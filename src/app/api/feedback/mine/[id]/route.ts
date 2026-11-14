@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
 import { getDB, type CloudflareEnv } from '@/lib/db'
+import { processFeedbackStatusPush } from '@/lib/feedback-status-push'
 import {
   extractFeedbackDescription,
   fetchIssuesByNumbers,
@@ -20,6 +21,36 @@ type Row = {
   created_at: string
 }
 
+async function loadMineRow(
+  db: Awaited<ReturnType<typeof getDB>>,
+  id: string,
+  userId: string
+): Promise<Row | null> {
+  try {
+    return (
+      (await db
+        .prepare(
+          `SELECT id, github_issue_number, title, type, description, known_status, created_at
+           FROM feedback_submissions
+           WHERE id = ? AND user_id = ?`
+        )
+        .bind(id, userId)
+        .first<Row>()) ?? null
+    )
+  } catch {
+    const legacy = await db
+      .prepare(
+        `SELECT id, github_issue_number, title, type, created_at
+         FROM feedback_submissions
+         WHERE id = ? AND user_id = ?`
+      )
+      .bind(id, userId)
+      .first<Omit<Row, 'description' | 'known_status'>>()
+    if (!legacy) return null
+    return { ...legacy, description: null, known_status: null }
+  }
+}
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -37,30 +68,14 @@ export async function GET(
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    let row: Row | null = null
+    // Status live nachziehen (geschlossene Issues → erledigt + ggf. Push)
     try {
-      row =
-        (await db
-          .prepare(
-            `SELECT id, github_issue_number, title, type, description, known_status, created_at
-             FROM feedback_submissions
-             WHERE id = ? AND user_id = ?`
-          )
-          .bind(id, userContext.userId)
-          .first<Row>()) ?? null
-    } catch {
-      const legacy = await db
-        .prepare(
-          `SELECT id, github_issue_number, title, type, created_at
-           FROM feedback_submissions
-           WHERE id = ? AND user_id = ?`
-        )
-        .bind(id, userContext.userId)
-        .first<Omit<Row, 'description' | 'known_status'>>()
-      if (legacy) {
-        row = { ...legacy, description: null, known_status: null }
-      }
+      await processFeedbackStatusPush(db, { userId: userContext.userId })
+    } catch (err) {
+      console.warn('processFeedbackStatusPush (mine/[id]) failed:', err)
     }
+
+    let row = await loadMineRow(db, id, userContext.userId)
 
     if (!row) {
       return NextResponse.json(
@@ -76,49 +91,40 @@ export async function GET(
     let title = row.title
     let description = (row.description ?? '').trim()
 
-    const needsGithub =
-      Boolean(process.env.GITHUB_TOKEN?.trim()) &&
-      (!description || !isFeedbackStatus(row.known_status))
+    // Beschreibung einmalig von GitHub nachladen, falls lokal leer
+    const needsBody =
+      Boolean(process.env.GITHUB_TOKEN?.trim()) && !description
 
-    if (needsGithub) {
+    if (needsBody) {
       try {
         const live = await fetchIssuesByNumbers([row.github_issue_number], undefined, {
-          includeBody: !description,
+          includeBody: true,
         })
         const item = live.get(row.github_issue_number)
         if (item) {
-          status = item.status
-          title = item.title
+          title = item.title || title
           if (item.type) type = item.type
-          if (!description && item.description) {
+          if (!isFeedbackStatus(row.known_status)) {
+            status = item.status
+          }
+          if (item.description) {
             description = item.description
           }
           try {
-            if (!row.description && description) {
-              await db
-                .prepare(
-                  `UPDATE feedback_submissions
-                   SET known_status = ?, title = ?, description = ?
-                   WHERE id = ? AND user_id = ?`
-                )
-                .bind(status, title, description, row.id, userContext.userId)
-                .run()
-            } else {
-              await db
-                .prepare(
-                  `UPDATE feedback_submissions
-                   SET known_status = ?, title = ?
-                   WHERE id = ? AND user_id = ?`
-                )
-                .bind(status, title, row.id, userContext.userId)
-                .run()
-            }
+            await db
+              .prepare(
+                `UPDATE feedback_submissions
+                 SET known_status = ?, title = ?, description = ?
+                 WHERE id = ? AND user_id = ?`
+              )
+              .bind(status, title, description, row.id, userContext.userId)
+              .run()
           } catch {
             /* Migration ggf. unvollständig */
           }
         }
       } catch (err) {
-        console.warn('GET /api/feedback/mine/[id] GitHub:', err)
+        console.warn('GET /api/feedback/mine/[id] GitHub body:', err)
       }
     }
 
