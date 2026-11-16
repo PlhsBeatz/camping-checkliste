@@ -823,6 +823,35 @@ export default function UrlaubDetailPage() {
     [campingplaetze]
   )
 
+  /** Hin-, Etappen- und Rück-Polylines für die Urlaubs-Übersichtskarte. */
+  const mapRoutePolylines = useMemo(() => {
+    const out: string[] = []
+    const firstStay = sortedStays[0]
+    const lastStay = sortedStays[sortedStays.length - 1]
+
+    if (firstStay) {
+      const forward = sanitizeRoutePolyline(routeInfo[firstStay.campingplatz.id]?.encodedPolyline)
+      if (forward) out.push(forward)
+    }
+
+    for (let i = 0; i < sortedStays.length - 1; i++) {
+      const fromStay = sortedStays[i]
+      const toStay = sortedStays[i + 1]
+      if (!fromStay || !toStay || fromStay.campingplatz.id === toStay.campingplatz.id) continue
+      const leg = sanitizeRoutePolyline(
+        segmentRouteInfo[stayLegKey(fromStay.id, toStay.id)]?.encodedPolyline
+      )
+      if (leg) out.push(leg)
+    }
+
+    if (lastStay) {
+      const ret = sanitizeRoutePolyline(routeInfo[lastStay.campingplatz.id]?.returnEncodedPolyline)
+      if (ret) out.push(ret)
+    }
+
+    return out
+  }, [sortedStays, routeInfo, segmentRouteInfo])
+
   const executeDelete = async () => {
     if (!vacation) return
     setDeleteBusy(true)
@@ -1153,6 +1182,7 @@ export default function UrlaubDetailPage() {
                           name: r.name,
                           bewertung: r.bewertung,
                         }))}
+                        routePolylines={mapRoutePolylines}
                         title={vacation.titel}
                       />
                     )}

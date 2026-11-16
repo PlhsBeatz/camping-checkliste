@@ -10,6 +10,9 @@ import {
   type MapPinColor,
   type MapPinSymbol,
 } from '@/lib/map-pin-icon'
+import { BRAND_GREEN_RGB } from '@/lib/brand-colors'
+import { decodeGooglePolyline } from '@/lib/route-polyline'
+import { useIsMobile } from '@/hooks/use-mobile'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -32,6 +35,8 @@ type FitOptions = {
   edgePad: number
   maxZoom: number
 }
+
+type RouteLatLng = [number, number]
 
 /** Zusätzlicher Kontext unterhalb des untersten Pins (Anker = Spitze unten). */
 const PIN_BOTTOM_CONTEXT = 24
@@ -59,18 +64,63 @@ function addGermanTileLayer(map: L.Map) {
   }).addTo(map)
 }
 
-function fitMapToPoints(map: L.Map, points: MapPoint[], options: FitOptions) {
-  if (points.length === 0) return
+function decodeRoutePaths(encodedPolylines: string[]): RouteLatLng[][] {
+  const paths: RouteLatLng[][] = []
+  for (const encoded of encodedPolylines) {
+    try {
+      const decoded = decodeGooglePolyline(encoded)
+      if (decoded.length < 2) continue
+      paths.push(decoded.map((p) => [p.lat, p.lng] as RouteLatLng))
+    } catch {
+      /* ungültige Polyline überspringen */
+    }
+  }
+  return paths
+}
+
+function addRoutePolylines(map: L.Map, paths: RouteLatLng[][]) {
+  for (const latlngs of paths) {
+    // Heller Halo + Brand-Grün: lesbar auf OSM-Kacheln
+    L.polyline(latlngs, {
+      color: 'rgba(255,255,255,.9)',
+      weight: 6,
+      opacity: 0.85,
+      interactive: false,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(map)
+    L.polyline(latlngs, {
+      color: BRAND_GREEN_RGB,
+      weight: 3.5,
+      opacity: 0.92,
+      interactive: false,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(map)
+  }
+}
+
+function fitMapToContent(
+  map: L.Map,
+  points: MapPoint[],
+  routePaths: RouteLatLng[][],
+  options: FitOptions
+) {
+  const coords: RouteLatLng[] = [
+    ...points.map((p) => [p.lat, p.lng] as RouteLatLng),
+    ...routePaths.flat(),
+  ]
+  if (coords.length === 0) return
 
   map.invalidateSize({ animate: false })
 
-  if (points.length === 1) {
-    const only = points[0]!
-    map.setView([only.lat, only.lng], Math.min(11, options.maxZoom), { animate: false })
+  if (coords.length === 1) {
+    const only = coords[0]!
+    map.setView(only, Math.min(11, options.maxZoom), { animate: false })
     return
   }
 
-  const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]))
+  const bounds = L.latLngBounds(coords)
   // Knappes, asymmetrisches Padding: nur so viel Rand, dass die Pins nicht abgeschnitten
   // werden (Anker unten → Korpus ragt nach oben, halbe Breite zu den Seiten). So füllen
   // die Markierungen den Ausschnitt möglichst aus und liegen eher am Rand statt mittig.
@@ -112,11 +162,13 @@ function whenContainerReady(el: HTMLElement, onReady: () => void) {
 
 function UrlaubLeafletMap({
   points,
+  routePaths,
   interactive,
   className,
   mapKey,
 }: {
   points: MapPoint[]
+  routePaths: RouteLatLng[][]
   interactive: boolean
   className?: string
   mapKey: string
@@ -126,7 +178,7 @@ function UrlaubLeafletMap({
 
   useEffect(() => {
     const el = containerRef.current
-    if (!el || points.length === 0) return
+    if (!el || (points.length === 0 && routePaths.length === 0)) return
 
     let disposed = false
     let cleanupReady = () => {}
@@ -140,7 +192,7 @@ function UrlaubLeafletMap({
       refitTimers?.()
       const refit = () => {
         if (!mapRef.current || disposed) return
-        fitMapToPoints(mapRef.current, points, fitOptions)
+        fitMapToContent(mapRef.current, points, routePaths, fitOptions)
       }
       refit()
       const t1 = requestAnimationFrame(refit)
@@ -177,6 +229,7 @@ function UrlaubLeafletMap({
       map.attributionControl?.setPrefix('')
 
       addGermanTileLayer(map)
+      addRoutePolylines(map, routePaths)
 
       for (const p of points) {
         L.marker([p.lat, p.lng], {
@@ -211,7 +264,7 @@ function UrlaubLeafletMap({
         mapRef.current = null
       }
     }
-  }, [points, interactive, mapKey])
+  }, [points, routePaths, interactive, mapKey])
 
   return (
     <div
@@ -223,16 +276,21 @@ function UrlaubLeafletMap({
 
 function MapPreviewFrame({
   points,
+  routePaths,
+  routesKey,
   onOpenInteractive,
   previewLabel,
   hidden,
 }: {
   points: MapPoint[]
+  routePaths: RouteLatLng[][]
+  routesKey: string
   onOpenInteractive: () => void
   previewLabel: string
   hidden?: boolean
 }) {
   const pointsKey = points.map((p) => p.id).join('-')
+  const mapKey = `preview-${pointsKey}-${routesKey}`
 
   return (
     <div className="urlaub-map-root w-full max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full">
@@ -244,9 +302,10 @@ function MapPreviewFrame({
         )}
       >
         <UrlaubLeafletMap
-          key={`preview-${pointsKey}`}
-          mapKey={`preview-${pointsKey}`}
+          key={mapKey}
+          mapKey={mapKey}
           points={points}
+          routePaths={routePaths}
           interactive={false}
           className="absolute inset-0"
         />
@@ -283,13 +342,22 @@ export type UrlaubOverviewMapProps = {
   home: { lat: number; lng: number; label?: string } | null
   campingplaetze: { id: string; lat: number; lng: number; name: string }[]
   rastplaetze?: UrlaubOverviewMapRastplatz[]
+  /** Google-encoded Polylines (Hin, Etappen, Rück) für die Fahrstrecke. */
+  routePolylines?: string[]
   title?: string
 }
 
-export function UrlaubOverviewMap({ home, campingplaetze, rastplaetze = [], title }: UrlaubOverviewMapProps) {
+export function UrlaubOverviewMap({
+  home,
+  campingplaetze,
+  rastplaetze = [],
+  routePolylines = [],
+  title,
+}: UrlaubOverviewMapProps) {
   const [interactiveOpen, setInteractiveOpen] = useState(false)
+  const isMobile = useIsMobile()
 
-  const points: MapPoint[] = useMemo(() => {
+  const basePoints: MapPoint[] = useMemo(() => {
     const list: MapPoint[] = []
     if (home) {
       const { lat, lng } = normalizeCoords(home.lat, home.lng)
@@ -311,21 +379,40 @@ export function UrlaubOverviewMap({ home, campingplaetze, rastplaetze = [], titl
         kind: 'camping',
       })
     }
-    for (const r of rastplaetze) {
+    return list
+  }, [home, campingplaetze])
+
+  const rastPoints: MapPoint[] = useMemo(() => {
+    return rastplaetze.map((r) => {
       const { lat, lng } = normalizeCoords(r.lat, r.lng)
-      list.push({
+      return {
         id: `rast-${r.id}`,
         lat,
         lng,
         label: r.name,
-        kind: 'rast',
+        kind: 'rast' as const,
         bewertung: r.bewertung,
-      })
-    }
-    return list
-  }, [home, campingplaetze, rastplaetze])
+      }
+    })
+  }, [rastplaetze])
 
-  if (points.length === 0) {
+  // Smartphone-Vorschau: nur Zuhause + Campingplätze (+ Route). Großansicht und PC: inkl. Rastplätze.
+  const previewPoints = useMemo(
+    () => (isMobile ? basePoints : [...basePoints, ...rastPoints]),
+    [isMobile, basePoints, rastPoints]
+  )
+  const interactivePoints = useMemo(
+    () => [...basePoints, ...rastPoints],
+    [basePoints, rastPoints]
+  )
+
+  const routePaths = useMemo(() => decodeRoutePaths(routePolylines), [routePolylines])
+  const routesKey = useMemo(
+    () => routePolylines.map((p) => `${p.length}:${p.slice(0, 24)}`).join('|'),
+    [routePolylines]
+  )
+
+  if (basePoints.length === 0 && routePaths.length === 0) {
     return null
   }
 
@@ -334,12 +421,14 @@ export function UrlaubOverviewMap({ home, campingplaetze, rastplaetze = [], titl
     : 'Interaktive Karte öffnen'
   const modalTitle = title ? `Route: ${title}` : 'Interaktive Karte'
 
-  const pointsKey = points.map((p) => p.id).join('-')
+  const interactiveKey = `${interactivePoints.map((p) => p.id).join('-')}-${routesKey}`
 
   return (
     <>
       <MapPreviewFrame
-        points={points}
+        points={previewPoints}
+        routePaths={routePaths}
+        routesKey={routesKey}
         onOpenInteractive={() => setInteractiveOpen(true)}
         previewLabel={previewLabel}
         hidden={interactiveOpen}
@@ -357,8 +446,8 @@ export function UrlaubOverviewMap({ home, campingplaetze, rastplaetze = [], titl
       >
         <h2 className="shrink-0 pr-8 text-base font-semibold text-brand-heading">{modalTitle}</h2>
         <p className="sr-only">
-          Verschiebbare OpenStreetMap-Karte mit Zoom und Markierungen für Heimatadresse, Campingplätze
-          und Rastplätze entlang aufgeklappter Streckenabschnitte.
+          Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse,
+          Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte.
         </p>
         {interactiveOpen ? (
           <div
@@ -366,9 +455,10 @@ export function UrlaubOverviewMap({ home, campingplaetze, rastplaetze = [], titl
             className="map-embed relative min-h-0 flex-1 overflow-hidden rounded-lg border border-subtle bg-muted"
           >
             <UrlaubLeafletMap
-              key={`dialog-${pointsKey}`}
-              mapKey={`dialog-${pointsKey}`}
-              points={points}
+              key={`dialog-${interactiveKey}`}
+              mapKey={`dialog-${interactiveKey}`}
+              points={interactivePoints}
+              routePaths={routePaths}
               interactive
               className="absolute inset-0 z-0"
             />
