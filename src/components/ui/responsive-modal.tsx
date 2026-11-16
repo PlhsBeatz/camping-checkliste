@@ -25,7 +25,20 @@ const DRAWER_STATE_KEY = 'responsive_modal_drawer'
 /** Stack der geöffneten Drawer (zuletzt geöffneter = oben). Nur der oberste reagiert auf Zurück. */
 const drawerCloseStack: Array<() => void> = []
 
+/** Einmalig hochzählen, damit jeder Drawer seinen History-Eintrag eindeutig erkennt. */
+let drawerHistoryIdSeq = 0
+
+/**
+ * Wenn wir den History-Eintrag selbst per history.back() entfernen (manuelles Schließen),
+ * darf der folgende popstate keinen weiteren Drawer schließen.
+ */
+let ignoreNextPopState = false
+
 function handleDrawerPopState() {
+  if (ignoreNextPopState) {
+    ignoreNextPopState = false
+    return
+  }
   const closeTop = drawerCloseStack.pop()
   if (closeTop) closeTop()
 }
@@ -93,7 +106,9 @@ export function ResponsiveModal({
     [onOpenChange, isMobile, open]
   )
 
-  // Smartphone Zurück-Button: nur der zuletzt geöffnete Drawer schließt (Stack für verschachtelte Drawer)
+  // Smartphone Zurück-Button: nur der zuletzt geöffnete Drawer schließt (Stack für verschachtelte Drawer).
+  // Beim manuellen Schließen (Wischen/X) muss der pushState-Eintrag per history.back() wieder weg,
+  // sonst bleibt ein „leerer“ History-Schritt und Zurück braucht zwei Taps.
   React.useEffect(() => {
     if (!open || !isMobile || typeof window === 'undefined') return
 
@@ -101,12 +116,25 @@ export function ResponsiveModal({
     drawerCloseStack.push(close)
     ensureGlobalPopstateListener()
 
-    const state = { ...(window.history.state || {}), [DRAWER_STATE_KEY]: true }
-    window.history.pushState(state, '')
+    const drawerId = ++drawerHistoryIdSeq
+    const prev =
+      typeof window.history.state === 'object' && window.history.state != null
+        ? window.history.state
+        : {}
+    window.history.pushState({ ...prev, [DRAWER_STATE_KEY]: drawerId }, '')
 
     return () => {
       const idx = drawerCloseStack.indexOf(close)
-      if (idx !== -1) drawerCloseStack.splice(idx, 1)
+      // Bereits per Zurück geschlossen: popstate hat uns aus dem Stack genommen und History ist schon zurück.
+      if (idx === -1) return
+
+      drawerCloseStack.splice(idx, 1)
+
+      const histState = window.history.state as Record<string, unknown> | null
+      if (histState?.[DRAWER_STATE_KEY] === drawerId) {
+        ignoreNextPopState = true
+        window.history.back()
+      }
     }
   }, [open, isMobile])
 
