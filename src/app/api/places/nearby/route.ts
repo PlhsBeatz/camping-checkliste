@@ -5,6 +5,7 @@ import {
   RASTPLATZ_NEARBY_INCLUDED_TYPES,
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
+import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
 
 type PlaceAddressComponent = {
   longText?: string
@@ -72,15 +73,20 @@ function mapPlace(p: NearbyPlace): NearbyPlaceResult | null {
   const lng = p.location?.longitude
   if (lat == null || lng == null) return null
   const name = p.displayName?.text?.trim() || 'Unbekannter Ort'
+  const labels = toGermanPlaceLabels({
+    adresse: p.formattedAddress?.trim() || name,
+    land: pickComponent(p.addressComponents, 'country'),
+    bundesland: pickComponent(p.addressComponents, 'administrative_area_level_1'),
+  })
   return {
     placeId: p.id?.replace(/^places\//, '') ?? p.id ?? null,
     name,
-    address: p.formattedAddress?.trim() || name,
+    address: labels.adresse ?? name,
     lat,
     lng,
     ort: deriveOrt(p.addressComponents),
-    bundesland: pickComponent(p.addressComponents, 'administrative_area_level_1'),
-    land: pickComponent(p.addressComponents, 'country'),
+    bundesland: labels.bundesland,
+    land: labels.land,
     kategorie: mapGoogleTypeToKategorie(p.types, p.primaryType),
   }
 }
@@ -130,6 +136,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         maxResultCount: 5,
         rankPreference: 'DISTANCE',
+        languageCode: 'de',
         locationRestriction: {
           circle: {
             center: { latitude: body.lat, longitude: body.lng },

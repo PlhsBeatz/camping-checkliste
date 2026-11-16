@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Rastplatz } from '@/lib/db'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { ListTile } from '@/components/list-tile'
 import {
@@ -32,190 +34,484 @@ import {
   ExternalLink,
   MoreVertical,
   MapPin,
+  Search,
+  Filter,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { CountryFlag } from '@/components/country-flag'
 import { merkmalLabel } from '@/lib/rastplatz-merkmale'
 import { RASTPLATZ_KATEGORIEN, rastplatzKategorieLabel } from '@/lib/rastplatz-place-types'
 import { openRastplatzInAdac, openRastplatzInGoogleMaps } from '@/lib/maps-export'
-import type { RastplatzBewertungFilter, RastplatzFilterState } from '@/lib/rastplatz-filter'
+import {
+  DEFAULT_RASTPLATZ_FILTER,
+  filterRastplaetze,
+  type RastplatzBewertungFilter,
+} from '@/lib/rastplatz-filter'
 
 interface RastplaetzeTableProps {
   items: Rastplatz[]
-  filter: RastplatzFilterState
-  onFilterChange: (patch: Partial<RastplatzFilterState>) => void
   onEdit: (item: Rastplatz) => void
   onDelete: (item: Rastplatz) => void
 }
 
-export function RastplaetzeTable({
-  items,
-  filter,
-  onFilterChange,
-  onEdit,
-  onDelete,
-}: RastplaetzeTableProps) {
+export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTableProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const filterArchivDefault = DEFAULT_RASTPLATZ_FILTER.filterArchiv
+
+  const searchFromUrl = searchParams.get('q') ?? ''
+  const filterLand = searchParams.get('land') ?? 'all'
+  const filterBundesland = searchParams.get('bundesland') ?? 'all'
+  const filterBewertung = (searchParams.get('bewertung') ??
+    DEFAULT_RASTPLATZ_FILTER.filterBewertung) as RastplatzBewertungFilter
+  const filterKategorie = searchParams.get('kategorie') ?? 'all'
+  const filterArchiv = searchParams.get('archiv') ?? filterArchivDefault
+
+  const [search, setSearch] = useState(searchFromUrl)
+  const [showFilters, setShowFilters] = useState(() => {
+    if (typeof window === 'undefined') return false
+    const p = new URLSearchParams(window.location.search)
+    return !!(
+      p.get('bundesland') ||
+      p.get('kategorie') ||
+      (p.get('archiv') && p.get('archiv') !== filterArchivDefault) ||
+      (p.get('bewertung') && p.get('bewertung') !== DEFAULT_RASTPLATZ_FILTER.filterBewertung)
+    )
+  })
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
-  const { search, filterBewertung, filterKategorie } = filter
+  const [landFilterScrollbarVisible, setLandFilterScrollbarVisible] = useState(false)
+  const landScrollHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const setListParams = (patch: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString())
+    for (const [key, value] of Object.entries(patch)) {
+      // Bewertung-Default ist „empfehlung“ (nicht „all“) – „all“ muss in der URL bleiben
+      const isDefault =
+        value == null ||
+        value === '' ||
+        (value === 'all' && key !== 'bewertung') ||
+        (key === 'archiv' && value === filterArchivDefault) ||
+        (key === 'bewertung' && value === DEFAULT_RASTPLATZ_FILTER.filterBewertung)
+      if (isDefault) params.delete(key)
+      else params.set(key, value)
+    }
+    const qs = params.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }
+
+  useEffect(() => {
+    setSearch(searchFromUrl)
+  }, [searchFromUrl])
+
+  useEffect(() => {
+    if (search === searchFromUrl) return
+    const id = window.setTimeout(() => {
+      setListParams({ q: search ? search : null })
+    }, 250)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, searchFromUrl])
+
+  const setFilterLand = (land: string) =>
+    setListParams({
+      land: land === 'all' ? null : land,
+      bundesland: null,
+    })
+  const setFilterBundesland = (value: string) =>
+    setListParams({ bundesland: value === 'all' ? null : value })
+  const setFilterBewertung = (value: string) =>
+    setListParams({
+      bewertung: value === DEFAULT_RASTPLATZ_FILTER.filterBewertung ? null : value,
+    })
+  const setFilterKategorie = (value: string) =>
+    setListParams({ kategorie: value === 'all' ? null : value })
+  const setFilterArchiv = (value: string) =>
+    setListParams({ archiv: value === filterArchivDefault ? null : value })
+
+  const lands = useMemo(
+    () =>
+      Array.from(new Set(items.map((r) => r.land).filter((x): x is string => !!x))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    [items]
+  )
+
+  const bundeslaender = useMemo(() => {
+    const source = filterLand === 'all' ? items : items.filter((r) => r.land === filterLand)
+    return Array.from(
+      new Set(source.map((r) => r.bundesland).filter((x): x is string => !!x))
+    ).sort((a, b) => a.localeCompare(b))
+  }, [items, filterLand])
+
+  useEffect(() => {
+    if (filterBundesland === 'all') return
+    if (bundeslaender.includes(filterBundesland)) return
+    setListParams({ bundesland: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterBundesland, bundeslaender])
+
+  useEffect(() => {
+    return () => {
+      if (landScrollHideTimerRef.current) clearTimeout(landScrollHideTimerRef.current)
+    }
+  }, [])
+
+  const filtered = useMemo(
+    () =>
+      filterRastplaetze(items, {
+        search,
+        filterLand,
+        filterBundesland,
+        filterBewertung,
+        filterKategorie,
+        filterArchiv,
+      }),
+    [items, search, filterLand, filterBundesland, filterBewertung, filterKategorie, filterArchiv]
+  )
+
+  const groupedByRegion = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        land: string
+        bundesland: string
+        items: Rastplatz[]
+      }
+    > = {}
+    for (const item of filtered) {
+      const land = item.land || ''
+      const bundesland = item.bundesland ?? ''
+      const key = `${land}|||${bundesland}`
+      if (!map[key]) {
+        map[key] = { land, bundesland, items: [] }
+      }
+      map[key].items.push(item)
+    }
+    return Object.values(map)
+      .map((g) => ({
+        ...g,
+        items: g.items
+          .slice()
+          .sort(
+            (a, b) =>
+              (a.ort || '').localeCompare(b.ort || '') || a.name.localeCompare(b.name)
+          ),
+      }))
+      .sort(
+        (a, b) =>
+          a.land.localeCompare(b.land) ||
+          a.bundesland.localeCompare(b.bundesland) ||
+          (a.items[0]?.ort || '').localeCompare(b.items[0]?.ort || '')
+      )
+  }, [filtered])
+
+  const hasNonDefaultFilters =
+    !!search ||
+    filterLand !== 'all' ||
+    filterBundesland !== 'all' ||
+    filterBewertung !== DEFAULT_RASTPLATZ_FILTER.filterBewertung ||
+    filterKategorie !== 'all' ||
+    filterArchiv !== filterArchivDefault
+
+  const resetFilters = () => {
+    setSearch('')
+    setListParams({
+      q: null,
+      land: null,
+      bundesland: null,
+      bewertung: null,
+      kategorie: null,
+      archiv: null,
+    })
+  }
+
+  const onLandFilterScroll = () => {
+    setLandFilterScrollbarVisible(true)
+    if (landScrollHideTimerRef.current) clearTimeout(landScrollHideTimerRef.current)
+    landScrollHideTimerRef.current = setTimeout(() => {
+      setLandFilterScrollbarVisible(false)
+      landScrollHideTimerRef.current = null
+    }, 900)
+  }
+
+  const renderCard = (r: Rastplatz) => (
+    <ListTile
+      key={r.id}
+      className={cn('flex gap-3 items-start', r.is_archived && 'opacity-60 bg-muted/60')}
+    >
+      <div className="mt-0.5 shrink-0">
+        {r.bewertung === 'empfehlung' ? (
+          <ThumbsUp className="h-5 w-5 text-green-700" />
+        ) : (
+          <ThumbsDown className="h-5 w-5 text-red-700" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium truncate">{r.name}</div>
+        <div className="text-sm text-muted-foreground">
+          {[rastplatzKategorieLabel(r.kategorie), r.ort, r.land].filter(Boolean).join(' · ')}
+        </div>
+        {r.merkmale.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1">
+            {r.merkmale.map((m) => (
+              <span
+                key={m}
+                className="text-xs bg-muted border border-subtle rounded px-1.5 py-0.5"
+              >
+                {merkmalLabel(m)}
+              </span>
+            ))}
+          </div>
+        )}
+        {r.bemerkungen && (
+          <p className="text-sm mt-1 text-foreground/80 line-clamp-2">{r.bemerkungen}</p>
+        )}
+      </div>
+      <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+        {r.is_archived && (
+          <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs">
+            Archiviert
+          </span>
+        )}
+        <DropdownMenu
+          open={openMenuId === r.id}
+          onOpenChange={(o) => setOpenMenuId(o ? r.id : null)}
+        >
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onSelect={() => {
+                setOpenMenuId(null)
+                openRastplatzInGoogleMaps(r)
+              }}
+            >
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Google Maps öffnen
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                setOpenMenuId(null)
+                void openRastplatzInAdac(r)
+              }}
+            >
+              <MapPin className="h-4 w-4 mr-2" />
+              ADAC öffnen
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                setOpenMenuId(null)
+                onEdit(r)
+              }}
+            >
+              <Pencil className="h-4 w-4 mr-2" />
+              Bearbeiten
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                setOpenMenuId(null)
+                onDelete(r)
+              }}
+              className="text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Löschen
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </ListTile>
+  )
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row gap-2">
-        <Input
-          placeholder="Suchen…"
-          value={search}
-          onChange={(e) => onFilterChange({ search: e.target.value })}
-          className="sm:flex-1"
-        />
-        <Select
-          value={filterBewertung}
-          onValueChange={(v) =>
-            onFilterChange({ filterBewertung: v as RastplatzBewertungFilter })
-          }
-        >
-          <SelectTrigger className="w-full sm:w-40">
-            <SelectValue placeholder="Bewertung" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Alle</SelectItem>
-            <SelectItem value="empfehlung">Empfehlung</SelectItem>
-            <SelectItem value="no_go">No-Go</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={filterKategorie}
-          onValueChange={(v) => onFilterChange({ filterKategorie: v })}
-        >
-          <SelectTrigger className="w-full sm:w-40">
-            <SelectValue placeholder="Kategorie" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Alle Typen</SelectItem>
-            {RASTPLATZ_KATEGORIEN.map((k) => (
-              <SelectItem key={k.value} value={k.value}>
-                {k.label}
-              </SelectItem>
+    <div className="space-y-4">
+      <div className="space-y-4 rounded-lg border border-subtle bg-card p-4 shadow-sm">
+        {lands.length > 0 && (
+          <div
+            className={cn(
+              'mb-1 flex gap-2 overflow-x-auto pb-1',
+              !landFilterScrollbarVisible &&
+                '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+            )}
+            onScroll={onLandFilterScroll}
+          >
+            <button
+              type="button"
+              onClick={() => setFilterLand('all')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs whitespace-nowrap',
+                filterLand === 'all'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-card text-foreground hover:bg-muted'
+              )}
+            >
+              <span className="text-[1em] leading-none select-none" aria-hidden>
+                🌍
+              </span>
+              Alle Länder
+            </button>
+            {lands.map((land) => (
+              <button
+                key={land}
+                type="button"
+                onClick={() => setFilterLand(land)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs whitespace-nowrap',
+                  filterLand === land
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-card text-foreground hover:bg-muted'
+                )}
+              >
+                <CountryFlag land={land} width={20} />
+                {land}
+              </button>
             ))}
-          </SelectContent>
-        </Select>
+          </div>
+        )}
+
+        <div className="flex flex-row gap-2 items-center">
+          <div className="flex-1 relative min-w-0">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Suche nach Name, Ort oder Land..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button
+            variant={showFilters ? 'default' : 'outline'}
+            size="icon"
+            className="shrink-0"
+            onClick={() => setShowFilters((s) => !s)}
+            aria-label="Filter ein- oder ausblenden"
+          >
+            <Filter className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {showFilters && (
+          <div className="space-y-3 pt-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Filterkriterien
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <Label>Bundesland</Label>
+                <Select value={filterBundesland} onValueChange={setFilterBundesland}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Alle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle</SelectItem>
+                    {bundeslaender.map((b) => (
+                      <SelectItem key={b} value={b}>
+                        {b}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Bewertung</Label>
+                <Select value={filterBewertung} onValueChange={setFilterBewertung}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Bewertung" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle</SelectItem>
+                    <SelectItem value="empfehlung">Empfehlung</SelectItem>
+                    <SelectItem value="no_go">No-Go</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Typ</Label>
+                <Select value={filterKategorie} onValueChange={setFilterKategorie}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Typ" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alle Typen</SelectItem>
+                    {RASTPLATZ_KATEGORIEN.map((k) => (
+                      <SelectItem key={k.value} value={k.value}>
+                        {k.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Archiv</Label>
+                <Select value={filterArchiv} onValueChange={setFilterArchiv}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Nur aktive</SelectItem>
+                    <SelectItem value="archived">Nur archivierte</SelectItem>
+                    <SelectItem value="all">Alle</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="text-sm text-muted-foreground flex items-center justify-between">
+          <div>
+            {filtered.length} von {items.length} Rastplätzen
+            {hasNonDefaultFilters && (
+              <Button variant="link" size="sm" className="ml-2 h-auto p-0" onClick={resetFilters}>
+                Filter zurücksetzen
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">{items.length} Einträge</p>
-
-      <div className="space-y-2">
-        {items.map((r) => (
-          <ListTile
-            key={r.id}
-            className="flex gap-3 items-start"
-          >
-            <div className="mt-0.5 shrink-0">
-              {r.bewertung === 'empfehlung' ? (
-                <ThumbsUp className="h-5 w-5 text-green-700" />
-              ) : (
-                <ThumbsDown className="h-5 w-5 text-red-700" />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-medium truncate">{r.name}</div>
-              <div className="text-sm text-muted-foreground">
-                {[rastplatzKategorieLabel(r.kategorie), r.ort, r.land].filter(Boolean).join(' · ')}
-              </div>
-              {r.merkmale.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {r.merkmale.map((m) => (
-                    <span
-                      key={m}
-                      className="text-xs bg-muted border border-subtle rounded px-1.5 py-0.5"
-                    >
-                      {merkmalLabel(m)}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {r.bemerkungen && (
-                <p className="text-sm mt-1 text-foreground/80 line-clamp-2">{r.bemerkungen}</p>
-              )}
-            </div>
-            <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenu
-                open={openMenuId === r.id}
-                onOpenChange={(o) => setOpenMenuId(o ? r.id : null)}
-              >
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setOpenMenuId(null)
-                      openRastplatzInGoogleMaps(r)
-                    }}
-                  >
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    Google Maps öffnen
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setOpenMenuId(null)
-                      void openRastplatzInAdac(r)
-                    }}
-                  >
-                    <MapPin className="h-4 w-4 mr-2" />
-                    ADAC öffnen
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setOpenMenuId(null)
-                      onEdit(r)
-                    }}
-                  >
-                    <Pencil className="h-4 w-4 mr-2" />
-                    Bearbeiten
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setOpenMenuId(null)
-                      onDelete(r)
-                    }}
-                    className="text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Löschen
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </ListTile>
-        ))}
-        {items.length === 0 && (
+      <div>
+        {filtered.length === 0 ? (
           <BrandEmptyState
             className="min-h-[40vh]"
             illustration={
-              search || filterBewertung !== 'all' || filterKategorie !== 'all' ? (
-                <SearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
-              ) : (
+              items.length === 0 ? (
                 <PlaceEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
+              ) : (
+                <SearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
               )
             }
             title={
-              filterBewertung === 'empfehlung'
-                ? 'Keine Empfehlungen'
-                : filterBewertung === 'no_go'
-                  ? 'Keine No-Gos'
-                  : search || filterKategorie !== 'all'
-                    ? 'Keine Treffer'
-                    : 'Noch keine Rastplätze'
+              items.length === 0
+                ? 'Noch keine Rastplätze'
+                : filterBewertung === 'empfehlung' && !search && filterKategorie === 'all'
+                  ? 'Keine Empfehlungen'
+                  : filterBewertung === 'no_go' && !search && filterKategorie === 'all'
+                    ? 'Keine No-Gos'
+                    : 'Keine Treffer'
             }
             description={
-              filterBewertung === 'empfehlung'
-                ? 'Unter diesem Filter gibt es gerade keine Empfehlungen.'
-                : filterBewertung === 'no_go'
-                  ? 'Unter diesem Filter gibt es gerade keine No-Gos.'
-                  : search || filterKategorie !== 'all'
-                    ? 'Mit Suche oder Kategorie-Filter passt aktuell kein Eintrag.'
-                    : 'Sammelt empfehlenswerte Stopps und No-Gos für die nächste Tour.'
+              items.length === 0
+                ? 'Sammelt empfehlenswerte Stopps und No-Gos für die nächste Tour.'
+                : 'Mit den aktuellen Filtern oder der Suche passt kein Rastplatz. Filter zurücksetzen hilft oft.'
             }
           />
+        ) : (
+          <div className="space-y-4">
+            {groupedByRegion.map((group) => (
+              <div key={`${group.land}-${group.bundesland}`} className="space-y-2">
+                <div className="text-xs font-semibold tracking-wide text-brand-heading px-1 mt-2">
+                  {group.bundesland || 'Ohne Bundesland'}
+                  <span className="text-muted-foreground"> · {group.land || 'Ohne Land'}</span>
+                </div>
+                <div className="space-y-2">{group.items.map((item) => renderCard(item))}</div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

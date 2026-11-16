@@ -37,6 +37,7 @@ import {
   type Fahrzeugtyp,
 } from './transport-types'
 import { filterVehiclesByGruppeIds } from './pauschal-gruppen'
+import { germanLandName, germanRegionName } from './place-value-normalize'
 
 export { filterVehiclesByGruppeIds }
 
@@ -9445,8 +9446,9 @@ function mapRastplatzRow(row: Record<string, unknown>): Rastplatz {
     bemerkungen: row.bemerkungen != null ? String(row.bemerkungen) : null,
     adresse: row.adresse != null ? String(row.adresse) : null,
     ort: row.ort != null ? String(row.ort) : null,
-    land: row.land != null ? String(row.land) : null,
-    bundesland: row.bundesland != null ? String(row.bundesland) : null,
+    // Google liefert teils englische Ländernamen (Germany) – Anzeige immer deutsch
+    land: germanLandName(row.land != null ? String(row.land) : null),
+    bundesland: germanRegionName(row.bundesland != null ? String(row.bundesland) : null),
     lat: Number(row.lat),
     lng: Number(row.lng),
     google_place_id: row.google_place_id != null ? String(row.google_place_id) : null,

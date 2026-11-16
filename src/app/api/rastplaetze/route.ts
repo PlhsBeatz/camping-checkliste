@@ -12,6 +12,7 @@ import {
   type RastplatzKategorie,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,16 +63,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const geo = sanitizeStoredPlaceFields({
+      land: body.land ?? undefined,
+      bundesland: body.bundesland ?? null,
+      adresse: body.adresse ?? null,
+    })
+
     const rastplatz = await createRastplatz(db, {
       name: body.name,
       bewertung: body.bewertung as RastplatzBewertung,
       kategorie: body.kategorie as RastplatzKategorie,
       merkmale: body.merkmale ?? [],
       bemerkungen: body.bemerkungen ?? null,
-      adresse: body.adresse ?? null,
+      adresse: geo.adresse ?? null,
       ort: body.ort ?? null,
-      land: body.land ?? null,
-      bundesland: body.bundesland ?? null,
+      land: geo.land ?? body.land ?? null,
+      bundesland: geo.bundesland ?? null,
       lat: body.lat,
       lng: body.lng,
       google_place_id: body.google_place_id ?? null,
@@ -119,21 +126,28 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
 
-    const updated = await updateRastplatz(db, body.id, {
-      name: body.name,
-      bewertung: body.bewertung as RastplatzBewertung | undefined,
-      kategorie: body.kategorie as RastplatzKategorie | undefined,
-      merkmale: body.merkmale,
-      bemerkungen: body.bemerkungen,
-      adresse: body.adresse,
-      ort: body.ort,
-      land: body.land,
+    const geo = sanitizeStoredPlaceFields({
+      land: body.land ?? undefined,
       bundesland: body.bundesland,
-      lat: body.lat,
-      lng: body.lng,
-      google_place_id: body.google_place_id,
-      is_archived: body.is_archived,
+      adresse: body.adresse,
     })
+
+    const updates: Parameters<typeof updateRastplatz>[2] = {}
+    if ('name' in body) updates.name = body.name
+    if ('bewertung' in body) updates.bewertung = body.bewertung as RastplatzBewertung | undefined
+    if ('kategorie' in body) updates.kategorie = body.kategorie as RastplatzKategorie | undefined
+    if ('merkmale' in body) updates.merkmale = body.merkmale
+    if ('bemerkungen' in body) updates.bemerkungen = body.bemerkungen
+    if ('adresse' in body) updates.adresse = geo.adresse ?? null
+    if ('ort' in body) updates.ort = body.ort
+    if ('land' in body) updates.land = geo.land ?? body.land ?? null
+    if ('bundesland' in body) updates.bundesland = geo.bundesland ?? null
+    if ('lat' in body) updates.lat = body.lat
+    if ('lng' in body) updates.lng = body.lng
+    if ('google_place_id' in body) updates.google_place_id = body.google_place_id
+    if ('is_archived' in body) updates.is_archived = body.is_archived
+
+    const updated = await updateRastplatz(db, body.id, updates)
 
     if (!updated) {
       return NextResponse.json({ success: false, error: 'Failed to update rastplatz' }, { status: 500 })
