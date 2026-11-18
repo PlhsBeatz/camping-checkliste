@@ -15,7 +15,7 @@ const KEY_LENGTH = 32
 const JWT_SECRET_ENV = 'JWT_SECRET'
 const COOKIE_NAME = 'auth-token'
 /** JWT- und Cookie-Laufzeit (gleich halten) */
-const TOKEN_AGE_SEC = 365 * 24 * 60 * 60 // 1 Jahr
+const TOKEN_AGE_SEC = 90 * 24 * 60 * 60 // 90 Tage (aktive Nutzer bleiben über die Rotation angemeldet)
 
 /** Wenn die verbleibende JWT-Lebensdauer darunter fällt, wird in der Middleware neu ausgestellt */
 export const TOKEN_ROTATE_IF_REMAINING_SEC = 14 * 24 * 60 * 60 // 14 Tage
@@ -25,8 +25,15 @@ export interface JWTPayload {
   email: string
   role: UserRole
   mitreisender_id?: string | null
+  /** users.token_version beim Ausstellen – Abweichung = widerrufen (fehlt bei Alt-Tokens → 0) */
+  tv: number
   exp?: number
   iat?: number
+}
+
+/** Session aus dem JWT inkl. Token-Version (nur serverseitig) */
+export interface AuthSession extends SessionUser {
+  tokenVersion: number
 }
 
 /** Passwort hashen mit PBKDF2-SHA256 */
@@ -132,13 +139,14 @@ function getJwtSecret(): Uint8Array {
   return new TextEncoder().encode(secret)
 }
 
-/** JWT erstellen */
-export async function createToken(user: SessionUser): Promise<string> {
+/** JWT erstellen; tokenVersion = aktuelle users.token_version */
+export async function createToken(user: SessionUser, tokenVersion = 0): Promise<string> {
   const secret = getJwtSecret()
   const jwt = await new jose.SignJWT({
     email: user.email,
     role: user.role,
-    mitreisender_id: user.mitreisender_id
+    mitreisender_id: user.mitreisender_id,
+    tv: tokenVersion
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(user.id)
@@ -172,6 +180,7 @@ export async function verifyTokenWithSecret(
       email: payload.email as string,
       role: payload.role as UserRole,
       mitreisender_id: (payload.mitreisender_id as string | null) ?? null,
+      tv: typeof payload.tv === 'number' ? payload.tv : 0,
       exp: payload.exp,
       iat: payload.iat
     }
@@ -194,7 +203,7 @@ export function getTokenFromRequest(request: Request): string | null {
 }
 
 /** Session aus Request ermitteln */
-export async function getSession(request: Request): Promise<SessionUser | null> {
+export async function getSession(request: Request): Promise<AuthSession | null> {
   const token = getTokenFromRequest(request)
   if (!token) return null
   const payload = await verifyToken(token)
@@ -203,14 +212,29 @@ export async function getSession(request: Request): Promise<SessionUser | null> 
     id: payload.sub,
     email: payload.email,
     role: payload.role,
-    mitreisender_id: payload.mitreisender_id ?? null
+    mitreisender_id: payload.mitreisender_id ?? null,
+    tokenVersion: payload.tv
   }
 }
 
 export { COOKIE_NAME, TOKEN_AGE_SEC }
 
-/** Vor Ablauf neu ausstellen, solange das Token noch gültig ist */
+/**
+ * Vor Ablauf neu ausstellen, solange das Token noch gültig ist.
+ * Außerdem Alt-Tokens mit längerer Laufzeit als TOKEN_AGE_SEC (früher 1 Jahr) auf die
+ * neue Laufzeit umstellen. Die Token-Version wandert unverändert mit – ein widerrufenes
+ * Token bleibt also widerrufen (requireAuth prüft gegen D1).
+ */
 export function shouldRotateAuthToken(payload: JWTPayload, nowSec: number): boolean {
   if (payload.exp == null) return false
-  return payload.exp - nowSec < TOKEN_ROTATE_IF_REMAINING_SEC
+  const remaining = payload.exp - nowSec
+  return remaining < TOKEN_ROTATE_IF_REMAINING_SEC || remaining > TOKEN_AGE_SEC + 24 * 60 * 60
+}
+
+/** Antwort für widerrufene/ungültige Sitzung: 401 und Cookie löschen (Middleware leitet dann zum Login) */
+export function clearAuthCookie<T extends { cookies: { set: (name: string, value: string, opts: object) => unknown } }>(
+  response: T
+): T {
+  response.cookies.set(COOKIE_NAME, '', { ...getAuthCookieOptions(), maxAge: 0 })
+  return response
 }

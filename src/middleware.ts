@@ -73,7 +73,7 @@ export async function middleware(request: NextRequest) {
       email: payload.email,
       role: payload.role,
       mitreisender_id: payload.mitreisender_id ?? null
-    })
+    }, payload.tv)
     res.cookies.set(COOKIE_NAME, newToken, getAuthCookieOptions())
   }
   return res

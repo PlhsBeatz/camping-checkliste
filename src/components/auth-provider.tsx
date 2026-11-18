@@ -92,6 +92,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           /* ignore */
         }
+      } else if (res.status === 401) {
+        // Server sagt eindeutig „nicht angemeldet“ (User gelöscht oder Sitzung widerrufen):
+        // Offline-Cache verwerfen, sonst wirkt das Gerät weiter eingeloggt
+        try {
+          await clearAuthUser()
+        } catch {
+          /* ignore */
+        }
+        setUser(null)
+        setFromCache(false)
+        if (cacheLoaded && window.location.pathname !== '/login') {
+          window.location.href = '/login'
+        }
       }
     } catch {
       if (!cacheLoaded) {

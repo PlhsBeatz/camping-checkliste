@@ -4,7 +4,8 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { getSession, isAdminRole, isSystemAdminRole } from '@/lib/auth'
+import { getSession, isAdminRole, isSystemAdminRole, clearAuthCookie } from '@/lib/auth'
+import { userTokenVersion } from '@/lib/db-token-version'
 import { getDB, getUserById, CloudflareEnv } from '@/lib/db'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
@@ -24,8 +25,9 @@ export async function requireAuth(
   const env = process.env as unknown as CloudflareEnv
   const db = await getDB(env)
   const user = await getUserById(db, session.id)
-  if (!user) {
-    return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
+  // User gelöscht oder Sitzung widerrufen (token_version hochgezählt)
+  if (!user || userTokenVersion(user) !== session.tokenVersion) {
+    return clearAuthCookie(NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 }))
   }
   const userContext = await buildUserContext(db, {
     id: user.id,
@@ -37,7 +39,8 @@ export async function requireAuth(
 }
 
 /**
- * Nur JWT-Session prüfen – ohne D1.
+ * Nur JWT-Session prüfen – ohne D1. Kein Sitzungs-Widerruf (token_version) –
+ * nur für unkritische, lesende Proxys verwenden.
  * Für häufige, lesende Proxys (Kacheln, Overpass), damit Free-Tier
  * CPU/Subrequests nicht pro Aufruf an der DB hängen.
  */

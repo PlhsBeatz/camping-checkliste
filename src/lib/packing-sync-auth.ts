@@ -3,7 +3,8 @@
  *
  * Der WebSocket wird in worker.ts direkt an das Durable Object weitergeleitet –
  * also vor OpenNext und vor der Next-Middleware. Deshalb prüfen wir hier selbst:
- * gültiges JWT, User existiert noch in D1, Zugriff auf den Urlaub.
+ * gültiges JWT, User existiert noch in D1, Sitzung nicht widerrufen
+ * (token_version), Zugriff auf den Urlaub.
  * Läuft nur beim Verbindungsaufbau (nicht pro Nachricht): max. 2 D1-Abfragen.
  */
 
@@ -11,6 +12,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { getTokenFromRequest, verifyTokenWithSecret } from './auth'
 import { canAccessVacation, type UserContext } from './permissions'
 import type { UserRole } from './user-roles'
+import { userTokenVersion } from './db-token-version'
 
 export type PackingSyncAuthResult =
   | { ok: true }
@@ -33,12 +35,21 @@ export async function authorizePackingSyncSocket(
   const payload = await verifyTokenWithSecret(token, new TextEncoder().encode(jwtSecret))
   if (!payload?.sub) return { ok: false, status: 401, message: 'Unauthorized' }
 
-  // Rolle und Mitreisenden-Zuordnung aus der DB, nicht aus dem JWT
+  // Rolle und Mitreisenden-Zuordnung aus der DB, nicht aus dem JWT.
+  // SELECT *: funktioniert auch vor Migration 0079 (token_version fehlt → 0)
   const user = await db
-    .prepare('SELECT id, email, role, mitreisender_id FROM users WHERE id = ?')
+    .prepare('SELECT * FROM users WHERE id = ?')
     .bind(payload.sub)
-    .first<{ id: string; email: string; role: UserRole; mitreisender_id: string | null }>()
-  if (!user) return { ok: false, status: 401, message: 'Unauthorized' }
+    .first<{
+      id: string
+      email: string
+      role: UserRole
+      mitreisender_id: string | null
+      token_version?: number | null
+    }>()
+  if (!user || userTokenVersion(user) !== payload.tv) {
+    return { ok: false, status: 401, message: 'Unauthorized' }
+  }
 
   // Nur die Mitgliedschaft des eigenen Mitreisenden abfragen statt aller Mitreisenden
   let memberIds: string[] = []
