@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { getSession, clearAuthCookie } from '@/lib/auth'
+import { userTokenVersion } from '@/lib/db-token-version'
 import { isAdminRole, isSystemAdminRole } from '@/lib/auth'
 import { getDB, getUserById, getMitreisendeBerechtigungen, getMitreisenderStammdaten, CloudflareEnv } from '@/lib/db'
 
@@ -13,8 +14,8 @@ export async function GET(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const user = await getUserById(db, session.id)
-    if (!user) {
-      return NextResponse.json({ success: false, user: null }, { status: 401 })
+    if (!user || userTokenVersion(user) !== session.tokenVersion) {
+      return clearAuthCookie(NextResponse.json({ success: false, user: null }, { status: 401 }))
     }
 
     let permissions: string[] = []

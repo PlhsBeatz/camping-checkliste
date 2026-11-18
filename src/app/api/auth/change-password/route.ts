@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession } from '@/lib/auth'
+import { getSession, clearAuthCookie, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
+import { bumpTokenVersion, userTokenVersion } from '@/lib/db-token-version'
 import { getDB, getUserById, updateUserPassword, clearUserMustChangePassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword, verifyPassword } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
@@ -35,10 +36,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const user = await getUserById(db, session.id)
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'Benutzer nicht gefunden' },
-        { status: 401 }
+    if (!user || userTokenVersion(user) !== session.tokenVersion) {
+      return clearAuthCookie(
+        NextResponse.json({ success: false, error: 'Nicht angemeldet' }, { status: 401 })
       )
     }
 
@@ -70,7 +70,15 @@ export async function POST(request: NextRequest) {
     }
     await clearUserMustChangePassword(db, session.id)
 
-    return NextResponse.json({ success: true })
+    // Alle anderen Sitzungen abmelden; dieses Gerät bekommt ein frisches Token
+    const newVersion = await bumpTokenVersion(db, session.id)
+    const token = await createToken(
+      { id: user.id, email: user.email, role: user.role, mitreisender_id: user.mitreisender_id },
+      newVersion
+    )
+    const response = NextResponse.json({ success: true })
+    response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())
+    return response
   } catch (error) {
     console.error('Change password error:', error)
     return NextResponse.json(

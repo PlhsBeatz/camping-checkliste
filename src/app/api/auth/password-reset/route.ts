@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/api-auth'
 import { getDB, getUserById, updateUserPassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
 import { isPasswordLongEnough } from '@/lib/password-policy'
+import { bumpTokenVersion } from '@/lib/db-token-version'
 
 /** Zufälliges sicheres Passwort (12 Zeichen, Buchstaben + Ziffern) */
 function generateTemporaryPassword(): string {
@@ -57,6 +58,8 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       )
     }
+    // Bestehende Sitzungen des Users beenden (z. B. verlorenes Gerät)
+    await bumpTokenVersion(db, userId)
 
     if (isPasswordLongEnough(newPassword)) {
       return NextResponse.json({ success: true })

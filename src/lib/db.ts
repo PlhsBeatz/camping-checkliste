@@ -519,6 +519,8 @@ export interface User {
   password_reset_expires?: string | null
   /** Nach Admin-Passwort-Reset: User muss beim nächsten Login Passwort ändern */
   must_change_password?: number
+  /** Sitzungs-Widerruf (Migration 0079), siehe db-token-version.ts */
+  token_version?: number
   /** Heimatadresse für Routenberechnung (frei formatiert) */
   heimat_adresse?: string | null
   heimat_lat?: number | null

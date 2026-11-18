@@ -10,6 +10,7 @@ import {
   type LoginRateLimitKeys,
 } from '@/lib/login-rate-limit'
 import type { D1Database } from '@cloudflare/workers-types'
+import { userTokenVersion } from '@/lib/db-token-version'
 
 /**
  * Rate-Limit-Fehler (z. B. Migration 0078 noch nicht angewendet) dürfen den Login
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
       email: user.email,
       role: user.role,
       mitreisender_id: user.mitreisender_id
-    })
+    }, userTokenVersion(user))
 
     const response = NextResponse.json({ success: true })
     response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())
