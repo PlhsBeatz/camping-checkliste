@@ -8,6 +8,7 @@ import { default as handler } from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
+import { withSecurityHeaders } from './src/lib/security-headers'
 
 export { PackingSyncDO }
 
@@ -76,88 +77,96 @@ interface WorkerEnv {
 
 const CRON_DAILY_PATH = '/api/integrations/cron/daily'
 
+async function routeRequest(
+  request: Request,
+  env: WorkerEnv,
+  ctx: ExecutionContext
+): Promise<Response> {
+  const url = new URL(request.url)
+
+  // WebSocket-Upgrade für Packlisten-Sync: an DO weiterleiten
+  if (url.pathname === PACKING_SYNC_WS_PATH) {
+    const vacationId = url.searchParams.get('vacationId')
+    if (!vacationId) {
+      return new Response('vacationId required', { status: 400 })
+    }
+    // Läuft vor der Next-Middleware → Anmeldung und Urlaubszugriff hier prüfen
+    const access = await authorizePackingSyncSocket(request, env.DB, env.JWT_SECRET, vacationId)
+    if (!access.ok) {
+      return new Response(access.message, { status: access.status })
+    }
+    const stub = env.PACKING_SYNC_DO.get(
+      env.PACKING_SYNC_DO.idFromName(vacationId)
+    )
+    return stub.fetch(request)
+  }
+
+  // Cloudflare-spezifisch: caches.default (nicht im Standard CacheStorage-Typ)
+  const cache = (caches as unknown as { default: Cache }).default
+
+  // Sonnenausrichtung: Cache-HIT vor OpenNext (sonst oft Error 1102 durch Framework-CPU)
+  if (request.method === 'GET' && url.pathname === PITCH_ORIENTATION_PATH) {
+    const pitchKey = pitchOrientationCacheKey(url)
+    if (pitchKey) {
+      const cached = await cache.match(pitchKey)
+      if (cached) {
+        const headers = new Headers(cached.headers)
+        headers.set('X-Pitch-Cache', 'HIT')
+        return new Response(cached.body, { status: cached.status, headers })
+      }
+    }
+  }
+
+  // Kachel-Proxy: Cache-HIT vor OpenNext
+  if (request.method === 'GET' && url.pathname.startsWith(MAP_TILES_PREFIX)) {
+    const tileKey = mapTileCacheKey(url)
+    if (tileKey) {
+      const cached = await cache.match(tileKey)
+      if (cached) {
+        const headers = new Headers(cached.headers)
+        headers.set('X-Tile-Cache', 'HIT')
+        return new Response(cached.body, { status: cached.status, headers })
+      }
+    }
+  }
+
+  // Equipment-API cachen (reduziert Worker-Ressourcen, Error 1102)
+  if (isCachedEquipmentRequest(request, url)) {
+    const cacheKey = equipmentCacheKey(url)
+    const cached = await cache.match(cacheKey)
+    if (cached) {
+      return cached
+    }
+    const response = await handler.fetch(request, env, ctx)
+    if (response.ok) {
+      const clone = response.clone()
+      const headers = new Headers(clone.headers)
+      headers.set(
+        'Cache-Control',
+        `public, max-age=${EQUIPMENT_CACHE_TTL}, s-maxage=${EQUIPMENT_CACHE_TTL}, stale-while-revalidate=600`
+      )
+      // Kein Vary: Cookie – sonst zerfällt der Edge-Cache pro Session
+      headers.delete('Vary')
+      const responseToCache = new Response(clone.body, {
+        status: clone.status,
+        statusText: clone.statusText,
+        headers,
+      })
+      ctx.waitUntil(cache.put(cacheKey, responseToCache))
+    }
+    return response
+  }
+
+  return handler.fetch(request, env, ctx)
+}
+
 export default {
   async fetch(
     request: Request,
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<Response> {
-    const url = new URL(request.url)
-
-    // WebSocket-Upgrade für Packlisten-Sync: an DO weiterleiten
-    if (url.pathname === PACKING_SYNC_WS_PATH) {
-      const vacationId = url.searchParams.get('vacationId')
-      if (!vacationId) {
-        return new Response('vacationId required', { status: 400 })
-      }
-      // Läuft vor der Next-Middleware → Anmeldung und Urlaubszugriff hier prüfen
-      const access = await authorizePackingSyncSocket(request, env.DB, env.JWT_SECRET, vacationId)
-      if (!access.ok) {
-        return new Response(access.message, { status: access.status })
-      }
-      const stub = env.PACKING_SYNC_DO.get(
-        env.PACKING_SYNC_DO.idFromName(vacationId)
-      )
-      return stub.fetch(request)
-    }
-
-    // Cloudflare-spezifisch: caches.default (nicht im Standard CacheStorage-Typ)
-    const cache = (caches as unknown as { default: Cache }).default
-
-    // Sonnenausrichtung: Cache-HIT vor OpenNext (sonst oft Error 1102 durch Framework-CPU)
-    if (request.method === 'GET' && url.pathname === PITCH_ORIENTATION_PATH) {
-      const pitchKey = pitchOrientationCacheKey(url)
-      if (pitchKey) {
-        const cached = await cache.match(pitchKey)
-        if (cached) {
-          const headers = new Headers(cached.headers)
-          headers.set('X-Pitch-Cache', 'HIT')
-          return new Response(cached.body, { status: cached.status, headers })
-        }
-      }
-    }
-
-    // Kachel-Proxy: Cache-HIT vor OpenNext
-    if (request.method === 'GET' && url.pathname.startsWith(MAP_TILES_PREFIX)) {
-      const tileKey = mapTileCacheKey(url)
-      if (tileKey) {
-        const cached = await cache.match(tileKey)
-        if (cached) {
-          const headers = new Headers(cached.headers)
-          headers.set('X-Tile-Cache', 'HIT')
-          return new Response(cached.body, { status: cached.status, headers })
-        }
-      }
-    }
-
-    // Equipment-API cachen (reduziert Worker-Ressourcen, Error 1102)
-    if (isCachedEquipmentRequest(request, url)) {
-      const cacheKey = equipmentCacheKey(url)
-      const cached = await cache.match(cacheKey)
-      if (cached) {
-        return cached
-      }
-      const response = await handler.fetch(request, env, ctx)
-      if (response.ok) {
-        const clone = response.clone()
-        const headers = new Headers(clone.headers)
-        headers.set(
-          'Cache-Control',
-          `public, max-age=${EQUIPMENT_CACHE_TTL}, s-maxage=${EQUIPMENT_CACHE_TTL}, stale-while-revalidate=600`
-        )
-        // Kein Vary: Cookie – sonst zerfällt der Edge-Cache pro Session
-        headers.delete('Vary')
-        const responseToCache = new Response(clone.body, {
-          status: clone.status,
-          statusText: clone.statusText,
-          headers,
-        })
-        ctx.waitUntil(cache.put(cacheKey, responseToCache))
-      }
-      return response
-    }
-
-    return handler.fetch(request, env, ctx)
+    return withSecurityHeaders(await routeRequest(request, env, ctx))
   },
 
   async email(

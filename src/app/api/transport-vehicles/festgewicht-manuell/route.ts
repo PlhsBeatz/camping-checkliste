@@ -6,6 +6,7 @@ import {
   deleteTransportVehicleFestgewichtManuell
 } from '@/lib/db'
 import type { CloudflareEnv } from '@/lib/db'
+import { requireAuth, requireAdmin } from '@/lib/api-auth'
 
 /**
  * POST /api/transport-vehicles/festgewicht-manuell
@@ -13,6 +14,11 @@ import type { CloudflareEnv } from '@/lib/db'
  */
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+    const adminErr = requireAdmin(auth.userContext)
+    if (adminErr) return adminErr
+
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const body = (await request.json()) as { transportId: string; titel: string; gewicht: number }
@@ -40,7 +46,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Error in POST festgewicht-manuell:', error)
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Fehler' },
+      { success: false, error: 'Interner Fehler' },
       { status: 500 }
     )
   }
@@ -52,6 +58,11 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+    const adminErr = requireAdmin(auth.userContext)
+    if (adminErr) return adminErr
+
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const body = (await request.json()) as { id: string; titel: string; gewicht: number }
@@ -76,7 +87,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error('Error in PUT festgewicht-manuell:', error)
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Fehler' },
+      { success: false, error: 'Interner Fehler' },
       { status: 500 }
     )
   }
@@ -87,6 +98,11 @@ export async function PUT(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+    const adminErr = requireAdmin(auth.userContext)
+    if (adminErr) return adminErr
+
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
     const env = process.env as unknown as CloudflareEnv
@@ -104,7 +120,7 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     console.error('Error in DELETE festgewicht-manuell:', error)
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Fehler' },
+      { success: false, error: 'Interner Fehler' },
       { status: 500 }
     )
   }
