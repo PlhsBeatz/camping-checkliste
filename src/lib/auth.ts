@@ -151,7 +151,21 @@ export async function createToken(user: SessionUser): Promise<string> {
 /** JWT verifizieren und Payload zurückgeben */
 export async function verifyToken(token: string): Promise<JWTPayload | null> {
   try {
-    const secret = getJwtSecret()
+    return await verifyTokenWithSecret(token, getJwtSecret())
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Wie verifyToken, aber mit explizit übergebenem Secret – für Code im Custom Worker
+ * (worker.ts), der vor OpenNext läuft und das Secret aus `env` bekommt.
+ */
+export async function verifyTokenWithSecret(
+  token: string,
+  secret: Uint8Array
+): Promise<JWTPayload | null> {
+  try {
     const { payload } = await jose.jwtVerify(token, secret)
     return {
       sub: payload.sub as string,

@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getUsers, CloudflareEnv } from '@/lib/db'
-import { getSession, isAdminRole } from '@/lib/auth'
+import { isAdminRole } from '@/lib/auth'
+import { requireAuth } from '@/lib/api-auth'
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getSession(request)
-    if (!session || !isAdminRole(session.role)) {
+    // Rolle aus der DB (userContext), nicht aus dem JWT
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+    if (!isAdminRole(auth.userContext.role)) {
       return NextResponse.json(
         { success: false, error: 'Nur Administratoren können Benutzer auflisten' },
         { status: 403 }

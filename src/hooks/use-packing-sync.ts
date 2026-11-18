@@ -65,7 +65,11 @@ export function usePackingSync(
     const connect = () => {
       try {
         ws = new WebSocket(wsUrl)
-        reconnectDelay = 3000
+        // Backoff erst nach erfolgreichem Verbindungsaufbau zurücksetzen –
+        // sonst fragt ein abgelehnter Client (401/403) alle ~3 s erneut an
+        ws.onopen = () => {
+          reconnectDelay = 3000
+        }
         ws.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data as string) as PackingSyncMessage
