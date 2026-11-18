@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { getDB, getUserById, updateUserPassword, clearUserMustChangePassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword, verifyPassword } from '@/lib/auth'
+import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 
 /**
  * Eigenes Passwort ändern.
@@ -24,9 +25,9 @@ export async function POST(request: NextRequest) {
     }
     const { currentPassword, newPassword } = body
 
-    if (!newPassword || newPassword.length < 6) {
+    if (!isPasswordLongEnough(newPassword)) {
       return NextResponse.json(
-        { success: false, error: 'Neues Passwort (min. 6 Zeichen) erforderlich' },
+        { success: false, error: `Neues Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
         { status: 400 }
       )
     }
