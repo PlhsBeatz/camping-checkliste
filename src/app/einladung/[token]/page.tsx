@@ -9,10 +9,11 @@ import { AppLogo } from '@/components/app-logo'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/password-policy'
 
 const schema = z.object({
   email: z.string().email('Ungültige E-Mail'),
-  password: z.string().min(6, 'Mindestens 6 Zeichen'),
+  password: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
   passwordConfirm: z.string()
 }).refine(data => data.password === data.passwordConfirm, {
   message: 'Passwörter stimmen nicht überein',

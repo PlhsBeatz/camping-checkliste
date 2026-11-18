@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getInvitationByToken, acceptInvitation, createUser, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
+import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token')
@@ -35,9 +36,9 @@ export async function POST(request: NextRequest) {
     }
     const { token, email, password } = body
 
-    if (!token || !email?.trim() || !password || password.length < 6) {
+    if (!token || !email?.trim() || !isPasswordLongEnough(password)) {
       return NextResponse.json(
-        { success: false, error: 'Token, E-Mail und Passwort (min. 6 Zeichen) erforderlich' },
+        { success: false, error: `Token, E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
         { status: 400 }
       )
     }

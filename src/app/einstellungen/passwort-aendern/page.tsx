@@ -12,11 +12,12 @@ import { ConfigPageLayout } from '@/components/config-page-layout'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/password-policy'
 
 const schemaNormal = z
   .object({
     currentPassword: z.string().min(1, 'Aktuelles Passwort erforderlich'),
-    newPassword: z.string().min(6, 'Mindestens 6 Zeichen'),
+    newPassword: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
     newPasswordConfirm: z.string(),
   })
   .refine((d) => d.newPassword === d.newPasswordConfirm, {
@@ -26,7 +27,7 @@ const schemaNormal = z
 
 const schemaMustChange = z
   .object({
-    newPassword: z.string().min(6, 'Mindestens 6 Zeichen'),
+    newPassword: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
     newPasswordConfirm: z.string(),
   })
   .refine((d) => d.newPassword === d.newPasswordConfirm, {

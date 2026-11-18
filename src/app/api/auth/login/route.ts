@@ -1,6 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getUserByEmail, CloudflareEnv } from '@/lib/db'
 import { verifyPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
+import {
+  getLoginRateLimitKeys,
+  getLoginLockSeconds,
+  recordLoginFailure,
+  recordLoginSuccess,
+  formatLockMinutes,
+  type LoginRateLimitKeys,
+} from '@/lib/login-rate-limit'
+import type { D1Database } from '@cloudflare/workers-types'
+
+/**
+ * Rate-Limit-Fehler (z. B. Migration 0078 noch nicht angewendet) dürfen den Login
+ * nicht blockieren → fail-open, nur loggen.
+ */
+async function safely<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn()
+  } catch (err) {
+    console.error(`Login-Rate-Limit (${label}) fehlgeschlagen:`, err)
+    return fallback
+  }
+}
+
+function tooManyAttempts(lockSec: number) {
+  const minutes = formatLockMinutes(lockSec)
+  return NextResponse.json(
+    {
+      success: false,
+      error: `Zu viele fehlgeschlagene Anmeldeversuche. Bitte in ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} erneut versuchen.`,
+    },
+    { status: 429, headers: { 'Retry-After': String(lockSec) } }
+  )
+}
+
+async function failLogin(db: D1Database, keys: LoginRateLimitKeys, nowSec: number) {
+  await safely('Fehlversuch', () => recordLoginFailure(db, keys, nowSec), undefined)
+  return NextResponse.json(
+    { success: false, error: 'Ungültige E-Mail oder Passwort' },
+    { status: 401 }
+  )
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,22 +59,20 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const user = await getUserByEmail(db, email)
+    const nowSec = Math.floor(Date.now() / 1000)
+    const keys = await getLoginRateLimitKeys(request, email)
 
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'Ungültige E-Mail oder Passwort' },
-        { status: 401 }
-      )
-    }
+    // Sperre VOR dem teuren PBKDF2 prüfen
+    const lockSec = await safely('Prüfung', () => getLoginLockSeconds(db, keys, nowSec), 0)
+    if (lockSec > 0) return tooManyAttempts(lockSec)
+
+    const user = await getUserByEmail(db, email)
+    if (!user) return failLogin(db, keys, nowSec)
 
     const valid = await verifyPassword(password, user.password_hash)
-    if (!valid) {
-      return NextResponse.json(
-        { success: false, error: 'Ungültige E-Mail oder Passwort' },
-        { status: 401 }
-      )
-    }
+    if (!valid) return failLogin(db, keys, nowSec)
+
+    await safely('Erfolg', () => recordLoginSuccess(db, keys, nowSec), undefined)
 
     const token = await createToken({
       id: user.id,

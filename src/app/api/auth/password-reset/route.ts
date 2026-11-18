@@ -3,6 +3,7 @@ import { isAdminRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/api-auth'
 import { getDB, getUserById, updateUserPassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
+import { isPasswordLongEnough } from '@/lib/password-policy'
 
 /** Zufälliges sicheres Passwort (12 Zeichen, Buchstaben + Ziffern) */
 function generateTemporaryPassword(): string {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const temporaryPassword = newPassword && newPassword.length >= 6
+    const temporaryPassword = isPasswordLongEnough(newPassword)
       ? newPassword
       : generateTemporaryPassword()
 
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (newPassword && newPassword.length >= 6) {
+    if (isPasswordLongEnough(newPassword)) {
       return NextResponse.json({ success: true })
     }
     return NextResponse.json({

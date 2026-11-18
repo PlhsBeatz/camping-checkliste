@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getUsersCount, createUser, CloudflareEnv } from '@/lib/db'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
+import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 
 /**
  * Bootstrap: Erstellt den ersten Admin, wenn noch keine User existieren.
@@ -23,9 +24,9 @@ export async function POST(request: NextRequest) {
     const email = body.email?.trim()
     const password = body.password
 
-    if (!email || !password || password.length < 6) {
+    if (!email || !isPasswordLongEnough(password)) {
       return NextResponse.json(
-        { success: false, error: 'E-Mail und Passwort (min. 6 Zeichen) erforderlich' },
+        { success: false, error: `E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
         { status: 400 }
       )
     }
