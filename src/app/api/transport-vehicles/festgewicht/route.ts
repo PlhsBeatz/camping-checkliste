@@ -5,6 +5,7 @@ import {
   getDB
 } from '@/lib/db'
 import type { CloudflareEnv } from '@/lib/db'
+import { requireAuth } from '@/lib/api-auth'
 
 /**
  * GET /api/transport-vehicles/festgewicht?transportId=xxx
@@ -12,6 +13,9 @@ import type { CloudflareEnv } from '@/lib/db'
  */
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+
     const { searchParams } = new URL(request.url)
     const transportId = searchParams.get('transportId')
     const env = process.env as unknown as CloudflareEnv
@@ -39,7 +43,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error in GET /api/transport-vehicles/festgewicht:', error)
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Fehler' },
+      { success: false, error: 'Festgewicht konnte nicht geladen werden' },
       { status: 500 }
     )
   }

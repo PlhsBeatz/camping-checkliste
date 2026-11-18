@@ -777,25 +777,6 @@ function mapCampingplatzFotoRow(row: Record<string, unknown>): CampingplatzFoto 
 }
 
 /**
- * Initialisiert die Datenbank mit dem Schema (falls nicht vorhanden)
- * Hinweis: In Cloudflare Pages sollte dies idealerweise über Wrangler Migrations geschehen.
- */
-export async function initializeDatabase(db: D1Database): Promise<void> {
-  try {
-    // Wir prüfen nur auf eine Tabelle, um zu sehen, ob das Schema existiert
-    const tables = await db.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='urlaube'"
-    ).all()
-
-    if (tables.results.length === 0) {
-      console.log('Database tables not found. Please run wrangler d1 execute with migrations/0001_initial.sql')
-    }
-  } catch (error) {
-    console.error('Database check error:', error)
-  }
-}
-
-/**
  * Abrufen aller Urlaubsreisen
  * Für Gäste: optional nur Urlaube, in denen der Mitreisende enthalten ist
  */

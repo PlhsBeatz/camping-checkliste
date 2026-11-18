@@ -13,8 +13,7 @@ const PUBLIC_PATHS = [
   '/passwort-vergessen',
   '/einladung',
   '/bootstrap', // Ersteinrichtung (nur bei 0 Usern)
-  '/api/auth', // Alle Auth-Routen (login, me, invite, etc.) – geschützte Routen prüfen selbst
-  '/api/init' // DB-Initialisierung (optional öffentlich für Setup)
+  '/api/auth' // Alle Auth-Routen (login, me, invite, etc.) – geschützte Routen prüfen selbst
 ]
 
 function isIntegrationApiPath(pathname: string): boolean {
