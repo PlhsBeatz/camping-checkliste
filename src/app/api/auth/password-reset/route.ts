@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession, isAdminRole } from '@/lib/auth'
+import { isAdminRole } from '@/lib/auth'
+import { requireAuth } from '@/lib/api-auth'
 import { getDB, getUserById, updateUserPassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
 
@@ -13,8 +14,10 @@ function generateTemporaryPassword(): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession(request)
-    if (!session || !isAdminRole(session.role)) {
+    // Rolle aus der DB (userContext), nicht aus dem JWT
+    const auth = await requireAuth(request)
+    if (auth instanceof NextResponse) return auth
+    if (!isAdminRole(auth.userContext.role)) {
       return NextResponse.json(
         { success: false, error: 'Nur Administratoren können Passwörter zurücksetzen' },
         { status: 403 }

@@ -7,6 +7,7 @@
 import { default as handler } from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
+import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
 
 export { PackingSyncDO }
 
@@ -70,6 +71,7 @@ interface WorkerEnv {
   CAMPING_PHOTOS?: R2Bucket
   ASSETS?: Fetcher
   INTEGRATION_CRON_SECRET?: string
+  JWT_SECRET?: string
 }
 
 const CRON_DAILY_PATH = '/api/integrations/cron/daily'
@@ -87,6 +89,11 @@ export default {
       const vacationId = url.searchParams.get('vacationId')
       if (!vacationId) {
         return new Response('vacationId required', { status: 400 })
+      }
+      // Läuft vor der Next-Middleware → Anmeldung und Urlaubszugriff hier prüfen
+      const access = await authorizePackingSyncSocket(request, env.DB, env.JWT_SECRET, vacationId)
+      if (!access.ok) {
+        return new Response(access.message, { status: access.status })
       }
       const stub = env.PACKING_SYNC_DO.get(
         env.PACKING_SYNC_DO.idFromName(vacationId)
