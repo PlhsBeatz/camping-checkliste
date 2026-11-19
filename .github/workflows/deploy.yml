@@ -1,12 +1,30 @@
 name: Deploy to Cloudflare Workers
 
+# Ablauf bei jedem Push auf `main`:
+#   1. Checks (Typprüfung + Lint) – schlagen sie fehl, passiert nichts weiter
+#   2. Build
+#   3. D1-Migrationen auf die Produktions-DB anwenden
+#   4. Worker deployen – nur wenn die Migrationen erfolgreich waren
+#
+# Der CLOUDFLARE_API_TOKEN braucht dafür neben „Workers Scripts: Edit“ auch „D1: Edit“.
+
 on:
   push:
     branches:
       - main
 
+# Nie zwei Deploys (und damit Migrationen) gleichzeitig; ein laufender Deploy wird nicht abgebrochen.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     name: Deploy
 
@@ -33,13 +51,28 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
+      # Build vor den Migrationen: ein kaputter Build soll die DB gar nicht erst anfassen.
       - name: Build
         env:
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
           NEXT_PUBLIC_APP_BUILD_ID: ${{ github.sha }}
         run: pnpm build:worker
+
+      - name: Offene D1-Migrationen anzeigen
+        run: pnpm exec wrangler d1 migrations list camping-db --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Schlägt eine Migration fehl, bricht der Job hier ab und es wird nicht deployt.
+      - name: D1-Migrationen anwenden
+        run: pnpm exec wrangler d1 migrations apply camping-db --remote
+        env:
+          CI: 'true'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy to Cloudflare Workers
         run: pnpm exec wrangler deploy

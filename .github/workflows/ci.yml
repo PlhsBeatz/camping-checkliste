@@ -1,0 +1,41 @@
+name: CI
+
+# Prüft jeden Pull-Request (und wird vom Deploy-Workflow vor dem Deploy aufgerufen).
+# Für den Branch-Schutz auf `main` den Check „CI / Checks“ als erforderlich eintragen.
+
+on:
+  pull_request:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Nur bei PRs ältere Läufe abbrechen – Checks eines laufenden Deploys bleiben unangetastet.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    name: Checks
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typprüfung
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint
+
+      # Sobald es Tests gibt: Schritt „pnpm test“ hier ergänzen.

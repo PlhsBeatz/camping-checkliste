@@ -13,11 +13,13 @@ Neue SQL-Dateien liegen in `migrations/` (fortlaufende Nummer, z. B. `0055_….s
 npx wrangler d1 migrations apply camping-db --local
 ```
 
-**Produktion:**
+**Produktion:** läuft automatisch im Deploy-Workflow (`.github/workflows/deploy.yml`) vor `wrangler deploy`. Schlägt eine Migration fehl, wird nicht deployt. Manuell nur im Notfall:
 
 ```bash
 npx wrangler d1 migrations apply camping-db --remote
 ```
+
+Migrationen müssen daher rückwärtskompatibel zum noch laufenden Code sein (z. B. Spalte erst hinzufügen, später entfernen).
 
 Nicht verwenden: `wrangler d1 execute … --file=./migrations/….sql`. Das SQL läuft dann, Wrangler trägt die Datei aber nicht in `d1_migrations` ein. Danach schlägt `migrations apply` fehl (Tabelle/Spalte existiert schon).
 
