@@ -174,19 +174,20 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<void> {
-    if (!env.DB) {
+    const db = env.DB
+    if (!db) {
       console.error('DB binding missing — cannot ingest booking email')
       return
     }
     ctx.waitUntil(
-      ingestBookingEmail(message, env).catch((err) => {
+      ingestBookingEmail(message, { DB: db, CAMPING_PHOTOS: env.CAMPING_PHOTOS }).catch((err) => {
         console.error('Booking email ingest failed:', err)
       })
     )
   },
 
   async scheduled(
-    event: ScheduledEvent,
+    _controller: ScheduledController,
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<void> {

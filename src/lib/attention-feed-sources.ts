@@ -18,7 +18,6 @@ import {
   type PackingItem,
   type PackStatusData,
   type Rastplatz,
-  type RestzahlungAttentionStay,
   type Vacation,
   type VacationCampingStay,
   type VerbrauchClimateStayHint,

@@ -1,4 +1,3 @@
-import type { R2Bucket } from '@cloudflare/workers-types'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 
 const IMPORT_MAX_PX = 1600

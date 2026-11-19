@@ -285,11 +285,12 @@ export function evaluateReichweite(opts: {
 }): ReichweiteBewertung | null {
   const { medium, verfuegbar, days, stats } = opts
   const ampel = evaluateReichweiteAmpel({ verfuegbar, days, stats })
-  if (!ampel) return null
+  const { avgProTag, minProTag, maxProTag } = stats
+  if (!ampel || avgProTag == null || minProTag == null || maxProTag == null) return null
 
-  const bedarfAvg = roundDecimals(stats.avgProTag! * days, 2)
-  const bedarfMin = roundDecimals(stats.minProTag! * days, 2)
-  const bedarfMax = roundDecimals(stats.maxProTag! * days, 2)
+  const bedarfAvg = roundDecimals(avgProTag * days, 2)
+  const bedarfMin = roundDecimals(minProTag * days, 2)
+  const bedarfMax = roundDecimals(maxProTag * days, 2)
 
   const einheit = medium.einheit
   const vFmt = formatVerbrauchMitEinheit(verfuegbar, einheit, 2)
@@ -304,9 +305,9 @@ export function evaluateReichweite(opts: {
       bedarfAvg,
       bedarfMin,
       bedarfMax,
-      avgProTag: stats.avgProTag,
-      minProTag: stats.minProTag,
-      maxProTag: stats.maxProTag,
+      avgProTag,
+      minProTag,
+      maxProTag,
       einheit,
       mediumName: medium.name,
       mediumSchluessel: medium.schluessel,
@@ -324,9 +325,9 @@ export function evaluateReichweite(opts: {
       bedarfAvg,
       bedarfMin,
       bedarfMax,
-      avgProTag: stats.avgProTag,
-      minProTag: stats.minProTag,
-      maxProTag: stats.maxProTag,
+      avgProTag,
+      minProTag,
+      maxProTag,
       einheit,
       mediumName: medium.name,
       mediumSchluessel: medium.schluessel,
@@ -343,9 +344,9 @@ export function evaluateReichweite(opts: {
     bedarfAvg,
     bedarfMin,
     bedarfMax,
-    avgProTag: stats.avgProTag,
-    minProTag: stats.minProTag,
-    maxProTag: stats.maxProTag,
+    avgProTag,
+    minProTag,
+    maxProTag,
     einheit,
     mediumName: medium.name,
     mediumSchluessel: medium.schluessel,

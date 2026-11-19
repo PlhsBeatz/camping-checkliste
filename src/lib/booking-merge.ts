@@ -51,7 +51,14 @@ const FIELD_LABELS: Record<keyof StayBookingFields, string> = {
   notizen_buchung: 'Notizen',
 }
 
-const STRING_FIELDS: (keyof StayBookingFields)[] = [
+type StringBookingField = {
+  [K in keyof StayBookingFields]-?: string extends NonNullable<StayBookingFields[K]> ? K : never
+}[keyof StayBookingFields]
+type NumberBookingField = {
+  [K in keyof StayBookingFields]-?: NonNullable<StayBookingFields[K]> extends number ? K : never
+}[keyof StayBookingFields]
+
+const STRING_FIELDS: StringBookingField[] = [
   'platznummer',
   'buchungsnummer',
   'checkin_zeit',
@@ -65,7 +72,7 @@ const STRING_FIELDS: (keyof StayBookingFields)[] = [
   'notizen_buchung',
 ]
 
-const NUMBER_FIELDS: (keyof StayBookingFields)[] = ['preis_gesamt', 'anzahlung_betrag']
+const NUMBER_FIELDS: NumberBookingField[] = ['preis_gesamt', 'anzahlung_betrag']
 
 function isEmptyValue(value: unknown): boolean {
   if (value == null) return true
@@ -189,7 +196,8 @@ export function mergeStayBookingFields(
     const incomingRaw = incoming[field]
     const existingFormatted = formatFieldValue(field, existing[field], currency)
 
-    if (incomingRaw == null || incomingRaw === '') {
+    // Laufzeitdaten (JSON/Formular) können trotz Typ einen Leerstring liefern
+    if (incomingRaw == null || (incomingRaw as unknown) === '') {
       if (existingFormatted) {
         preserved.push({
           field,

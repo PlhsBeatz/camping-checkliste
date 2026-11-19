@@ -1045,7 +1045,7 @@ const PackingItem: React.FC<PackingItemProps> = ({
   );
 
   const travelersForMarkAll: TravelerForMarkAll[] = useMemo(() => {
-    let list = mitreisendeRowsForScope;
+    const list = mitreisendeRowsForScope;
     let rows: TravelerForMarkAll[];
     if (isScopeFullyPackedFinal) {
       rows = list

@@ -30,7 +30,7 @@ function parseTransportBody(body: Record<string, unknown>): TransportVehicleInpu
   }
 
   let zulGesamtgewicht = Number(body.zulGesamtgewicht ?? body.zul_gesamtgewicht)
-  let maxTraglast =
+  const maxTraglast =
     body.maxTraglast != null || body.max_traglast != null
       ? Number(body.maxTraglast ?? body.max_traglast)
       : null

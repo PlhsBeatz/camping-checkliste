@@ -3270,7 +3270,7 @@ export async function remapPackingTransportsForVacation(
 
   const updates: D1PreparedStatement[] = []
 
-  for (const row of (normal.results || []) as TidRow[]) {
+  for (const row of (normal?.results ?? []) as TidRow[]) {
     if (vacSet.has(row.transport_id)) continue
     const next = resolveVacationPackTransportId(row.transport_id, vacIds, vehicles)
     if (next && next !== row.transport_id) {
@@ -3284,7 +3284,7 @@ export async function remapPackingTransportsForVacation(
     }
   }
 
-  for (const row of (temp.results || []) as TidRow[]) {
+  for (const row of (temp?.results ?? []) as TidRow[]) {
     if (vacSet.has(row.transport_id)) continue
     const next = resolveVacationPackTransportId(row.transport_id, vacIds, vehicles)
     if (next && next !== row.transport_id) {
@@ -3299,7 +3299,7 @@ export async function remapPackingTransportsForVacation(
   }
 
   type PemRow = { id: string; mid: string; transport_id: string }
-  for (const row of (pem.results || []) as PemRow[]) {
+  for (const row of (pem?.results ?? []) as PemRow[]) {
     if (vacSet.has(row.transport_id)) continue
     const next = resolveVacationPackTransportId(row.transport_id, vacIds, vehicles)
     if (next && next !== row.transport_id) {
@@ -3315,7 +3315,7 @@ export async function remapPackingTransportsForVacation(
     }
   }
 
-  for (const row of (pemTemp.results || []) as PemRow[]) {
+  for (const row of (pemTemp?.results ?? []) as PemRow[]) {
     if (vacSet.has(row.transport_id)) continue
     const next = resolveVacationPackTransportId(row.transport_id, vacIds, vehicles)
     if (next && next !== row.transport_id) {
