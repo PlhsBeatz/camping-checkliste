@@ -780,7 +780,7 @@ export function SonnenAusrichtungMap({
       const widthPx = (caravan.widthM as number) / mpp
       // Bis natural size bekannt: Querformat annehmen (übliche Hersteller-Pläne)
       const imageIsLandscape =
-        imageNatural?.url === caravan.imageUrl
+        imageNatural && imageNatural.url === caravan.imageUrl
           ? imageNatural.w >= imageNatural.h
           : true
       const icon = caravanImageIcon(

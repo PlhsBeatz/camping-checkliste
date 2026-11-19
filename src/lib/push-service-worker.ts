@@ -4,10 +4,6 @@ const DEV_PUSH_SW_PATH = '/push-sw.js'
 /** Produktions-PWA (Serwist). */
 const PROD_SW = '/sw.js'
 
-function isPushDevWorker(scriptUrl: string | undefined): boolean {
-  return !!scriptUrl && scriptUrl.includes('push-sw')
-}
-
 /**
  * Stellt einen Service Worker für Push bereit.
  * In der Entwicklung: push-sw.js (wie Rastplatz-Push). In Produktion: Serwist /sw.js.

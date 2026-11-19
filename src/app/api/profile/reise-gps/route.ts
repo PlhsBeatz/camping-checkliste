@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getUserReiseGpsMode, updateUserReiseGpsMode } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
-import { parseReiseGpsMode, type ReiseGpsMode } from '@/lib/reise-gps-settings'
+import { parseReiseGpsMode } from '@/lib/reise-gps-settings'
 
 export async function GET(request: NextRequest) {
   try {

@@ -3,7 +3,6 @@
  * Verhindert Worker Error 1102 (CPU-Limit) bei Mails mit großen Anhängen.
  */
 
-import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { parseBookingEmail, stripHtml, prepareBookingText } from './booking-email-parser'
 import { decodeMimeHeaderValue } from './booking-email-headers'
 import {

@@ -228,14 +228,15 @@ export function resolveVacationPackTransportId<
     return false
   }
   const roleMatches = vacationVehicles.filter(sameRole)
-  if (roleMatches.length === 1) return roleMatches[0].id
+  const onlyRoleMatch = roleMatches.length === 1 ? roleMatches[0] : undefined
+  if (onlyRoleMatch) return onlyRoleMatch.id
 
-  if (vacIds.length === 1) return vacIds[0]
+  if (vacIds.length === 1) return vacIds[0] ?? null
 
-  const zug = vacationVehicles.filter((v) => isZugfaehig(v.fahrzeugtyp))
-  if (zug.length >= 1) return zug[0].id
+  const zug = vacationVehicles.find((v) => isZugfaehig(v.fahrzeugtyp))
+  if (zug) return zug.id
 
-  return vacIds[0]
+  return vacIds[0] ?? null
 }
 
 /** Fahrzeuge nach Rolle gruppieren (Zug / Gezogen / Anbau). */

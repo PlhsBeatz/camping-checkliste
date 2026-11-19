@@ -75,7 +75,7 @@ export async function GET(
       console.warn('processFeedbackStatusPush (mine/[id]) failed:', err)
     }
 
-    let row = await loadMineRow(db, id, userContext.userId)
+    const row = await loadMineRow(db, id, userContext.userId)
 
     if (!row) {
       return NextResponse.json(

@@ -4,7 +4,12 @@
  * Alle anderen Anfragen gehen an die Next.js-App (OpenNext).
  */
 
-import { default as handler } from './.open-next/worker.js'
+// `.open-next/worker.js` entsteht erst durch `opennextjs-cloudflare build` – NACH der
+// Typprüfung von `next build`. Deshalb Import ohne Typauflösung und fester Typ unten.
+// (`@ts-ignore` statt `@ts-expect-error`: lokal existiert die Datei oft schon.)
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore -- Build-Artefakt, existiert bei der Typprüfung ggf. noch nicht
+import openNextWorker from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
@@ -73,6 +78,11 @@ interface WorkerEnv {
   ASSETS?: Fetcher
   INTEGRATION_CRON_SECRET?: string
   JWT_SECRET?: string
+}
+
+/** OpenNext-Handler (Next.js-App) – Typ unabhängig vom Build-Artefakt. */
+const handler = openNextWorker as {
+  fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response>
 }
 
 const CRON_DAILY_PATH = '/api/integrations/cron/daily'
@@ -174,19 +184,20 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<void> {
-    if (!env.DB) {
+    const db = env.DB
+    if (!db) {
       console.error('DB binding missing — cannot ingest booking email')
       return
     }
     ctx.waitUntil(
-      ingestBookingEmail(message, env).catch((err) => {
+      ingestBookingEmail(message, { DB: db, CAMPING_PHOTOS: env.CAMPING_PHOTOS }).catch((err) => {
         console.error('Booking email ingest failed:', err)
       })
     )
   },
 
   async scheduled(
-    event: ScheduledEvent,
+    _controller: ScheduledController,
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<void> {

@@ -147,8 +147,6 @@ import {
 
 const PACKABLE_STATUSES: readonly string[] = ['Normal', 'Immer gepackt']
 
-/** Nach Reconnect: WS-Refetch kurz unterdrücken (Outbox erzeugt viele packing-list-changed). */
-const PACKING_WS_SUPPRESS_MS = 4000
 /** Mehrere Refetch-Auslöser (Reconnect, Outbox, WS) zu einem UI-Update bündeln. */
 const PACKING_REFRESH_DEBOUNCE_MS = 400
 const PAUSCHAL_ASSIGN_FLUSH_MS = 350
@@ -418,7 +416,7 @@ function HomeContent() {
   const urlWantsOverview = urlProfil === 'uebersicht' || urlProfil === 'alle'
 
   // Refetch-Tick: bei Reconnect bumpen → Stammdaten- und Urlaubsliste neu laden
-  const [refetchTick, setRefetchTick] = useState(0)
+  const [refetchTick] = useState(0)
 
   const vacationFetchVersionRef = useRef(0)
 
@@ -3305,7 +3303,6 @@ function HomeContent() {
 
     setIsLoading(true)
     try {
-      const vacationMitreisendeIds = vacationMitreisende.map((m) => m.id)
       const vacationMitreisendeById = new Map(vacationMitreisende.map((m) => [m.id, m]))
       const reiseTage = currentVacation ? berechneReiseTage(currentVacation) : 1
 

@@ -155,8 +155,9 @@ export function platzplanChoices(s: SmartSuggestion): PlatzplanChoice[] {
   for (const [url, meta] of byUrl) {
     add(url, platzplanDisplayLabel(url, meta), url === primary)
   }
-  if (out.length > 0 && !out.some((c) => c.isRecommended)) {
-    out[0].isRecommended = true
+  const first = out[0]
+  if (first && !out.some((c) => c.isRecommended)) {
+    first.isRecommended = true
   }
   return out
 }

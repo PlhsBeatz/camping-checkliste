@@ -26,7 +26,6 @@ import type {
 import {
   FAELLIGKEIT_TYP_LABELS,
   FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS,
-  FAELLIGKEIT_KATEGORIE_LABELS,
   normalizeFaelligkeitTyp,
 } from '@/lib/faelligkeit-status'
 import type { FaelligkeitVorlage } from '@/lib/faelligkeit-vorlagen'

@@ -254,9 +254,9 @@ export async function countOpenSmartSuggestions(db: D1Database): Promise<number>
         )
         .bind(today),
     ])
-    const n = Number((countRes.results?.[0] as { n?: number } | undefined)?.n ?? 0)
+    const n = Number((countRes?.results?.[0] as { n?: number } | undefined)?.n ?? 0)
     let xorOk = 0
-    for (const row of xorRes.results ?? []) {
+    for (const row of xorRes?.results ?? []) {
       const raw = row as { payload?: string; titel?: string }
       let payload: Record<string, unknown> = {}
       try {

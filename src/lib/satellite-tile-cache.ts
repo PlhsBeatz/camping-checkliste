@@ -1,6 +1,5 @@
 import {
   SATELLITE_MAX_NATIVE_ZOOM,
-  SATELLITE_MAX_ZOOM,
   SATELLITE_MIN_ZOOM,
   satelliteTileUrl,
 } from '@/lib/satellite-tiles'

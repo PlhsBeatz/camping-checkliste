@@ -477,12 +477,6 @@ export function TravelersManager({
     fetchBerechtigungen()
   }, [editingTraveler])
 
-  const openNewGroup = () => {
-    setEditingGroup(null)
-    setGroupForm({ name: '', urlaubStandardMitnehmen: false })
-    setShowGroupDialog(true)
-  }
-
   const openEditGroup = (group: MitreisendenGruppe) => {
     setEditingGroup(group)
     setGroupForm({
@@ -542,12 +536,6 @@ export function TravelersManager({
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const openNew = () => {
-    setEditingTraveler(null)
-    setForm(emptyTravelerForm(defaultGruppeId))
-    setShowDialog(true)
   }
 
   const openInvite = (traveler: Mitreisender) => {

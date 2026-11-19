@@ -73,12 +73,6 @@ const appBuildId = (
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   env: {
     ...devVars,
     ...(appBuildId ? { NEXT_PUBLIC_APP_BUILD_ID: appBuildId } : {}),

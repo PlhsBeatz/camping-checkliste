@@ -167,7 +167,7 @@ export function resolveEffectiveDueDate(f: FaelligkeitCore): string | null {
         f.letzte_erledigung_am,
         f.intervall_einheit,
         f.intervall_wert,
-        f.intervall_rhythmus
+        f.intervall_rhythmus ?? undefined
       )
     }
     return null
@@ -249,7 +249,7 @@ export function computePersistedFaelligkeitFields(
       input.letzte_erledigung_am,
       input.intervall_einheit,
       input.intervall_wert,
-      input.intervall_rhythmus
+      input.intervall_rhythmus ?? undefined
     )
   }
 

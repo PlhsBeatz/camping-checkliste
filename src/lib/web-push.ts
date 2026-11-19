@@ -202,7 +202,7 @@ function headersForFetch(headers: Headers | Record<string, string>): Record<stri
   return headers
 }
 
-function bodyForFetch(body: ArrayBuffer): Uint8Array {
+function bodyForFetch(body: ArrayBuffer): Uint8Array<ArrayBuffer> {
   return new Uint8Array(body)
 }
 

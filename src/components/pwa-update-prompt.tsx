@@ -34,7 +34,7 @@ export function PwaUpdatePrompt() {
       return
     }
 
-    const registerSw = async () => {
+    const registerSw = async (): Promise<(() => void) | undefined> => {
       try {
         const reg = await navigator.serviceWorker.register('/sw.js', {
           scope: '/',
@@ -78,6 +78,7 @@ export function PwaUpdatePrompt() {
         }
       } catch (err) {
         console.warn('Service Worker registration failed:', err)
+        return undefined
       }
     }
 

@@ -28,9 +28,8 @@ export function groupEquipmentForPicker(
   for (const item of filtered) {
     const cat = categories.find((c) => c.id === item.kategorie_id)
     const mainId = cat?.hauptkategorie_id ?? 'unknown'
-    if (!mainGroups[mainId]) mainGroups[mainId] = {}
-    if (!mainGroups[mainId][item.kategorie_id]) mainGroups[mainId][item.kategorie_id] = []
-    mainGroups[mainId][item.kategorie_id].push(item)
+    const main = (mainGroups[mainId] ??= {})
+    ;(main[item.kategorie_id] ??= []).push(item)
   }
 
   const mainIds = Object.keys(mainGroups)

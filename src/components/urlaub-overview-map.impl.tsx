@@ -188,7 +188,7 @@ function UrlaubLeafletMap({
       ? { edgePad: 24, maxZoom: 14 }
       : { edgePad: 18, maxZoom: 13 }
 
-    const scheduleRefit = (map: L.Map) => {
+    const scheduleRefit = () => {
       refitTimers?.()
       const refit = () => {
         if (!mapRef.current || disposed) return
@@ -239,7 +239,7 @@ function UrlaubLeafletMap({
         }).addTo(map)
       }
 
-      scheduleRefit(map)
+      scheduleRefit()
 
       if (!interactive) {
         map.dragging.disable()

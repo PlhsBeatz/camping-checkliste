@@ -150,7 +150,6 @@ export function PackProfileGroupOverviewList({
   ownGroup,
   otherGroups,
   selectedProfile,
-  onProfileSelect,
   renderRow,
 }: {
   ownGroup: Mitreisender[]

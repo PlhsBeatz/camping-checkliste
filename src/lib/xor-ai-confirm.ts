@@ -29,11 +29,12 @@ function labelOf(c: XorCand): { left: string; right: string } {
   return { left, right }
 }
 
-export async function confirmXorCandidatesWithAi(
+/** Generisch, damit Zusatzfelder der Aufrufer (z. B. `kategorie_id`, Zähler) erhalten bleiben. */
+export async function confirmXorCandidatesWithAi<T extends XorCand>(
   db: D1Database,
   apiKey: string | null | undefined,
-  candidates: XorCand[]
-): Promise<XorCand[]> {
+  candidates: T[]
+): Promise<T[]> {
   if (candidates.length === 0) return []
   if (!apiKey) return candidates
 
