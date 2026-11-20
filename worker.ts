@@ -13,7 +13,7 @@ import openNextWorker from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
-import { withSecurityHeaders } from './src/lib/security-headers'
+import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
 
 export { PackingSyncDO }
 
@@ -176,6 +176,10 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<Response> {
+    // CSP-Berichte direkt beantworten – ohne Next.js, Middleware oder D1
+    if (new URL(request.url).pathname === CSP_REPORT_PATH) {
+      return handleCspReport(request)
+    }
     return withSecurityHeaders(await routeRequest(request, env, ctx))
   },
 
