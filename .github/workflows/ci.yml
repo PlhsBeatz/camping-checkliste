@@ -5,6 +5,8 @@ name: CI
 
 on:
   pull_request:
+    # „milestoned“/„edited“: Release-Prüfung neu bewerten, wenn Milestone oder „Closes #…“ nachgetragen wird
+    types: [opened, synchronize, reopened, edited, milestoned, demilestoned]
   workflow_call:
 
 concurrency:
@@ -39,3 +41,32 @@ jobs:
         run: pnpm lint
 
       # Sobald es Tests gibt: Schritt „pnpm test“ hier ergänzen.
+
+  # Prüft Version/Release-Notizen bei Release-PRs und warnt bei PRs ohne geplante Version (Milestone).
+  # Details: scripts/release/check.mjs. Für den Branch-Schutz „CI / Release-Prüfung“ als erforderlich eintragen.
+  release-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    name: Release-Prüfung
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Release-Prüfung
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/release/check.mjs
