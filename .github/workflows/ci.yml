@@ -10,7 +10,10 @@ on:
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Gruppe je PR *und* Ereignis: „opened“ und „milestoned“ kommen beim Anlegen eines PRs mit
+  # Milestone gleichzeitig – sie sollen sich nicht gegenseitig abbrechen (sonst rotes ✗ im PR).
+  # Neue Pushes („synchronize“) brechen weiterhin den vorherigen Push-Lauf ab.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action || 'call' }}
   # Nur bei PRs ältere Läufe abbrechen – Checks eines laufenden Deploys bleiben unangetastet.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
