@@ -78,43 +78,71 @@ set MODE=backfill
 node scripts/sync-project-status-labels.mjs
 ```
 
-## Versionierung (SemVer ab 1.x)
+## Versionen planen und veröffentlichen
 
-- **Produktversion** in `package.json` und `src/lib/app-version.ts` (`APP_VERSION`) – gleich halten.
-- **PATCH** = nur Fixes, **MINOR** = Features, **MAJOR** = großer Bruch.
-- **Build-ID**: kurzer Git-SHA (`NEXT_PUBLIC_APP_BUILD_ID` beim Deploy) – jeder Build eindeutig, ohne SemVer zu ändern.
-- Anzeige in der App: Einstellungen → **Infos zur App**.
+**Grundregel:** Mergen auf `main` deployt **nicht**. Live geht nur, was eine **neue Version** hat – und jede neue Version bekommt automatisch Tag + GitHub-Release.
 
-### Was sind Tag und Release?
+- **Produktversion** in `package.json` und `src/lib/app-version.ts` (`APP_VERSION`) – nie von Hand ändern, das machen die Release-Skripte.
+- **PATCH** = nur Fixes, **MINOR** = Features, **MAJOR** = großer Bruch. Erlaubt ist immer nur ein Schritt ab dem letzten Tag.
+- **Build-ID**: kurzer Git-SHA (`NEXT_PUBLIC_APP_BUILD_ID`) – zusätzlich zur Version, Anzeige unter Einstellungen → **Infos zur App**.
 
-- **Tag** (`v1.0.0`): Namensschild auf **einem bestimmten Commit** („genau dieser Code-Stand“). Entsteht beim Anlegen des Releases mit.
-- **Release**: die sichtbare Seite dazu (Titel + Notiz). Kein `git push`-Ersatz und kein Deploy – Deploy bleibt Push auf `main` / eure Action. Das Release **dokumentiert** nur den Stand.
+### Planung: Milestone = Version
 
-Du brauchst dafür **keinen** Extra-Token und **keinen** Terminal-Befehl – nur die GitHub-Weboberfläche (nachdem `1.0.0` auf `main` ist und deployed wurde).
+1. Pro geplanter Version einen Milestone anlegen (Issues → Milestones → New), **Titel genau die Version**, z. B. `1.4.0`; optional Zieldatum.
+2. Issues dem Milestone zuweisen. Kein Milestone = Backlog.
+3. Im Project das Feld **Milestone** einblenden und eine Ansicht „Releases“ anlegen (Board oder Tabelle, *Group by: Milestone*). Status-Spalten bleiben wie gehabt.
+4. PRs mit `Closes #123` verknüpfen – dann erkennt die Release-Prüfung die geplante Version.
 
-### Klickweg: erstes Release `v1.0.0`
+### Ablauf
 
-1. Im Browser das Repo öffnen: `https://github.com/PlhsBeatz/camping-checkliste`
-2. Rechts die Spalte **Releases** (oder Tab **Releases** unter Code) → **Create a new release** / **Draft a new release**
-3. **Choose a tag**: `v1.0.0` eintippen → **Create new tag: v1.0.0 on publish**
-4. **Target**: Branch **`main`** (der Commit, der gerade live ist)
-5. **Release title**: z. B. `1.0.0`
-6. **Describe this release** (Notiz), Beispiel:
+```text
+feat/… ─PR─▶ main   (CI, kein Deploy, Tracker-Issue wird aktualisiert)
+fix/…  ─PR─▶ main   (dito)
+                │
+   pnpm release 1.4.0   oder   Actions → „Release vorbereiten“
+                │
+release/1.4.0 ─PR „Release 1.4.0“─▶ main
+                │
+   Checks → Build → D1-Migrationen → Deploy → Tag v1.4.0 + Release → Milestone zu
+```
 
-   ```text
-   Erste nummerierte Produktiv-Release.
+### Release lokal
 
-   - Versionierung und App-Infos (Version, Roadmap)
-   - Feedback getrennt unter Einstellungen
-   - GitHub Project als Status-Quelle (Todo / In Progress / In Test / Done)
-   ```
+```powershell
+pnpm release:status          # Was ist live, was liegt unveröffentlicht auf main, welcher Milestone ist bereit?
+pnpm release minor           # oder: patch | major | 1.4.0
+#   → Branch release/1.4.0, Version angehoben, Entwurf docs/releases/v1.4.0.md
+#   Notizen ausformulieren, Zeile „<!-- ENTWURF …“ entfernen
+pnpm release:publish         # Commit, Push, PR „Release 1.4.0“
+#   PR auf GitHub mergen → Deploy + Release laufen automatisch
+git switch main ; git pull   # neue Version + Tag lokal holen
+```
 
-7. Optional: „Set as the latest release“ aktiv lassen
-8. **Publish release**
+Abbrechen vor dem Publish: `git restore . ; git clean -fq docs/releases ; git switch main ; git branch -D release/1.4.0`
 
-Fertig. Unter Releases siehst du danach `v1.0.0`; der Tag erscheint auch unter dem Tab **Tags** / in der Commit-Historie als Markierung.
+### Release über GitHub
 
-Spätere Releases genauso mit `v1.0.1`, `v1.1.0`, … – immer erst Version im Code anheben und deployen, dann Release mit passendem Tag.
+Actions → **Release vorbereiten** → Run workflow → Ziel (`patch`/`minor`/`major`/`1.4.0`). Ergebnis ist derselbe PR; Notizen dann direkt im PR bearbeiten (Datei `docs/releases/v1.4.0.md` → Edit).
+
+Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, damit die CI auf dem Release-PR startet. Fehlt er, greift `github.token` – dann unter *Settings → Actions → General* „Allow GitHub Actions to create and approve pull requests“ aktivieren.
+
+### Leitplanken
+
+| Wo | Was |
+|----|-----|
+| PR-Check **Release-Prüfung** | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
+| Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, danach Tag + Release + Milestone schließen. |
+| Issue **🚀 Nicht veröffentlichte Änderungen** | Automatisch nach jedem Merge: Liste der unveröffentlichten PRs, Milestone-Fortschritt, Hinweis „Release X bereit“. Schließt sich nach dem Release. |
+
+**Hotfix**: `pnpm release patch` nimmt alles mit, was auf `main` liegt. Liegen dort schon neue Features, warnt die Prüfung – dann lieber als Minor veröffentlichen. Deshalb: nur Fertiges mergen, getestet wird auf dem Branch.
+
+**Notfall-Redeploy** desselben Stands: im Actions-Lauf des Releases „Re-run jobs“ – kein neuer Build ohne Version.
+
+### Einmalig einrichten
+
+1. Branch-Schutz für `main` (Settings → Branches → Add rule): *Require a pull request* + *Require status checks*: `CI / Checks` und `CI / Release-Prüfung`.
+2. Milestones für die nächsten Versionen anlegen und Issues zuordnen.
+3. Project-Ansicht „Releases“ (Group by Milestone) anlegen.
 
 ## App-Seiten
 

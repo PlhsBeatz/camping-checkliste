@@ -1,0 +1,60 @@
+name: Release vorbereiten
+
+# Dasselbe wie lokal `pnpm release <ziel>` + `pnpm release:publish`:
+#   Branch release/X.Y.Z, Version anheben, Entwurf docs/releases/vX.Y.Z.md, PR „Release X.Y.Z“.
+# Notizen danach im PR ausformulieren (ENTWURF-Zeile entfernen) und mergen → Deploy + Release.
+#
+# Token: GH_PROJECT_TOKEN (Classic-PAT, Scope repo), falls vorhanden. Damit startet die CI auch
+# auf dem Release-PR – Pushes/PRs über den eingebauten github.token lösen keine Workflows aus.
+# Ohne PAT: unter Settings → Actions → General „Allow GitHub Actions to create … pull requests“
+# aktivieren und die CI im PR einmal per leerem Commit anstoßen.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ziel:
+        description: 'patch, minor, major oder eine Version wie 1.4.0 (= Milestone-Titel)'
+        required: true
+        default: minor
+        type: string
+
+concurrency:
+  group: release-prepare
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    name: Release-PR anlegen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GH_PROJECT_TOKEN || github.token }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Git-Autor setzen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Version anheben + Notizen-Entwurf
+        env:
+          GH_TOKEN: ${{ secrets.GH_PROJECT_TOKEN || github.token }}
+          ZIEL: ${{ inputs.ziel }}
+        run: node scripts/release/prepare.mjs "$ZIEL" --ci
+
+      - name: Commit, Push, PR
+        env:
+          GH_TOKEN: ${{ secrets.GH_PROJECT_TOKEN || github.token }}
+        run: node scripts/release/publish.mjs

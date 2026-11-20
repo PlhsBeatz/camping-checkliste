@@ -1,12 +1,20 @@
 name: Deploy to Cloudflare Workers
 
-# Ablauf bei jedem Push auf `main`:
-#   1. Checks (Typprüfung + Lint) – schlagen sie fehl, passiert nichts weiter
-#   2. Build
-#   3. D1-Migrationen auf die Produktions-DB anwenden
-#   4. Worker deployen – nur wenn die Migrationen erfolgreich waren
+# Deploy nur bei neuer Version (Release-PR gemergt) – nicht bei jedem Merge auf `main`.
 #
-# Der CLOUDFLARE_API_TOKEN braucht dafür neben „Workers Scripts: Edit“ auch „D1: Edit“.
+# Ablauf bei jedem Push auf `main`:
+#   1. Version prüfen: Hat die Version aus package.json schon einen Tag vX.Y.Z?
+#        ja   → kein Build, kein Deploy (Änderungen sammeln sich fürs nächste Release)
+#        nein → weiter mit 2.
+#   2. Checks (Typprüfung + Lint) – schlagen sie fehl, passiert nichts weiter
+#   3. Build
+#   4. D1-Migrationen auf die Produktions-DB anwenden
+#   5. Worker deployen – nur wenn die Migrationen erfolgreich waren
+#   6. Tag vX.Y.Z + GitHub-Release (Text aus docs/releases/vX.Y.Z.md), Milestone schließen
+#   7. Immer: Issue „🚀 Nicht veröffentlichte Änderungen“ aktualisieren bzw. schließen
+#
+# Ein Release startest du mit `pnpm release …` (lokal) oder Actions → „Release vorbereiten“.
+# Der CLOUDFLARE_API_TOKEN braucht neben „Workers Scripts: Edit“ auch „D1: Edit“.
 
 on:
   push:
@@ -18,18 +26,48 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+permissions:
+  contents: write # Tag + Release
+  issues: write # Tracker-Issue, Milestone schließen
+  pull-requests: read
+
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    name: Version prüfen
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Neue Version?
+        id: gate
+        run: node scripts/release/deploy-gate.mjs
+
   checks:
+    needs: version
+    if: needs.version.outputs.deploy == 'true'
     name: Checks
     uses: ./.github/workflows/ci.yml
 
   deploy:
-    needs: checks
+    needs: [version, checks]
+    if: needs.version.outputs.deploy == 'true'
     runs-on: ubuntu-latest
-    name: Deploy
+    name: Deploy ${{ needs.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cache Next.js build
         uses: actions/cache@v4
@@ -79,3 +117,30 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Erst nach erfolgreichem Deploy: Tag + Release markieren genau den Stand, der live ist.
+      - name: Tag + GitHub-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/finalize.mjs
+
+  tracker:
+    needs: [version, deploy]
+    # Auch wenn nicht deployt wurde (deploy = skipped); nicht nach einem fehlgeschlagenen Deploy.
+    if: always() && needs.version.result == 'success' && needs.deploy.result != 'failure' && needs.deploy.result != 'cancelled'
+    runs-on: ubuntu-latest
+    name: Unveröffentlichte Änderungen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tracker-Issue aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/tracker.mjs

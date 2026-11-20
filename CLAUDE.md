@@ -11,8 +11,11 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 ## Arbeitsweise
 
 - Antworten, Commit-Messages und Code-Kommentare auf Deutsch (wie im bestehenden Code).
-- **Nie direkt auf `main` committen oder pushen** – jeder Push auf `main` deployt sofort nach Produktion
-  (`.github/workflows/deploy.yml`). Immer einen Branch anlegen (`fix/…`, `feat/…`, `chore/…`).
+- **Nie direkt auf `main` committen oder pushen** – immer einen Branch anlegen (`fix/…`, `feat/…`, `chore/…`)
+  und per PR mergen. Deployt wird nur, wenn auf `main` eine neue Version ohne Tag steht (Release-PR).
+- **Version nie von Hand ändern** (`package.json`, `src/lib/app-version.ts`) – Releases laufen über
+  `pnpm release …` bzw. den Workflow „Release vorbereiten“ (siehe `docs/github-workflow.md`).
+  Release-Notizen liegen in `docs/releases/vX.Y.Z.md`. PRs möglichst mit `Closes #…` auf ein Issue mit Milestone verknüpfen.
 - Vor dem Commit prüfen: `pnpm exec tsc --noEmit` und `pnpm lint`. Keine neuen Typfehler einführen.
 - Kleine, in sich geschlossene Änderungen; pro Aufgabe ein Branch.
 - Nichts deployen und keine Migrationen mit `--remote` ausführen – das macht Andreas selbst.
