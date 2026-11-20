@@ -13,11 +13,7 @@
     "release": "node scripts/release/prepare.mjs",
     "release:publish": "node scripts/release/publish.mjs",
     "release:status": "node scripts/release/status.mjs",
-    "cf-typegen":"wrangler types --env-interface CloudflareEnv env.d.ts",
-    "db:migrate:0026": "powershell -ExecutionPolicy Bypass -File ./scripts/migrate-0026.ps1",
-    "db:migrate:0026:remote": "powershell -ExecutionPolicy Bypass -File ./scripts/migrate-0026.ps1 -Remote",
-    "db:repair:mitreisende": "powershell -ExecutionPolicy Bypass -File ./scripts/repair-mitreisende-schema.ps1",
-    "db:repair:mitreisende:remote": "powershell -ExecutionPolicy Bypass -File ./scripts/repair-mitreisende-schema.ps1 -Remote"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv env.d.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -58,7 +54,6 @@
     "@swc/helpers": "0.5.5",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.13.18",
-    "caniuse-lite": "1.0.30001281",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.0",
@@ -109,7 +104,7 @@
     "typescript": "^5",
     "wrangler": "^4.151.3"
   },
-  "packageManager": "pnpm@10.0.0-rc.2+sha512.b6e59b96f90ca92449ac2f6dca9b430880448fc97d21f0fa9200e3d5ddb5289ad535255400554f7f3486e2d60058492161aaa9b58828e81f50c096718be9d156",
+  "packageManager": "pnpm@10.34.9",
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
