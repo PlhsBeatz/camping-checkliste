@@ -31,3 +31,7 @@ data.sql
 .cursorrules
 
 .VSCodeCounter/
+
+# Altes Build-Artefakt (next-pwa/Workbox), wird nicht mehr genutzt
+public/workbox-*.js
+
