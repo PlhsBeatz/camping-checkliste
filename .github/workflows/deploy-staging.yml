@@ -7,6 +7,7 @@ name: Deploy Staging
 #   - Actions → „Deploy Staging“ → „Run workflow“ und dort den Branch wählen
 #   - Label „staging“ an einem PR: deployt den PR, und bei jedem weiteren Push erneut
 #   - Push auf den Branch `staging`
+#   - Automatisch nach erfolgreichem Produktiv-Deploy (deploy.yml, Job „Staging nachziehen“)
 #
 # Es gibt nur EINE Staging-Umgebung: Der letzte Deploy gewinnt. Migrationen aus dem PR landen
 # in der Staging-DB und bleiben dort, auch wenn der PR verworfen wird (siehe docs/staging.md).
