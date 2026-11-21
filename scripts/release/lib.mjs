@@ -3,7 +3,7 @@
 // Authentifizierung für `gh`: lokal über `gh auth login`, in Actions über GH_TOKEN.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 

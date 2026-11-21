@@ -10,6 +10,21 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  // `eslint .` (statt `next lint`) prüft das ganze Repo – Build-Ausgaben und generierte Dateien auslassen
+  {
+    ignores: [
+      ".next/**",
+      ".open-next/**",
+      ".wrangler/**",
+      "out/**",
+      "build/**",
+      "public/sw.js",
+      "public/swe-worker-*.js",
+      "public/workbox-*.js",
+      "next-env.d.ts",
+      "env.d.ts",
+    ],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
