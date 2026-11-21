@@ -1,7 +1,7 @@
 /**
  * Backup-Bundle in D1 importieren (mergeById = UPSERT: ON CONFLICT … DO UPDATE, kein INSERT OR REPLACE bei RESTRICT-Ketten).
  */
-import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
+import type { D1Database, D1PreparedStatement, R2Bucket } from '@cloudflare/workers-types'
 
 import type { BackupBundle, ImportResult, ImportMode } from './types'
 import { BACKUP_FORMAT_VERSION } from './types'
@@ -66,35 +66,159 @@ export function normalizeImportBundle(raw: unknown): { bundle: BackupBundle; war
   return { bundle, warnings }
 }
 
-const pragmaCache = new WeakMap<
-  D1Database,
-  Map<string, Set<string>>
->()
+/**
+ * Worker-Limit: Pro Request sind nur ~1.000 Aufrufe an Cloudflare-Dienste (D1, R2, …) erlaubt
+ * (Free-Tier). Ein `db.batch()` zählt als ein Aufruf. Darüber schlägt jede weitere Abfrage fehl –
+ * früher wurde jede Zeile einzeln geschrieben, sodass große Sicherungen nach ~1.000 Zeilen
+ * abbrachen (inkl. irreführender „PRAGMA fehlgeschlagen“-Warnungen).
+ */
+const MAX_D1_AUFRUFE = 900
+/** Puffer für Nacharbeiten (mitreisende.user_id) nach dem Schreiben */
+const D1_AUFRUFE_RESERVE = 10
+/** Zeilen pro `db.batch()`; ein Batch ist atomar (Fehler → kompletter Block zurückgerollt). */
+const SCHREIB_BATCH_GROESSE = 50
 
-async function tableExists(db: D1Database, table: string): Promise<boolean> {
-  const row = await db
-    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?")
-    .bind(table)
-    .first<{ name: string }>()
-  return Boolean(row?.name)
+class D1Budget {
+  used = 0
+  constructor(private readonly max: number) {}
+  /** true, wenn noch `n` Aufrufe frei sind (und verbucht sie) */
+  take(n = 1): boolean {
+    if (this.used + n > this.max) return false
+    this.used += n
+    return true
+  }
 }
 
-async function getColumnSet(db: D1Database, table: string): Promise<Set<string> | null> {
-  let m = pragmaCache.get(db)
-  if (!m) {
-    m = new Map()
-    pragmaCache.set(db, m)
+function isSubrequestLimitError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e)
+  return /too many (api requests|subrequests)/i.test(msg)
+}
+
+interface TableSchema {
+  columns: Set<string>
+  /** Spalte → referenzierte Tabelle */
+  foreignKeys: { from: string; table: string }[]
+}
+
+/**
+ * Spalten und Fremdschlüssel aller betroffenen Tabellen – möglichst in einem einzigen Batch.
+ * Tabellennamen stammen ausschließlich aus BACKUP_TABLE_ORDER (Whitelist), daher Interpolation ok.
+ * Fehlende Tabellen liefern bei PRAGMA eine leere Ergebnisliste.
+ */
+async function loadTableSchemas(
+  db: D1Database,
+  tables: string[],
+  budget: D1Budget
+): Promise<Map<string, TableSchema>> {
+  const out = new Map<string, TableSchema>()
+  if (tables.length === 0) return out
+
+  const toSchema = (
+    cols: { name?: string }[],
+    fks: { from?: string; table?: string }[]
+  ): TableSchema => ({
+    columns: new Set(cols.map((c) => c.name).filter((n): n is string => Boolean(n))),
+    foreignKeys: fks
+      .filter((f) => typeof f.from === 'string' && typeof f.table === 'string')
+      .map((f) => ({ from: f.from as string, table: f.table as string })),
+  })
+
+  if (budget.take()) {
+    try {
+      const stmts = tables.flatMap((t) => [
+        db.prepare(`PRAGMA table_info(${t})`),
+        db.prepare(`PRAGMA foreign_key_list(${t})`),
+      ])
+      const res = await db.batch<Record<string, unknown>>(stmts)
+      tables.forEach((t, i) => {
+        out.set(
+          t,
+          toSchema(
+            (res[i * 2]?.results ?? []) as { name?: string }[],
+            (res[i * 2 + 1]?.results ?? []) as { from?: string; table?: string }[]
+          )
+        )
+      })
+      return out
+    } catch {
+      /* Rückfall: einzeln abfragen */
+    }
   }
-  const hit = m.get(table)
-  if (hit) return hit
-  try {
-    const r = await db.prepare(`PRAGMA table_info(${table})`).all<{ name: string }>()
-    const set = new Set((r.results ?? []).map((x) => x.name).filter(Boolean))
-    m.set(table, set)
-    return set
-  } catch {
-    return null
+
+  for (const t of tables) {
+    if (!budget.take(2)) break
+    try {
+      const cols = await db.prepare(`PRAGMA table_info(${t})`).all<{ name?: string }>()
+      let fks: { from?: string; table?: string }[] = []
+      try {
+        fks = (await db.prepare(`PRAGMA foreign_key_list(${t})`).all<{ from?: string; table?: string }>())
+          .results ?? []
+      } catch {
+        /* ohne FK-Info → statische Reihenfolge */
+      }
+      out.set(t, toSchema(cols.results ?? [], fks))
+    } catch {
+      /* Tabelle bleibt unbekannt → wird übersprungen */
+    }
   }
+  return out
+}
+
+/**
+ * Topologische Sortierung nach Fremdschlüsseln (Eltern vor Kindern).
+ * Tiebreak und Rückfall bei Zyklen: Reihenfolge in BACKUP_TABLE_ORDER.
+ */
+export function orderTablesForImport(
+  tables: string[],
+  dependsOn: (table: string) => string[]
+): { order: string[]; cycle: string[] } {
+  const set = new Set(tables)
+  const staticIndex = (t: string) => {
+    const i = BACKUP_TABLE_ORDER.indexOf(t)
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const remaining = [...tables].sort((x, y) => staticIndex(x) - staticIndex(y))
+  const placed = new Set<string>()
+  const order: string[] = []
+  const cycle: string[] = []
+  while (remaining.length > 0) {
+    const idx = remaining.findIndex((t) =>
+      dependsOn(t).every((dep) => dep === t || !set.has(dep) || placed.has(dep))
+    )
+    const pick = idx === -1 ? 0 : idx
+    if (idx === -1) cycle.push(remaining[0]!)
+    const [t] = remaining.splice(pick, 1)
+    placed.add(t!)
+    order.push(t!)
+  }
+  return { order, cycle }
+}
+
+/**
+ * Zeilen mit Selbstbezug (z. B. transportmittel.traeger_transport_id) so sortieren,
+ * dass referenzierte Zeilen zuerst geschrieben werden.
+ */
+export function sortSelfReferencingRows(
+  rows: Record<string, unknown>[],
+  selfRefColumns: string[]
+): Record<string, unknown>[] {
+  if (selfRefColumns.length === 0 || rows.length < 2) return rows
+  const ids = new Set(rows.map((r) => r.id).filter((v): v is string => typeof v === 'string'))
+  const placed = new Set<string>()
+  const remaining = [...rows]
+  const out: Record<string, unknown>[] = []
+  while (remaining.length > 0) {
+    const idx = remaining.findIndex((r) =>
+      selfRefColumns.every((c) => {
+        const v = r[c]
+        return typeof v !== 'string' || v === r.id || !ids.has(v) || placed.has(v)
+      })
+    )
+    const [r] = remaining.splice(idx === -1 ? 0 : idx, 1)
+    if (typeof r!.id === 'string') placed.add(r!.id)
+    out.push(r!)
+  }
+  return out
 }
 
 /**
@@ -128,20 +252,26 @@ const USER_ID_REF_COLUMNS: Record<string, readonly string[]> = {
  */
 async function buildUserIdRemapForEmailCollisions(
   db: D1Database,
-  userRows: Record<string, unknown>[]
+  userRows: Record<string, unknown>[],
+  budget: D1Budget
 ): Promise<Map<string, string>> {
   const remap = new Map<string, string>()
+  if (!budget.take()) return remap
+  /** Eine Abfrage statt einer pro Benutzer (Worker-Limit); Benutzerzahl ist klein. */
+  const existingRows =
+    (await db.prepare('SELECT id, email FROM users').all<{ id: string; email: string | null }>()).results ?? []
+  const idByEmail = new Map<string, string>()
+  for (const r of existingRows) {
+    if (typeof r.email === 'string' && r.email.trim()) idByEmail.set(r.email.trim().toLowerCase(), r.id)
+  }
   for (const raw of userRows) {
     const bid = raw.id
     const email = raw.email
     if (typeof bid !== 'string' || typeof email !== 'string' || !email.trim()) continue
 
-    const existing = await db
-      .prepare('SELECT id FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))')
-      .bind(email.trim())
-      .first<{ id: string }>()
-    if (existing && existing.id !== bid) {
-      remap.set(bid, existing.id)
+    const existingId = idByEmail.get(email.trim().toLowerCase())
+    if (existingId && existingId !== bid) {
+      remap.set(bid, existingId)
     }
   }
   return remap
@@ -167,13 +297,12 @@ function applyUserIdRemapToRow(
   return changed ? out : row
 }
 
-async function upsertUserFromBackup(
+function buildUserUpsertStatement(
   db: D1Database,
   rawRow: Record<string, unknown>,
-  allowed: Set<string> | null,
-  userIdRemap: Map<string, string>,
-  dryRun: boolean
-): Promise<void> {
+  allowed: Set<string>,
+  userIdRemap: Map<string, string>
+): D1PreparedStatement | null {
   const backupId = String(rawRow.id ?? '')
   if (!backupId) throw new Error('users-Zeile ohne id')
 
@@ -184,11 +313,9 @@ async function upsertUserFromBackup(
     const rest = { ...data }
     delete rest.id
     const setCols = Object.keys(rest)
-    if (setCols.length === 0) return
+    if (setCols.length === 0) return null
     const sql = `UPDATE users SET ${setCols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`
-    const vals = [...setCols.map((c) => rest[c]), targetId]
-    if (!dryRun) await db.prepare(sql).bind(...vals).run()
-    return
+    return db.prepare(sql).bind(...setCols.map((c) => rest[c]), targetId)
   }
 
   const cols = Object.keys(data)
@@ -196,7 +323,7 @@ async function upsertUserFromBackup(
   if (sql === null) {
     throw new Error('users: UPSERT nicht erzeugbar')
   }
-  if (!dryRun) await db.prepare(sql).bind(...cols.map((c) => data[c])).run()
+  return db.prepare(sql).bind(...cols.map((c) => data[c]))
 }
 
 /**
@@ -238,11 +365,11 @@ function buildMergeUpsertSql(table: string, cols: string[]): string | null {
 function filterRowForTable(
   table: string,
   row: Record<string, unknown>,
-  allowed: Set<string> | null
+  allowed: Set<string>
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [k, val] of Object.entries(row)) {
-    if (allowed && !allowed.has(k)) continue
+    if (!allowed.has(k)) continue
     if (val === undefined) continue
     out[k] = val
   }
@@ -255,8 +382,9 @@ function filterRowForTable(
  * vor (Merge-Reihenfolge oder Export ohne vollständige Mitreisenden-Zeilen).
  */
 async function reconcileMitreisendeUserIds(db: D1Database): Promise<void> {
-  await db
-    .prepare(
+  /** Ein Batch = ein Aufruf (Worker-Limit) */
+  await db.batch([
+    db.prepare(
       `
       UPDATE mitreisende
       SET user_id = (
@@ -267,10 +395,8 @@ async function reconcileMitreisendeUserIds(db: D1Database): Promise<void> {
         SELECT 1 FROM users u WHERE u.mitreisender_id = mitreisende.id
       )
     `
-    )
-    .run()
-  await db
-    .prepare(
+    ),
+    db.prepare(
       `
       UPDATE mitreisende
       SET user_id = NULL,
@@ -278,8 +404,8 @@ async function reconcileMitreisendeUserIds(db: D1Database): Promise<void> {
       WHERE user_id IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM users WHERE users.id = mitreisende.user_id)
     `
-    )
-    .run()
+    ),
+  ])
 }
 
 export async function importBackupBundle(
@@ -304,10 +430,20 @@ export async function importBackupBundle(
     }
   }
 
+  const budget = new D1Budget(MAX_D1_AUFRUFE - D1_AUFRUFE_RESERVE)
+  const tablesInBundle = BACKUP_TABLE_ORDER.filter((t) => bundle.data[t]?.length)
+  /** mitreisende/users immer mitladen – für E-Mail-Abgleich und Nacharbeit nach dem Import */
+  const schemaTables = [...new Set([...tablesInBundle, 'users', 'mitreisende'])]
+  const schemas = await loadTableSchemas(db, schemaTables, budget)
+  const schemaOf = (t: string): TableSchema | undefined => {
+    const sc = schemas.get(t)
+    return sc && sc.columns.size > 0 ? sc : undefined
+  }
+
   const userBundleRows = bundle.data['users'] ?? []
   let userIdRemap = new Map<string, string>()
-  if (userBundleRows.length > 0 && (await tableExists(db, 'users'))) {
-    userIdRemap = await buildUserIdRemapForEmailCollisions(db, userBundleRows)
+  if (userBundleRows.length > 0 && schemaOf('users')) {
+    userIdRemap = await buildUserIdRemapForEmailCollisions(db, userBundleRows, budget)
     if (userIdRemap.size > 0) {
       warnings.push(
         `${userIdRemap.size} Benutzerkonto(n) aus dem Backup haben dieselbe E-Mail wie bereits in der Datenbank — die bestehende Zeile wird mit den Backup-Daten aktualisiert; Verweise im Backup werden auf deren \`id\` umgebogen (verhindert SQLITE_CONSTRAINT UNIQUE auf users.email).`
@@ -326,17 +462,33 @@ export async function importBackupBundle(
     }
   }
 
-  const order = BACKUP_TABLE_ORDER.filter((t) => bundle.data[t]?.length)
+  const { order, cycle } = orderTablesForImport(tablesInBundle, (t) =>
+    (schemaOf(t)?.foreignKeys ?? []).map((f) => f.table)
+  )
+  if (cycle.length > 0) {
+    warnings.push(
+      `Zyklische Fremdschlüssel zwischen Tabellen (${cycle.join(', ')}) — Reihenfolge laut Standardliste.`
+    )
+  }
+
+  /** Gesetzt, sobald das Aufruf-Budget erschöpft ist – danach wird nichts mehr geschrieben. */
+  let abgebrochen = false
+  const nichtImportiert: string[] = []
 
   for (const table of order) {
-    const rows = bundle.data[table] ?? []
-    if (rows.length === 0) continue
-
-    const allowed = await getColumnSet(db, table)
-    if (!allowed || allowed.size === 0) {
-      warnings.push(`Tabelle ${table}: existiert nicht oder PRAGMA fehlgeschlagen — übersprungen.`)
+    if (abgebrochen) {
+      nichtImportiert.push(table)
       continue
     }
+    const schema = schemaOf(table)
+    if (!schema) {
+      warnings.push(`Tabelle ${table}: existiert nicht in der Zieldatenbank — übersprungen.`)
+      continue
+    }
+    const allowed = schema.columns
+    const selfRefCols = schema.foreignKeys.filter((f) => f.table === table).map((f) => f.from)
+    const rows = sortSelfReferencingRows(bundle.data[table] ?? [], selfRefCols)
+    if (rows.length === 0) continue
 
     if (table === 'ausruestungsgegenstaende') {
       const missingLifecycle = AUSRUESTUNG_LIFECYCLE_COLUMNS.filter((col) => {
@@ -350,7 +502,8 @@ export async function importBackupBundle(
       }
     }
 
-    let count = 0
+    /** Vorbereitete Schreibvorgänge dieser Tabelle (Label für Fehlermeldungen) */
+    const pending: { label: string; stmt: D1PreparedStatement }[] = []
 
     for (const rawRow of rows) {
       if (table === 'users') {
@@ -362,21 +515,15 @@ export async function importBackupBundle(
           continue
         }
         try {
-          await upsertUserFromBackup(db, rawRow, allowed, userIdRemap, opts.dryRun)
-          count++
+          const stmt = buildUserUpsertStatement(db, rawRow, allowed, userIdRemap)
+          if (stmt) pending.push({ label: String(rawRow.id ?? '?'), stmt })
         } catch (e) {
-          errors.push(
-            `${table} ${String(rawRow.id ?? count)}: ${e instanceof Error ? e.message : String(e)}`
-          )
+          errors.push(`${table} ${String(rawRow.id ?? '?')}: ${e instanceof Error ? e.message : String(e)}`)
         }
         continue
       }
 
-      const rowSource = applyUserIdRemapToRow(
-        table,
-        rawRow as Record<string, unknown>,
-        userIdRemap
-      )
+      const rowSource = applyUserIdRemapToRow(table, rawRow, userIdRemap)
       if (table === 'einladungen') {
         const tok = rowSource.token
         if (tok === undefined || tok === null || String(tok) === '') {
@@ -388,7 +535,6 @@ export async function importBackupBundle(
       const row = filterRowForTable(table, rowSource, allowed)
       const cols = Object.keys(row)
       if (cols.length === 0) continue
-      const vals = cols.map((c) => row[c])
 
       const sql = buildMergeUpsertSql(table, cols)
       if (sql === null) {
@@ -398,23 +544,68 @@ export async function importBackupBundle(
         )
         continue
       }
-      try {
-        if (!opts.dryRun) await db.prepare(sql).bind(...vals).run()
-        count++
-      } catch (e) {
-        errors.push(
-          `${table} ${String(rowSource.id ?? rowSource.user_id ?? count)}: ${e instanceof Error ? e.message : String(e)}`
-        )
+      pending.push({
+        label: String(rowSource.id ?? rowSource.user_id ?? pending.length),
+        stmt: db.prepare(sql).bind(...cols.map((c) => row[c])),
+      })
+    }
+
+    let count = 0
+    if (opts.dryRun) {
+      count = pending.length
+    } else {
+      for (let i = 0; i < pending.length && !abgebrochen; i += SCHREIB_BATCH_GROESSE) {
+        const chunk = pending.slice(i, i + SCHREIB_BATCH_GROESSE)
+        if (!budget.take()) {
+          abgebrochen = true
+          break
+        }
+        try {
+          await db.batch(chunk.map((c) => c.stmt))
+          count += chunk.length
+          continue
+        } catch (e) {
+          if (isSubrequestLimitError(e)) {
+            abgebrochen = true
+            break
+          }
+          /* Batch ist atomar zurückgerollt → einzeln wiederholen, um fehlerhafte Zeilen zu benennen */
+        }
+        for (const c of chunk) {
+          if (!budget.take()) {
+            abgebrochen = true
+            break
+          }
+          try {
+            await c.stmt.run()
+            count++
+          } catch (e) {
+            if (isSubrequestLimitError(e)) {
+              abgebrochen = true
+              break
+            }
+            errors.push(`${table} ${c.label}: ${e instanceof Error ? e.message : String(e)}`)
+          }
+        }
       }
+      if (abgebrochen) nichtImportiert.push(`${table} (teilweise: ${count}/${pending.length})`)
     }
     tablesWritten[table] = count
   }
 
+  if (abgebrochen) {
+    errors.unshift(
+      `Import angehalten: Limit von ca. ${MAX_D1_AUFRUFE} Datenbank-Aufrufen pro Anfrage erreicht. ` +
+        'Bereits geschriebene Zeilen bleiben erhalten. Bitte den Import mit derselben Datei erneut starten – ' +
+        `er führt Zeilen per ID zusammen und setzt fort. Nicht (vollständig) importiert: ${nichtImportiert.join(', ')}`
+    )
+  }
+
   if (!opts.dryRun) {
     try {
-      const hasMitreisande = Boolean((await tableExists(db, 'mitreisende')) && (await getColumnSet(db, 'mitreisende'))?.has('user_id'))
-      const hasUsers = Boolean((await tableExists(db, 'users')) && (await getColumnSet(db, 'users'))?.has('mitreisender_id'))
-      if (hasMitreisande && hasUsers) {
+      const hasMitreisende = Boolean(schemaOf('mitreisende')?.columns.has('user_id'))
+      const hasUsers = Boolean(schemaOf('users')?.columns.has('mitreisender_id'))
+      if (hasMitreisende && hasUsers) {
         await reconcileMitreisendeUserIds(db)
       }
     } catch (e) {

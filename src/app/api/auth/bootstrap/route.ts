@@ -3,11 +3,16 @@ import { getDB, getUsersCount, createUser, CloudflareEnv } from '@/lib/db'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
+import type { UserRole } from '@/lib/user-roles'
+
+const ERSTER_BENUTZER_ROLLE: UserRole = 'system_admin'
 
 /**
- * Bootstrap: Erstellt den ersten Admin, wenn noch keine User existieren.
+ * Bootstrap: Erstellt den ersten Benutzer als System-Admin, wenn noch keine User existieren.
+ * Nur der System-Admin hat Zugriff auf Systemfunktionen (z. B. Datensicherung/Import) –
+ * ohne ihn wäre eine frische Umgebung (z. B. Staging) nicht vollständig verwaltbar.
  * Body: { email, password }
- * Sollte nach dem ersten Aufruf deaktiviert oder geschützt werden.
+ * Ist gesperrt, sobald mindestens ein Benutzer existiert.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -32,7 +37,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const userId = await createUser(db, email, await hashPassword(password), 'admin', null)
+    const userId = await createUser(db, email, await hashPassword(password), ERSTER_BENUTZER_ROLLE, null)
     if (!userId) {
       return NextResponse.json(
         { success: false, error: 'Benutzer konnte nicht erstellt werden' },
@@ -43,7 +48,7 @@ export async function POST(request: NextRequest) {
     const jwt = await createToken({
       id: userId,
       email,
-      role: 'admin',
+      role: ERSTER_BENUTZER_ROLLE,
       mitreisender_id: null
     })
 
