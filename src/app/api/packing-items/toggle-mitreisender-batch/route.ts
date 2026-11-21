@@ -12,6 +12,7 @@ import { notifyPackingSyncChange, type PackingSyncPatchOp } from '@/lib/packing-
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 const MAX_BATCH = 20
 
@@ -120,7 +121,7 @@ export async function PUT(request: NextRequest) {
       data: { updated: patches.length, failed, total: updates.length },
     })
   } catch (error) {
-    console.error('Error batch toggling mitreisender status:', error)
+    logger.error('Error batch toggling mitreisender status', error, { route: '/api/packing-items/toggle-mitreisender-batch' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

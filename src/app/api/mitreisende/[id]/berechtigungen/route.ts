@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getMitreisendeBerechtigungen, setMitreisendeBerechtigungen, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 export async function GET(
   _request: NextRequest,
@@ -22,7 +23,7 @@ export async function GET(
     const berechtigungen = await getMitreisendeBerechtigungen(db, id)
     return NextResponse.json({ success: true, data: berechtigungen })
   } catch (error) {
-    console.error('Error fetching berechtigungen:', error)
+    logger.error('Error fetching berechtigungen', error, { route: '/api/mitreisende/[id]/berechtigungen' })
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
@@ -53,7 +54,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error saving berechtigungen:', error)
+    logger.error('Error saving berechtigungen', error, { route: '/api/mitreisende/[id]/berechtigungen' })
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

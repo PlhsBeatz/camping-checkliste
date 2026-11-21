@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getUsersCount, createUser, CloudflareEnv } from '@/lib/db'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
+import { logger } from '@/lib/logger'
 
 /**
  * Bootstrap: Erstellt den ersten Admin, wenn noch keine User existieren.
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(COOKIE_NAME, jwt, getAuthCookieOptions())
     return response
   } catch (error) {
-    console.error('Bootstrap error:', error)
+    logger.error('Bootstrap error', error, { route: '/api/auth/bootstrap' })
     return NextResponse.json(
       { success: false, error: 'Bootstrap fehlgeschlagen' },
       { status: 500 }

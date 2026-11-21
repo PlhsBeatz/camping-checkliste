@@ -15,6 +15,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { canAccessVacation, canConfirmVorgemerktForChild } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 export async function POST(request: NextRequest) {
   try {
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error confirming vorgemerkt:', error)
+    logger.error('Error confirming vorgemerkt', error, { route: '/api/packing-items/confirm-vorgemerkt' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

@@ -14,6 +14,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     const gruppen = includeGroups ? await getMitreisendenGruppen(db) : undefined
     return NextResponse.json({ success: true, data: mitreisende, gruppen })
   } catch (error) {
-    console.error('Error in GET /api/mitreisende:', error)
+    logger.error('Error in GET /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return NextResponse.json({ success: false, error: errorMessage }, { status: 500 })
   }
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { id } })
   } catch (error) {
-    console.error('Error in POST /api/mitreisende:', error)
+    logger.error('Error in POST /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : String(error)
     const status = errorMessage.includes('FOREIGN KEY') || errorMessage.includes('existiert nicht') ? 400 : 500
     return NextResponse.json({ success: false, error: errorMessage }, { status })
@@ -195,7 +196,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in PUT /api/mitreisende:', error)
+    logger.error('Error in PUT /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : String(error)
     const status = errorMessage.includes('FOREIGN KEY') || errorMessage.includes('existiert nicht') ? 400 : 500
     return NextResponse.json({ success: false, error: errorMessage }, { status })
@@ -225,7 +226,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in DELETE /api/mitreisende:', error)
+    logger.error('Error in DELETE /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return NextResponse.json({ success: false, error: errorMessage }, { status: 500 })
   }

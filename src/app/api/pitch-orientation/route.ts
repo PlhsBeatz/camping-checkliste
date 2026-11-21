@@ -6,6 +6,7 @@ import {
   estimateOrientationFromOsmWays,
   pitchOrientationCacheGrid,
 } from '@/lib/pitch-orientation-osm'
+import { logger } from '@/lib/logger'
 
 function parseCoord(raw: string | null): number | null {
   if (raw == null || raw === '') return null
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
 
     return out
   } catch (err) {
-    console.error('pitch-orientation', err)
+    logger.error('pitch-orientation', err, { route: '/api/pitch-orientation' })
     return NextResponse.json({ error: 'Ausrichtung fehlgeschlagen' }, { status: 500 })
   }
 }

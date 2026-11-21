@@ -5,6 +5,7 @@ import { getDB, getUserById, updateUserPassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword } from '@/lib/auth'
 import { isPasswordLongEnough } from '@/lib/password-policy'
 import { bumpTokenVersion } from '@/lib/db-token-version'
+import { logger } from '@/lib/logger'
 
 /** Zufälliges sicheres Passwort (12 Zeichen, Buchstaben + Ziffern) */
 function generateTemporaryPassword(): string {
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       email: targetUser.email
     })
   } catch (error) {
-    console.error('Password reset error:', error)
+    logger.error('Password reset error', error, { route: '/api/auth/password-reset' })
     return NextResponse.json(
       { success: false, error: 'Fehler beim Zurücksetzen' },
       { status: 500 }

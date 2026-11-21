@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, updateUserMitreisender, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 /**
  * Ordnet den aktuell eingeloggten Admin einem Mitreisenden zu.
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Assign-me error:', error)
+    logger.error('Assign-me error', error, { route: '/api/auth/assign-me' })
     return NextResponse.json(
       { success: false, error: 'Zuordnung fehlgeschlagen' },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getEquipmentItems, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
 
     // Note: createEquipmentItem is not yet implemented in db.ts
     // This is a placeholder for future implementation
-    console.log('Create equipment item requested:', _body)
+    logger.info('Create equipment item requested (nicht implementiert)', { route: '/api/equipment' })
 
     return NextResponse.json({ error: 'Not implemented' }, { status: 501 })
   } catch (error: unknown) {

@@ -6,6 +6,7 @@ import {
 } from '@/lib/db'
 import type { CloudflareEnv } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/transport-vehicles/festgewicht?transportId=xxx
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Error in GET /api/transport-vehicles/festgewicht:', error)
+    logger.error('Error in GET /api/transport-vehicles/festgewicht', error, { route: '/api/transport-vehicles/festgewicht' })
     return NextResponse.json(
       { success: false, error: 'Festgewicht konnte nicht geladen werden' },
       { status: 500 }

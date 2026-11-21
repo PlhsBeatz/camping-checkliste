@@ -15,6 +15,7 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
+import { logger } from '@/lib/logger'
 
 async function broadcastWeightChange(
   vacationId: string,
@@ -27,7 +28,7 @@ async function broadcastWeightChange(
       await notifyIntegrationChange(cfEnv, vacationId)
     }
   } catch (err) {
-    console.warn('Weight change broadcast failed:', err)
+    logger.warn('Weight change broadcast failed', err, { route: '/api/pack-status/entry-weight' })
   }
 }
 

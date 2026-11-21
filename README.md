@@ -102,6 +102,10 @@ Ohne Schlüssel können einige Kartenerlebnisse oder präzise Routen geschwächt
 
 Für Cloudflare steht u. a. **`pnpm deploy`** bereit (Build + Upload — Details hängen von Ihrer Wrangler-/Account-Konfiguration ab). Vor dem ersten Deploy D1-Migrationen und Secrets (`GOOGLE_MAPS_API_KEY` etc.) in der Cloudflare-Umgebung setzen.
 
+## Betrieb
+
+- [Logging und Monitoring](docs/monitoring.md) – Logger, Workers Logs, Uptime-Check, Fehler-Tracking
+
 ---
 
 Dieses Repository ist als **`private`** gekennzeichnet; Lizenz und Weitergabe richten sich nach Ihren eigenen Vorgaben.

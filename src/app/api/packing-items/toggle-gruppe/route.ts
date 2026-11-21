@@ -14,6 +14,7 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
+import { logger } from '@/lib/logger'
 
 export async function PUT(request: NextRequest) {
   try {
@@ -97,7 +98,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error toggling gruppe status:', error)
+    logger.error('Error toggling gruppe status', error, { route: '/api/packing-items/toggle-gruppe' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

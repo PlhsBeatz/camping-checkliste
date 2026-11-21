@@ -13,6 +13,7 @@ import openNextWorker from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
+import { logger } from './src/lib/logger'
 import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
 
 export { PackingSyncDO }
@@ -190,12 +191,12 @@ export default {
   ): Promise<void> {
     const db = env.DB
     if (!db) {
-      console.error('DB binding missing — cannot ingest booking email')
+      logger.error('DB-Binding fehlt – Buchungsmail nicht verarbeitet', undefined, { handler: 'email' })
       return
     }
     ctx.waitUntil(
       ingestBookingEmail(message, { DB: db, CAMPING_PHOTOS: env.CAMPING_PHOTOS }).catch((err) => {
-        console.error('Booking email ingest failed:', err)
+        logger.error('Buchungsmail-Import fehlgeschlagen', err, { handler: 'email' })
       })
     )
   },
@@ -207,7 +208,7 @@ export default {
   ): Promise<void> {
     const secret = env.INTEGRATION_CRON_SECRET?.trim()
     if (!secret) {
-      console.warn('INTEGRATION_CRON_SECRET not set — skipping integration cron')
+      logger.warn('INTEGRATION_CRON_SECRET fehlt – Cron übersprungen', undefined, { handler: 'scheduled' })
       return
     }
     const url = new URL(CRON_DAILY_PATH, 'https://cron.internal')
