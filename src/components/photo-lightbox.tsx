@@ -6,16 +6,32 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type SetStateAction,
+  type TouchEvent as ReactTouchEvent,
   type TransitionEvent,
 } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { usePinchZoom } from '@/hooks/use-pinch-zoom'
 
 export type PhotoLightboxItem = { id: string }
 
+/** Doppeltipp: max. Abstand (ms / px) zwischen zwei Tipps */
+const DOUBLE_TAP_MS = 320
+const DOUBLE_TAP_PX = 40
+/** Ab dieser Bewegung zählt eine Berührung nicht mehr als Tipp */
+const TAP_MOVE_PX = 10
+
+const touchPoint = (t: { clientX: number; clientY: number }) => ({ x: t.clientX, y: t.clientY })
+
+/** Berührung/Klick auf einem Bedienelement (Pfeile) – keine Zoom-Geste */
+const isOnControl = (e: ReactTouchEvent | ReactMouseEvent) =>
+  e.target instanceof Element && e.target.closest('button') != null
+
 /**
- * Vollbild-Fotoansicht mit Wischen (links/rechts zwischen Bildern, nach unten schließen).
+ * Vollbild-Fotoansicht mit Wischen (links/rechts zwischen Bildern, nach unten schließen)
+ * und Zoom (Pinch, Doppeltipp; Desktop: Mausrad, Doppelklick, Ziehen).
  * Gemeinsam für Campingplätze und Optimierungen.
  */
 export function PhotoLightbox({
@@ -31,7 +47,30 @@ export function PhotoLightbox({
 }) {
   const lightboxTouchRef = useRef<{ x: number; y: number } | null>(null)
   const lightboxSwipeNavRef = useRef<'next' | 'prev' | null>(null)
-  const lightboxGestureModeRef = useRef<'h' | 'v' | null>(null)
+  /** h/v = Wischen (Navigation/Schließen), zoom = Pinch bzw. Verschieben im Zoom */
+  const lightboxGestureModeRef = useRef<'h' | 'v' | 'zoom' | null>(null)
+  const swipeWrapRef = useRef<HTMLDivElement | null>(null)
+  const imgRef = useRef<HTMLImageElement | null>(null)
+  /** Laufende Berührung, die (noch) ein Tipp sein kann */
+  const tapCandidateRef = useRef<{ x: number; y: number } | null>(null)
+  const lastTapRef = useRef<{ x: number; y: number; time: number } | null>(null)
+  /** Letzte Touch-Aktion – emulierte Maus-Doppelklicks danach ignorieren */
+  const lastTouchAtRef = useRef(0)
+
+  const getZoomBox = useCallback(() => {
+    const wrap = swipeWrapRef.current
+    const img = imgRef.current
+    if (!wrap || !img || img.offsetWidth === 0) return null
+    const r = wrap.getBoundingClientRect()
+    return {
+      cx: r.left + r.width / 2,
+      cy: r.top + r.height / 2,
+      w: img.offsetWidth,
+      h: img.offsetHeight,
+    }
+  }, [])
+  const zoomCtl = usePinchZoom(getZoomBox)
+  const { reset: resetZoom } = zoomCtl
   const lightboxDismissFinishingRef = useRef(false)
   const lightboxWasOpenRef = useRef(false)
   const lightboxClosingRef = useRef(false)
@@ -96,6 +135,54 @@ export function PhotoLightbox({
   useEffect(() => {
     fotosRef.current = fotos
   }, [fotos])
+
+  // Neues Foto bzw. Schließen: Zoom zurücksetzen
+  useEffect(() => {
+    resetZoom()
+    tapCandidateRef.current = null
+    lastTapRef.current = null
+  }, [openId, resetZoom])
+
+  /** Wisch-Darstellung (Versatz / Runterziehen) ohne Animation-Ende zurücksetzen */
+  const resetSwipeVisuals = useCallback(() => {
+    lightboxSwipeNavRef.current = null
+    lightboxDismissFinishingRef.current = false
+    setLightboxImgTxOn(true)
+    setLightboxImgTxPx(0)
+    lightboxPullDyRef.current = 0
+    setLightboxPullDy(0)
+  }, [])
+
+  /** Desktop: im Zoom mit gedrückter Maus verschieben */
+  const onImageMouseDown = useCallback(
+    (e: ReactMouseEvent) => {
+      if (e.button !== 0 || isOnControl(e) || !zoomCtl.isZoomed()) return
+      e.preventDefault()
+      const start = touchPoint(e)
+      let moved = false
+      zoomCtl.panStart(start)
+      const onMove = (ev: MouseEvent) => {
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 3) moved = true
+        zoomCtl.panMove(touchPoint(ev))
+      }
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove)
+        window.removeEventListener('mouseup', onUp)
+        zoomCtl.gestureEnd()
+        if (!moved) return
+        // Klick nach dem Ziehen darf die Lightbox nicht über den Hintergrund schließen
+        const swallow = (ev: Event) => {
+          ev.stopPropagation()
+          ev.preventDefault()
+        }
+        window.addEventListener('click', swallow, { capture: true, once: true })
+        setTimeout(() => window.removeEventListener('click', swallow, true), 0)
+      }
+      window.addEventListener('mousemove', onMove)
+      window.addEventListener('mouseup', onUp)
+    },
+    [zoomCtl]
+  )
 
   const closeLightbox = useCallback(() => {
     if (lightboxClosingRef.current || openId == null) return
@@ -243,19 +330,64 @@ export function PhotoLightbox({
               <div
                 className="relative flex max-h-full max-w-full items-center justify-center touch-none"
                 onClick={(e) => e.stopPropagation()}
+                onWheel={(e) => {
+                  if (e.deltaY === 0) return
+                  zoomCtl.wheelAt(touchPoint(e), e.deltaY)
+                }}
+                onDoubleClick={(e) => {
+                  if (isOnControl(e) || Date.now() - lastTouchAtRef.current < 800) return
+                  zoomCtl.toggleAt(touchPoint(e))
+                }}
+                onMouseDown={onImageMouseDown}
                 onTouchStart={(e) => {
+                  lastTouchAtRef.current = Date.now()
                   const t = e.touches[0]
                   if (!t) return
+
+                  // Zweiter Finger: Pinch-Zoom statt Wischen
+                  if (e.touches.length >= 2) {
+                    const t2 = e.touches[1]
+                    tapCandidateRef.current = null
+                    lastTapRef.current = null
+                    lightboxTouchRef.current = null
+                    lightboxGestureModeRef.current = 'zoom'
+                    resetSwipeVisuals()
+                    if (t2) zoomCtl.pinchStart(touchPoint(t), touchPoint(t2))
+                    return
+                  }
+
+                  tapCandidateRef.current = isOnControl(e) ? null : touchPoint(t)
+
+                  // Im Zoom: ein Finger verschiebt das Bild
+                  if (zoomCtl.isZoomed()) {
+                    lightboxTouchRef.current = null
+                    lightboxGestureModeRef.current = 'zoom'
+                    zoomCtl.panStart(touchPoint(t))
+                    return
+                  }
+
                   lightboxTouchRef.current = { x: t.clientX, y: t.clientY }
                   lightboxSwipeNavRef.current = null
                   lightboxGestureModeRef.current = null
                   setLightboxImgTxOn(false)
                 }}
                 onTouchMove={(e) => {
-                  const start = lightboxTouchRef.current
-                  if (!start) return
                   const t = e.touches[0]
                   if (!t) return
+                  const tap = tapCandidateRef.current
+                  if (tap && Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > TAP_MOVE_PX) {
+                    tapCandidateRef.current = null
+                  }
+
+                  if (lightboxGestureModeRef.current === 'zoom') {
+                    const t2 = e.touches[1]
+                    if (t2) zoomCtl.pinchMove(touchPoint(t), touchPoint(t2))
+                    else zoomCtl.panMove(touchPoint(t))
+                    return
+                  }
+
+                  const start = lightboxTouchRef.current
+                  if (!start) return
                   const dx = t.clientX - start.x
                   const dy = t.clientY - start.y
                   const lockPx = 12
@@ -284,9 +416,50 @@ export function PhotoLightbox({
                   }
                 }}
                 onTouchEnd={(e) => {
+                  lastTouchAtRef.current = Date.now()
+                  const mode = lightboxGestureModeRef.current
+
+                  // Pinch: verbleibende Finger übernehmen (3→2 Pinch, 2→1 Verschieben)
+                  if (mode === 'zoom' && e.touches.length > 0) {
+                    const t1 = e.touches[0]
+                    const t2 = e.touches[1]
+                    if (t1 && t2) zoomCtl.pinchStart(touchPoint(t1), touchPoint(t2))
+                    else if (t1 && zoomCtl.isZoomed()) zoomCtl.panStart(touchPoint(t1))
+                    return
+                  }
+
+                  // Doppeltipp: an der Stelle hineinzoomen bzw. zurück auf 1
+                  const tap = tapCandidateRef.current
+                  tapCandidateRef.current = null
+                  if (tap) {
+                    const now = Date.now()
+                    const last = lastTapRef.current
+                    if (
+                      last &&
+                      now - last.time < DOUBLE_TAP_MS &&
+                      Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_PX
+                    ) {
+                      lastTapRef.current = null
+                      if (e.cancelable) e.preventDefault()
+                      lightboxTouchRef.current = null
+                      lightboxGestureModeRef.current = null
+                      resetSwipeVisuals()
+                      zoomCtl.toggleAt(tap)
+                      return
+                    }
+                    lastTapRef.current = { ...tap, time: now }
+                  } else {
+                    lastTapRef.current = null
+                  }
+
+                  if (mode === 'zoom') {
+                    lightboxGestureModeRef.current = null
+                    zoomCtl.gestureEnd()
+                    return
+                  }
+
                   const start = lightboxTouchRef.current
                   lightboxTouchRef.current = null
-                  const mode = lightboxGestureModeRef.current
                   lightboxGestureModeRef.current = null
 
                   if (mode === 'v') {
@@ -358,6 +531,7 @@ export function PhotoLightbox({
                   </button>
                 )}
                 <div
+                  ref={swipeWrapRef}
                   className="max-w-full overflow-visible"
                   style={{
                     transform: `translateX(${lightboxImgTxPx}px) translateY(${lightboxPullDy}px) scale(${Math.max(0.3, 1 - lightboxPullDy / 520)})`,
@@ -370,10 +544,20 @@ export function PhotoLightbox({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- Vollbild, dynamische API-URL */}
                   <img
+                    ref={imgRef}
                     src={imageSrc(openId)}
                     alt=""
                     className="max-h-[calc(100dvh-5.5rem)] max-w-full rounded-lg object-contain select-none shadow-2xl"
                     draggable={false}
+                    style={{
+                      transform: `translate(${zoomCtl.zoom.x}px, ${zoomCtl.zoom.y}px) scale(${zoomCtl.zoom.scale})`,
+                      transformOrigin: 'center center',
+                      transition: zoomCtl.animate
+                        ? 'transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1)'
+                        : 'none',
+                      willChange: 'transform',
+                      cursor: zoomCtl.zoom.scale > 1.01 ? 'grab' : 'zoom-in',
+                    }}
                   />
                 </div>
                 {fotos.length > 1 && (
