@@ -5,11 +5,8 @@ import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 
 import type { ZipExportMeta } from './backup-zip'
 import type { BackupBundle, BackupTableData, ExportOptions } from './types'
-import {
-  collectR2KeysFromCampingplatzFotos,
-  fetchR2CampingPhotoFilesForZip,
-  type R2BinaryFile,
-} from './r2-camping-photos'
+import { fetchR2CampingPhotoFilesForZip, type R2BinaryFile } from './r2-camping-photos'
+import { collectR2KeysFromBackupData } from './r2-keys'
 import { BACKUP_FORMAT_VERSION } from './types'
 import {
   AUTH_TABLES,
@@ -799,13 +796,7 @@ export async function buildBackupBundle(
 
   if (options.includeR2Photos === true) {
     const bucket = ctx?.r2Bucket ?? null
-    const fotoRows = [
-      ...((data.campingplatz_fotos ?? []) as Record<string, unknown>[]),
-      ...((data.optimierungen_fotos ?? []) as Record<string, unknown>[]),
-    ]
-    const keysSorted = [...collectR2KeysFromCampingplatzFotos(fotoRows)].sort((a, b) =>
-      a.localeCompare(b)
-    )
+    const keysSorted = collectR2KeysFromBackupData(data)
 
     if (!bucket) {
       warnings.push(

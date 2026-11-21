@@ -18,6 +18,8 @@ export interface ZipExportMeta {
     /** `null`, wenn alle Bilder dieser Liste im Aufruf enthalten waren */
     nextOffset: number | null
   }
+  /** R2-Key → Content-Type (ZIP aus dem Browser-Export; sonst aus der Dateiendung abgeleitet) */
+  r2ContentTypes?: Record<string, string>
 }
 
 export async function buildBackupZipBuffer(opts: {
@@ -25,6 +27,9 @@ export async function buildBackupZipBuffer(opts: {
   warnings: string[]
   r2Files: Array<{ key: string; data: Uint8Array }>
   r2Batch?: ZipExportMeta['r2Batch']
+  r2ContentTypes?: Record<string, string>
+  /** Kompressionsstufe; Bilder sind bereits komprimiert – im Browser reicht 0 (nur speichern) */
+  level?: 0 | 1 | 6
 }): Promise<Uint8Array> {
   const files: Record<string, Uint8Array> = {}
   const jsonText = JSON.stringify(opts.bundle, null, 2)
@@ -32,6 +37,7 @@ export async function buildBackupZipBuffer(opts: {
   const metaPayload: ZipExportMeta = {
     warnings: opts.warnings,
     ...(opts.r2Batch ? { r2Batch: opts.r2Batch } : {}),
+    ...(opts.r2ContentTypes ? { r2ContentTypes: opts.r2ContentTypes } : {}),
   }
   files[ZIP_EXPORT_META] = strToU8(JSON.stringify(metaPayload, null, 0))
   for (const f of opts.r2Files) {
@@ -40,7 +46,7 @@ export async function buildBackupZipBuffer(opts: {
   }
 
   /* fflate zip() nutzt Worker/Threads (auf Cloudflare Workers nicht verfügbar) — zipSync. Niedriges level = weniger CPU. */
-  return zipSync(files, { level: 1 })
+  return zipSync(files, { level: opts.level ?? 1 })
 }
 
 function normalizeZipPath(p: string): string {
@@ -85,6 +91,7 @@ export function parseExportMetaFromZipBuffer(buf: Uint8Array): {
 export function parseBackupZip(buf: Uint8Array): {
   rawBundle: unknown
   r2Files: Map<string, Uint8Array>
+  r2ContentTypes: Record<string, string>
   warningsFromZip: string[]
   parseWarnings: string[]
 } {
@@ -114,12 +121,18 @@ export function parseBackupZip(buf: Uint8Array): {
   }
 
   let warningsFromZip: string[] = []
+  const r2ContentTypes: Record<string, string> = {}
   const metaRaw = findZipEntry(flat, ZIP_EXPORT_META) ?? flat[ZIP_EXPORT_META]
   if (metaRaw) {
     try {
       const meta = JSON.parse(strFromU8(metaRaw)) as ZipExportMeta
       if (Array.isArray(meta.warnings)) warningsFromZip = meta.warnings.filter((w) => typeof w === 'string')
       else parseWarnings.push('export-meta.json: warnings fehlen oder ungültig')
+      if (meta.r2ContentTypes && typeof meta.r2ContentTypes === 'object') {
+        for (const [k, v] of Object.entries(meta.r2ContentTypes)) {
+          if (typeof v === 'string' && v.trim()) r2ContentTypes[k] = v.trim()
+        }
+      }
     } catch {
       parseWarnings.push('export-meta.json konnte nicht gelesen werden')
     }
@@ -135,7 +148,7 @@ export function parseBackupZip(buf: Uint8Array): {
     }
   }
 
-  return { rawBundle, r2Files, warningsFromZip, parseWarnings }
+  return { rawBundle, r2Files, r2ContentTypes, warningsFromZip, parseWarnings }
 }
 
 export function isZipMagic(buf: Uint8Array): boolean {

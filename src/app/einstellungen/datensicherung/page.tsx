@@ -15,7 +15,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { parseExportMetaFromZipBuffer } from '@/lib/data-backup/backup-zip'
+import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
+import { buildBackupZipInBrowser, uploadR2FilesFromBackup } from '@/lib/data-backup/client-r2-transfer'
 
 /** Presets in der UI (ohne Legacy referenceCore und ohne separates auth-Preset) */
 type UiPresetKey = Exclude<BackupPreset, 'referenceCore' | 'auth'>
@@ -171,17 +172,34 @@ export default function DatensicherungPage() {
     setMessage(null)
     setBusy(true)
     try {
-      const baseBody = {
-        presets: selectedPresets,
-        vacationIds:
-          selectedVacationIds.size > 0 ? [...selectedVacationIds] : undefined,
-        autoClosure,
-        includeAuth,
-        includeR2Photos,
+      /* Daten immer als JSON holen; Bilder lädt und packt danach der Browser (#287) */
+      const res = await fetch('/api/admin/data-export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          presets: selectedPresets,
+          vacationIds: selectedVacationIds.size > 0 ? [...selectedVacationIds] : undefined,
+          autoClosure,
+          includeAuth,
+        }),
+      })
+      if (!res.ok) {
+        setMessage(await parseExportFailureResponse(res))
+        return
+      }
+      const json = (await res.json()) as {
+        success?: boolean
+        data?: { meta?: { options?: Record<string, unknown> }; data?: Record<string, unknown> }
+        warnings?: string[]
+        error?: string
+      }
+      if (!json.success || !json.data) {
+        setMessage(json.error ?? 'Export fehlgeschlagen')
+        return
       }
 
-      const triggerZipDownload = (ab: ArrayBuffer, filename: string) => {
-        const blob = new Blob([ab], { type: 'application/zip' })
+      const runTs = new Date().toISOString().slice(0, 19).replace(/:/g, '-')
+      const download = (blob: Blob, filename: string) => {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(blob)
         a.download = filename
@@ -190,93 +208,29 @@ export default function DatensicherungPage() {
       }
 
       if (!includeR2Photos) {
-        const res = await fetch('/api/admin/data-export', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(baseBody),
-        })
-        if (!res.ok) {
-          setMessage(await parseExportFailureResponse(res))
-          return
-        }
-        const json = (await res.json()) as {
-          success?: boolean
-          data?: unknown
-          warnings?: string[]
-          error?: string
-        }
-        if (!json.success || !json.data) {
-          setMessage(json.error ?? 'Export fehlgeschlagen')
-          return
-        }
-        const blob = new Blob([JSON.stringify(json.data, null, 2)], {
-          type: 'application/json;charset=utf-8',
-        })
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob)
-        a.download = `camping-backup-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`
-        a.click()
-        URL.revokeObjectURL(a.href)
+        download(
+          new Blob([JSON.stringify(json.data, null, 2)], { type: 'application/json;charset=utf-8' }),
+          `camping-backup-${runTs}.json`
+        )
         setMessage(
           `Export OK.${json.warnings?.length ? ` Hinweise: ${json.warnings.slice(0, 3).join(' — ')}` : ''}`
         )
         return
       }
 
-      const runTs = new Date().toISOString().slice(0, 19).replace(/:/g, '-')
-      let offset = 0
-      let parts = 0
-      const collectedWarnings: string[] = []
-
-      while (true) {
-        const res = await fetch('/api/admin/data-export', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...baseBody, r2PhotoBatchOffset: offset }),
-        })
-        if (!res.ok) {
-          setMessage(await parseExportFailureResponse(res))
-          return
-        }
-        const ct = res.headers.get('content-type') || ''
-        if (!ct.includes('application/zip')) {
-          setMessage('Unerwartete Antwort: Es wurde keine ZIP-Datei zurückgegeben (trotz Option „Bilder“).')
-          return
-        }
-        const ab = await res.arrayBuffer()
-        const filename =
-          offset > 0 ? `camping-backup-${runTs}-teil-${offset}.zip` : `camping-backup-${runTs}.zip`
-        triggerZipDownload(ab, filename)
-        parts++
-
-        const parsed = parseExportMetaFromZipBuffer(new Uint8Array(ab))
-        if (parsed.unzipError || parsed.jsonError) {
-          setMessage(
-            `ZIP-Teil ${parts} ließ sich nicht auswerten (${parsed.unzipError ?? parsed.jsonError}). ` +
-              `Folge-Teile des Bildexports wurden nicht geladen — prüfen Sie ggf. blockierte Downloads im Browser.`
-          )
-          return
-        }
-        if (parsed.meta?.warnings?.length) collectedWarnings.push(...parsed.meta.warnings)
-
-        const nextOffset = parsed.meta?.r2Batch?.nextOffset
-        if (nextOffset === undefined || nextOffset === null) break
-        offset = nextOffset
-        if (parts > 400) {
-          setMessage('Export nach vielen ZIP-Teilen abgebrochen (Schutzgrenze). Datenstand prüfen.')
-          return
-        }
-      }
-
-      const hint =
-        collectedWarnings.length > 0
-          ? ` Hinweise (Auszug): ${collectedWarnings.slice(0, 4).join(' — ')}`
-          : ''
-      const mehrteilig =
-        parts > 1
-          ? ` Es wurden ${parts} Dateien heruntergeladen (Bilder auf mehrere ZIPs verteilt — je nach Browser ggf. mehrere Download-Bestätigungen).`
-          : ''
-      setMessage(`Export OK (${parts} Datei(en) mit Bildern).${mehrteilig}${hint}`)
+      const bundle = json.data
+      if (bundle.meta) bundle.meta.options = { ...bundle.meta.options, includeR2Photos: true }
+      const result = await buildBackupZipInBrowser(bundle, json.warnings ?? [], (done, total) =>
+        setMessage(`Bilder werden geladen … ${done}/${total}`)
+      )
+      download(new Blob([new Uint8Array(result.zip)], { type: 'application/zip' }), `camping-backup-${runTs}.zip`)
+      const fehlend = result.total - result.included
+      setMessage(
+        `Export OK: ${result.included}/${result.total} Datei(en) in der ZIP.` +
+          (fehlend > 0
+            ? ` ${fehlend} Datei(en) fehlen – Hinweise in export-meta.json der ZIP.`
+            : '')
+      )
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e))
     } finally {
@@ -293,8 +247,29 @@ export default function DatensicherungPage() {
     }
     setBusy(true)
     try {
+      /*
+       * ZIP mit Bildern im Browser entpacken (#287): Daten gehen als backup.json an den Import,
+       * die Dateien danach einzeln an /api/admin/data-backup/r2 – nicht alles in einem Request.
+       */
+      let uploadFile: File = file
+      let zipR2: { files: Map<string, Uint8Array>; contentTypes: Record<string, string> } | null = null
+      const head = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+      if (isZipMagic(head)) {
+        let parsed: ReturnType<typeof parseBackupZip>
+        try {
+          parsed = parseBackupZip(new Uint8Array(await file.arrayBuffer()))
+        } catch (e) {
+          setMessage(e instanceof Error ? e.message : String(e))
+          return
+        }
+        uploadFile = new File([JSON.stringify(parsed.rawBundle)], 'backup.json', {
+          type: 'application/json',
+        })
+        zipR2 = { files: parsed.r2Files, contentTypes: parsed.r2ContentTypes }
+      }
+
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', uploadFile)
       fd.append('dryRun', dryRun ? 'true' : 'false')
       const res = await fetch('/api/admin/data-import', {
         method: 'POST',
@@ -316,12 +291,27 @@ export default function DatensicherungPage() {
         return
       }
       const d = json.data
-      const r2Line =
-        dryRun || d?.r2ObjectsWritten === undefined
-          ? ''
-          : d.r2ObjectsWritten > 0
+      let r2Line = ''
+      if (zipR2 && zipR2.files.size > 0) {
+        if (dryRun) {
+          r2Line = `ZIP enthält ${zipR2.files.size} Datei(en) – würden nach dem Daten-Import hochgeladen.`
+        } else {
+          const up = await uploadR2FilesFromBackup(zipR2.files, zipR2.contentTypes, (done, total) =>
+            setMessage(`Bilder werden hochgeladen … ${done}/${total}`)
+          )
+          setMessage(null)
+          r2Line =
+            `${up.written}/${zipR2.files.size} Bilddatei(en) übernommen.` +
+            (up.errors.length
+              ? ` Fehler (${up.errors.length}): ${up.errors.slice(0, 5).join('; ')}`
+              : '')
+        }
+      } else if (!dryRun && d?.r2ObjectsWritten !== undefined) {
+        r2Line =
+          d.r2ObjectsWritten > 0
             ? `${d.r2ObjectsWritten} Bilddatei(en) übernommen.`
             : 'Keine Bilddateien übernommen (Sicherung ohne Bilder oder Fehler — siehe Warnungen).'
+      }
       const lines = [
         dryRun ? '(Probelauf — keine Schreibvorgänge)' : 'Import ausgeführt.',
         d?.errors?.length ? `Fehler (${d.errors.length}): ${d.errors.slice(0, 8).join('; ')}` : 'Keine DB-Fehler.',
@@ -427,10 +417,11 @@ export default function DatensicherungPage() {
                       Bilder
                     </Label>
                     <DetailHint>
-                      Packt die Bilddateien (z.&nbsp;B. Campingplatz- und Optimierungsfotos) zusammen mit den
-                      Textdaten in eine oder mehrere ZIP-Dateien. Bei vielen Fotos wird die Sicherung
-                      automatisch aufgeteilt. Ohne Häkchen erhalten Sie nur die Textdatei. Beim Einspielen
-                      werden ZIP und Textdatei erkannt; bei mehreren ZIP-Teilen nacheinander importieren.
+                      Packt die Dateien (Campingplatz- und Optimierungsfotos, Wohnwagen-Bilder,
+                      Buchungs-Mails) zusammen mit den Textdaten in eine ZIP-Datei. Der Browser lädt die
+                      Bilder einzeln und packt sie selbst – das kann bei vielen Fotos etwas dauern; Seite
+                      bis zum Download geöffnet lassen. Ohne Häkchen erhalten Sie nur die Textdatei. Beim
+                      Einspielen werden ZIP und Textdatei erkannt.
                     </DetailHint>
                   </div>
                   <p className="text-sm text-muted-foreground">
