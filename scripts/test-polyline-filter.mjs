@@ -1,4 +1,3 @@
-import { readFileSync } from 'fs'
 import { execSync } from 'child_process'
 
 const EARTH = 6371
