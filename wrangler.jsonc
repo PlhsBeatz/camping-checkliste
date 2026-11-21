@@ -19,8 +19,7 @@
         {
           "binding": "DB",
           "database_name": "camping-db-staging",
-          // Nach `wrangler d1 create camping-db-staging` die ausgegebene ID hier eintragen
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "638b7404-2aff-4215-85ba-707e78298437",
           "migrations_dir": "./migrations"
         }
       ],

@@ -32,8 +32,8 @@ pnpm exec wrangler d1 create camping-db-staging
 pnpm exec wrangler r2 bucket create camping-packliste-photos-staging
 ```
 
-Die von `d1 create` ausgegebene `database_id` in `wrangler.jsonc` unter `env.staging` eintragen
-(ersetzt `00000000-…`) und per PR mergen.
+Erledigt am 21.11.2026 – die `database_id` steht in `wrangler.jsonc` unter `env.staging`. Bei einem
+Neuaufbau die neue ID von `d1 create` dort eintragen.
 
 ### 2. Secrets
 
