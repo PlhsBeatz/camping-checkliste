@@ -105,6 +105,7 @@ Für Cloudflare steht u. a. **`pnpm deploy`** bereit (Build + Upload — Detai
 ## Betrieb
 
 - [Logging und Monitoring](docs/monitoring.md) – Logger, Workers Logs, Uptime-Check, Fehler-Tracking
+- [Backups und Wiederherstellung](docs/backup.md) – tägliches Backup nach R2, D1 Time Travel, Restore
 
 ---
 

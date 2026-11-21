@@ -14,6 +14,7 @@ import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
 import { logger } from './src/lib/logger'
+import { runScheduledD1Backup } from './src/lib/data-backup/scheduled-r2-backup'
 import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
 
 export { PackingSyncDO }
@@ -87,6 +88,31 @@ const handler = openNextWorker as {
 }
 
 const CRON_DAILY_PATH = '/api/integrations/cron/daily'
+/** Muss exakt einem Eintrag in `triggers.crons` (wrangler.jsonc) entsprechen. */
+const BACKUP_CRON = '30 2 * * *'
+
+/** Tägliches D1-Backup nach R2 (#252) – direkt im Worker, ohne OpenNext. */
+async function runBackupCron(env: WorkerEnv): Promise<void> {
+  const log = logger.child({ handler: 'scheduled', job: 'd1-backup' })
+  if (!env.DB || !env.CAMPING_PHOTOS) {
+    log.error('Backup übersprungen: DB- oder R2-Binding fehlt')
+    return
+  }
+  try {
+    const result = await runScheduledD1Backup(env.DB, env.CAMPING_PHOTOS)
+    log.info('D1-Backup gespeichert', {
+      key: result.key,
+      jsonChars: result.jsonChars,
+      tables: result.tables,
+      rows: result.rows,
+      deleted: result.deleted.length,
+      durationMs: result.durationMs,
+    })
+    if (result.warnings.length) log.warn('D1-Backup mit Warnungen', undefined, { warnings: result.warnings })
+  } catch (err) {
+    log.error('D1-Backup fehlgeschlagen', err)
+  }
+}
 
 async function routeRequest(
   request: Request,
@@ -202,10 +228,15 @@ export default {
   },
 
   async scheduled(
-    _controller: ScheduledController,
+    controller: ScheduledController,
     env: WorkerEnv,
     ctx: ExecutionContext
   ): Promise<void> {
+    // Eigener Cron-Lauf fürs Backup – nicht im ohnehin CPU-lastigen Tageslauf (Error 1102)
+    if (controller.cron === BACKUP_CRON) {
+      ctx.waitUntil(runBackupCron(env))
+      return
+    }
     const secret = env.INTEGRATION_CRON_SECRET?.trim()
     if (!secret) {
       logger.warn('INTEGRATION_CRON_SECRET fehlt – Cron übersprungen', undefined, { handler: 'scheduled' })
