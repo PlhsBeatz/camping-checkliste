@@ -4,6 +4,10 @@
   "main": "worker.ts",
   "compatibility_date": "2026-10-22",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Ohne das fügt esbuild `__name(…)`-Aufrufe ein. next-themes macht aus seiner Funktion per
+  // toString() ein Inline-Skript – im Browser fehlt `__name`, das Theme-Skript bricht ab (#274).
+  // Der Worker wird nicht minifiziert, Funktions- und Klassennamen bleiben also erhalten.
+  "keep_names": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
