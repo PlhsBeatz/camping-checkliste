@@ -15,6 +15,7 @@ E-Mail-Weiterleitung.
 | PR mit Label **`staging`** versehen | PR vor dem Merge testen; jeder weitere Push deployt neu. Die URL steht als Kommentar im PR. |
 | Actions → **Deploy Staging** → *Run workflow* → Branch wählen | beliebigen Branch testen |
 | Push auf Branch `staging` | dauerhafter Test-Branch |
+| **Automatisch** nach jedem erfolgreichen Produktiv-Deploy (Release) | Staging läuft danach mit dem veröffentlichten Stand von `main` |
 
 Es gibt nur eine Staging-Umgebung – der letzte Deploy gewinnt. Migrationen aus einem PR landen in
 der Staging-DB und bleiben dort, auch wenn der PR verworfen wird. Dann Staging neu aufsetzen

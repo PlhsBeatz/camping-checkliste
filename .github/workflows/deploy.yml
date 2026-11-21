@@ -11,7 +11,8 @@ name: Deploy to Cloudflare Workers
 #   4. D1-Migrationen auf die Produktions-DB anwenden
 #   5. Worker deployen – nur wenn die Migrationen erfolgreich waren
 #   6. Tag vX.Y.Z + GitHub-Release (Text aus docs/releases/vX.Y.Z.md), Milestone schließen
-#   7. Immer: Issue „🚀 Nicht veröffentlichte Änderungen“ aktualisieren bzw. schließen
+#   7. Nach erfolgreichem Deploy: Workflow „Deploy Staging“ für `main` auslösen
+#   8. Immer: Issue „🚀 Nicht veröffentlichte Änderungen“ aktualisieren bzw. schließen
 #
 # Ein Release startest du mit `pnpm release …` (lokal) oder Actions → „Release vorbereiten“.
 # Der CLOUDFLARE_API_TOKEN braucht neben „Workers Scripts: Edit“ auch „D1: Edit“.
@@ -123,6 +124,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release/finalize.mjs
+
+  # Nach erfolgreichem Produktiv-Deploy auch Staging auf denselben Stand bringen,
+  # damit dort nicht ein alter PR-Branch weiterläuft. Ein Workflow-Dispatch mit dem
+  # GITHUB_TOKEN ist erlaubt (anders als Push-Events startet er Folge-Workflows).
+  staging:
+    needs: [version, deploy]
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    name: Staging nachziehen
+    permissions:
+      actions: write
+    steps:
+      - name: Deploy Staging für ${{ github.ref_name }} auslösen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-staging.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
 
   tracker:
     needs: [version, deploy]
