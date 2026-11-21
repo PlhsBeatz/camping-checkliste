@@ -1,10 +1,17 @@
 import type { BackupPreset } from './types'
 
-/** FK-sichere Reihenfolge für Merge-Import */
+/**
+ * FK-sichere Reihenfolge für Export und Merge-Import.
+ * Der Import leitet die tatsächliche Reihenfolge zusätzlich zur Laufzeit aus
+ * `PRAGMA foreign_key_list` ab (siehe import-bundle.ts) – diese Liste ist dort nur Tiebreak
+ * und Rückfall. Trotzdem aktuell halten: Eltern-Tabelle immer vor Kind-Tabelle, z. B.
+ * transportmittel (→ mitreisenden_gruppe) vor hauptkategorien (pauschal_transport_id),
+ * urlaube vor rastplaetze (entdeckt_urlaub_id), booking_import_pending vor urlaub_campingplatz_emails.
+ */
 export const BACKUP_TABLE_ORDER: string[] = [
-  'hauptkategorien',
   'mitreisenden_gruppe',
   'transportmittel',
+  'hauptkategorien',
   'wohnwagen_katalog',
   'mitreisende',
   'tag_kategorien',
@@ -12,7 +19,6 @@ export const BACKUP_TABLE_ORDER: string[] = [
   'kategorien',
   'tags',
   'campingplaetze',
-  'rastplaetze',
   'packlisten_vorlagen',
   'einladungen',
   'mitreisende_berechtigungen',
@@ -24,11 +30,12 @@ export const BACKUP_TABLE_ORDER: string[] = [
   'vorlagen_eintraege',
   'campingplatz_fotos',
   'urlaube',
+  'rastplaetze',
   'urlaub_mitreisende',
   'urlaub_transportmittel',
   'urlaub_campingplaetze',
-  'urlaub_campingplatz_emails',
   'booking_import_pending',
+  'urlaub_campingplatz_emails',
   'packlisten',
   'packlisten_eintraege_temporaer',
   'packlisten_eintraege',
@@ -107,11 +114,12 @@ const REFERENCE_STAMMDATEN = new Set([
 
 const VACATIONS = new Set([
   'urlaube',
+  'rastplaetze',
   'urlaub_mitreisende',
   'urlaub_transportmittel',
   'urlaub_campingplaetze',
-  'urlaub_campingplatz_emails',
   'booking_import_pending',
+  'urlaub_campingplatz_emails',
   'packlisten',
   'packlisten_eintraege',
   'packlisten_eintrag_mitreisende',
