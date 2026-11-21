@@ -14,6 +14,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
+import { logger } from '@/lib/logger'
 
 export async function PUT(request: NextRequest) {
   try {
@@ -65,7 +66,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error setting pauschal gruppen:', error)
+    logger.error('Error setting pauschal gruppen', error, { route: '/api/packing-items/pauschal-gruppen' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

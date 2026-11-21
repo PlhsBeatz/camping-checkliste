@@ -11,6 +11,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 const MAX_BATCH_SIZE = 40
 
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
       data: { removed, failed, total: removals.length },
     })
   } catch (error) {
-    console.error('Error batch removing mitreisender:', error)
+    logger.error('Error batch removing mitreisender', error, { route: '/api/packing-items/batch-remove-mitreisender' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

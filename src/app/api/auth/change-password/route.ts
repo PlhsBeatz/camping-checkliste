@@ -4,6 +4,7 @@ import { bumpTokenVersion, userTokenVersion } from '@/lib/db-token-version'
 import { getDB, getUserById, updateUserPassword, clearUserMustChangePassword, CloudflareEnv } from '@/lib/db'
 import { hashPassword, verifyPassword } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
+import { logger } from '@/lib/logger'
 
 /**
  * Eigenes Passwort ändern.
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())
     return response
   } catch (error) {
-    console.error('Change password error:', error)
+    logger.error('Change password error', error, { route: '/api/auth/change-password' })
     return NextResponse.json(
       { success: false, error: 'Fehler beim Ändern des Passworts' },
       { status: 500 }

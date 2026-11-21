@@ -7,6 +7,7 @@ import {
 } from '@/lib/db'
 import type { CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 /**
  * POST /api/transport-vehicles/festgewicht-manuell
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: { id } })
   } catch (error) {
-    console.error('Error in POST festgewicht-manuell:', error)
+    logger.error('Error in POST festgewicht-manuell', error, { route: '/api/transport-vehicles/festgewicht-manuell' })
     return NextResponse.json(
       { success: false, error: 'Interner Fehler' },
       { status: 500 }
@@ -85,7 +86,7 @@ export async function PUT(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in PUT festgewicht-manuell:', error)
+    logger.error('Error in PUT festgewicht-manuell', error, { route: '/api/transport-vehicles/festgewicht-manuell' })
     return NextResponse.json(
       { success: false, error: 'Interner Fehler' },
       { status: 500 }
@@ -118,7 +119,7 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in DELETE festgewicht-manuell:', error)
+    logger.error('Error in DELETE festgewicht-manuell', error, { route: '/api/transport-vehicles/festgewicht-manuell' })
     return NextResponse.json(
       { success: false, error: 'Interner Fehler' },
       { status: 500 }

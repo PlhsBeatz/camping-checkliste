@@ -12,6 +12,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 const MAX_BATCH_SIZE = 40
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('Error batch deleting packing items:', error)
+    logger.error('Error batch deleting packing items', error, { route: '/api/packing-items/batch-delete' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

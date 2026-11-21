@@ -5,6 +5,7 @@ import {
   SATELLITE_MAX_NATIVE_ZOOM,
   satelliteTileUrl,
 } from '@/lib/satellite-tiles'
+import { logger } from '@/lib/logger'
 
 const BROWSER_UA =
   'Mozilla/5.0 (compatible; CampingCheckliste/1.0; +https://localhost) AppleWebKit/537.36'
@@ -116,7 +117,7 @@ export async function GET(
 
     return out
   } catch (err) {
-    console.error('map-tiles proxy', err)
+    logger.error('map-tiles proxy', err, { route: '/api/map-tiles/[source]/[z]/[x]/[y]' })
     return NextResponse.json({ error: 'Kachel-Proxy fehlgeschlagen' }, { status: 500 })
   }
 }

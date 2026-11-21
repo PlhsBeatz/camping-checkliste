@@ -11,6 +11,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
+import { logger } from '@/lib/logger'
 
 export async function PUT(request: NextRequest) {
   try {
@@ -59,7 +60,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error setting mitreisender anzahl:', error)
+    logger.error('Error setting mitreisender anzahl', error, { route: '/api/packing-items/set-mitreisender-anzahl' })
     return NextResponse.json(
       { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

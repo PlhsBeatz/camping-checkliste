@@ -10,6 +10,7 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from '@/lib/github-feedback'
+import { logger } from '@/lib/logger'
 
 type Row = {
   id: string
@@ -72,7 +73,7 @@ export async function GET(
     try {
       await processFeedbackStatusPush(db, { userId: userContext.userId })
     } catch (err) {
-      console.warn('processFeedbackStatusPush (mine/[id]) failed:', err)
+      logger.warn('processFeedbackStatusPush (mine/[id]) failed', err, { route: '/api/feedback/mine/[id]' })
     }
 
     const row = await loadMineRow(db, id, userContext.userId)
@@ -124,7 +125,7 @@ export async function GET(
           }
         }
       } catch (err) {
-        console.warn('GET /api/feedback/mine/[id] GitHub body:', err)
+        logger.warn('GET /api/feedback/mine/[id] GitHub body', err, { route: '/api/feedback/mine/[id]' })
       }
     }
 
@@ -147,7 +148,7 @@ export async function GET(
     })
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
-    console.error('GET /api/feedback/mine/[id]', message)
+    logger.error('GET /api/feedback/mine/[id]', message, { route: '/api/feedback/mine/[id]' })
     return NextResponse.json({ success: false, error: message }, { status: 500 })
   }
 }

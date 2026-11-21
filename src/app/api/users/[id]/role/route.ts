@@ -3,6 +3,7 @@ import { getDB, updateUserRole, CloudflareEnv } from '@/lib/db'
 import type { UserRole } from '@/lib/auth'
 import { isSystemAdminRole } from '@/lib/auth'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 const ASSIGNABLE_BY_ADMIN: UserRole[] = ['admin', 'standard']
 const ASSIGNABLE_BY_SYSTEM: UserRole[] = ['system_admin', 'admin', 'standard']
@@ -64,7 +65,7 @@ export async function PUT(
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error updating user role:', error)
+    logger.error('Error updating user role', error, { route: '/api/users/[id]/role' })
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

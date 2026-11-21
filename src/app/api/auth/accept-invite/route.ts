@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getInvitationByToken, acceptInvitation, createUser, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token')
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(COOKIE_NAME, jwt, getAuthCookieOptions())
     return response
   } catch (error) {
-    console.error('Accept invite error:', error)
+    logger.error('Accept invite error', error, { route: '/api/auth/accept-invite' })
     return NextResponse.json(
       { success: false, error: 'Registrierung fehlgeschlagen' },
       { status: 500 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isAdminRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/api-auth'
 import { getDB, createInvitation, CloudflareEnv } from '@/lib/db'
+import { logger } from '@/lib/logger'
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
       link,
     })
   } catch (error) {
-    console.error('Invite error:', error)
+    logger.error('Invite error', error, { route: '/api/auth/invite' })
     return NextResponse.json(
       { success: false, error: 'Fehler beim Erstellen der Einladung' },
       { status: 500 }

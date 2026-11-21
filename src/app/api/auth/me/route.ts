@@ -3,6 +3,7 @@ import { getSession, clearAuthCookie } from '@/lib/auth'
 import { userTokenVersion } from '@/lib/db-token-version'
 import { isAdminRole, isSystemAdminRole } from '@/lib/auth'
 import { getDB, getUserById, getMitreisendeBerechtigungen, getMitreisenderStammdaten, CloudflareEnv } from '@/lib/db'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   try {
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('Me error:', error)
+    logger.error('Me error', error, { route: '/api/auth/me' })
     return NextResponse.json({ success: false, user: null }, { status: 500 })
   }
 }

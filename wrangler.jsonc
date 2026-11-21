@@ -36,6 +36,12 @@
       "new_sqlite_classes": ["PackingSyncDO"]
     }
   ],
+  // Workers Logs: console-Ausgaben (JSON aus src/lib/logger.ts) im Dashboard durchsuchbar.
+  // Free-Tier: 200.000 Log-Ereignisse pro Tag, 3 Tage Aufbewahrung.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
   "vars": {
     "NEXTJS_ENV": "production"
   },

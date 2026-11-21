@@ -11,6 +11,7 @@ import {
 } from '@/lib/login-rate-limit'
 import type { D1Database } from '@cloudflare/workers-types'
 import { userTokenVersion } from '@/lib/db-token-version'
+import { logger } from '@/lib/logger'
 
 /**
  * Rate-Limit-Fehler (z. B. Migration 0078 noch nicht angewendet) dürfen den Login
@@ -20,7 +21,7 @@ async function safely<T>(label: string, fn: () => Promise<T>, fallback: T): Prom
   try {
     return await fn()
   } catch (err) {
-    console.error(`Login-Rate-Limit (${label}) fehlgeschlagen:`, err)
+    logger.error(`Login-Rate-Limit (${label}) fehlgeschlagen`, err, { route: '/api/auth/login' })
     return fallback
   }
 }
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())
     return response
   } catch (error) {
-    console.error('Login error:', error)
+    logger.error('Login error', error, { route: '/api/auth/login' })
     return NextResponse.json(
       { success: false, error: 'Login fehlgeschlagen' },
       { status: 500 }

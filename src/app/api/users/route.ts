@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getUsers, CloudflareEnv } from '@/lib/db'
 import { isAdminRole } from '@/lib/auth'
 import { requireAuth } from '@/lib/api-auth'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     const users = await getUsers(db)
     return NextResponse.json({ success: true, users })
   } catch (error) {
-    console.error('Users list error:', error)
+    logger.error('Users list error', error, { route: '/api/users' })
     return NextResponse.json(
       { success: false, error: 'Fehler beim Laden der Benutzer' },
       { status: 500 }

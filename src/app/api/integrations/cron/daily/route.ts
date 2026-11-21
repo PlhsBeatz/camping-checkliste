@@ -15,6 +15,7 @@ import {
 } from '@/lib/platzplan-research'
 import { processCampingplatzDataChecks } from '@/lib/campingplatz-change-check'
 import { refreshAllIcalCaches } from '@/lib/integration-ical'
+import { logger } from '@/lib/logger'
 
 function verifyCronSecret(request: NextRequest): boolean {
   const expected = process.env.INTEGRATION_CRON_SECRET?.trim()
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
         platzplanJobs++
       }
     } catch (error) {
-      console.error('Cron Platzplan-Suche:', error)
+      logger.error('Cron Platzplan-Suche', error, { route: '/api/integrations/cron/daily' })
     }
     let placeUpdateJobs = { checked: 0, withChanges: 0 }
     try {
@@ -64,13 +65,13 @@ export async function GET(request: NextRequest) {
         allowRecrawl: platzplanJobs === 0,
       })
     } catch (error) {
-      console.error('Cron Campingplatz-Datenprüfung:', error)
+      logger.error('Cron Campingplatz-Datenprüfung', error, { route: '/api/integrations/cron/daily' })
     }
     let icalRefresh = { ok: 0, failed: 0 }
     try {
       icalRefresh = await refreshAllIcalCaches(db)
     } catch (error) {
-      console.error('Cron iCal-Refresh:', error)
+      logger.error('Cron iCal-Refresh', error, { route: '/api/integrations/cron/daily' })
     }
     return NextResponse.json({
       success: true,

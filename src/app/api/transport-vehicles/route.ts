@@ -14,6 +14,7 @@ import {
 import type { CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
+import { logger } from '@/lib/logger'
 
 function parseTransportBody(body: Record<string, unknown>): TransportVehicleInput | { error: string } {
   const name = typeof body.name === 'string' ? body.name.trim() : ''
@@ -146,7 +147,7 @@ export async function GET(request: NextRequest) {
       data: vehicles,
     })
   } catch (error) {
-    console.error('Error fetching transport vehicles:', error)
+    logger.error('Error fetching transport vehicles', error, { route: '/api/transport-vehicles' })
     return NextResponse.json(
       {
         success: false,
@@ -218,7 +219,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { id } })
   } catch (error) {
-    console.error('Error in POST /api/transport-vehicles:', error)
+    logger.error('Error in POST /api/transport-vehicles', error, { route: '/api/transport-vehicles' })
     return NextResponse.json(
       {
         success: false,
@@ -275,7 +276,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in PUT /api/transport-vehicles:', error)
+    logger.error('Error in PUT /api/transport-vehicles', error, { route: '/api/transport-vehicles' })
     return NextResponse.json(
       {
         success: false,
@@ -311,7 +312,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in DELETE /api/transport-vehicles:', error)
+    logger.error('Error in DELETE /api/transport-vehicles', error, { route: '/api/transport-vehicles' })
     return NextResponse.json(
       {
         success: false,
