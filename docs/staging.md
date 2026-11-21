@@ -76,7 +76,11 @@ pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file s
 pnpm exec wrangler d1 migrations list camping-db-staging --remote --env staging
 ```
 
-Der letzte Befehl sollte „No migrations to apply“ melden. (Lokal mit `--local` durchgespielt:
+Der letzte Befehl sollte „No migrations to apply“ melden.
+
+**Achtung:** Vor dem Schema-Import kein `wrangler d1 migrations list/apply` gegen die leere DB
+ausführen – das legt eine leere `d1_migrations` an, und der Import scheitert mit
+„table d1_migrations already exists“. Dann `DROP TABLE d1_migrations` auf der Staging-DB und neu starten. (Lokal mit `--local` durchgespielt:
 66 Tabellen, danach keine offenen Migrationen.) Die beiden `.sql`-Dateien danach löschen.
 
 ### 4. Erster Deploy und Admin
