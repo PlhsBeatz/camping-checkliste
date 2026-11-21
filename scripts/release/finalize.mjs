@@ -9,7 +9,6 @@ import {
   findMilestone,
   gh,
   info,
-  latestTagVersion,
   notesPath,
   readPackageVersion,
   repo,
@@ -32,11 +31,8 @@ if (existsSync(file)) {
   notes = readFileSync(file, 'utf8')
   if (notes.includes(DRAFT_MARKER)) warn(`Release-Notizen ${tag} sind noch als Entwurf markiert.`)
 } else {
-  const previous = latestTagVersion()
   warn(`Keine Release-Notizen für ${tag} gefunden – Release mit Minimaltext.`)
-  notes = previous
-    ? `**Full Changelog**: https://github.com/${repo()}/compare/v${previous}...${tag}\n`
-    : `Release ${version}\n`
+  notes = `Release ${version}\n`
 }
 
 // `gh release create` legt den Tag auf genau den deployten Commit an.
