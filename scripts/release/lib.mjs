@@ -321,7 +321,8 @@ function stripPrefix(title) {
 }
 
 /** Erzeugt den Entwurf `docs/releases/vX.Y.Z.md` im Stil der bisherigen Releases. */
-export function buildNotesDraft({ version, previous, prs, milestone }) {
+// Kein „Full Changelog“-Link: das Repository ist privat, der Link wäre für Leser der App tot.
+export function buildNotesDraft({ prs, milestone }) {
   const content = prs.filter((pr) => !isReleasePr(pr))
   const groups = { added: [], changed: [], fixed: [] }
   const seenIssues = new Set()
@@ -352,9 +353,6 @@ export function buildNotesDraft({ version, previous, prs, milestone }) {
 
   const section = (title, lines) => (lines.length ? `### ${title}\n${lines.join('\n')}\n\n` : '')
   const tech = content.map((pr) => `- ${pr.title.replace(/\s*\(#\d+\)\s*$/, '')} (#${pr.number})`).join('\n')
-  const compare = previous
-    ? `**Full Changelog**: https://github.com/${repo()}/compare/v${previous}...v${version}\n`
-    : ''
 
   return `${DRAFT_MARKER} – diese Zeile entfernen, wenn die Notizen fertig sind.
      Tipp: Überschrift und Einleitung in Alltagssprache, Technisches nur in <details>. -->
@@ -368,6 +366,5 @@ ${section('Neu', groups.added)}${section('Geändert', groups.changed)}${section(
 ${tech || '- (keine PRs gefunden)'}
 
 </details>
-
-${compare}`
+`
 }
