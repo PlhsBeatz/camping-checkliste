@@ -1,0 +1,100 @@
+name: Deploy Staging
+
+# Deployt einen beliebigen Stand auf die Staging-Umgebung (eigener Worker, eigene D1, eigener R2),
+# um PRs vor dem Merge mit echtem Durable Object und echten Migrationen zu testen.
+#
+# Auslöser:
+#   - Actions → „Deploy Staging“ → „Run workflow“ und dort den Branch wählen
+#   - Label „staging“ an einem PR: deployt den PR, und bei jedem weiteren Push erneut
+#   - Push auf den Branch `staging`
+#
+# Es gibt nur EINE Staging-Umgebung: Der letzte Deploy gewinnt. Migrationen aus dem PR landen
+# in der Staging-DB und bleiben dort, auch wenn der PR verworfen wird (siehe docs/staging.md).
+# Einrichtung (D1, R2, Secrets): docs/staging.md
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write # Kommentar mit der Staging-URL
+
+jobs:
+  # Typprüfung/Lint laufen ohnehin als CI auf dem PR – hier nur Build + Deploy.
+  deploy:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'staging') ||
+      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'staging'))
+    runs-on: ubuntu-latest
+    name: Deploy Staging
+    # Auf Job-Ebene: übersprungene Läufe (PR ohne Label) belegen die Gruppe nicht
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Bei PRs den Branch-Stand, nicht den Merge-Commit
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          NEXT_PUBLIC_APP_BUILD_ID: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: pnpm build:worker
+
+      - name: D1-Migrationen anwenden (Staging)
+        run: pnpm exec wrangler d1 migrations apply camping-db-staging --remote --env staging
+        env:
+          CI: 'true'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy to Cloudflare Workers (Staging)
+        id: deploy
+        run: |
+          pnpm exec wrangler deploy --env staging | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Staging deployt"
+            echo ""
+            echo "- Stand: \`${{ github.event.pull_request.head.sha || github.sha }}\`"
+            echo "- URL: ${url:-siehe Log}"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Staging-URL im PR vermerken
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none \
+            --body "🧪 Staging deployt: ${URL:-siehe Workflow-Log} (Stand \`${SHA:0:7}\`)"

@@ -8,6 +8,51 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Staging (#251): zweiter Worker mit eigener D1, eigenem R2-Bucket und eigener Durable Object.
+  // Gleicher Build wie Produktion, Deploy über den Workflow „Deploy Staging“ (`wrangler deploy --env staging`).
+  // Bindungen, vars und triggers erbt eine Umgebung NICHT – sie stehen hier deshalb vollständig.
+  // Einrichtung und Secrets: docs/staging.md
+  "env": {
+    "staging": {
+      "name": "camping-packliste-app-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "camping-db-staging",
+          // Nach `wrangler d1 create camping-db-staging` die ausgegebene ID hier eintragen
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "./migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CAMPING_PHOTOS",
+          "bucket_name": "camping-packliste-photos-staging"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "PACKING_SYNC_DO",
+            "class_name": "PackingSyncDO"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": ["PackingSyncDO"]
+        }
+      ],
+      "vars": {
+        "NEXTJS_ENV": "production"
+      },
+      // Keine Crons: Staging soll keine Push-Erinnerungen, Recherchen oder Backups auslösen
+      "triggers": {
+        "crons": []
+      }
+    }
+  },
   "d1_databases": [
     {
       "binding": "DB",

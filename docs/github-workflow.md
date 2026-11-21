@@ -133,8 +133,9 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 | PR-Check **Release-Prüfung** | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
 | Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, danach Tag + Release + Milestone schließen. |
 | Issue **🚀 Nicht veröffentlichte Änderungen** | Automatisch nach jedem Merge: Liste der unveröffentlichten PRs, Milestone-Fortschritt, Hinweis „Release X bereit“. Schließt sich nach dem Release. |
+| Workflow **Deploy Staging** | PR mit Label `staging` (oder Run workflow) → Build, Migrationen und Deploy auf die Staging-Umgebung, URL als PR-Kommentar. Siehe [staging.md](staging.md). |
 
-**Hotfix**: `pnpm release patch` nimmt alles mit, was auf `main` liegt. Liegen dort schon neue Features, warnt die Prüfung – dann lieber als Minor veröffentlichen. Deshalb: nur Fertiges mergen, getestet wird auf dem Branch.
+**Hotfix**: `pnpm release patch` nimmt alles mit, was auf `main` liegt. Liegen dort schon neue Features, warnt die Prüfung – dann lieber als Minor veröffentlichen. Deshalb: nur Fertiges mergen, getestet wird auf dem Branch – bei Migrationen oder Durable-Object-Änderungen auf Staging.
 
 **Notfall-Redeploy** desselben Stands: im Actions-Lauf des Releases „Re-run jobs“ – kein neuer Build ohne Version.
 
