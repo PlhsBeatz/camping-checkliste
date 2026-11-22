@@ -56,6 +56,7 @@
     "@radix-ui/react-tooltip": "^1.1.6",
     "@serwist/next": "^9.0.0",
     "@swc/helpers": "0.5.5",
+    "@tanstack/react-query": "^5.108.2",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.13.18",
     "class-variance-authority": "^0.7.1",

@@ -92,3 +92,23 @@ test('Offline abhaken → online synchronisiert', async ({ page, context, reques
   await context.setOffline(false)
   await expect.poll(() => isGepackt(request, vacationId, was), { timeout: 60_000 }).toBe(true)
 })
+
+test('Listen über TanStack Query: Rastplätze und Wartungs-Vorlagen laden', async ({ page, request }) => {
+  const name = unique('Rastplatz Query')
+  await apiJson(request, 'POST', '/api/rastplaetze', {
+    name,
+    bewertung: 'empfehlung',
+    kategorie: 'rastplatz',
+    merkmale: [],
+    lat: 51.1,
+    lng: 10.4,
+  })
+  await gotoHydrated(page, '/rastplaetze')
+  await expect(page.getByText(name).first()).toBeVisible()
+
+  // Client-Navigation zurück: Daten kommen aus dem Query-Cache, Liste bleibt sichtbar
+  await gotoHydrated(page, '/einstellungen/wartung-vorlagen')
+  await expect(page.getByRole('status', { name: /werden geladen/ })).toHaveCount(0, { timeout: 30_000 })
+  await page.goBack()
+  await expect(page.getByText(name).first()).toBeVisible()
+})

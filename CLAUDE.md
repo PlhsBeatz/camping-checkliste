@@ -30,6 +30,11 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
   `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
+- Datenabruf im Client: TanStack Query (`src/lib/query-client.ts`, Keys in `src/lib/query-keys.ts`).
+  Listen mit Offline-Cache über `useOfflineApiQuery` (Dexie-Fallback, `setData` nach Mutationen),
+  sonst `useQuery` + `fetchApiData`. Reconnect-Refetch macht Query; `refetchOnWindowFocus` bleibt aus.
+  Schreibzugriffe weiter über `useOptimisticMutation` (Offline-Outbox). Ältere Seiten nutzen noch
+  `useState`/`useReconnectRefetch` – beim Anfassen umstellen.
 - DB-Zugriff: Fachmodule unter `src/lib/db/` (`client.ts` für `getDB`/R2, `types.ts` für gemeinsame Typen,
   dazu z. B. `vacations.ts`, `packing.ts`, `equipment.ts`, `campingplaetze.ts`, `wartung.ts`, `verbrauch.ts`).
   Kein Sammel-Barrel – direkt aus dem Fachmodul importieren; Client-Komponenten nur Typen aus `@/lib/db/types`.

@@ -1,0 +1,57 @@
+'use client'
+
+import { useCallback, useRef } from 'react'
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { offlineQueryFn } from '@/lib/api-query'
+
+/**
+ * `useQuery` für API-Lesepfade mit IndexedDB-Fallback (#246).
+ *
+ * - online: lädt `url`, schreibt per `cacheWrite` in Dexie
+ * - offline/Fehler: liest per `cacheRead` (leere Arrays gelten als „kein Cache“)
+ * - Reconnect-Refetch übernimmt TanStack Query (`refetchOnReconnect`)
+ *
+ * `setData` aktualisiert den Query-Cache nach Mutationen (optimistisch oder mit der
+ * Server-Antwort) – Ersatz für das bisherige `setItems` aus `useState`.
+ */
+export function useOfflineApiQuery<T>(opts: {
+  queryKey: QueryKey
+  url: string
+  cacheWrite: (data: T) => Promise<void>
+  cacheRead?: () => Promise<T | null | undefined>
+  /** Wert für `data`, solange nichts geladen ist, und Ausgangswert für `setData`. */
+  empty: T
+  enabled?: boolean
+}) {
+  const { queryKey, url, cacheWrite, cacheRead, enabled } = opts
+  /** Erster `empty`-Wert bleibt referenzstabil (sonst neues `[]` pro Render → Effekt-Schleifen). */
+  const emptyRef = useRef(opts.empty)
+  const empty = emptyRef.current
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey,
+    enabled,
+    queryFn: offlineQueryFn<T>({
+      url,
+      cacheWrite,
+      cacheRead: cacheRead
+        ? async () => {
+            const cached = await cacheRead()
+            if (cached == null) return null
+            if (Array.isArray(cached) && cached.length === 0) return null
+            return cached
+          }
+        : undefined,
+    }),
+  })
+
+  const keyHash = JSON.stringify(queryKey)
+  const setData = useCallback(
+    (update: (prev: T) => T) => {
+      queryClient.setQueryData<T>(JSON.parse(keyHash) as QueryKey, (prev) => update(prev ?? empty))
+    },
+    [queryClient, keyHash, empty]
+  )
+
+  return { ...query, data: query.data ?? empty, setData }
+}
