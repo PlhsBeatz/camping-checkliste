@@ -14,19 +14,13 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Trash2, Plus, MoreVertical, Pencil, ChevronDown, ChevronRight, Wrench, RefreshCw } from 'lucide-react'
+import { Trash2, Plus, ChevronDown, ChevronRight } from 'lucide-react'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { BrandFab } from '@/components/brand-fab'
 import {
@@ -45,14 +39,11 @@ import { cn, formatWeightForDisplay, parseWeightInput } from '@/lib/utils'
 import { useAuth } from '@/components/auth-provider'
 import {
   TRANSPORT_ICON_OPTIONS,
-  TransportIcon,
   resolveTransportIconKeyForForm,
-  type TransportIconKey,
 } from '@/lib/transport-icons'
 import {
   FAHRZEUGTYPEN,
   FAHRZEUGTYP_LABELS,
-  groupVehiclesByRole,
   iconKeyFromFahrzeugtyp,
   isAnbau,
   isFahrzeugtyp,
@@ -65,270 +56,9 @@ import {
 import { todayInAppTimezone } from '@/lib/app-timezone'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Checkbox } from '@/components/ui/checkbox'
-
-function TransportmittelRow({
-  vehicle,
-  onEdit,
-  onDelete,
-  onReplace,
-  onWartung,
-  wartungCount,
-  canManageWartung,
-  showHaushalt,
-  isOtherHaushalt = false,
-}: {
-  vehicle: TransportVehicleWithFestgewicht | TransportVehicle
-  onEdit: (v: TransportVehicle) => void
-  onDelete: (id: string) => void
-  onReplace: (v: TransportVehicle) => void
-  onWartung: (v: TransportVehicle) => void
-  wartungCount: number
-  canManageWartung: boolean
-  showHaushalt?: boolean
-  /** Visuell zurückgenommen – nicht Standard-Haushalt */
-  isOtherHaushalt?: boolean
-}) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const typ = isFahrzeugtyp(vehicle.fahrzeugtyp) ? vehicle.fahrzeugtyp : 'auto'
-  const nutzlast = isAnbau(typ)
-    ? vehicle.max_traglast ?? vehicle.zul_gesamtgewicht - vehicle.eigengewicht
-    : vehicle.zul_gesamtgewicht - vehicle.eigengewicht
-  const festgewichtTotal = 'festgewichtTotal' in vehicle ? vehicle.festgewichtTotal : 0
-  const isActive = isTransportActiveOn(vehicle, todayInAppTimezone())
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-between p-3 border rounded-lg',
-        isOtherHaushalt
-          ? 'border-dashed bg-muted/40 text-muted-foreground hover:bg-muted/55'
-          : 'bg-card hover:bg-muted/50',
-        !isActive && 'opacity-70'
-      )}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          className={cn(
-            'h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0',
-            isOtherHaushalt ? 'bg-muted' : 'bg-primary/10'
-          )}
-        >
-          <TransportIcon
-            icon={vehicle.icon}
-            name={vehicle.name}
-            className={cn(
-              '[&_svg]:h-5 [&_svg]:w-5',
-              isOtherHaushalt ? 'text-muted-foreground' : 'text-brand-heading'
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p
-            className={cn(
-              'font-medium flex flex-wrap items-center gap-2',
-              isOtherHaushalt && 'text-foreground/80'
-            )}
-          >
-            {vehicle.name}
-            <span className="text-xs font-normal text-muted-foreground">
-              {FAHRZEUGTYP_LABELS[typ]}
-            </span>
-            {showHaushalt && vehicle.gruppe_name ? (
-              <span
-                className={cn(
-                  'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-                  isOtherHaushalt
-                    ? 'border border-muted-foreground/35 bg-background/80 text-muted-foreground'
-                    : 'bg-primary/10 text-brand-heading'
-                )}
-              >
-                {vehicle.gruppe_name}
-              </span>
-            ) : null}
-            <span
-              className={cn(
-                'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium',
-                isActive
-                  ? isOtherHaushalt
-                    ? 'bg-muted text-muted-foreground'
-                    : 'bg-primary/10 text-brand-heading'
-                  : 'bg-muted text-muted-foreground'
-              )}
-            >
-              {isActive ? 'Aktiv' : 'Inaktiv'}
-            </span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {isAnbau(typ) ? (
-              <>
-                Eigengewicht: {formatWeightForDisplay(vehicle.eigengewicht)} kg · Max. Traglast:{' '}
-                {formatWeightForDisplay(nutzlast)} kg
-              </>
-            ) : (
-              <>
-                Zul. Gesamt: {formatWeightForDisplay(vehicle.zul_gesamtgewicht)} kg · Eigengewicht:{' '}
-                {formatWeightForDisplay(vehicle.eigengewicht)} kg · Nutzlast:{' '}
-                {formatWeightForDisplay(nutzlast)} kg
-              </>
-            )}
-            {festgewichtTotal > 0 && (
-              <> · Fest Installiert: {formatWeightForDisplay(festgewichtTotal)} kg</>
-            )}
-          </p>
-        </div>
-      </div>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() => {
-              setMenuOpen(false)
-              onEdit(vehicle)
-            }}
-          >
-            <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
-          </DropdownMenuItem>
-          {!isAnbau(typ) && (
-            <DropdownMenuItem
-              onSelect={() => {
-                setMenuOpen(false)
-                onReplace(vehicle)
-              }}
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Ersetzen
-            </DropdownMenuItem>
-          )}
-          {canManageWartung && (
-            <DropdownMenuItem
-              onSelect={() => {
-                setMenuOpen(false)
-                onWartung(vehicle)
-              }}
-            >
-              <Wrench className="h-4 w-4 mr-2" />
-              {wartungCount > 0 ? 'Wartungen anzeigen' : 'Wartung anlegen'}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onSelect={() => {
-              setMenuOpen(false)
-              onDelete(vehicle.id)
-            }}
-            className="text-destructive focus:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  )
-}
-
-type FormState = {
-  name: string
-  fahrzeugtyp: Fahrzeugtyp
-  icon: TransportIconKey
-  hersteller: string
-  modell: string
-  baujahr: string
-  laengeM: string
-  breiteM: string
-  zulGesamtgewicht: string
-  eigengewicht: string
-  maxStuetzlast: string
-  maxTraglast: string
-  aktivVon: string
-  aktivBis: string
-  traegerTransportId: string
-  gruppeId: string
-  urlaubStandard: boolean
-}
-
-const emptyForm = (defaultGruppeId = ''): FormState => ({
-  name: '',
-  fahrzeugtyp: 'auto',
-  icon: 'car',
-  hersteller: '',
-  modell: '',
-  baujahr: '',
-  laengeM: '',
-  breiteM: '',
-  zulGesamtgewicht: '',
-  eigengewicht: '',
-  maxStuetzlast: '',
-  maxTraglast: '',
-  aktivVon: '',
-  aktivBis: '',
-  traegerTransportId: '',
-  gruppeId: defaultGruppeId,
-  urlaubStandard: false,
-})
-
-function VehicleSection({
-  title,
-  vehicles,
-  onEdit,
-  onDelete,
-  onReplace,
-  onWartung,
-  wartungCountByTransportId,
-  canManageWartung,
-  showHaushalt,
-  isOtherHaushalt = false,
-  titleClassName,
-}: {
-  title: string
-  vehicles: (TransportVehicleWithFestgewicht | TransportVehicle)[]
-  onEdit: (v: TransportVehicle) => void
-  onDelete: (id: string) => void
-  onReplace: (v: TransportVehicle) => void
-  onWartung: (v: TransportVehicle) => void
-  wartungCountByTransportId: Map<string, number>
-  canManageWartung: boolean
-  showHaushalt?: boolean
-  isOtherHaushalt?: boolean
-  titleClassName?: string
-}) {
-  if (vehicles.length === 0) return null
-  return (
-    <div className="space-y-2">
-      <h3
-        className={cn(
-          'text-sm font-semibold tracking-tight pt-1',
-          titleClassName ?? (isOtherHaushalt ? 'text-muted-foreground' : 'text-brand-heading')
-        )}
-      >
-        {title}
-      </h3>
-      <div className="space-y-2">
-        {vehicles.map((vehicle) => (
-          <TransportmittelRow
-            key={vehicle.id}
-            vehicle={vehicle}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onReplace={onReplace}
-            onWartung={onWartung}
-            wartungCount={wartungCountByTransportId.get(vehicle.id) ?? 0}
-            canManageWartung={canManageWartung}
-            showHaushalt={showHaushalt}
-            isOtherHaushalt={isOtherHaushalt}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function groupVehiclesByTyp(list: (TransportVehicleWithFestgewicht | TransportVehicle)[]) {
-  return groupVehiclesByRole(list)
-}
+import { emptyForm, groupVehiclesByTyp, type FormState } from '@/components/transportmittel/form-state'
+import { VehicleSection } from '@/components/transportmittel/vehicle-section'
+import { useWohnwagenKatalog } from '@/components/transportmittel/use-wohnwagen-katalog'
 
 interface TransportmittelManagerProps {
   vehicles: (TransportVehicleWithFestgewicht | TransportVehicle)[]
@@ -361,17 +91,6 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
   const [gruppen, setGruppen] = useState<MitreisendenGruppe[]>([])
   const [personWeights, setPersonWeights] = useState<Record<string, string>>({})
   const [showWeiterePersonen, setShowWeiterePersonen] = useState(false)
-  const [katalogHint, setKatalogHint] = useState<string | null>(null)
-  const [katalogLoading, setKatalogLoading] = useState(false)
-  const [katalogNetLoading, setKatalogNetLoading] = useState(false)
-  const [katalogImageUrl, setKatalogImageUrl] = useState<string | null>(null)
-  const [katalogId, setKatalogId] = useState<string | null>(null)
-  const [imageCandidates, setImageCandidates] = useState<
-    Array<{ url: string; score: number; hint: string }>
-  >([])
-  const [existingPickUrl, setExistingPickUrl] = useState<string | null>(null)
-  const [imagePickSelection, setImagePickSelection] = useState<string | null>(null)
-  const [imageApplyLoading, setImageApplyLoading] = useState(false)
   const festgewichtLoadedRef = useRef(false)
 
   const anbauMode = isAnbau(form.fahrzeugtyp)
@@ -380,267 +99,29 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
   const grundrissMode = supportsGrundriss(form.fahrzeugtyp)
   const traegerOptions = vehicles.filter((v) => isZugfaehig(v.fahrzeugtyp))
 
-  const applyKatalogLookup = async () => {
-    if (!grundrissMode) return
-    const hersteller = form.hersteller.trim()
-    const modell = form.modell.trim()
-    if (!hersteller || !modell) {
-      setKatalogHint('Bitte Hersteller und Modell eingeben.')
-      return
-    }
-    setKatalogLoading(true)
-    setKatalogHint(null)
-    try {
-      const params = new URLSearchParams({ hersteller, modell })
-      if (form.baujahr.trim()) params.set('baujahr', form.baujahr.trim())
-      const res = await fetch(`/api/transport-vehicles/katalog-lookup?${params}`)
-      const data = (await res.json()) as ApiResponse<{
-        id: string
-        laenge_m: number
-        breite_m: number
-        hersteller: string
-        modell: string
-        imageUrl?: string | null
-      } | null>
-      if (!data.success || !data.data) {
-        setKatalogHint(
-          'Kein lokaler Katalog-Treffer – „Aus Netz aktualisieren“ oder Maße manuell.'
-        )
-        return
-      }
-      setForm((prev) => ({
-        ...prev,
-        laengeM: String(data.data!.laenge_m),
-        breiteM: String(data.data!.breite_m),
-      }))
-      setKatalogId(data.data.id)
-      clearImagePicker()
-      setKatalogImageUrl(data.data.imageUrl ?? null)
-      setKatalogHint(
-        [
-          `Aus lokalem Katalog: ${data.data.hersteller} ${data.data.modell} (${data.data.laenge_m}×${data.data.breite_m} m)`,
-          data.data.imageUrl
-            ? 'Bestehendes Bild geladen – bei Bedarf „Bild anpassen“.'
-            : null,
-        ]
-          .filter(Boolean)
-          .join('\n')
-      )
-    } catch {
-      setKatalogHint('Katalog-Lookup fehlgeschlagen (offline?).')
-    } finally {
-      setKatalogLoading(false)
-    }
-  }
+  const {
+    katalogHint,
+    setKatalogHint,
+    katalogLoading,
+    katalogNetLoading,
+    katalogImageUrl,
+    setKatalogImageUrl,
+    katalogId,
+    setKatalogId,
+    imageCandidates,
+    setImageCandidates,
+    existingPickUrl,
+    setExistingPickUrl,
+    imagePickSelection,
+    setImagePickSelection,
+    imageApplyLoading,
+    applyKatalogLookup,
+    clearImagePicker,
+    refreshKatalogFromNet,
+    applySelectedGrundrissImage,
+    openExistingImageAdjust,
+  } = useWohnwagenKatalog({ form, setForm, grundrissMode, editingVehicle, onRefresh })
 
-  const clearImagePicker = () => {
-    setImageCandidates([])
-    setExistingPickUrl(null)
-    setImagePickSelection(null)
-  }
-
-  /** OpenRouter-Websuche → Maße + Bildkandidaten zur Auswahl */
-  const refreshKatalogFromNet = async () => {
-    if (!grundrissMode) return
-    const hersteller = form.hersteller.trim()
-    const modell = form.modell.trim()
-    if (!hersteller || !modell) {
-      setKatalogHint('Bitte Hersteller und Modell eingeben.')
-      return
-    }
-    setKatalogNetLoading(true)
-    setKatalogHint(null)
-    clearImagePicker()
-    try {
-      const res = await fetch('/api/transport-vehicles/katalog-refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hersteller,
-          modell,
-          baujahr: form.baujahr.trim() ? Number(form.baujahr.trim()) : null,
-          applyToTransportId: editingVehicle?.id ?? null,
-        }),
-      })
-      const data = (await res.json()) as ApiResponse<{
-        entry: {
-          id: string
-          hersteller: string
-          modell: string
-          laenge_m: number
-          breite_m: number
-          laenge_gesamt_m?: number | null
-          laenge_aufbau_m?: number | null
-          baujahr_von?: number | null
-          source_url?: string | null
-          mass_hinweis?: string | null
-        }
-        imageUrl: string | null
-        imageWarning?: string | null
-        sourceNotes?: string | null
-        massKlarheit?: string | null
-        imageCandidates?: Array<{ url: string; score: number; hint: string }>
-        existingImageUrl?: string | null
-        katalogId?: string
-      }>
-      if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? 'Netz-Aktualisierung fehlgeschlagen')
-        return
-      }
-      const {
-        entry,
-        massKlarheit,
-        imageCandidates: candidates = [],
-        existingImageUrl,
-        katalogId: kid,
-      } = data.data
-      const placeLen =
-        entry.laenge_aufbau_m ?? entry.laenge_m ?? entry.laenge_gesamt_m ?? null
-      setForm((prev) => ({
-        ...prev,
-        laengeM: placeLen != null ? String(placeLen) : prev.laengeM,
-        breiteM: String(entry.breite_m),
-        baujahr:
-          prev.baujahr.trim() ||
-          (entry.baujahr_von != null ? String(entry.baujahr_von) : prev.baujahr),
-      }))
-      setKatalogId(kid ?? entry.id)
-      const existing = existingImageUrl
-        ? `${existingImageUrl}${existingImageUrl.includes('?') ? '&' : '?'}t=${Date.now()}`
-        : null
-      setExistingPickUrl(existing)
-      setImageCandidates(candidates)
-      setKatalogImageUrl(existing)
-      if (candidates[0]) {
-        setImagePickSelection(`url:${candidates[0].url}`)
-      } else if (existing) {
-        setImagePickSelection('keep')
-      } else {
-        setImagePickSelection('skip')
-      }
-      setKatalogHint(
-        [
-          `Aus Netz: ${entry.hersteller} ${entry.modell}`,
-          massKlarheit || entry.mass_hinweis,
-        ]
-          .filter(Boolean)
-          .join('\n')
-      )
-      if (editingVehicle?.id) onRefresh()
-    } catch {
-      setKatalogHint('Netz-Aktualisierung fehlgeschlagen (offline / API?).')
-    } finally {
-      setKatalogNetLoading(false)
-    }
-  }
-
-  const applySelectedGrundrissImage = async () => {
-    if (!katalogId || !imagePickSelection) return
-    setImageApplyLoading(true)
-    setKatalogHint(null)
-    try {
-      let mode: 'url' | 'keep' | 'reprocess-existing' | 'skip' | 'clear' = 'skip'
-      let imageUrl: string | null = null
-      if (imagePickSelection === 'keep') mode = 'keep'
-      else if (imagePickSelection === 'reprocess') mode = 'reprocess-existing'
-      else if (imagePickSelection === 'skip') mode = 'skip'
-      else if (imagePickSelection === 'clear') mode = 'clear'
-      else if (imagePickSelection.startsWith('url:')) {
-        mode = 'url'
-        imageUrl = imagePickSelection.slice(4)
-      }
-
-      const res = await fetch('/api/transport-vehicles/katalog-apply-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          katalogId,
-          applyToTransportId: editingVehicle?.id ?? null,
-          mode,
-          imageUrl,
-        }),
-      })
-      const data = (await res.json()) as ApiResponse<{
-        imageUrl: string | null
-        warning?: string | null
-        kept?: boolean
-        skipped?: boolean
-        cleared?: boolean
-      }>
-      if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? 'Bildübernahme fehlgeschlagen')
-        return
-      }
-      if (data.data.skipped) {
-        clearImagePicker()
-        setKatalogHint('Auswahl geschlossen – gespeichertes Bild unverändert.')
-        return
-      }
-      if (data.data.cleared) {
-        clearImagePicker()
-        setKatalogImageUrl(null)
-        setExistingPickUrl(null)
-        setKatalogHint('Grundriss-Bild gelöscht.')
-        if (editingVehicle?.id) onRefresh()
-        return
-      }
-      const nextUrl = data.data.imageUrl
-        ? `${data.data.imageUrl}${data.data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`
-        : null
-      setKatalogImageUrl(nextUrl)
-      clearImagePicker()
-      setExistingPickUrl(null)
-      setKatalogHint(
-        [
-          data.data.kept
-            ? 'Bestehendes Grundriss-Bild behalten.'
-            : 'Grundriss-Bild übernommen und am Fahrzeug überschrieben.',
-          data.data.warning,
-        ]
-          .filter(Boolean)
-          .join('\n')
-      )
-      if (editingVehicle?.id) onRefresh()
-    } catch {
-      setKatalogHint('Bildübernahme fehlgeschlagen.')
-    } finally {
-      setImageApplyLoading(false)
-    }
-  }
-
-  /** Bestehendes Bild ohne Netzsuche anpassen (zuschneiden / behalten). */
-  const openExistingImageAdjust = async () => {
-    if (!katalogImageUrl) return
-    let kid = katalogId
-    if (!kid) {
-      const hersteller = form.hersteller.trim()
-      const modell = form.modell.trim()
-      if (hersteller && modell) {
-        try {
-          const params = new URLSearchParams({ hersteller, modell })
-          if (form.baujahr.trim()) params.set('baujahr', form.baujahr.trim())
-          const res = await fetch(`/api/transport-vehicles/katalog-lookup?${params}`)
-          const data = (await res.json()) as ApiResponse<{ id: string } | null>
-          if (data.success && data.data?.id) {
-            kid = data.data.id
-            setKatalogId(kid)
-          }
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-    setExistingPickUrl(katalogImageUrl)
-    setImageCandidates([])
-    setImagePickSelection('keep')
-    if (!kid) {
-      setKatalogHint(
-        'Kein Katalogeintrag gefunden. Bitte zuerst „Aus Katalog vorschlagen“ oder „Aus Netz aktualisieren“.'
-      )
-    } else {
-      setKatalogHint('Bestehendes Bild: behalten oder neu zuschneiden.')
-    }
-  }
   const formIsActive = isTransportActiveOn(
     { aktiv_von: form.aktivVon || null, aktiv_bis: form.aktivBis || null },
     todayInAppTimezone()
