@@ -16,6 +16,7 @@ import { canAccessVacation } from '@/lib/permissions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 async function broadcastWeightChange(
   vacationId: string,
@@ -106,7 +107,6 @@ export async function PATCH(request: NextRequest) {
     await broadcastWeightChange(vacationId, { equipmentChanged: scope === 'equipment' })
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PATCH /api/pack-status/entry-weight')
   }
 }

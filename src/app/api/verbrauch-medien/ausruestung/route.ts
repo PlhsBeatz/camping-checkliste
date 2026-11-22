@@ -5,6 +5,7 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireReadWartung } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 /** Alle Medium↔Ausrüstung-Links in einer Abfrage (kein N+1 pro Medium). */
 export async function GET(request: NextRequest) {
@@ -19,7 +20,6 @@ export async function GET(request: NextRequest) {
     const links = await getVerbrauchMedienAusruestungLinks(db)
     return NextResponse.json({ success: true, data: links })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/verbrauch-medien/ausruestung')
   }
 }

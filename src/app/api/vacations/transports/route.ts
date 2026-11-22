@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { serverError } from '@/lib/api-handler'
 import {
   getDB,
   getVacation,
@@ -14,7 +15,6 @@ import {
 import { filterVehiclesByGruppeIds } from '@/lib/pauschal-gruppen'
 import { requireAuth } from '@/lib/api-auth'
 import { defaultTransportIdsForDate, vacationActivityDate } from '@/lib/transport-types'
-import { logger } from '@/lib/logger'
 
 /**
  * GET /api/vacations/transports?vacationId=
@@ -66,14 +66,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    logger.error('Error in GET /api/vacations/transports', error, { route: '/api/vacations/transports' })
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Fehler',
-      },
-      { status: 500 }
-    )
+    return serverError(error, 'GET /api/vacations/transports')
   }
 }
 
@@ -148,13 +141,6 @@ export async function PUT(request: NextRequest) {
       data: { transportIds: filteredIds },
     })
   } catch (error) {
-    logger.error('Error in PUT /api/vacations/transports', error, { route: '/api/vacations/transports' })
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Fehler',
-      },
-      { status: 500 }
-    )
+    return serverError(error, 'PUT /api/vacations/transports')
   }
 }

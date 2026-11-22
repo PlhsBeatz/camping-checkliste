@@ -8,7 +8,7 @@ import {
   findReleaseForAppVersion,
   normalizeVersionTag,
 } from '@/lib/github-feedback'
-import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,8 +57,6 @@ export async function GET(request: NextRequest) {
       }
     )
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error('GET /api/app/releases', message, { route: '/api/app/releases' })
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/app/releases')
   }
 }

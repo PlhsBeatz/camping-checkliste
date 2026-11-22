@@ -3,6 +3,7 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { buildBackupBundle, type BackupPreset, type ExportOptions } from '@/lib/data-backup'
 import { buildBackupZipBuffer } from '@/lib/data-backup/backup-zip'
+import { serverError } from '@/lib/api-handler'
 
 function parsePresets(v: unknown): BackupPreset[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -103,7 +104,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: bundle, warnings })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/admin/data-export')
   }
 }

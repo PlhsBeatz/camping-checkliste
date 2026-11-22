@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, lookupWohnwagenKatalog, type CloudflareEnv } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 /** GET /api/transport-vehicles/katalog-lookup?hersteller=&modell=&baujahr= */
 export async function GET(request: NextRequest) {
@@ -38,7 +39,6 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/transport-vehicles/katalog-lookup')
   }
 }

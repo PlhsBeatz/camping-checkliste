@@ -11,6 +11,7 @@ import {
   pruneXorIgnoresForPackliste,
   replacementAfterRemoving,
 } from '@/lib/packing-alternatives'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -55,8 +56,7 @@ export async function GET(request: NextRequest) {
       data: { groups, conflicts, addConflict, replacement, ignoredGroupIds },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/packing-alternatives')
   }
 }
 
@@ -83,8 +83,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: group })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/packing-alternatives')
   }
 }
 
@@ -106,7 +105,6 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/packing-alternatives')
   }
 }

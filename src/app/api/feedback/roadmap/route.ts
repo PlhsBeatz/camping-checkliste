@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
 import { fetchRoadmap, type RoadmapPayload } from '@/lib/github-feedback'
-import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 const EMPTY_ROADMAP: RoadmapPayload = { upcoming: [], unscheduled: [], lastReleased: null }
 
@@ -17,8 +17,6 @@ export async function GET(request: NextRequest) {
     const data = await fetchRoadmap()
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error('GET /api/feedback/roadmap', message, { route: '/api/feedback/roadmap' })
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/feedback/roadmap')
   }
 }

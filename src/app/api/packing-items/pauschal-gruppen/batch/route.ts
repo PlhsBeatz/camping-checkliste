@@ -15,6 +15,7 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 const MAX_BATCH_SIZE = 40
 
@@ -102,9 +103,6 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     logger.error('Error batch setting pauschal gruppen', error, { route: '/api/packing-items/pauschal-gruppen/batch' })
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return serverError(error, 'POST /api/packing-items/pauschal-gruppen/batch')
   }
 }

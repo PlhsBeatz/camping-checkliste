@@ -12,6 +12,7 @@ import {
 } from '@/lib/integration-db'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
+import { serverError } from '@/lib/api-handler'
 
 function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -32,8 +33,7 @@ export async function GET(request: NextRequest) {
     const webhooks = await listIntegrationWebhooks(db)
     return NextResponse.json({ success: true, data: webhooks })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/webhooks')
   }
 }
 
@@ -82,8 +82,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/integrations/webhooks')
   }
 }
 
@@ -119,8 +118,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/integrations/webhooks')
   }
 }
 
@@ -146,8 +144,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/integrations/webhooks')
   }
 }
 
@@ -176,7 +173,6 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ success: result.success, data: result })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PATCH /api/integrations/webhooks')
   }
 }

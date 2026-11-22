@@ -13,6 +13,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 const MAX_BATCH = 20
 
@@ -122,9 +123,6 @@ export async function PUT(request: NextRequest) {
     })
   } catch (error) {
     logger.error('Error batch toggling mitreisender status', error, { route: '/api/packing-items/toggle-mitreisender-batch' })
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return serverError(error, 'PUT /api/packing-items/toggle-mitreisender-batch')
   }
 }

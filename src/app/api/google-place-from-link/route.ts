@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { serverError } from '@/lib/api-handler'
 
 type PlaceAddressComponentServer = {
   longText?: string
@@ -468,8 +469,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/google-place-from-link')
   }
 }
 

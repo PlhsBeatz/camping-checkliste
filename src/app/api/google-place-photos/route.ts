@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { fetchPlacePhotosForPicker } from '@/lib/google-place-photos-merge'
+import { serverError } from '@/lib/api-handler'
 
 /**
  * Liefert die Foto-Referenzen für eine Google-Place-ID (Places API New, dedupliziert).
@@ -29,7 +30,6 @@ export async function GET(request: NextRequest) {
     const photos = await fetchPlacePhotosForPicker(placeId, apiKey)
     return NextResponse.json({ success: true, data: { photos } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/google-place-photos')
   }
 }

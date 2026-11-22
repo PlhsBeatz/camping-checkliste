@@ -7,6 +7,7 @@ import {
   getUrlaubCountForCampingplatz,
 } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(
   request: NextRequest,
@@ -38,7 +39,6 @@ export async function GET(
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/campingplaetze/[id]')
   }
 }

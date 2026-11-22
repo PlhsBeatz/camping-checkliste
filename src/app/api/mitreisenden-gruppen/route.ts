@@ -9,6 +9,7 @@ import {
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,8 +22,7 @@ export async function GET(request: NextRequest) {
     const gruppen = await getMitreisendenGruppen(db)
     return NextResponse.json({ success: true, data: gruppen })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/mitreisenden-gruppen')
   }
 }
 
@@ -56,8 +56,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: { id } })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/mitreisenden-gruppen')
   }
 }
 
@@ -94,8 +93,7 @@ export async function PUT(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/mitreisenden-gruppen')
   }
 }
 
@@ -129,7 +127,6 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/mitreisenden-gruppen')
   }
 }

@@ -3,6 +3,14 @@ import { getDB, getInvitationByToken, acceptInvitation, createUser, updateMitrei
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+
+const acceptSchema = z.object({
+  token: z.string().trim().min(1, 'Pflichtfeld').max(200),
+  email: zEmail,
+  password: zPassword,
+})
 
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token')
@@ -30,14 +38,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as {
-      token?: string
-      email?: string
-      password?: string
-    }
-    const { token, email, password } = body
+    const parsed = await parseJsonBody(request, acceptSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const { token, email, password } = parsed.data
 
-    if (!token || !email?.trim() || !isPasswordLongEnough(password)) {
+    if (!isPasswordLongEnough(password)) {
       return NextResponse.json(
         { success: false, error: `Token, E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
         { status: 400 }
@@ -57,7 +62,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(password)
     const userId = await createUser(
       db,
-      email.trim().toLowerCase(),
+      email,
       passwordHash,
       invitation.role,
       invitation.mitreisender_id
@@ -74,7 +79,7 @@ export async function POST(request: NextRequest) {
 
     const jwt = await createToken({
       id: userId,
-      email: email.trim().toLowerCase(),
+      email: email,
       role: invitation.role,
       mitreisender_id: invitation.mitreisender_id
     })

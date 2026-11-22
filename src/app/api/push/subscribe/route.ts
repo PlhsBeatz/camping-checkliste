@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, upsertPushSubscription } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { getVapidConfigStatus } from '@/lib/web-push'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET() {
   const status = await getVapidConfigStatus()
@@ -48,8 +49,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/push/subscribe')
   }
 }
 
@@ -69,7 +69,6 @@ export async function DELETE(request: NextRequest) {
     await deletePushSubscriptionByEndpoint(db, body.endpoint)
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/push/subscribe')
   }
 }

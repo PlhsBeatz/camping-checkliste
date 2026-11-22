@@ -3,6 +3,7 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
+import { serverError } from '@/lib/api-handler'
 
 export async function POST(request: NextRequest) {
   try {
@@ -99,7 +100,6 @@ export async function POST(request: NextRequest) {
       data: result,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/admin/data-import')
   }
 }

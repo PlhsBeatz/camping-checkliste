@@ -14,6 +14,7 @@ import {
   findRelevantVacation,
   getDepartureDate,
 } from '@/lib/trip-readiness'
+import { serverError } from '@/lib/api-handler'
 
 const ENDPOINTS = ['trip-status', 'open-items', 'vacations', 'wartung-status'] as const
 type PreviewEndpoint = (typeof ENDPOINTS)[number]
@@ -109,7 +110,6 @@ export async function GET(request: NextRequest) {
       data: buildTripStatusPayload(vacation, items),
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/preview')
   }
 }

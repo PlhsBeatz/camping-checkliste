@@ -14,6 +14,7 @@ import {
   fetchGooglePlacePhotoBytes,
 } from '@/lib/campingplatz-foto-import'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
+import { serverError } from '@/lib/api-handler'
 
 /** Nach clientseitiger Kompression i. d. R. deutlich kleiner; großzügiges Limit für Roh-Uploads (z. B. Mobilfotos). */
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
@@ -42,8 +43,7 @@ export async function GET(
     const fotos = await getCampingplatzFotos(db, id)
     return NextResponse.json({ success: true, data: fotos })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/campingplaetze/[id]/fotos')
   }
 }
 
@@ -161,7 +161,6 @@ export async function POST(
 
     return NextResponse.json({ success: true, data: foto }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/campingplaetze/[id]/fotos')
   }
 }

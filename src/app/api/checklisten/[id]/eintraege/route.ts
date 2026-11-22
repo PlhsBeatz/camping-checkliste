@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, createChecklisteEintrag, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function POST(
   request: NextRequest,
@@ -32,7 +33,6 @@ export async function POST(
     }
     return NextResponse.json({ success: true, id: eid }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/checklisten/[id]/eintraege')
   }
 }

@@ -13,6 +13,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 export async function PUT(request: NextRequest) {
   try {
@@ -93,9 +94,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error) {
     logger.error('Error toggling mitreisender status', error, { route: '/api/packing-items/toggle-mitreisender' })
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return serverError(error, 'PUT /api/packing-items/toggle-mitreisender')
   }
 }

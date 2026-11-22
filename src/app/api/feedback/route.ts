@@ -7,7 +7,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { formatAppVersionDisplay } from '@/lib/app-version'
-import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 const MAX_TITLE = 120
 const MAX_DESCRIPTION = 4000
@@ -133,8 +133,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error('POST /api/feedback', message, { route: '/api/feedback' })
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/feedback')
   }
 }

@@ -6,6 +6,7 @@ import {
   type StayStellplatzFields,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -76,7 +77,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
     return NextResponse.json({ success: true, data: fields })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PATCH /api/vacations/stays/[id]/stellplatz')
   }
 }

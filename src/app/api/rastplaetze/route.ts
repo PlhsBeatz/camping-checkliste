@@ -13,6 +13,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,8 +26,7 @@ export async function GET(request: NextRequest) {
     const data = await getRastplaetze(db, { includeArchived })
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/rastplaetze')
   }
 }
 
@@ -91,8 +91,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: rastplatz }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/rastplaetze')
   }
 }
 
@@ -154,8 +153,7 @@ export async function PUT(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: updated })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/rastplaetze')
   }
 }
 
@@ -195,7 +193,6 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ success: true, archived: false })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/rastplaetze')
   }
 }

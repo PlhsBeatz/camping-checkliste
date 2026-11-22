@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, reorderChecklisteEintraege, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 function isReorderItem(x: unknown): x is { id: string; kategorie_id: string; reihenfolge: number } {
   if (x === null || typeof x !== 'object') return false
@@ -50,7 +51,6 @@ export async function PUT(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/checklisten/[id]/eintraege/reorder')
   }
 }

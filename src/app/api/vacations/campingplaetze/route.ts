@@ -12,6 +12,7 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -38,8 +39,7 @@ export async function GET(request: NextRequest) {
     const campingplaetze = await getCampingplaetzeForVacation(db, vacationId)
     return NextResponse.json({ success: true, data: campingplaetze })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/vacations/campingplaetze')
   }
 }
 
@@ -107,8 +107,7 @@ export async function PUT(request: NextRequest) {
     await refreshAllIcalCachesSafe(db, 'ical after camping stays update')
     return NextResponse.json({ success: true, data: { vacation } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/vacations/campingplaetze')
   }
 }
 

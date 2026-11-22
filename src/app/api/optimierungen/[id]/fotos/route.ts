@@ -11,6 +11,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
+import { serverError } from '@/lib/api-handler'
 
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -40,8 +41,7 @@ export async function GET(
     const fotos = await getOptimierungFotos(db, id)
     return NextResponse.json({ success: true, data: fotos })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/optimierungen/[id]/fotos')
   }
 }
 
@@ -123,7 +123,6 @@ export async function POST(
     const updated = await updateOptimierungFotoR2(db, created.id, objectKey, outMime)
     return NextResponse.json({ success: true, data: updated }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/optimierungen/[id]/fotos')
   }
 }

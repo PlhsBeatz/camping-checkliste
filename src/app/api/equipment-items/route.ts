@@ -16,6 +16,7 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import type { MengenRegel } from '@/lib/packing-quantity'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
+import { serverError } from '@/lib/api-handler'
 
 interface EquipmentItemBody {
   was?: string
@@ -93,8 +94,7 @@ export async function GET(request: NextRequest) {
       return res
     }
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/equipment-items')
   }
 }
 
@@ -190,8 +190,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: item }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/equipment-items')
   }
 }
 
@@ -275,8 +274,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: item })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/equipment-items')
   }
 }
 
@@ -305,7 +303,6 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/equipment-items')
   }
 }

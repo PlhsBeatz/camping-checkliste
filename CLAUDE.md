@@ -25,8 +25,10 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - Next.js 15 (App Router) + React 19, ausgeliefert über OpenNext auf Cloudflare Workers (Free Tier).
 - Daten: D1 (`camping-db`), Fotos: R2 (`CAMPING_PHOTOS`), Echtzeit-Sync: Durable Object `PackingSyncDO`.
 - Offline: Dexie (IndexedDB) + Serwist-Service-Worker; Mutationen laufen über eine Queue.
-- API-Routen: `src/app/api/**/route.ts`. Auth immer über `requireAuth` aus `src/lib/api-auth.ts`
-  (lädt den User aus D1); Rollen/Rechte über `userContext`, nicht über die JWT-Session.
+- API-Routen: `src/app/api/**/route.ts`. **Neue Routen nur mit `withAuth` + zod-Schema** aus
+  `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, Body/Query per `schema`/`query`,
+  500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
+  Ältere Routen werden schrittweise umgestellt.
 - DB-Zugriff: `src/lib/db.ts` (sehr groß) sowie `db-wartung.ts`, `db-verbrauch.ts`, `db-attention.ts`.
   Neue Funktionen bevorzugt in eigene, fachlich getrennte Dateien.
 

@@ -1,11 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { isAdminRole } from '@/lib/auth'
-import { requireAuth } from '@/lib/api-auth'
-import { getDB, getUserById, updateUserPassword, CloudflareEnv } from '@/lib/db'
-import { hashPassword } from '@/lib/auth'
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getUserById, updateUserPassword } from '@/lib/db'
+import { hashPassword, isSystemAdminRole } from '@/lib/auth'
 import { isPasswordLongEnough } from '@/lib/password-policy'
 import { bumpTokenVersion } from '@/lib/db-token-version'
-import { logger } from '@/lib/logger'
+import { ApiError, withAuth, zId, zPassword } from '@/lib/api-handler'
 
 /** Zufälliges sicheres Passwort (12 Zeichen, Buchstaben + Ziffern) */
 function generateTemporaryPassword(): string {
@@ -15,36 +14,24 @@ function generateTemporaryPassword(): string {
   return Array.from(bytes, (b) => chars[b % chars.length]).join('')
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    // Rolle aus der DB (userContext), nicht aus dem JWT
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    if (!isAdminRole(auth.userContext.role)) {
-      return NextResponse.json(
-        { success: false, error: 'Nur Administratoren können Passwörter zurücksetzen' },
-        { status: 403 }
-      )
-    }
+const resetSchema = z.object({
+  userId: zId,
+  /** Optional: fest vorgegebenes Passwort; sonst wird ein temporäres erzeugt */
+  newPassword: zPassword.optional(),
+})
 
-    const body = (await request.json()) as { userId?: string; newPassword?: string }
+// Rolle aus der DB (userContext), nicht aus dem JWT
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { userId, newPassword } = body
 
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, error: 'Benutzer-ID erforderlich' },
-        { status: 400 }
-      )
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const targetUser = await getUserById(db, userId)
     if (!targetUser) {
-      return NextResponse.json(
-        { success: false, error: 'Benutzer nicht gefunden' },
-        { status: 404 }
-      )
+      throw new ApiError(404, 'Benutzer nicht gefunden')
+    }
+    // Sonst könnte ein Haushalts-Admin über das temporäre Passwort System-Admin werden
+    if (isSystemAdminRole(targetUser.role) && !isSystemAdminRole(userContext.role)) {
+      throw new ApiError(403, 'Nur System-Admins können das Passwort eines System-Admins zurücksetzen')
     }
 
     const temporaryPassword = isPasswordLongEnough(newPassword)
@@ -54,10 +41,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(temporaryPassword)
     const ok = await updateUserPassword(db, userId, passwordHash, true)
     if (!ok) {
-      return NextResponse.json(
-        { success: false, error: 'Passwort konnte nicht aktualisiert werden' },
-        { status: 500 }
-      )
+      throw new Error('updateUserPassword fehlgeschlagen')
     }
     // Bestehende Sitzungen des Users beenden (z. B. verlorenes Gerät)
     await bumpTokenVersion(db, userId)
@@ -68,13 +52,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       temporaryPassword,
-      email: targetUser.email
+      email: targetUser.email,
     })
-  } catch (error) {
-    logger.error('Password reset error', error, { route: '/api/auth/password-reset' })
-    return NextResponse.json(
-      { success: false, error: 'Fehler beim Zurücksetzen' },
-      { status: 500 }
-    )
-  }
-}
+  },
+  { route: 'POST /api/auth/password-reset', schema: resetSchema, role: 'admin' }
+)

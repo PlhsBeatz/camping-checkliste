@@ -11,6 +11,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 type Row = {
   id: string
@@ -147,8 +148,6 @@ export async function GET(
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    logger.error('GET /api/feedback/mine/[id]', message, { route: '/api/feedback/mine/[id]' })
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/feedback/mine/[id]')
   }
 }

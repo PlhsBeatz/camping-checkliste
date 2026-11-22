@@ -12,6 +12,10 @@ import {
 import type { D1Database } from '@cloudflare/workers-types'
 import { userTokenVersion } from '@/lib/db-token-version'
 import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+
+const loginSchema = z.object({ email: zEmail, password: zPassword })
 
 /**
  * Rate-Limit-Fehler (z. B. Migration 0078 noch nicht angewendet) dürfen den Login
@@ -47,17 +51,10 @@ async function failLogin(db: D1Database, keys: LoginRateLimitKeys, nowSec: numbe
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { email?: string; password?: string }
-    // E-Mail wie in createUser/getUserByEmail normalisieren (lowercase), damit Login konsistent ist
-    const email = body.email?.trim()?.toLowerCase()
-    const password = body.password
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { success: false, error: 'E-Mail und Passwort erforderlich' },
-        { status: 400 }
-      )
-    }
+    // E-Mail wird wie in createUser/getUserByEmail normalisiert (trim + lowercase)
+    const parsed = await parseJsonBody(request, loginSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const { email, password } = parsed.data
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)

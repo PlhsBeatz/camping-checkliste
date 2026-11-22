@@ -13,6 +13,7 @@ import {
   parseSnoozeUntilYmd,
 } from '@/lib/attention-snooze'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
+import { serverError } from '@/lib/api-handler'
 
 function snoozeErrorMessage(reason: 'too_close' | 'overdue' | 'invalid' | 'past_due'): string {
   if (reason === 'overdue') {
@@ -118,7 +119,6 @@ export async function POST(request: NextRequest) {
       snoozed_until: cap.untilYmd,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/attention/snooze')
   }
 }

@@ -3,6 +3,7 @@ import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { createBookingImportPending } from '@/lib/booking-db'
 import { stripHtml } from '@/lib/booking-email-parser'
+import { serverError } from '@/lib/api-handler'
 
 /** Webhook für weitergeleitete Buchungs-E-Mails (Integration-Token oder Apps Script). */
 export async function POST(request: NextRequest) {
@@ -50,7 +51,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { id: pending.id } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/integrations/booking-import')
   }
 }

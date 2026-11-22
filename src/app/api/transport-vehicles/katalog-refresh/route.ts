@@ -10,6 +10,7 @@ import {
   researchAndUpsertWohnwagenKatalog,
   type FloorplanCandidate,
 } from '@/lib/wohnwagen-katalog-research'
+import { serverError } from '@/lib/api-handler'
 
 export type KatalogRefreshResponse = {
   entry: WohnwagenKatalogEntry
@@ -91,7 +92,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/transport-vehicles/katalog-refresh')
   }
 }

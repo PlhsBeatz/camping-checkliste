@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getCampingplatzById, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { researchPlatzplanForCampingplatz } from '@/lib/platzplan-research'
+import { serverError } from '@/lib/api-handler'
 
 export async function POST(
   request: NextRequest,
@@ -25,7 +26,6 @@ export async function POST(
     })
     return NextResponse.json({ success: true, data: result })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/campingplaetze/[id]/research-platzplan')
   }
 }

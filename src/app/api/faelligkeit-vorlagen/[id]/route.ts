@@ -11,6 +11,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
+import { serverError } from '@/lib/api-handler'
 
 interface FaelligkeitVorlageBody {
   name?: string
@@ -64,8 +65,7 @@ export async function PUT(
     }
     return NextResponse.json({ success: true, data: updated })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/faelligkeit-vorlagen/[id]')
   }
 }
 
@@ -88,7 +88,6 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/faelligkeit-vorlagen/[id]')
   }
 }

@@ -18,6 +18,47 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
+import { z } from 'zod'
+import { parseJsonBody, serverError, zId, zText } from '@/lib/api-handler'
+
+const zAnzahl = z.number().min(0).max(100_000)
+const zOptionalId = z.string().trim().max(100)
+
+const postSchema = z.object({
+  vacationId: zId,
+  gegenstandId: zOptionalId.optional(),
+  anzahl: zAnzahl.nullish(),
+  bemerkung: zText(2000).nullish(),
+  transportId: zOptionalId.nullish(),
+  /**
+   * Mitreisende können als IDs oder als `{ id, anzahl }` übergeben werden.
+   * Letzteres setzt eine Pro-Person-Anzahl
+   * (`packlisten_eintrag_mitreisende.anzahl`). Für temporäre Einträge wird
+   * nur die ID ausgewertet.
+   */
+  mitreisende: z
+    .array(z.union([zId, z.object({ id: zId, anzahl: zAnzahl.nullish() })]))
+    .max(200)
+    .optional(),
+  temporary: z.boolean().optional(),
+  was: zText(300).optional(),
+  kategorieId: zOptionalId.optional(),
+  pauschalGruppenModus: z.enum(['offen', 'einmal', 'pro_gruppe', 'ausgewaehlte_gruppen']).optional(),
+})
+
+const putSchema = z.object({
+  id: zId,
+  gepackt: z.boolean().optional(),
+  // Leere Eingabe kommt als null – wie „nicht ändern“ behandeln
+  anzahl: zAnzahl.nullish().transform((v) => v ?? undefined),
+  bemerkung: zText(2000).nullable().optional(),
+  transport_id: zOptionalId.nullable().optional(),
+  /** Ausgemusterten Gegenstand durch Nachfolger ersetzen */
+  gegenstandId: zOptionalId.optional(),
+  /** Umbenennen nur bei temporären Packlisteneinträgen */
+  was: zText(300).optional(),
+  kategorieId: zOptionalId.optional(),
+})
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,8 +82,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: items })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/packing-items')
   }
 }
 
@@ -52,24 +92,9 @@ export async function POST(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      gegenstandId?: string
-      anzahl?: number
-      bemerkung?: string | null
-      transportId?: string | null
-      /**
-       * Mitreisende können als IDs oder als `{ id, anzahl }` übergeben werden.
-       * Letzteres setzt eine Pro-Person-Anzahl
-       * (`packlisten_eintrag_mitreisende.anzahl`). Für temporäre Einträge wird
-       * nur die ID ausgewertet.
-       */
-      mitreisende?: Array<string | { id: string; anzahl?: number | null }>
-      temporary?: boolean
-      was?: string
-      kategorieId?: string
-      pauschalGruppenModus?: 'offen' | 'einmal' | 'pro_gruppe' | 'ausgewaehlte_gruppen'
-    }
+    const parsed = await parseJsonBody(request, postSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const body = parsed.data
     const {
       vacationId,
       gegenstandId,
@@ -139,8 +164,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/packing-items')
   }
 }
 
@@ -150,18 +174,9 @@ export async function PUT(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      id?: string
-      gepackt?: boolean
-      anzahl?: number
-      bemerkung?: string | null
-      transport_id?: string | null
-      /** Ausgemusterten Gegenstand durch Nachfolger ersetzen */
-      gegenstandId?: string
-      /** Umbenennen nur bei temporären Packlisteneinträgen */
-      was?: string
-      kategorieId?: string
-    }
+    const parsed = await parseJsonBody(request, putSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const body = parsed.data
     const { id, gepackt, anzahl, bemerkung, transport_id, gegenstandId, was, kategorieId } = body
 
     if (!id) {
@@ -343,8 +358,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: success })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/packing-items')
   }
 }
 
@@ -382,7 +396,6 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/packing-items')
   }
 }

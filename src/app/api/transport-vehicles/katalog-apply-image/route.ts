@@ -19,6 +19,7 @@ import {
   fetchProcessAndStoreFloorplan,
 } from '@/lib/wohnwagen-katalog-research'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
+import { serverError } from '@/lib/api-handler'
 
 function imageResponseUrl(opts: {
   katalogId: string
@@ -292,7 +293,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/transport-vehicles/katalog-apply-image')
   }
 }
