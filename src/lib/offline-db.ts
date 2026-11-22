@@ -242,6 +242,16 @@ export interface SyncQueueEntry {
   attempts?: number
   /** Letzte Fehlermeldung */
   lastError?: string
+  /**
+   * 'failed': Server hat abgelehnt (4xx) – wird nicht mehr automatisch gesendet, bis der
+   * Nutzer „Erneut senden“ oder „Verwerfen“ wählt. Fehlt/'pending': normal ausstehend.
+   * (Nicht indiziert → keine Dexie-Schemaänderung nötig.)
+   */
+  status?: 'pending' | 'failed'
+  /** HTTP-Status der Ablehnung */
+  httpStatus?: number
+  /** Zeitpunkt der Ablehnung */
+  failedAt?: number
 }
 
 export class OfflineDB extends Dexie {

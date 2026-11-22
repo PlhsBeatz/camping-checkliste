@@ -512,9 +512,20 @@ export async function enqueueSync(
   return typeof id === 'number' ? id : Number(id ?? 0)
 }
 
-/** Anzahl ausstehender Sync-Einträge */
+function isFailedEntry(e: SyncQueueEntry): boolean {
+  return e.status === 'failed'
+}
+
+/** Anzahl ausstehender Sync-Einträge (ohne vom Server abgelehnte) */
 export async function getSyncQueueCount(): Promise<number> {
-  return await offlineDb.syncQueue.count()
+  return await offlineDb.syncQueue.filter((e) => !isFailedEntry(e)).count()
+}
+
+/** Ausstehende und abgelehnte Einträge getrennt zählen (für den Offline-Banner) */
+export async function getSyncQueueStats(): Promise<{ pending: number; failed: number }> {
+  const all = await offlineDb.syncQueue.toArray()
+  const failed = all.filter(isFailedEntry).length
+  return { pending: all.length - failed, failed }
 }
 
 /** Liefert alle Einträge in zeitlicher Reihenfolge (für UI) */
@@ -525,6 +536,18 @@ export async function getSyncQueueEntries(): Promise<SyncQueueEntry[]> {
 /** Einzelnen Eintrag entfernen (UI: "Verwerfen") */
 export async function deleteSyncQueueEntry(id: number): Promise<void> {
   await offlineDb.syncQueue.delete(id)
+  notifyOutboxChanged()
+}
+
+/** Abgelehnten Eintrag wieder freigeben (UI: "Erneut senden") – danach `processSyncQueue()` */
+export async function retrySyncQueueEntry(id: number): Promise<void> {
+  await offlineDb.syncQueue.update(id, {
+    status: 'pending',
+    attempts: 0,
+    lastError: undefined,
+    httpStatus: undefined,
+    failedAt: undefined,
+  })
   notifyOutboxChanged()
 }
 
@@ -552,6 +575,11 @@ export function notifyEquipmentChanged(): void {
  * damit nachfolgende Einträge nicht in falscher Reihenfolge ankommen. Beim nächsten
  * Online-Event wird erneut versucht.
  *
+ * Lehnt der Server einen Eintrag ab (4xx), wird er als 'failed' markiert statt still
+ * gelöscht – der Nutzer sieht ihn im Offline-Banner und kann ihn erneut senden oder
+ * verwerfen. Abgelehnte Einträge blockieren die übrigen nicht.
+ * Bei 401 (Sitzung abgelaufen) wird abgebrochen und nichts verworfen.
+ *
  * Parallel mehrfache Aufrufe erhalten dasselbe Promise (Mutex), damit keine doppelten
  * Requests dieselben Outbox-Einträge gleichzeitig verarbeiten.
  */
@@ -571,7 +599,9 @@ export async function processSyncQueue(): Promise<{
   }
   processSyncQueueInFlight = (async () => {
     try {
-      const entries = await offlineDb.syncQueue.orderBy('timestamp').toArray()
+      const entries = (await offlineDb.syncQueue.orderBy('timestamp').toArray()).filter(
+        (e) => !isFailedEntry(e)
+      )
       let ok = 0
       let failed = 0
 
@@ -581,9 +611,25 @@ export async function processSyncQueue(): Promise<{
           if (result === 'ok') {
             if (e.id != null) await offlineDb.syncQueue.delete(e.id)
             ok++
-          } else if (result === 'drop') {
-            if (e.id != null) await offlineDb.syncQueue.delete(e.id)
+          } else if (typeof result === 'object') {
+            // Vom Server abgelehnt: sichtbar machen statt still verwerfen
             failed++
+            if (e.id != null) {
+              await offlineDb.syncQueue.update(e.id, {
+                status: 'failed',
+                attempts: (e.attempts ?? 0) + 1,
+                httpStatus: result.status,
+                lastError: result.message,
+                failedAt: Date.now(),
+              })
+            }
+          } else if (result === 'auth') {
+            failed++
+            await offlineDb.syncQueue.update(e.id!, {
+              attempts: (e.attempts ?? 0) + 1,
+              lastError: 'Nicht angemeldet – wird nach dem Anmelden gesendet',
+            })
+            break
           } else {
             failed++
             // Bei Netzwerkfehler abbrechen, damit Reihenfolge erhalten bleibt
@@ -603,7 +649,7 @@ export async function processSyncQueue(): Promise<{
         }
       }
 
-      const remaining = await offlineDb.syncQueue.count()
+      const remaining = await getSyncQueueCount()
       if (ok > 0 || failed > 0) notifyOutboxChanged()
       return { ok, failed, remaining }
     } finally {
@@ -613,18 +659,21 @@ export async function processSyncQueue(): Promise<{
   return processSyncQueueInFlight
 }
 
+type SendResult = 'ok' | 'retry' | 'auth' | { status: number; message: string }
+
 /**
  * Mappt einen Sync-Queue-Eintrag auf einen konkreten API-Aufruf.
  * Rückgabe:
  *  - `'ok'`     → Server hat akzeptiert, Eintrag aus Queue entfernen.
- *  - `'drop'`   → Server hat 4xx geantwortet (Konflikt o. ä.), nicht erneut versuchen.
+ *  - `{status, message}` → Server hat abgelehnt (4xx), Eintrag als 'failed' markieren.
+ *  - `'auth'`   → 401, Sitzung abgelaufen: abbrechen, Eintrag behalten.
  *  - `'retry'`  → Netzwerkproblem / 5xx, Eintrag bleibt für nächsten Reconnect.
  */
-async function sendQueueEntry(e: SyncQueueEntry): Promise<'ok' | 'drop' | 'retry'> {
+async function sendQueueEntry(e: SyncQueueEntry): Promise<SendResult> {
   const route = resolveRoute(e)
   if (!route) {
     console.warn('SyncQueue: kein Routen-Mapping für', e.table, e.action, e.key)
-    return 'drop'
+    return { status: 0, message: 'Unbekannte Änderungsart – kann nicht gesendet werden' }
   }
   const { method, url, body } = route
   try {
@@ -635,14 +684,29 @@ async function sendQueueEntry(e: SyncQueueEntry): Promise<'ok' | 'drop' | 'retry
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
     if (res.ok) return 'ok'
+    if (res.status === 401) return 'auth'
     if (res.status >= 400 && res.status < 500) {
-      console.warn('SyncQueue: 4xx, verwerfe Eintrag', e.table, e.action, e.key, res.status)
-      return 'drop'
+      console.warn('SyncQueue: Server lehnt Eintrag ab', e.table, e.action, e.key, res.status)
+      return { status: res.status, message: await readErrorMessage(res) }
     }
     return 'retry'
   } catch {
     return 'retry'
   }
+}
+
+/** Fehlermeldung aus der API-Antwort (`{ error }`), sonst eine Standardmeldung je Status */
+async function readErrorMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: unknown }
+    if (typeof body?.error === 'string' && body.error.trim()) return body.error.trim().slice(0, 300)
+  } catch {
+    /* kein JSON */
+  }
+  if (res.status === 403) return 'Keine Berechtigung'
+  if (res.status === 404) return 'Eintrag existiert nicht mehr'
+  if (res.status === 409) return 'Konflikt mit einer anderen Änderung'
+  return `Vom Server abgelehnt (${res.status})`
 }
 
 interface ResolvedRoute {

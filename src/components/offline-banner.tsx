@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CloudOff, RefreshCw, AlertCircle, X } from 'lucide-react'
+import { CloudOff, RefreshCw, AlertCircle, AlertTriangle, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
-  getSyncQueueCount,
+  getSyncQueueStats,
   getSyncQueueEntries,
   deleteSyncQueueEntry,
+  retrySyncQueueEntry,
   processSyncQueue,
   subscribeToOnlineStatus,
   OUTBOX_SYNCED_EVENT_NAME,
@@ -21,11 +22,16 @@ import { cn } from '@/lib/utils'
  * - Zeigt sich, sobald der Browser offline ist ODER ausstehende Sync-Einträge da sind.
  * - Erlaubt dem User, einen manuellen Resync zu starten ("Erneut versuchen").
  * - Zeigt eine ausklappbare Detailansicht der Outbox mit "Verwerfen"-Knöpfen.
+ * - Vom Server abgelehnte Einträge (4xx) bleiben sichtbar (rot) und lassen sich
+ *   einzeln erneut senden oder verwerfen – nichts geht still verloren.
  */
 export function OfflineBanner() {
   /** Immer mit `true` starten: Server und erster Client-Pass müssen übereinstimmen (Hydration). Echter Status folgt in `useEffect` via `subscribeToOnlineStatus`. */
   const [isOnline, setIsOnline] = useState(true)
+  /** Ausstehende (noch zu sendende) Einträge */
   const [queueCount, setQueueCount] = useState(0)
+  /** Vom Server abgelehnte Einträge – warten auf Entscheidung des Nutzers */
+  const [failedCount, setFailedCount] = useState(0)
   const [showDetails, setShowDetails] = useState(false)
   const [entries, setEntries] = useState<SyncQueueEntry[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
@@ -36,8 +42,9 @@ export function OfflineBanner() {
 
   const refresh = useCallback(async () => {
     try {
-      const c = await getSyncQueueCount()
-      setQueueCount(c)
+      const stats = await getSyncQueueStats()
+      setQueueCount(stats.pending)
+      setFailedCount(stats.failed)
       if (showDetails) {
         const list = await getSyncQueueEntries()
         setEntries(list)
@@ -115,9 +122,9 @@ export function OfflineBanner() {
             r.ok === 1 ? 'Synchronisiert' : `${r.ok} synchronisiert`
           )
         }
-      } else if (r.failed > 0 && r.remaining > 0) {
+      } else if (r.failed > 0) {
         setResultMsg(
-          `${r.ok > 0 ? `${r.ok} synchronisiert, ` : ''}Teilweise fehlgeschlagen – „Erneut versuchen“ nutzen.`
+          `${r.ok > 0 ? `${r.ok} synchronisiert, ` : ''}${r.failed} fehlgeschlagen – Details ansehen.`
         )
       } else if (r.remaining === 0 && r.ok === 0 && r.failed === 0) {
         setResultMsg(null)
@@ -187,8 +194,17 @@ export function OfflineBanner() {
     await refresh()
   }
 
+  /** Abgelehnten Eintrag zurück in die Warteschlange und sofort senden */
+  const handleRetryEntry = async (id: number) => {
+    await retrySyncQueueEntry(id)
+    await handleResync()
+  }
+
+  const hasFailed = failedCount > 0
+  /** Rote Darstellung nur, solange gerade nichts anderes (Sync, Erfolg) angezeigt wird */
+  const showFailedState = isOnline && hasFailed && !isProcessing && !successFlash
   const visible =
-    !isOnline || queueCount > 0 || isProcessing || successFlash != null
+    !isOnline || queueCount > 0 || hasFailed || isProcessing || successFlash != null
 
   const changeCountLabel = formatChangeCount(queueCount)
   const mobileStatusText = !isOnline
@@ -199,10 +215,13 @@ export function OfflineBanner() {
       ? successFlash
       : isProcessing
         ? 'Synchronisiere…'
-        : changeCountLabel
+        : hasFailed
+          ? `${failedCount} fehlgeschlagen`
+          : changeCountLabel
   const statusAriaLabel = buildStatusAriaLabel({
     isOnline,
     queueCount,
+    failedCount,
     isProcessing,
     resultMsg,
     successFlash,
@@ -229,12 +248,18 @@ export function OfflineBanner() {
       className={cn(
         'w-full max-w-2xl rounded-xl border shadow-lg backdrop-blur',
         visible && 'pointer-events-auto',
-        !isOnline ? 'bg-amber-100/95 border-amber-300' : 'bg-blue-50/95 border-blue-200'
+        !isOnline
+          ? 'bg-amber-100/95 border-amber-300'
+          : showFailedState
+            ? 'bg-red-50/95 border-red-200'
+            : 'bg-blue-50/95 border-blue-200'
       )}
     >
       <div className="px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
         {!isOnline ? (
           <CloudOff className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-700 flex-shrink-0" aria-hidden />
+        ) : showFailedState ? (
+          <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-red-700 flex-shrink-0" aria-hidden />
         ) : (
           <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-700 flex-shrink-0" aria-hidden />
         )}
@@ -242,7 +267,7 @@ export function OfflineBanner() {
           <span
             className={cn(
               'font-medium truncate block',
-              !isOnline ? 'text-amber-900' : 'text-blue-900'
+              !isOnline ? 'text-amber-900' : showFailedState ? 'text-red-900' : 'text-blue-900'
             )}
           >
             <span className="sm:hidden">{mobileStatusText}</span>
@@ -263,19 +288,24 @@ export function OfflineBanner() {
                 resultMsg ?? successFlash
               ) : isProcessing ? (
                 `Synchronisiere ${queueCount} ausstehende Änderung${queueCount === 1 ? '' : 'en'}…`
+              ) : hasFailed ? (
+                `${failedCount} Änderung${failedCount === 1 ? ' wurde' : 'en wurden'} vom Server abgelehnt${
+                  queueCount > 0 ? `, ${queueCount} ausstehend` : ''
+                }. Unter „Details“ erneut senden oder verwerfen.`
               ) : queueCount > 0 ? (
                 `${queueCount} ausstehende Änderung${queueCount === 1 ? '' : 'en'}. Bei Problemen bitte „Erneut versuchen“ verwenden.`
               ) : null}
             </span>
           </span>
-          {isOnline && resultMsg && !successFlash && (
+          {isOnline && resultMsg && !successFlash && !hasFailed && (
             <span className="hidden sm:inline ml-2 text-xs text-muted-foreground">
               {resultMsg}
             </span>
           )}
         </div>
-        {queueCount > 0 && !successFlash && (
+        {(queueCount > 0 || hasFailed) && !successFlash && (
           <>
+            {queueCount > 0 && (
             <Button
               type="button"
               size="sm"
@@ -291,6 +321,7 @@ export function OfflineBanner() {
               />
               <span className="hidden sm:inline">Erneut versuchen</span>
             </Button>
+            )}
             <Button
               type="button"
               size="sm"
@@ -307,10 +338,15 @@ export function OfflineBanner() {
 
       {showDetails && entries.length > 0 && (
         <div className="px-3 pb-3 pt-1 space-y-1.5 max-h-64 overflow-y-auto">
-          {entries.map((e) => (
+          {sortFailedFirst(entries).map((e) => {
+            const failed = e.status === 'failed'
+            return (
             <div
               key={e.id}
-              className="flex items-center gap-2 text-xs py-1.5 px-2 rounded bg-card/70 border border-subtle"
+              className={cn(
+                'flex items-center gap-2 text-xs py-1.5 px-2 rounded border',
+                failed ? 'bg-red-50 border-red-200' : 'bg-card/70 border-subtle'
+              )}
             >
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">
@@ -318,10 +354,29 @@ export function OfflineBanner() {
                 </div>
                 <div className="text-muted-foreground">
                   {new Date(e.timestamp).toLocaleString('de-DE')}
-                  {e.attempts && e.attempts > 0 ? ` · ${e.attempts} Versuche` : ''}
-                  {e.lastError ? ` · ${e.lastError}` : ''}
+                  {!failed && e.attempts && e.attempts > 0 ? ` · ${e.attempts} Versuche` : ''}
+                  {!failed && e.lastError ? ` · ${e.lastError}` : ''}
                 </div>
+                {failed && (
+                  <div className="text-red-800 break-words">
+                    Abgelehnt{e.httpStatus ? ` (${e.httpStatus})` : ''}: {e.lastError ?? 'unbekannter Fehler'}
+                  </div>
+                )}
               </div>
+              {failed && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => e.id != null && void handleRetryEntry(e.id)}
+                  disabled={isProcessing || !isOnline}
+                  aria-label="Eintrag erneut senden"
+                >
+                  <RotateCcw className="h-3 w-3 sm:mr-1" aria-hidden />
+                  <span className="hidden sm:inline">Erneut senden</span>
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -333,7 +388,8 @@ export function OfflineBanner() {
                 <X className="h-3 w-3" aria-hidden />
               </Button>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
@@ -345,14 +401,22 @@ function formatChangeCount(count: number): string {
   return count === 1 ? '1 Änderung' : `${count} Änderungen`
 }
 
+/** Abgelehnte Einträge oben – sie brauchen eine Entscheidung */
+function sortFailedFirst(list: SyncQueueEntry[]): SyncQueueEntry[] {
+  return [...list].sort(
+    (a, b) => Number(b.status === 'failed') - Number(a.status === 'failed') || a.timestamp - b.timestamp
+  )
+}
+
 function buildStatusAriaLabel(opts: {
   isOnline: boolean
   queueCount: number
+  failedCount: number
   isProcessing: boolean
   resultMsg: string | null
   successFlash: string | null
 }): string {
-  const { isOnline, queueCount, isProcessing, resultMsg, successFlash } = opts
+  const { isOnline, queueCount, failedCount, isProcessing, resultMsg, successFlash } = opts
   if (!isOnline) {
     if (queueCount > 0) {
       return `Offline-Modus, ${formatChangeCount(queueCount)} werden bei Wiederverbindung synchronisiert.`
@@ -362,6 +426,9 @@ function buildStatusAriaLabel(opts: {
   if (successFlash) return successFlash
   if (isProcessing) {
     return `Synchronisiere ${formatChangeCount(queueCount)}.`
+  }
+  if (failedCount > 0) {
+    return `${formatChangeCount(failedCount)} vom Server abgelehnt.`
   }
   if (queueCount > 0) {
     return `${formatChangeCount(queueCount)} ausstehend.`

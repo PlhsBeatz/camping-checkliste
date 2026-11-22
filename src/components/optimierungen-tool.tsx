@@ -75,6 +75,7 @@ import {
   STATUS_LIST_ORDER,
   truncateForUndoToast,
 } from '@/components/optimierung-shared'
+import { ListSkeleton } from '@/components/list-skeleton'
 
 export type OptimierungenToolProps = {
   headerTrailingRef?: RefObject<HTMLDivElement | null>
@@ -431,7 +432,7 @@ export function OptimierungenTool({
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground text-sm py-8 text-center">Wird geladen…</p>
+        <ListSkeleton label="Optimierungen werden geladen" />
       ) : grouped.length === 0 ? (
         <BrandEmptyState
           className="min-h-[40vh]"

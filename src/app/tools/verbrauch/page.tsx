@@ -8,6 +8,7 @@ import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { BrandSpinner } from '@/components/brand-spinner'
+import { CardGridSkeleton } from '@/components/list-skeleton'
 import type { ApiResponse } from '@/lib/api-types'
 import type { VerbrauchMedium, VerbrauchMessung, Vacation } from '@/lib/db'
 import { VerbrauchMessungSection } from '@/components/verbrauch/verbrauch-messung-section'
@@ -172,7 +173,7 @@ function VerbrauchPageContent() {
       <PageHeader title="Verbrauch" />
 
       {loading ? (
-        <BrandSpinner label="Wird geladen…" />
+        <CardGridSkeleton cards={3} label="Verbrauch wird geladen" />
       ) : activeMedien.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center space-y-3">
           <p className="text-muted-foreground">

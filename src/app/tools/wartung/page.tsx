@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { BrandFab } from '@/components/brand-fab'
 import { BrandSpinner } from '@/components/brand-spinner'
+import { CardGridSkeleton } from '@/components/list-skeleton'
 import { X } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
@@ -285,7 +286,7 @@ function WartungPageContent() {
       <PageHeader title="Wartung" />
 
           {loading ? (
-            <BrandSpinner label="Wird geladen…" />
+            <CardGridSkeleton label="Wartung wird geladen" />
           ) : dashboard ? (
             <>
               {filterTransportId && (

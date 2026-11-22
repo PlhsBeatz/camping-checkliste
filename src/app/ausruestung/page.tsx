@@ -8,7 +8,7 @@ import { EquipmentItemFormFields } from '@/components/equipment/equipment-item-f
 import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
-import { BrandSpinner } from '@/components/brand-spinner'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { EquipmentItem, Category, MainCategory, TransportVehicle, Tag, TagKategorie, Mitreisender, Faelligkeit } from '@/lib/db'
@@ -785,7 +785,7 @@ function AusruestungPageContent() {
       {/* Equipment Table - füllt verfügbaren Platz, horizontales Scrollen in der Tabelle */}
       <div className="flex-1 min-h-0 min-w-0 mt-4 md:mt-6 overflow-hidden">
         {isLoading ? (
-          <BrandSpinner label="Ausrüstung wird geladen..." />
+          <ListSkeleton rows={8} label="Ausrüstung wird geladen" />
         ) : (
           <EquipmentTable
             equipmentItems={equipmentItems}
