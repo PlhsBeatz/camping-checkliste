@@ -32,7 +32,8 @@ import { maxSnoozeUntilYmd, SNOOZE_PRESET_DAYS } from '@/lib/attention-snooze'
 import { addCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
 import { formatCalendarDateDe } from '@/lib/booking-stay-dates'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query-keys'
 import { getCachedAttentionFeed, cacheAttentionFeed } from '@/lib/offline-db'
 import { notifyAttentionChanged } from '@/lib/attention-events'
 import { notifySmartSuggestionsChanged } from '@/lib/smart-suggestions-events'
@@ -189,56 +190,65 @@ function HeuteHubContent() {
   const { canAccessConfig } = useAuth()
   const pushSubscribe = usePushSubscribe()
   const { settings: pushSettings } = useUserPushSettings(pushSubscribe.subscribed)
-  const [feed, setFeed] = useState<AttentionFeed | null>(null)
-  const [loading, setLoading] = useState(true)
   const [snoozingKey, setSnoozingKey] = useState<string | null>(null)
   const [snoozeOpenKey, setSnoozeOpenKey] = useState<string | null>(null)
   const [showSnoozed, setShowSnoozed] = useState(false)
   const [acceptingKey, setAcceptingKey] = useState<string | null>(null)
   const [promoteHostMounted, setPromoteHostMounted] = useState(false)
   const [promoteRequestId, setPromoteRequestId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setError] = useState<string | null>(null)
   const positionRef = useRef<GeoPoint | null>(null)
   const feedRef = useRef<AttentionFeed | null>(null)
+  /** Erst laden, wenn die zuletzt bekannte Position gelesen ist (eine Anfrage statt zwei). */
+  const [positionReady, setPositionReady] = useState(false)
+  const queryClient = useQueryClient()
 
-  const load = useCallback(async (pos?: GeoPoint | null) => {
-    const userPosition = pos === undefined ? positionRef.current : pos
-    if (userPosition) positionRef.current = userPosition
-    try {
-      const res = await fetch(`/api/attention${attentionCoordsQuery(userPosition).replace(/^&/, '?')}`, {
-        cache: 'no-store',
-      })
-      const json = (await res.json()) as ApiResponse<AttentionFeed>
-      if (json.success && json.data) {
-        feedRef.current = json.data
-        setFeed(json.data)
-        setError(null)
-        await cacheAttentionFeed(json.data)
-        notifyAttentionChanged(json.data.badgeCount)
-        return
-      }
-      throw new Error(json.error || 'Laden fehlgeschlagen')
-    } catch (e) {
-      const cached = await getCachedAttentionFeed()
-      if (cached) {
-        feedRef.current = cached
-        setFeed(cached)
-        setError(null)
-        notifyAttentionChanged(cached.badgeCount)
-        return
-      }
-      setError(e instanceof Error ? e.message : 'Laden fehlgeschlagen')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const feedQuery = useQuery({
+    queryKey: queryKeys.attention.feed,
+    enabled: positionReady,
+    // Feed ist zeitkritisch: bei Mount/Reconnect immer neu, aber nie bei Fensterfokus (1102)
+    staleTime: 0,
+    queryFn: () => loadAttentionFeed(positionRef.current),
+  })
+  const feed = feedQuery.data ?? null
+  const loading = !feedQuery.data && (feedQuery.isPending || feedQuery.isFetching)
+  const loadError = feedQuery.isError
+    ? feedQuery.error instanceof Error
+      ? feedQuery.error.message
+      : 'Laden fehlgeschlagen'
+    : null
+  const error = actionError ?? loadError
+
+  const setFeed = useCallback(
+    (next: AttentionFeed) => {
+      feedRef.current = next
+      queryClient.setQueryData(queryKeys.attention.feed, next)
+    },
+    [queryClient]
+  )
+
+  useEffect(() => {
+    if (!feedQuery.data) return
+    feedRef.current = feedQuery.data
+    setError(null)
+  }, [feedQuery.data])
+
+  const refetchFeed = feedQuery.refetch
+  const load = useCallback(
+    async (pos?: GeoPoint | null) => {
+      if (pos !== undefined && pos) positionRef.current = pos
+      await refetchFeed()
+    },
+    [refetchFeed]
+  )
 
   useEffect(() => {
     let cancelled = false
     const run = async () => {
       const cached = await getCachedAttentionPosition()
       if (cancelled) return
-      await load(cached)
+      if (cached) positionRef.current = cached
+      setPositionReady(true)
       const live = await getLiveAttentionPosition()
       if (cancelled || !live) return
       await rememberAttentionPosition(live)
@@ -248,17 +258,14 @@ function HeuteHubContent() {
         Math.abs(cached.lng - live.lng) < 0.0008
       // Travel-Nav / Sonne brauchen Live-Position; Reichweite ist serverseitig schlank.
       if (sameSpot) return
-      await load(live)
+      positionRef.current = live
+      await queryClient.invalidateQueries({ queryKey: queryKeys.attention.feed })
     }
     void run()
     return () => {
       cancelled = true
     }
-  }, [load])
-
-  useReconnectRefetch(() => {
-    void load()
-  })
+  }, [queryClient])
 
   // Resume: nur Countdown lokal (kein /api/attention) – Full-Feed bleibt Mount/Reconnect/Aktionen.
   // Visibility-Network hatte Workers Free (Error 1102) ausgelöst.
@@ -269,13 +276,12 @@ function HeuteHubContent() {
       if (!current) return
       const refreshed = refreshAttentionFeedForToday(current)
       if (refreshed === current) return
-      feedRef.current = refreshed
       setFeed(refreshed)
       void cacheAttentionFeed(refreshed)
     }
     document.addEventListener('visibilitychange', syncLocal)
     return () => document.removeEventListener('visibilitychange', syncLocal)
-  }, [])
+  }, [setFeed])
 
   const acceptPackingAdd = async (item: AttentionItem) => {
     if (!item.suggestionId) return
@@ -338,7 +344,6 @@ function HeuteHubContent() {
         return
       }
       setFeed(json.data)
-      feedRef.current = json.data
       setSnoozeOpenKey(null)
       await cacheAttentionFeed(json.data)
       notifyAttentionChanged(json.data.badgeCount)
@@ -793,6 +798,29 @@ function HeuteHubContent() {
           ) : null}
     </PageShell>
   )
+}
+
+/** Attention-Feed laden (Position optional); bei Fehler den zuletzt gespeicherten Feed. */
+async function loadAttentionFeed(position: GeoPoint | null): Promise<AttentionFeed> {
+  try {
+    const res = await fetch(`/api/attention${attentionCoordsQuery(position).replace(/^&/, '?')}`, {
+      cache: 'no-store',
+    })
+    const json = (await res.json()) as ApiResponse<AttentionFeed>
+    if (json.success && json.data) {
+      await cacheAttentionFeed(json.data)
+      notifyAttentionChanged(json.data.badgeCount)
+      return json.data
+    }
+    throw new Error(json.error || 'Laden fehlgeschlagen')
+  } catch (e) {
+    const cached = await getCachedAttentionFeed()
+    if (cached) {
+      notifyAttentionChanged(cached.badgeCount)
+      return cached
+    }
+    throw e instanceof Error ? e : new Error('Laden fehlgeschlagen')
+  }
 }
 
 export function HeuteHub() {

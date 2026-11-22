@@ -15,10 +15,8 @@ import {
   CampingplatzEditModal,
   type CampingplatzCreatePrefill,
 } from '@/components/campingplatz-edit-modal'
-import { getCachedCampingplaetze } from '@/lib/offline-sync'
-import { cacheCampingplaetze, cacheCampingplatz } from '@/lib/offline-db'
-import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
-import { queryKeys } from '@/lib/query-keys'
+import {  cacheCampingplatz } from '@/lib/offline-db'
+import { useCampingplaetzeQuery } from '@/hooks/use-stammdaten-queries'
 import { parseCoordParam } from '@/lib/share-target'
 
 function CampingplaetzePageContent() {
@@ -29,13 +27,7 @@ function CampingplaetzePageContent() {
     data: items,
     isPending: isLoading,
     setData: setItems,
-  } = useOfflineApiQuery<Campingplatz[]>({
-    queryKey: queryKeys.campingplaetze.list,
-    url: '/api/campingplaetze',
-    cacheWrite: cacheCampingplaetze,
-    cacheRead: getCachedCampingplaetze,
-    empty: [],
-  })
+  } = useCampingplaetzeQuery()
   const [isBusy, setIsBusy] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
   const [editTarget, setEditTarget] = useState<Campingplatz | null>(null)

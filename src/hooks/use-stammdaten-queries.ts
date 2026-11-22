@@ -6,6 +6,7 @@
  * Einstellungen).
  */
 import type {
+  Campingplatz,
   Vacation,
   Category,
   EquipmentItem,
@@ -15,6 +16,7 @@ import type {
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
 import { queryKeys } from '@/lib/query-keys'
 import {
+  getCachedCampingplaetze,
   getCachedVacations,
   getCachedCategories,
   getCachedEquipment,
@@ -22,6 +24,7 @@ import {
   getCachedTransportVehicles,
 } from '@/lib/offline-sync'
 import {
+  cacheCampingplaetze,
   cacheVacations,
   cacheCategories,
   cacheEquipment,
@@ -42,6 +45,16 @@ export function useVacationsQuery(opts?: { enabled?: boolean }) {
     cacheRead: getCachedVacations,
     empty: [],
     enabled: opts?.enabled,
+  })
+}
+
+export function useCampingplaetzeQuery() {
+  return useOfflineApiQuery<Campingplatz[]>({
+    queryKey: queryKeys.campingplaetze.list,
+    url: '/api/campingplaetze',
+    cacheWrite: cacheCampingplaetze,
+    cacheRead: getCachedCampingplaetze,
+    empty: [],
   })
 }
 

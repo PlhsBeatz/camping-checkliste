@@ -46,6 +46,9 @@ export const queryKeys = {
     list: ['campingplaetze', 'list'] as const,
     detail: (id: string) => ['campingplaetze', 'detail', id] as const,
   },
+  attention: {
+    feed: ['attention', 'feed'] as const,
+  },
   packStatus: {
     detail: (vacationId: string) => ['pack-status', vacationId] as const,
   },
