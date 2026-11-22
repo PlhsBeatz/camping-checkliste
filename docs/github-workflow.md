@@ -2,16 +2,46 @@
 
 Kurzüberblick für CampCheck (Hobby-Projekt, unregelmäßige Updates).
 
-## Rollenverteilung
+## Rollenverteilung – keine doppelte Buchführung
 
-| Was | Wo pflegen |
-|-----|------------|
-| Typ (Fehler/Idee), Herkunft App | Labels `bug` / `enhancement` / `feedback` (App setzt die beim Melden) |
-| Backlog vs. Roadmap, Arbeitsstand | **nur** GitHub Project-Status |
-| Spiegel für die App-Roadmap | Labels `roadmap` + `status:*` – **automatisch** per Action (Zeitplan/manuell) |
-| Neue Issues → Project | Action **Add Issues to Project** (jedes Issue bei opened/reopened) |
+Jede Frage wird an genau **einer** Stelle beantwortet:
+
+| Frage | Wo pflegen | Hinweis |
+|-------|------------|---------|
+| Kommt das, und in welche Version? | **nur Milestone** (Titel = Version, z. B. `1.4.0`) | Kein Milestone = Backlog |
+| Wie weit ist die Arbeit? | **Project-Status** In Progress / In Test / Done | Todo ↔ Backlog setzt der Sync aus dem Milestone |
+| Typ (Fehler/Idee), Herkunft App | Labels `bug` / `enhancement` / `feedback` | App setzt die beim Melden |
+| Spiegel für die App | Labels `status:*` | **automatisch** per Action |
+| Neue Issues → Project | Action **Add Issues to Project** | jedes Issue bei opened/reopened |
 
 Project-Spalten: **Backlog → Todo → In Progress → In Test → Done**.
+
+**Todo nicht von Hand setzen.** Die Action *Sync Project Status → Issue Labels* gleicht ab:
+
+- offenes Issue **mit** Milestone, Status Backlog/leer → **Todo**
+- offenes Issue **ohne** Milestone, Status Todo → **Backlog**
+
+Sie läuft sofort, wenn ein Milestone gesetzt oder entfernt wird (`issues: milestoned/demilestoned`), sonst alle 6 Stunden. In Progress / In Test / Done werden nie überschrieben.
+
+### Board-Ansicht zum Planen
+
+Im Project die Board-Ansicht auf *Group by: Milestone* stellen (Swimlanes). Spalten = Status, Zeilen = Versionen:
+
+- Karte in die Zeile `1.4.0` ziehen → Milestone gesetzt → Sync stellt auf Todo
+- Karte innerhalb der Zeile nach rechts ziehen → Arbeitsstand
+- Zeile „No milestone“ = Backlog
+
+## In-App-Roadmap (Einstellungen → Infos zur App)
+
+Die App liest Milestones und Issues direkt über die REST-API (Cloudflare-`GITHUB_TOKEN`, Issues read) – das Project selbst kann sie nicht lesen.
+
+| Abschnitt | Quelle |
+|-----------|--------|
+| **Version X.Y.Z** (je offener Milestone, max. 4, nach Zieldatum/Version) | Issues des Milestones; Zieldatum, Beschreibung, Fortschritt aus dem Milestone |
+| **Ohne feste Version** | offene Issues ohne Milestone mit `status:in-progress` / `status:in-test` |
+| **Was ist neu** | Issues des zuletzt geschlossenen Milestones (= letzte veröffentlichte Version) |
+
+Status je Issue: geschlossen + Milestone offen = **Fertig** (gemergt, noch nicht live), geschlossen + Milestone geschlossen = **Veröffentlicht**, sonst nach `status:*`-Label, ohne Label **Geplant**. Den Milestone schließt der Deploy-Workflow beim Release.
 
 **Hinweis:** Die eingebaute Project-Automation „Auto-add“ ist optional. Zuverlässig ist die Repo-Action **Add Issues to Project**.
 
@@ -19,13 +49,13 @@ Project-Spalten: **Backlog → Todo → In Progress → In Test → Done**.
 
 | Project-Status | Labels am Issue |
 |----------------|-----------------|
-| Backlog | keine `roadmap` / `status:*` |
-| Todo | `roadmap` + `status:todo` |
-| In Progress | `roadmap` + `status:in-progress` |
-| In Test | `roadmap` + `status:in-test` |
-| Done | Issue geschlossen; `roadmap` darf bleiben |
+| Backlog | keine `status:*` |
+| Todo | `status:todo` |
+| In Progress | `status:in-progress` |
+| In Test | `status:in-test` |
+| Done | keine (Issue geschlossen) |
 
-Alte Labels (`status:geplant`, `status:in-arbeit`, `status:erledigt`) nach dem Backfill löschen.
+Das Label `roadmap` wird nicht mehr gebraucht („geplant“ = Milestone); der Sync entfernt es. Nach einem Backfill können `roadmap`, `status:geplant`, `status:in-arbeit` und `status:erledigt` im Repo gelöscht werden.
 
 ## Zwei Tokens – wofür und ob ein zweiter nötig ist
 
@@ -34,7 +64,7 @@ Es gibt **zwei getrennte Speicherorte**, auch wenn der PAT-Inhalt gleich sein k�
 | Secret-Name | Wo liegt es? | Wofür |
 |-------------|--------------|--------|
 | `GITHUB_TOKEN` | Cloudflare (Worker), z. B. `wrangler secret` / `.dev.vars` | App erstellt/liest Feedback-Issues |
-| `GH_PROJECT_TOKEN` | GitHub Repo → **Settings → Secrets and variables → Actions** | Sync-Workflow liest Project-Status und setzt Labels |
+| `GH_PROJECT_TOKEN` | GitHub Repo → **Settings → Secrets and variables → Actions** | Sync-Workflow liest/setzt Project-Status und setzt Labels |
 
 Dein bestehendes `GITHUB_TOKEN` (fine-grained, nur **Issues R/W**) reicht **nicht** für den Sync: der Workflow braucht zusätzlich **Projects** Read/Write und liegt in **GitHub Actions**, nicht in Cloudflare. Actions können dein Cloudflare-Secret nicht lesen.
 
@@ -51,7 +81,7 @@ Für dein persönliches Board brauchst du deshalb einen **Personal access token 
 3. Note z. B. `campcheck-project-sync`, Expiration nach Geschmack (z. B. 90 Tage / 1 Jahr)
 4. Scopes setzen:
    - **`repo`** – Issue-Labels am privaten Repo setzen
-   - **`project`** – Project-Status lesen (Sync)
+   - **`project`** – Project-Status lesen und setzen (Sync)
 5. Token erzeugen, Wert einmal kopieren
 6. Im **Repo** → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**  
    - Name genau: `GH_PROJECT_TOKEN`  
@@ -65,9 +95,11 @@ Für dein persönliches Board brauchst du deshalb einen **Personal access token 
    - `PROJECT_NUMBER` = Zahl aus der Project-URL (`https://github.com/users/PlhsBeatz/projects/3` → `3`)
 2. **Actions** → Workflow **Sync Project Status → Issue Labels** → **Run workflow** → Mode **backfill**
 3. **Actions** → Workflow **Add Issues to Project** → **Run workflow** (einmaliger Backfill für alle offenen Issues)
-4. Danach: jedes neue Issue wird bei Erstellung/Wiedereröffnung automatisch ins Project gelegt. Status→Label: manueller Sync-Backfill oder alle 6 Stunden.
+4. Danach: jedes neue Issue wird bei Erstellung/Wiedereröffnung automatisch ins Project gelegt. Milestone→Status sofort, Status→Label manueller Sync-Backfill oder alle 6 Stunden.
 
-**Warum Status→Label nicht sofort beim Ziehen?** GitHub Actions kennt kein Event `projects_v2_item`. **Issue→Project** dagegen schon (`issues` opened/reopened).
+**Warum Status→Label nicht sofort beim Ziehen?** GitHub Actions kennt kein Event `projects_v2_item`. **Issue→Project** und **Milestone gesetzt/entfernt** dagegen schon (`issues` opened/reopened/milestoned/demilestoned).
+
+Probelauf ohne Änderungen: Run workflow → **Nur anzeigen** anhaken (bzw. lokal `DRY_RUN=1`).
 
 Skript lokal testen (optional):
 
@@ -75,6 +107,7 @@ Skript lokal testen (optional):
 set GH_PROJECT_TOKEN=…
 set PROJECT_NUMBER=1
 set MODE=backfill
+set DRY_RUN=1
 node scripts/sync-project-status-labels.mjs
 ```
 
@@ -89,8 +122,8 @@ node scripts/sync-project-status-labels.mjs
 ### Planung: Milestone = Version
 
 1. Pro geplanter Version einen Milestone anlegen (Issues → Milestones → New), **Titel genau die Version**, z. B. `1.4.0`; optional Zieldatum.
-2. Issues dem Milestone zuweisen. Kein Milestone = Backlog.
-3. Im Project das Feld **Milestone** einblenden und eine Ansicht „Releases“ anlegen (Board oder Tabelle, *Group by: Milestone*). Status-Spalten bleiben wie gehabt.
+2. Issues dem Milestone zuweisen (oder im Board in die Swimlane ziehen). Kein Milestone = Backlog. Status Todo folgt automatisch.
+3. Im Project-Board *Group by: Milestone* einstellen (siehe oben). Status-Spalten bleiben wie gehabt.
 4. PRs mit `Closes #123` verknüpfen – dann erkennt die Release-Prüfung die geplante Version.
 
 ### Ablauf
@@ -143,7 +176,7 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 
 1. Branch-Schutz für `main` (Settings → Branches → Add rule): *Require a pull request* + *Require status checks*: `CI / Checks` und `CI / Release-Prüfung`.
 2. Milestones für die nächsten Versionen anlegen und Issues zuordnen.
-3. Project-Ansicht „Releases“ (Group by Milestone) anlegen.
+3. Project-Board auf *Group by: Milestone* stellen.
 
 ## App-Seiten
 

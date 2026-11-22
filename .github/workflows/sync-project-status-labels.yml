@@ -1,10 +1,12 @@
 name: Sync Project Status → Issue Labels
 
-# Spiegelt Project-Status (Backlog/Todo/In Progress/In Test/Done)
-# auf Labels roadmap + status:* für die In-App-Roadmap.
+# Planung = Milestone: Issue mit Milestone → Status Todo, ohne → Backlog.
+# Danach Project-Status (Todo/In Progress/In Test) auf Labels status:*
+# spiegeln – die App liest Milestone + Labels für die Roadmap.
 #
 # Hinweis: GitHub Actions unterstützt KEIN Event "projects_v2_item".
-# Sync daher manuell (workflow_dispatch) und periodisch (schedule).
+# Milestone-Änderungen laufen sofort (issues: milestoned/demilestoned),
+# Status-Änderungen im Board per Zeitplan oder manuell.
 #
 # Voraussetzungen (Repo → Settings → Secrets and variables → Actions):
 #   Secret GH_PROJECT_TOKEN – Classic PAT mit repo + project
@@ -15,6 +17,8 @@ name: Sync Project Status → Issue Labels
 # (oder auf den nächsten Zeitplan warten).
 
 on:
+  issues:
+    types: [milestoned, demilestoned]
   workflow_dispatch:
     inputs:
       mode:
@@ -25,6 +29,11 @@ on:
         options:
           - backfill
           - item
+      dry_run:
+        description: 'Nur anzeigen, nichts ändern'
+        required: false
+        default: false
+        type: boolean
       item_node_id:
         description: 'Nur bei mode=item: ProjectV2Item Node-ID'
         required: false
@@ -32,6 +41,10 @@ on:
   schedule:
     # Alle 6 Stunden – fängt Board-Änderungen ohne manuellen Lauf ab
     - cron: '0 */6 * * *'
+
+concurrency:
+  group: project-sync-${{ github.event.issue.number || 'all' }}
+  cancel-in-progress: false
 
 jobs:
   sync:
@@ -65,6 +78,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
             echo "item_id=${{ inputs.item_node_id }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "issues" ]; then
+            echo "mode=issue" >> "$GITHUB_OUTPUT"
+            echo "item_id=" >> "$GITHUB_OUTPUT"
           else
             echo "mode=backfill" >> "$GITHUB_OUTPUT"
             echo "item_id=" >> "$GITHUB_OUTPUT"
@@ -79,4 +95,6 @@ jobs:
           REPO_FULL: PlhsBeatz/camping-checkliste
           MODE: ${{ steps.meta.outputs.mode }}
           ITEM_NODE_ID: ${{ steps.meta.outputs.item_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: node scripts/sync-project-status-labels.mjs

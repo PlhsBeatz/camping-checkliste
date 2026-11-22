@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import type { ApiResponse } from '@/lib/api-types'
 import { APP_BUILD_ID, APP_VERSION, formatAppVersionLabel } from '@/lib/app-version'
-import type { AppReleaseInfo, FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
+import type {
+  AppReleaseInfo,
+  RoadmapIssue,
+  RoadmapPayload,
+  RoadmapVersion,
+} from '@/lib/github-feedback'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import {
   FeedbackStatusBadge,
@@ -15,14 +20,6 @@ import {
 import { ReleaseMarkdown } from '@/components/release-markdown'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-type RoadmapItem = {
-  issueNumber: number
-  title: string
-  type: FeedbackType | null
-  status: FeedbackStatus
-  statusLabel: string
-}
 
 type ReleasesPagePayload = {
   appVersion: string
@@ -36,11 +33,7 @@ type ReleasesPagePayload = {
 
 type ReleaseView = 'detail' | 'list'
 
-const ROADMAP_SECTIONS: { status: FeedbackStatus; title: string }[] = [
-  { status: 'todo', title: 'Todo' },
-  { status: 'in_progress', title: 'In Arbeit' },
-  { status: 'in_test', title: 'In Test' },
-]
+const EMPTY_ROADMAP: RoadmapPayload = { upcoming: [], unscheduled: [], lastReleased: null }
 
 function formatPublishedAt(iso: string | null): string | null {
   if (!iso) return null
@@ -60,7 +53,7 @@ function mergeReleases(existing: AppReleaseInfo[], incoming: AppReleaseInfo[]): 
   return [...map.values()]
 }
 
-function RoadmapItemList({ items }: { items: RoadmapItem[] }) {
+function RoadmapItemList({ items }: { items: RoadmapIssue[] }) {
   return (
     <ul className="space-y-3">
       {items.map((item) => (
@@ -76,6 +69,36 @@ function RoadmapItemList({ items }: { items: RoadmapItem[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+function RoadmapVersionSection({ version }: { version: RoadmapVersion }) {
+  const total = version.openIssues + version.closedIssues
+  const due = formatPublishedAt(version.dueOn)
+  return (
+    <div className="space-y-3">
+      <div className="space-y-0.5">
+        <h3 className="text-sm font-semibold text-brand-heading tabular-nums">
+          Version {version.version}
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          {[
+            due ? `geplant bis ${due}` : null,
+            total > 0 ? `${version.closedIssues} von ${total} fertig` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'In Planung'}
+        </p>
+        {version.description ? (
+          <p className="text-sm text-muted-foreground">{version.description}</p>
+        ) : null}
+      </div>
+      {version.items.length > 0 ? (
+        <RoadmapItemList items={version.items} />
+      ) : (
+        <p className="text-sm text-muted-foreground">Noch keine Einträge.</p>
+      )}
+    </div>
   )
 }
 
@@ -102,7 +125,7 @@ function ReleaseMetaLine({
 }
 
 export function AppInfosPage() {
-  const [roadmap, setRoadmap] = useState<RoadmapItem[]>([])
+  const [roadmap, setRoadmap] = useState<RoadmapPayload>(EMPTY_ROADMAP)
   const [roadmapLoading, setRoadmapLoading] = useState(true)
   const [roadmapError, setRoadmapError] = useState<string | null>(null)
 
@@ -132,16 +155,17 @@ export function AppInfosPage() {
     setRoadmapError(null)
     try {
       const res = await fetch('/api/feedback/roadmap', { credentials: 'include' })
-      const json = (await res.json()) as ApiResponse<RoadmapItem[]>
+      const json = (await res.json()) as ApiResponse<RoadmapPayload>
       if (!json.success || !json.data) {
         setRoadmapError(json.error ?? 'Roadmap konnte nicht geladen werden.')
-        setRoadmap([])
+        setRoadmap(EMPTY_ROADMAP)
         return
       }
-      setRoadmap(json.data)
+      // Altes Format (Array) aus einem Cache ignorieren
+      setRoadmap(Array.isArray(json.data) ? EMPTY_ROADMAP : json.data)
     } catch {
       setRoadmapError('Roadmap konnte nicht geladen werden.')
-      setRoadmap([])
+      setRoadmap(EMPTY_ROADMAP)
     } finally {
       setRoadmapLoading(false)
     }
@@ -252,16 +276,8 @@ export function AppInfosPage() {
     setReleaseView('detail')
   }
 
-  const { activeSections, doneItems } = useMemo(() => {
-    const done = roadmap.filter((i) => i.status === 'erledigt')
-    const sections = ROADMAP_SECTIONS.map((section) => ({
-      ...section,
-      items: roadmap.filter((i) => i.status === section.status),
-    })).filter((section) => section.items.length > 0)
-    return { activeSections: sections, doneItems: done }
-  }, [roadmap])
-
-  const hasActiveRoadmap = activeSections.length > 0
+  const lastReleased = roadmap.lastReleased
+  const hasActiveRoadmap = roadmap.upcoming.length > 0 || roadmap.unscheduled.length > 0
   const isCurrentSelected =
     !!selectedRelease &&
     !!currentRelease &&
@@ -327,7 +343,7 @@ export function AppInfosPage() {
         </CardHeader>
         <CardContent className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            Geplante und laufende Verbesserungen.
+            Was in den nächsten Versionen geplant ist und woran gerade gearbeitet wird.
           </p>
           {roadmapLoading && (
             <p className="text-sm text-muted-foreground">Wird geladen…</p>
@@ -338,23 +354,38 @@ export function AppInfosPage() {
           )}
           {!roadmapLoading &&
             !roadmapError &&
-            activeSections.map((section) => (
-              <div key={section.status} className="space-y-3">
-                <h3 className="text-sm font-semibold text-brand-heading">{section.title}</h3>
-                <RoadmapItemList items={section.items} />
-              </div>
+            roadmap.upcoming.map((version) => (
+              <RoadmapVersionSection key={version.version} version={version} />
             ))}
+          {!roadmapLoading && !roadmapError && roadmap.unscheduled.length > 0 && (
+            <div className="space-y-3">
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-semibold text-brand-heading">Ohne feste Version</h3>
+                <p className="text-xs text-muted-foreground">In Arbeit, Version noch offen</p>
+              </div>
+              <RoadmapItemList items={roadmap.unscheduled} />
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {!roadmapLoading && !roadmapError && doneItems.length > 0 && (
+      {!roadmapLoading && !roadmapError && lastReleased && lastReleased.items.length > 0 && (
         <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Was ist neu</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">Kürzlich umgesetzte Punkte.</p>
-            <RoadmapItemList items={doneItems} />
+            <p className="text-sm text-muted-foreground">
+              {[
+                `Umgesetzt in Version ${lastReleased.version}`,
+                formatPublishedAt(lastReleased.closedAt)
+                  ? `veröffentlicht ${formatPublishedAt(lastReleased.closedAt)}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <RoadmapItemList items={lastReleased.items} />
           </CardContent>
         </Card>
       )}
