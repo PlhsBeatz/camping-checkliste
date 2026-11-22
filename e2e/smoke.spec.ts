@@ -150,3 +150,34 @@ test('Packliste: Gegenstand über den Dialog „Gegenstände hinzufügen“ erg�
     )
     .toBe(true)
 })
+
+test('Transportmittel bearbeiten: Dialog und Katalog-Hinweis', async ({ page, request }) => {
+  const name = unique('Wohnwagen')
+  // Transportmittel gehören zu einem Haushalt – frische Test-DB hat noch keinen
+  const gruppe = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/mitreisenden-gruppen', {
+    name: unique('Haushalt'),
+    urlaubStandardMitnehmen: true,
+  })
+  await apiJson(request, 'POST', '/api/transport-vehicles', {
+    name,
+    gruppeId: gruppe.data.id,
+    fahrzeugtyp: 'wohnwagen',
+    eigengewicht: 1200,
+    zulGesamtgewicht: 1500,
+  })
+  await gotoHydrated(page, '/einstellungen/transportmittel')
+  // innerster Container mit Name und Menü-Button = Fahrzeugzeile
+  const row = page
+    .locator('div')
+    .filter({ hasText: name })
+    .filter({ has: page.getByRole('button') })
+    .last()
+  await row.getByRole('button').last().click({ timeout: 60_000 })
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Transportmittel bearbeiten').first()).toBeVisible()
+
+  // Katalog-Hook: ohne Hersteller/Modell kommt der Hinweis, kein Netzaufruf
+  await dialog.getByRole('button', { name: 'Aus Katalog vorschlagen' }).click()
+  await expect(dialog.getByText('Bitte Hersteller und Modell eingeben.')).toBeVisible()
+})
