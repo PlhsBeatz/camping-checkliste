@@ -21,6 +21,7 @@ export const queryKeys = {
   },
   mitreisende: {
     all: ['mitreisende'] as const,
+    list: ['mitreisende', 'list'] as const,
     withGruppen: ['mitreisende', 'with-gruppen'] as const,
   },
   vacations: {
@@ -65,6 +66,7 @@ export const queryKeys = {
   faelligkeiten: {
     all: ['faelligkeiten'] as const,
     dashboard: ['faelligkeiten', 'dashboard'] as const,
+    equipmentLinks: ['faelligkeiten', 'equipment-links'] as const,
   },
   faelligkeitVorlagen: {
     list: ['faelligkeit-vorlagen', 'list'] as const,

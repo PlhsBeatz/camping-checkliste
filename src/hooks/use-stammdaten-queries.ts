@@ -7,6 +7,9 @@
  */
 import type {
   Campingplatz,
+  Mitreisender,
+  Tag,
+  TagKategorie,
   Vacation,
   Category,
   EquipmentItem,
@@ -17,6 +20,9 @@ import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
 import { queryKeys } from '@/lib/query-keys'
 import {
   getCachedCampingplaetze,
+  getCachedMitreisende,
+  getCachedTags,
+  getCachedTagKategorien,
   getCachedVacations,
   getCachedCategories,
   getCachedEquipment,
@@ -25,6 +31,9 @@ import {
 } from '@/lib/offline-sync'
 import {
   cacheCampingplaetze,
+  cacheMitreisende,
+  cacheTags,
+  cacheTagKategorien,
   cacheVacations,
   cacheCategories,
   cacheEquipment,
@@ -95,6 +104,37 @@ export function useTransportVehiclesQuery() {
     url: '/api/transport-vehicles',
     cacheWrite: cacheTransportVehicles,
     cacheRead: getCachedTransportVehicles,
+    empty: [],
+  })
+}
+
+export function useTagsQuery() {
+  return useOfflineApiQuery<Tag[]>({
+    queryKey: queryKeys.tags.list,
+    url: '/api/tags',
+    cacheWrite: cacheTags,
+    cacheRead: getCachedTags,
+    empty: [],
+  })
+}
+
+export function useTagKategorienQuery() {
+  return useOfflineApiQuery<TagKategorie[]>({
+    queryKey: queryKeys.tagKategorien.list,
+    url: '/api/tag-kategorien',
+    cacheWrite: cacheTagKategorien,
+    cacheRead: getCachedTagKategorien,
+    empty: [],
+  })
+}
+
+/** Alle Mitreisenden (Stammdaten, ohne Haushalte) */
+export function useMitreisendeQuery() {
+  return useOfflineApiQuery<Mitreisender[]>({
+    queryKey: queryKeys.mitreisende.list,
+    url: '/api/mitreisende',
+    cacheWrite: cacheMitreisende,
+    cacheRead: getCachedMitreisende,
     empty: [],
   })
 }
