@@ -44,6 +44,7 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 | Lint | `pnpm lint` |
 | Unit-Tests (Vitest, `src/**/*.test.ts`) | `pnpm test` |
 | Smoke-Tests (Playwright, `e2e/`, eigene lokale D1 – Dev-DB bleibt unberührt) | `pnpm test:e2e` |
+| Bundle-Analyse (Reports in `.next/analyze/`, `-- json` für JSON) | `pnpm analyze` |
 | Migration lokal | `npx wrangler d1 migrations apply camping-db --local` |
 
 ## Tabu

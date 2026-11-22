@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BackLink } from '@/components/back-link'
-import { VacationEditModal } from '@/components/vacation-edit-modal'
-import { BookingImportDialog } from '@/components/booking-import-dialog'
+import {
+  LazyBookingImportDialog as BookingImportDialog,
+  LazyVacationEditModal as VacationEditModal,
+} from '@/components/lazy-dialogs'
 import { UrlaubOverviewMap } from '@/components/urlaub-overview-map'
 import {
   ListChecks,
