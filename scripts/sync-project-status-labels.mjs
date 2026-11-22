@@ -1,14 +1,22 @@
 /**
- * Spiegelt GitHub Project Status → Issue-Labels (roadmap + status:*).
+ * Project-Status ↔ Milestone abgleichen und Status → Issue-Labels spiegeln.
+ *
+ * Planung läuft nur über den Milestone (= Version):
+ *   - offenes Issue mit Milestone, Status Backlog/leer → Status „Todo“
+ *   - offenes Issue ohne Milestone, Status „Todo“       → Status „Backlog“
+ * Danach werden die Labels status:* für die In-App-Anzeige gesetzt
+ * (die App kann das user-eigene Project nicht lesen).
  *
  * Env:
- *   GH_PROJECT_TOKEN oder GITHUB_TOKEN – PAT mit Issues + Projects
+ *   GH_PROJECT_TOKEN oder GITHUB_TOKEN – Classic-PAT mit repo + project
  *   PROJECT_OWNER – z. B. PlhsBeatz (Default)
  *   PROJECT_NUMBER – Project-Nummer aus der URL …/projects/N
  *   PROJECT_OWNER_TYPE – user | organization (Default: user)
- *   ITEM_NODE_ID – optional: einzelnes ProjectV2Item (Event)
- *   MODE – item | backfill (Default: item wenn ITEM_NODE_ID, sonst backfill)
+ *   MODE – backfill | item | issue (Default: item bei ITEM_NODE_ID, issue bei ISSUE_NUMBER, sonst backfill)
+ *   ITEM_NODE_ID – bei MODE=item: einzelnes ProjectV2Item
+ *   ISSUE_NUMBER – bei MODE=issue: Issue-Nummer (z. B. aus dem milestoned-Event)
  *   REPO_FULL – nur Issues dieses Repos (Default: PlhsBeatz/camping-checkliste)
+ *   DRY_RUN – „1“: nur anzeigen, nichts ändern
  */
 
 const TOKEN = (process.env.GH_PROJECT_TOKEN || process.env.GITHUB_TOKEN || '').trim()
@@ -17,11 +25,17 @@ const OWNER_TYPE = (process.env.PROJECT_OWNER_TYPE || 'user').trim().toLowerCase
 const PROJECT_NUMBER = Number(process.env.PROJECT_NUMBER || '0')
 const REPO_FULL = (process.env.REPO_FULL || 'PlhsBeatz/camping-checkliste').trim()
 const ITEM_NODE_ID = (process.env.ITEM_NODE_ID || '').trim()
+const ISSUE_NUMBER = Number(process.env.ISSUE_NUMBER || '0')
+const DRY_RUN = ['1', 'true', 'yes'].includes((process.env.DRY_RUN || '').trim().toLowerCase())
 const MODE =
-  (process.env.MODE || '').trim() || (ITEM_NODE_ID ? 'item' : 'backfill')
+  (process.env.MODE || '').trim() ||
+  (ITEM_NODE_ID ? 'item' : ISSUE_NUMBER ? 'issue' : 'backfill')
 
 const STATUS_FIELD_NAME = 'Status'
+const STATUS_BACKLOG = 'Backlog'
+const STATUS_TODO = 'Todo'
 
+/** Alle Labels, die dieses Skript verwaltet (inkl. Altlasten, werden entfernt). */
 const ALL_MIRROR_LABELS = [
   'roadmap',
   'status:todo',
@@ -33,13 +47,16 @@ const ALL_MIRROR_LABELS = [
   'status:done',
 ]
 
-/** @type {Record<string, string[]>} */
+/**
+ * „Geplant“ steht im Milestone – daher kein `roadmap`-Label mehr.
+ * @type {Record<string, string[]>}
+ */
 const STATUS_TO_LABELS = {
   Backlog: [],
-  Todo: ['roadmap', 'status:todo'],
-  'In Progress': ['roadmap', 'status:in-progress'],
-  'In Test': ['roadmap', 'status:in-test'],
-  Done: ['roadmap'],
+  Todo: ['status:todo'],
+  'In Progress': ['status:in-progress'],
+  'In Test': ['status:in-test'],
+  Done: [],
 }
 
 if (!TOKEN) {
@@ -90,83 +107,102 @@ async function ghRest(path, init = {}) {
   return res.json()
 }
 
-function projectRootQuery() {
-  if (OWNER_TYPE === 'organization' || OWNER_TYPE === 'org') {
-    return `
-      organization(login: $login) {
-        projectV2(number: $number) { id }
-      }
-    `
+function isOrg() {
+  return OWNER_TYPE === 'organization' || OWNER_TYPE === 'org'
+}
+
+/** Gemeinsamer Teil für Item-Abfragen: Status + Issue inkl. Milestone/State. */
+const ITEM_FIELDS = `
+  id
+  project { number }
+  fieldValueByName(name: "${STATUS_FIELD_NAME}") {
+    ... on ProjectV2ItemFieldSingleSelectValue { name }
   }
-  return `
-    user(login: $login) {
-      projectV2(number: $number) { id }
+  content {
+    __typename
+    ... on Issue {
+      number
+      state
+      milestone { title }
+      repository { nameWithOwner }
     }
-  `
-}
-
-function projectRootData(data) {
-  if (OWNER_TYPE === 'organization' || OWNER_TYPE === 'org') {
-    return data.organization?.projectV2
   }
-  return data.user?.projectV2
-}
+`
 
-async function getProjectId() {
+/**
+ * Project-ID, Status-Feld-ID und Option-IDs (Name → ID).
+ * @returns {Promise<{ id: string, statusFieldId: string, options: Map<string, string> }>}
+ */
+async function getProject() {
+  const root = isOrg() ? 'organization' : 'user'
   const data = await ghGraphql(
     `
     query($login: String!, $number: Int!) {
-      ${projectRootQuery()}
-    }
-  `,
-    { login: OWNER, number: PROJECT_NUMBER }
-  )
-  const project = projectRootData(data)
-  if (!project?.id) {
-    throw new Error(`Project #${PROJECT_NUMBER} für ${OWNER_TYPE} ${OWNER} nicht gefunden`)
-  }
-  return project.id
-}
-
-/**
- * @param {string} itemId
- * @returns {Promise<{ status: string | null, issueNumber: number | null, repo: string | null }>}
- */
-async function getItemInfo(itemId) {
-  const data = await ghGraphql(
-    `
-    query($id: ID!) {
-      node(id: $id) {
-        ... on ProjectV2Item {
-          fieldValueByName(name: "${STATUS_FIELD_NAME}") {
-            ... on ProjectV2ItemFieldSingleSelectValue {
-              name
-            }
-          }
-          content {
-            __typename
-            ... on Issue {
-              number
-              repository { nameWithOwner }
+      ${root}(login: $login) {
+        projectV2(number: $number) {
+          id
+          field(name: "${STATUS_FIELD_NAME}") {
+            ... on ProjectV2SingleSelectField {
+              id
+              options { id name }
             }
           }
         }
       }
     }
   `,
+    { login: OWNER, number: PROJECT_NUMBER }
+  )
+  const project = data[root]?.projectV2
+  if (!project?.id) {
+    throw new Error(`Project #${PROJECT_NUMBER} für ${OWNER_TYPE} ${OWNER} nicht gefunden`)
+  }
+  if (!project.field?.id) {
+    throw new Error(`Feld "${STATUS_FIELD_NAME}" im Project nicht gefunden`)
+  }
+  const options = new Map((project.field.options || []).map((o) => [o.name, o.id]))
+  return { id: project.id, statusFieldId: project.field.id, options }
+}
+
+/**
+ * @param {string} itemId
+ */
+async function getItem(itemId) {
+  const data = await ghGraphql(
+    `
+    query($id: ID!) {
+      node(id: $id) {
+        ... on ProjectV2Item { ${ITEM_FIELDS} }
+      }
+    }
+  `,
     { id: itemId }
   )
-  const node = data.node
-  if (!node) return { status: null, issueNumber: null, repo: null }
-  const content = node.content
-  if (!content || content.__typename !== 'Issue') {
-    return { status: null, issueNumber: null, repo: null }
-  }
-  return {
-    status: node.fieldValueByName?.name ?? null,
-    issueNumber: content.number ?? null,
-    repo: content.repository?.nameWithOwner ?? null,
-  }
+  return data.node ?? null
+}
+
+/**
+ * Project-Item(s) eines Issues in diesem Project.
+ * @param {number} issueNumber
+ */
+async function getItemsForIssue(issueNumber) {
+  const [owner, name] = REPO_FULL.split('/')
+  const data = await ghGraphql(
+    `
+    query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        issue(number: $number) {
+          projectItems(first: 20) {
+            nodes { ${ITEM_FIELDS} }
+          }
+        }
+      }
+    }
+  `,
+    { owner, name, number: issueNumber }
+  )
+  const nodes = data.repository?.issue?.projectItems?.nodes || []
+  return nodes.filter((n) => n.project?.number === PROJECT_NUMBER)
 }
 
 /**
@@ -182,21 +218,7 @@ async function* iterateProjectItems(projectId) {
           ... on ProjectV2 {
             items(first: 50, after: $cursor) {
               pageInfo { hasNextPage endCursor }
-              nodes {
-                id
-                fieldValueByName(name: "${STATUS_FIELD_NAME}") {
-                  ... on ProjectV2ItemFieldSingleSelectValue {
-                    name
-                  }
-                }
-                content {
-                  __typename
-                  ... on Issue {
-                    number
-                    repository { nameWithOwner }
-                  }
-                }
-              }
+              nodes { ${ITEM_FIELDS} }
             }
           }
         }
@@ -215,18 +237,48 @@ async function* iterateProjectItems(projectId) {
 }
 
 /**
+ * Gewünschter Status aus Milestone ableiten (nur Backlog ↔ Todo, nur offene Issues).
+ * @param {string | null} status
+ * @param {{ state: string, milestone: { title: string } | null }} issue
+ * @returns {string | null} neuer Status oder null = unverändert
+ */
+function derivedStatus(status, issue) {
+  if (issue.state !== 'OPEN') return null
+  const hasMilestone = !!issue.milestone
+  if (hasMilestone && (!status || status === STATUS_BACKLOG)) return STATUS_TODO
+  if (!hasMilestone && status === STATUS_TODO) return STATUS_BACKLOG
+  return null
+}
+
+/**
+ * @param {{ id: string, statusFieldId: string, options: Map<string, string> }} project
+ * @param {string} itemId
+ * @param {string} statusName
+ */
+async function setItemStatus(project, itemId, statusName) {
+  const optionId = project.options.get(statusName)
+  if (!optionId) throw new Error(`Status-Option "${statusName}" im Project nicht gefunden`)
+  if (DRY_RUN) return
+  await ghGraphql(
+    `
+    mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+      updateProjectV2ItemFieldValue(input: {
+        projectId: $project, itemId: $item, fieldId: $field,
+        value: { singleSelectOptionId: $option }
+      }) { projectV2Item { id } }
+    }
+  `,
+    { project: project.id, item: itemId, field: project.statusFieldId, option: optionId }
+  )
+}
+
+/**
  * @param {string} repoFull
  * @param {number} issueNumber
  * @param {string | null} statusName
  */
 async function syncIssueLabels(repoFull, issueNumber, statusName) {
-  if (!repoFull || !issueNumber) return
-  if (repoFull.toLowerCase() !== REPO_FULL.toLowerCase()) {
-    console.log(`Skip #${issueNumber} (${repoFull}) – anderes Repo`)
-    return
-  }
-
-  const statusKey = statusName || 'Backlog'
+  const statusKey = statusName || STATUS_BACKLOG
   const desired = STATUS_TO_LABELS[statusKey]
   if (desired === undefined) {
     console.log(`Skip #${issueNumber}: unbekannter Status "${statusName}"`)
@@ -240,51 +292,84 @@ async function syncIssueLabels(repoFull, issueNumber, statusName) {
   const next = [...new Set([...kept, ...desired])].sort()
   const curSorted = [...current].sort()
   if (next.join('\0') === curSorted.join('\0')) {
-    console.log(`OK #${issueNumber} (${statusName || '—'}: unverändert)`)
+    console.log(`OK #${issueNumber} (${statusKey}: unverändert)`)
     return
   }
 
-  await ghRest(`/repos/${owner}/${repo}/issues/${issueNumber}/labels`, {
-    method: 'PUT',
-    body: JSON.stringify({ labels: next }),
-  })
-  console.log(`Synced #${issueNumber}: ${statusName || '—'} → [${desired.join(', ') || 'keine Spiegel-Labels'}]`)
-}
-
-async function syncOneItem(itemId) {
-  const info = await getItemInfo(itemId)
-  if (!info.issueNumber || !info.repo) {
-    console.log(`Item ${itemId}: kein Issue (Draft/PR?) – skip`)
-    return
+  if (!DRY_RUN) {
+    await ghRest(`/repos/${owner}/${repo}/issues/${issueNumber}/labels`, {
+      method: 'PUT',
+      body: JSON.stringify({ labels: next }),
+    })
   }
-  await syncIssueLabels(info.repo, info.issueNumber, info.status)
+  console.log(
+    `${DRY_RUN ? '[dry] ' : ''}Labels #${issueNumber}: ${statusKey} → [${desired.join(', ') || 'keine Spiegel-Labels'}]`
+  )
 }
 
-async function backfill() {
-  const projectId = await getProjectId()
+/**
+ * Ein Project-Item: Status ggf. aus Milestone ableiten, dann Labels spiegeln.
+ * @param {{ id: string, statusFieldId: string, options: Map<string, string> }} project
+ * @param {any} node ProjectV2Item mit ITEM_FIELDS
+ */
+async function syncItem(project, node) {
+  const content = node?.content
+  if (!content || content.__typename !== 'Issue') return false
+  const repoFull = content.repository?.nameWithOwner
+  if (!repoFull || !content.number) return false
+  if (repoFull.toLowerCase() !== REPO_FULL.toLowerCase()) {
+    console.log(`Skip #${content.number} (${repoFull}) – anderes Repo`)
+    return false
+  }
+
+  let status = node.fieldValueByName?.name ?? null
+  const next = derivedStatus(status, content)
+  if (next) {
+    await setItemStatus(project, node.id, next)
+    console.log(
+      `${DRY_RUN ? '[dry] ' : ''}Status #${content.number}: ${status || '—'} → ${next}` +
+        ` (Milestone: ${content.milestone?.title ?? 'keiner'})`
+    )
+    status = next
+  }
+
+  await syncIssueLabels(repoFull, content.number, status)
+  return true
+}
+
+async function backfill(project) {
   let count = 0
-  for await (const node of iterateProjectItems(projectId)) {
-    if (node.content?.__typename && node.content.__typename !== 'Issue') continue
-    const number = node.content?.number
-    const repo = node.content?.repository?.nameWithOwner
-    const status = node.fieldValueByName?.name ?? null
-    if (!number || !repo) continue
-    await syncIssueLabels(repo, number, status)
-    count += 1
+  for await (const node of iterateProjectItems(project.id)) {
+    if (await syncItem(project, node)) count += 1
   }
   console.log(`Backfill fertig: ${count} Issues geprüft`)
 }
 
 async function main() {
-  console.log(`Mode=${MODE} owner=${OWNER} project=#${PROJECT_NUMBER} repo=${REPO_FULL}`)
+  console.log(
+    `Mode=${MODE} owner=${OWNER} project=#${PROJECT_NUMBER} repo=${REPO_FULL}${DRY_RUN ? ' (dry run)' : ''}`
+  )
+  const project = await getProject()
+
   if (MODE === 'item') {
-    if (!ITEM_NODE_ID) {
-      throw new Error('MODE=item erfordert ITEM_NODE_ID')
-    }
-    await syncOneItem(ITEM_NODE_ID)
+    if (!ITEM_NODE_ID) throw new Error('MODE=item erfordert ITEM_NODE_ID')
+    const node = await getItem(ITEM_NODE_ID)
+    if (!(await syncItem(project, node))) console.log(`Item ${ITEM_NODE_ID}: kein Issue – skip`)
     return
   }
-  await backfill()
+
+  if (MODE === 'issue') {
+    if (!ISSUE_NUMBER) throw new Error('MODE=issue erfordert ISSUE_NUMBER')
+    const nodes = await getItemsForIssue(ISSUE_NUMBER)
+    if (nodes.length === 0) {
+      console.log(`#${ISSUE_NUMBER} ist (noch) nicht im Project – skip`)
+      return
+    }
+    for (const node of nodes) await syncItem(project, node)
+    return
+  }
+
+  await backfill(project)
 }
 
 main().catch((err) => {

@@ -2,7 +2,8 @@
  * GitHub Issues Proxy für In-App-Feedback.
  * Token nur serverseitig (GITHUB_TOKEN).
  *
- * Status-Labels werden vom Project-Board gespiegelt (siehe docs/github-workflow.md).
+ * Planung = Milestone (Titel = Version), Arbeitsstand = Labels status:*,
+ * die vom Project-Board gespiegelt werden (siehe docs/github-workflow.md).
  */
 
 import { APP_VERSION, formatAppVersionDisplay } from '@/lib/app-version'
@@ -42,12 +43,25 @@ export type FeedbackListItem = {
   description?: string | null
 }
 
+type GitHubMilestone = {
+  number: number
+  title: string
+  description?: string | null
+  state: 'open' | 'closed'
+  due_on: string | null
+  closed_at: string | null
+  open_issues: number
+  closed_issues: number
+}
+
 type GitHubIssue = {
   number: number
   title: string
   state: 'open' | 'closed'
   body?: string | null
   labels: Array<{ name: string } | string>
+  milestone?: Pick<GitHubMilestone, 'number' | 'title'> | null
+  pull_request?: unknown
 }
 
 /** Entfernt den App-Metadaten-Block unter dem Trenner --- */
@@ -63,7 +77,9 @@ function labelNames(issue: GitHubIssue): string[] {
   return issue.labels.map((l) => (typeof l === 'string' ? l : l.name))
 }
 
-export function mapIssueStatus(issue: Pick<GitHubIssue, 'state' | 'labels'>): FeedbackStatus {
+export function mapIssueStatus(
+  issue: Pick<GitHubIssue, 'state' | 'labels'> & { milestone?: unknown }
+): FeedbackStatus {
   if (issue.state === 'closed') return 'erledigt'
   const names = labelNames(issue as GitHubIssue)
   if (
@@ -85,6 +101,8 @@ export function mapIssueStatus(issue: Pick<GitHubIssue, 'state' | 'labels'>): Fe
   ) {
     return 'todo'
   }
+  // Milestone = für eine Version eingeplant (wirkt auch vor dem nächsten Label-Sync)
+  if (issue.milestone) return 'todo'
   if (names.includes(FEEDBACK_LABELS.roadmap)) return 'todo'
   return 'eingegangen'
 }
@@ -258,39 +276,160 @@ export async function fetchIssuesByNumbers(
   return map
 }
 
-export async function fetchRoadmapIssues(repo?: string): Promise<FeedbackListItem[]> {
-  const { owner, repo: repoName } = getRepo(repo)
-  const q = encodeURIComponent(
-    `repo:${owner}/${repoName} is:issue label:${FEEDBACK_LABELS.roadmap}`
-  )
-  const res = await githubFetch(`/search/issues?q=${q}&sort=updated&order=desc&per_page=30`)
-  if (!res.ok) {
-    // Fallback: list issues with label filter
-    const listRes = await githubFetch(
-      `/repos/${owner}/${repoName}/issues?labels=${encodeURIComponent(FEEDBACK_LABELS.roadmap)}&state=all&per_page=30`
-    )
-    if (!listRes.ok) {
-      const text = await listRes.text().catch(() => '')
-      throw new Error(`Roadmap konnte nicht geladen werden (${listRes.status}): ${text.slice(0, 200)}`)
-    }
-    const issues = (await listRes.json()) as GitHubIssue[]
-    return issues
-      .filter((i) => !('pull_request' in i && (i as { pull_request?: unknown }).pull_request))
-      .map((issue) => ({
-        issueNumber: issue.number,
-        title: issue.title,
-        type: mapIssueType(issue),
-        status: mapIssueStatus(issue),
-      }))
-  }
+// --- Roadmap (Milestone = Version) ---
 
-  const json = (await res.json()) as { items: GitHubIssue[] }
-  return (json.items ?? []).map((issue) => ({
+export type RoadmapIssue = FeedbackListItem & { statusLabel: string }
+
+export type RoadmapVersion = {
+  /** Milestone-Titel, z. B. `1.4.0` */
+  version: string
+  description: string | null
+  dueOn: string | null
+  closedAt: string | null
+  openIssues: number
+  closedIssues: number
+  items: RoadmapIssue[]
+}
+
+export type RoadmapPayload = {
+  /** Offene Milestones, nach Zieldatum bzw. Version sortiert */
+  upcoming: RoadmapVersion[]
+  /** In Arbeit, aber (noch) keiner Version zugeordnet */
+  unscheduled: RoadmapIssue[]
+  /** Zuletzt veröffentlichte Version (zuletzt geschlossener Milestone) */
+  lastReleased: RoadmapVersion | null
+}
+
+/** Höchstens so viele offene Versionen laden (Worker-Subrequests). */
+const ROADMAP_MAX_UPCOMING = 4
+
+const ROADMAP_STATUS_ORDER: Record<FeedbackStatus, number> = {
+  in_progress: 0,
+  in_test: 1,
+  todo: 2,
+  eingegangen: 3,
+  erledigt: 4,
+}
+
+/** Label im Kontext einer Version: geschlossen, aber noch nicht live = „Fertig“. */
+function roadmapStatusLabel(status: FeedbackStatus, released: boolean): string {
+  if (status === 'erledigt') return released ? 'Veröffentlicht' : 'Fertig'
+  if (status === 'todo') return 'Geplant'
+  return feedbackStatusLabel(status)
+}
+
+function toRoadmapIssue(issue: GitHubIssue, released: boolean): RoadmapIssue {
+  const status = mapIssueStatus(issue)
+  return {
     issueNumber: issue.number,
     title: issue.title,
     type: mapIssueType(issue),
-    status: mapIssueStatus(issue),
-  }))
+    status,
+    statusLabel: roadmapStatusLabel(status, released),
+  }
+}
+
+function compareVersionTitles(a: string, b: string): number {
+  const pa = normalizeVersionTag(a).split('.').map((n) => Number.parseInt(n, 10))
+  const pb = normalizeVersionTag(b).split('.').map((n) => Number.parseInt(n, 10))
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = Number.isFinite(pa[i]) ? pa[i]! : 0
+    const y = Number.isFinite(pb[i]) ? pb[i]! : 0
+    if (x !== y) return x - y
+  }
+  return a.localeCompare(b)
+}
+
+async function githubJson<T>(path: string, what: string): Promise<T> {
+  const res = await githubFetch(path)
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(`${what} konnte nicht geladen werden (${res.status}): ${text.slice(0, 200)}`)
+  }
+  return (await res.json()) as T
+}
+
+async function loadRoadmapVersion(
+  owner: string,
+  repoName: string,
+  milestone: GitHubMilestone,
+  released: boolean
+): Promise<RoadmapVersion> {
+  const issues = await githubJson<GitHubIssue[]>(
+    `/repos/${owner}/${repoName}/issues?milestone=${milestone.number}&state=${released ? 'closed' : 'all'}&per_page=100`,
+    `Issues für ${milestone.title}`
+  )
+  const items = issues
+    .filter((i) => !i.pull_request)
+    .map((i) => toRoadmapIssue(i, released))
+    .sort(
+      (a, b) =>
+        ROADMAP_STATUS_ORDER[a.status] - ROADMAP_STATUS_ORDER[b.status] ||
+        a.issueNumber - b.issueNumber
+    )
+  return {
+    version: milestone.title,
+    description: milestone.description?.trim() || null,
+    dueOn: milestone.due_on,
+    closedAt: milestone.closed_at,
+    openIssues: milestone.open_issues,
+    closedIssues: milestone.closed_issues,
+    items,
+  }
+}
+
+/**
+ * Roadmap aus Milestones: offene Versionen mit ihren Issues, laufende Arbeit ohne Version
+ * und die zuletzt veröffentlichte Version. 3 + n GitHub-Requests.
+ */
+export async function fetchRoadmap(repo?: string): Promise<RoadmapPayload> {
+  const { owner, repo: repoName } = getRepo(repo)
+
+  const [openMilestones, closedMilestones] = await Promise.all([
+    githubJson<GitHubMilestone[]>(
+      `/repos/${owner}/${repoName}/milestones?state=open&per_page=100`,
+      'Milestones'
+    ),
+    githubJson<GitHubMilestone[]>(
+      `/repos/${owner}/${repoName}/milestones?state=closed&per_page=100`,
+      'Milestones'
+    ),
+  ])
+
+  const upcomingMilestones = [...openMilestones]
+    .sort((a, b) => {
+      // Mit Zieldatum zuerst (früheste oben), sonst nach Versionsnummer
+      if (a.due_on && b.due_on) return a.due_on.localeCompare(b.due_on)
+      if (a.due_on) return -1
+      if (b.due_on) return 1
+      return compareVersionTitles(a.title, b.title)
+    })
+    .slice(0, ROADMAP_MAX_UPCOMING)
+
+  const lastClosed =
+    [...closedMilestones]
+      .filter((m) => m.closed_at)
+      .sort((a, b) => (b.closed_at ?? '').localeCompare(a.closed_at ?? ''))[0] ?? null
+
+  const q = encodeURIComponent(
+    `repo:${owner}/${repoName} is:issue is:open no:milestone ` +
+      `label:${FEEDBACK_LABELS.statusInProgress},${FEEDBACK_LABELS.statusInTest}`
+  )
+
+  const [upcoming, lastReleased, unscheduledRes] = await Promise.all([
+    Promise.all(upcomingMilestones.map((m) => loadRoadmapVersion(owner, repoName, m, false))),
+    lastClosed ? loadRoadmapVersion(owner, repoName, lastClosed, true) : Promise.resolve(null),
+    githubFetch(`/search/issues?q=${q}&sort=updated&order=desc&per_page=20`),
+  ])
+
+  // Ohne Version ist optional – Search-API-Fehler (Rate Limit) nicht eskalieren
+  let unscheduled: RoadmapIssue[] = []
+  if (unscheduledRes.ok) {
+    const json = (await unscheduledRes.json()) as { items?: GitHubIssue[] }
+    unscheduled = (json.items ?? []).map((i) => toRoadmapIssue(i, false))
+  }
+
+  return { upcoming, unscheduled, lastReleased }
 }
 
 // --- Releases (Infos zur App) ---
