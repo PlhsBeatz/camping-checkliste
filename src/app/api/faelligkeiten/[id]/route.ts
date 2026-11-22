@@ -5,32 +5,31 @@ import {
   updateFaelligkeit,
   deleteFaelligkeit,
   type CloudflareEnv,
-  type FaelligkeitKategorie,
-  type FaelligkeitTyp,
-  type FaelligkeitIntervallEinheit,
-  type FaelligkeitIntervallRhythmus,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
-interface FaelligkeitUpdateBody {
-  name?: string
-  kategorie?: FaelligkeitKategorie
-  typ?: FaelligkeitTyp
-  equipment_id?: string | null
-  transport_id?: string | null
-  bezug_datum?: string | null
-  gueltig_bis?: string | null
-  letzte_erledigung_am?: string | null
-  intervall_einheit?: FaelligkeitIntervallEinheit | null
-  intervall_wert?: number | null
-  intervall_rhythmus?: FaelligkeitIntervallRhythmus | null
-  warnung_tage_vorher?: number
-  sicherheitsrelevant?: boolean
-  quittierung_erforderlich?: boolean
-  notizen?: string | null
-  is_archived?: boolean
-}
+const updateSchema = z.object({
+  name: zText(200).nullish().transform(legacyNull),
+  kategorie: zFaelligkeitKategorie.nullish().transform(legacyNull),
+  typ: zFaelligkeitTyp.nullish().transform(legacyNull),
+  equipment_id: zOptId.nullish(),
+  transport_id: zOptId.nullish(),
+  bezug_datum: zNullableDate,
+  gueltig_bis: zNullableDate,
+  letzte_erledigung_am: zNullableDate,
+  intervall_einheit: zIntervallEinheit.nullish(),
+  intervall_wert: zIntervallWert.nullish(),
+  intervall_rhythmus: zIntervallRhythmus.nullish(),
+  warnung_tage_vorher: zWarnungTage.nullish().transform(legacyNull),
+  sicherheitsrelevant: z.boolean().nullish().transform(legacyNull),
+  quittierung_erforderlich: z.boolean().nullish().transform(legacyNull),
+  notizen: zText(5000).nullish(),
+  is_archived: z.boolean().nullish().transform(legacyNull),
+})
+
 
 export async function GET(
   request: NextRequest,
@@ -65,7 +64,9 @@ export async function PUT(
     if (adminErr) return adminErr
 
     const { id } = await params
-    const body = (await request.json()) as FaelligkeitUpdateBody
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const item = await updateFaelligkeit(db, id, body)

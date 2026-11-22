@@ -13,7 +13,16 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const toggleBatchSchema = z.object({
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  updates: z
+    .array(z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull), gepackt: z.boolean().nullish().transform(legacyNull), anzahl: zCount.nullish() }))
+    .max(200)
+    .nullish().transform(legacyNull),
+})
 
 const MAX_BATCH = 20
 
@@ -28,10 +37,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      packingItemId?: string
-      updates?: Array<{ mitreisenderId?: string; gepackt?: boolean; anzahl?: number | null }>
-    }
+    const parsedBody = await parseJsonBody(request, toggleBatchSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packingItemId, updates } = body
 
     if (!packingItemId || !Array.isArray(updates) || updates.length === 0) {

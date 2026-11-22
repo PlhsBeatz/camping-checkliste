@@ -50,6 +50,21 @@ export function serverError(error: unknown, route: string): NextResponse {
   return NextResponse.json({ success: false, error: INTERNAL_ERROR_MESSAGE }, { status: 500 })
 }
 
+/**
+ * Query-Parameter gegen ein Schema prüfen – für Routen ohne `withAuth`.
+ * Werte sind Strings: Zahlen per `z.coerce.number()`, Toleranz per `.catch(default)`.
+ */
+export function parseQuery<T extends z.ZodType>(
+  request: Request,
+  schema: T
+): { data: z.infer<T> } | NextResponse {
+  const parsed = schema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, error: formatZodError(parsed.error) }, { status: 400 })
+  }
+  return { data: parsed.data }
+}
+
 /** zod-Fehler als kurze, lesbare Meldung („titel: Pflichtfeld; anzahl: …“). */
 export function formatZodError(error: z.ZodError): string {
   const parts = error.issues.slice(0, 5).map((issue) => {
@@ -195,6 +210,29 @@ export const zEmail = z.string().trim().toLowerCase().pipe(z.email('Ungültige E
  * Für neue Passwörter zusätzlich `isPasswordLongEnough` bzw. `zNewPassword`.
  */
 export const zPassword = z.string().min(1, 'Pflichtfeld').max(200, 'Höchstens 200 Zeichen')
+/** ID-Feld ohne Pflicht (Route prüft Pflichtfelder selbst mit eigener Meldung) */
+export const zOptId = z.string().trim().max(100)
+/** Liste von IDs mit Obergrenze (Batch-Endpunkte) */
+export const zIdList = (max = 1000) => z.array(zId).max(max)
+/** Stückzahl / Menge */
+export const zCount = z.number().min(0).max(100_000)
+/** Gewicht in kg */
+export const zWeight = z.number().min(0).max(100_000)
+/**
+ * Für umgestellte Alt-Routen: `.nullish().transform(legacyNull)` statt `.optional()`.
+ * Clients schicken optionale Felder teils als `null`, obwohl die alten Body-Typen nur
+ * `undefined` kannten. Zur Laufzeit wird `null` wie vor der Umstellung durchgereicht
+ * (kein Verhaltenswechsel, z. B. „Feld leeren“), der Typ bleibt der bisherige.
+ * Neue Routen: `.nullish()` verwenden und `null` bewusst behandeln.
+ */
+export function legacyNull<T>(v: T): Exclude<T, null> {
+  return v as Exclude<T, null>
+}
+/** Beliebiges JSON-Objekt – für Routen, die Felder danach selbst einzeln prüfen */
+export const zJsonObject = z.record(z.string(), z.unknown())
+/** Boolean-Flag */
+export const zFlag = z.boolean()
+export const zPauschalGruppenModus = z.enum(['offen', 'einmal', 'pro_gruppe', 'ausgewaehlte_gruppen'])
 /** YYYY-MM-DD, optional mit Zeitanteil */
 export const zDate = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Datum im Format JJJJ-MM-TT erwartet')
 /** Optionales Datum: Formulare schicken leere Felder als '' – das bleibt erlaubt */

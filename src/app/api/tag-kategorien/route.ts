@@ -8,7 +8,13 @@ import {
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const createSchema = z.object({ titel: zText(100).nullish().transform(legacyNull), reihenfolge: z.number().int().nullish().transform(legacyNull) })
+
+const updateSchema = z.object({ id: zOptId.nullish().transform(legacyNull), titel: zText(100).nullish().transform(legacyNull), reihenfolge: z.number().int().nullish().transform(legacyNull) })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +37,9 @@ export async function POST(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { titel?: string; reihenfolge?: number }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { titel, reihenfolge } = body
 
     if (!titel?.trim()) {
@@ -57,7 +65,9 @@ export async function PUT(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { id?: string; titel?: string; reihenfolge?: number }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { id, titel, reihenfolge } = body
 
     if (!id || titel === undefined || titel === '' || reihenfolge === undefined) {

@@ -11,7 +11,25 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId, zPauschalGruppenModus, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const batchSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  items: z
+    .array(
+      z.object({
+        gegenstandId: zId,
+        anzahl: zCount.nullish().transform(legacyNull),
+        bemerkung: zText(2000).nullish(),
+        transportId: zOptId.nullish(),
+        mitreisende: z.array(z.union([zId, z.object({ id: zId, anzahl: zCount.nullish() })])).max(200).nullish().transform(legacyNull),
+        pauschalGruppenModus: zPauschalGruppenModus.nullish().transform(legacyNull),
+      })
+    )
+    .max(1000)
+    .nullish().transform(legacyNull),
+})
 
 /** Batch: mehrere Packlisten-Einträge in einem Request – D1 batch statt N Einzel-INSERTs */
 export async function POST(request: NextRequest) {
@@ -20,22 +38,9 @@ export async function POST(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      items?: Array<{
-        gegenstandId: string
-        anzahl?: number
-        bemerkung?: string | null
-        transportId?: string | null
-        /**
-         * Mitreisende können als IDs oder als `{ id, anzahl }` übergeben werden.
-         * `anzahl` setzt optional einen Pro-Person-Wert
-         * (verwendet `packlisten_eintrag_mitreisende.anzahl`).
-         */
-        mitreisende?: Array<string | { id: string; anzahl?: number | null }>
-        pauschalGruppenModus?: 'offen' | 'einmal' | 'pro_gruppe' | 'ausgewaehlte_gruppen'
-      }>
-    }
+    const parsedBody = await parseJsonBody(request, batchSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { vacationId, items } = body
 
     if (!vacationId || !items || !Array.isArray(items) || items.length === 0) {

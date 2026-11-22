@@ -19,7 +19,16 @@ import {
   type SmartSuggestionKind,
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const actionSchema = z.object({
+  action: zText(50).nullish().transform(legacyNull),
+  id: zOptId.nullish().transform(legacyNull),
+  days: z.number().int().min(0).max(3650).nullish().transform(legacyNull),
+  url: zText(2000).nullish().transform(legacyNull),
+})
+
 
 function isKind(v: string): v is SmartSuggestionKind {
   return (SMART_SUGGESTION_KINDS as readonly string[]).includes(v)
@@ -97,12 +106,9 @@ export async function POST(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      action?: string
-      id?: string
-      days?: number
-      url?: string
-    }
+    const parsedBody = await parseJsonBody(request, actionSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.id || !body.action) {
       return NextResponse.json({ success: false, error: 'id und action erforderlich' }, { status: 400 })
     }

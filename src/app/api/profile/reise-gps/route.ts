@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getUserReiseGpsMode, updateUserReiseGpsMode } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { parseReiseGpsMode } from '@/lib/reise-gps-settings'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const modeSchema = z.object({ mode: zText(50).nullish().transform(legacyNull) })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +31,9 @@ export async function PUT(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as { mode?: unknown }
+    const parsedBody = await parseJsonBody(request, modeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const mode = parseReiseGpsMode(body.mode)
     if (body.mode !== 'auto' && body.mode !== 'on' && body.mode !== 'off') {
       return NextResponse.json(

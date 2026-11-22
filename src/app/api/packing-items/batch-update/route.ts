@@ -13,7 +13,20 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const batchUpdateSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  itemIds: zIdList().nullish().transform(legacyNull),
+  patch: z
+    .object({
+      transport_id: zOptId.nullish(),
+      bemerkung: zText(2000).nullish(),
+      anzahl: zCount.nullish().transform(legacyNull),
+    })
+    .nullish().transform(legacyNull),
+})
 
 const MAX_BATCH_SIZE = 40
 
@@ -30,11 +43,9 @@ export async function PATCH(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      itemIds?: string[]
-      patch?: BulkPatch
-    }
+    const parsedBody = await parseJsonBody(request, batchUpdateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { vacationId, itemIds, patch } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0 || !patch) {

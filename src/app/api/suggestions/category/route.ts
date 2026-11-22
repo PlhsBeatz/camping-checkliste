@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { suggestCategoryForName } from '@/lib/packing-category-suggest'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const categorySchema = z.object({ name: zText(300).nullish().transform(legacyNull) })
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +14,9 @@ export async function POST(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { name?: string }
+    const parsedBody = await parseJsonBody(request, categorySchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const name = body.name?.trim() ?? ''
     if (name.length < 2) {
       return NextResponse.json({ success: true, data: null })

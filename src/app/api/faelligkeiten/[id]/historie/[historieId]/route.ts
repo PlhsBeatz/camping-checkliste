@@ -6,16 +6,18 @@ import {
   updateFaelligkeitHistorie,
   deleteFaelligkeitHistorie,
   type CloudflareEnv,
-  type FaelligkeitEreignisTyp,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zDate, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zFaelligkeitEreignisTyp } from '@/lib/api-schemas'
 
-interface HistorieUpdateBody {
-  ereignis_typ?: FaelligkeitEreignisTyp
-  datum?: string
-  notiz?: string | null
-}
+const historieUpdateSchema = z.object({
+  ereignis_typ: zFaelligkeitEreignisTyp.nullish().transform(legacyNull),
+  datum: zDate.nullish().transform(legacyNull),
+  notiz: zText(5000).nullish(),
+})
+
 
 export async function PUT(
   request: NextRequest,
@@ -28,7 +30,9 @@ export async function PUT(
     if (adminErr) return adminErr
 
     const { id, historieId } = await params
-    const body = (await request.json()) as HistorieUpdateBody
+    const parsedBody = await parseJsonBody(request, historieUpdateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)

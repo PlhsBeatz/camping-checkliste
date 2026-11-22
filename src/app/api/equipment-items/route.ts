@@ -14,48 +14,47 @@ import {
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import type { MengenRegel } from '@/lib/packing-quantity'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
-interface EquipmentItemBody {
-  was?: string
-  kategorie_id?: string
-  transport_id?: string | null
-  einzelgewicht?: number
-  standard_anzahl?: number
-  status?: string
-  details?: string
-  is_standard?: boolean
-  erst_abreisetag_gepackt?: boolean
-  mitreisenden_typ?: 'pauschal' | 'alle' | 'ausgewaehlte'
-  standard_mitreisende?: string[]
-  in_pauschale_inbegriffen?: boolean
-  mengenregel?: MengenRegel | null
-  tags?: string[]
-  links?: string[]
-  anschaffungsdatum?: string | null
-  ausgemustert_am?: string | null
-  ersetzt_durch_id?: string | null
-  wartung_disposition?: 'keep' | 'archive'
+const equipmentFields = {
+  was: zText(300).nullish().transform(legacyNull),
+  kategorie_id: zOptId.nullish().transform(legacyNull),
+  transport_id: zOptId.nullish(),
+  einzelgewicht: zWeight.nullish().transform(legacyNull),
+  standard_anzahl: zCount.nullish().transform(legacyNull),
+  status: zText(50).nullish().transform(legacyNull),
+  details: zText(5000).nullish().transform(legacyNull),
+  is_standard: z.boolean().nullish().transform(legacyNull),
+  erst_abreisetag_gepackt: z.boolean().nullish().transform(legacyNull),
+  mitreisenden_typ: zMitreisendenTyp.nullish().transform(legacyNull),
+  standard_mitreisende: zIdList(200).nullish().transform(legacyNull),
+  in_pauschale_inbegriffen: z.boolean().nullish().transform(legacyNull),
+  mengenregel: zMengenRegel.nullish(),
+  tags: zIdList(200).nullish().transform(legacyNull),
+  links: zTextList(50, 2000).nullish().transform(legacyNull),
+  anschaffungsdatum: zNullableDate,
+  ausgemustert_am: zNullableDate,
+  ersetzt_durch_id: zOptId.nullish(),
+  wartung_disposition: z.enum(['keep', 'archive']).nullish().transform(legacyNull),
 }
 
-interface PostEquipmentBody extends EquipmentItemBody {
-  was: string
-  kategorie_id: string
+const postSchema = z.object({
+  ...equipmentFields,
   /** Optional: Client-ID für Offline-Anlegen */
-  id?: string
+  id: zOptId.nullish().transform(legacyNull),
   /** Temp→Ausrüstung: auf zukünftigen Packlisten tauschen */
-  replace_temp_in_future_packlists?: boolean
+  replace_temp_in_future_packlists: z.boolean().nullish().transform(legacyNull),
   /** Originalname der temporären Einträge (Match), falls umbenannt */
-  temp_match_was?: string
+  temp_match_was: zText(300).nullish().transform(legacyNull),
   /** Original-Kategorie der temporären Einträge (Match) */
-  temp_match_kategorie_id?: string
-}
+  temp_match_kategorie_id: zOptId.nullish().transform(legacyNull),
+})
 
-interface PutEquipmentBody extends EquipmentItemBody {
-  id: string
-}
+const putSchema = z.object({ ...equipmentFields, id: zOptId.default('') })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -106,7 +105,9 @@ export async function POST(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as PostEquipmentBody
+    const parsedBody = await parseJsonBody(request, postSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const {
       id: clientId,
@@ -202,7 +203,9 @@ export async function PUT(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as PutEquipmentBody
+    const parsedBody = await parseJsonBody(request, putSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const {
       id,

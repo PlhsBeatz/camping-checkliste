@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { updateCampingStayBooking } from '@/lib/booking-db'
-import type { StayBookingFields } from '@/lib/booking-types'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError } from '@/lib/api-handler'
+import { zStayBookingFields } from '@/lib/api-schemas'
+
+const bookingSchema = zStayBookingFields
+
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -15,7 +18,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (adminErr) return adminErr
 
     const { id: stayId } = await params
-    const body = (await request.json()) as StayBookingFields
+    const parsedBody = await parseJsonBody(request, bookingSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)

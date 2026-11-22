@@ -9,7 +9,21 @@ import {
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const gruppeFields = {
+  name: zText(100).nullish().transform(legacyNull),
+  urlaubStandardMitnehmen: z.boolean().nullish().transform(legacyNull),
+  urlaub_standard_mitnehmen: z.boolean().nullish().transform(legacyNull),
+  sortOrder: z.number().int().nullish().transform(legacyNull),
+  sort_order: z.number().int().nullish().transform(legacyNull),
+}
+
+const createSchema = z.object(gruppeFields)
+
+const updateSchema = z.object({ ...gruppeFields, id: zOptId.nullish().transform(legacyNull) })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,13 +49,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      name?: string
-      urlaubStandardMitnehmen?: boolean
-      urlaub_standard_mitnehmen?: boolean
-      sortOrder?: number
-      sort_order?: number
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const name = body.name?.trim()
     if (!name) {
       return NextResponse.json({ success: false, error: 'Name ist erforderlich' }, { status: 400 })
@@ -69,14 +79,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      id?: string
-      name?: string
-      urlaubStandardMitnehmen?: boolean
-      urlaub_standard_mitnehmen?: boolean
-      sortOrder?: number
-      sort_order?: number
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }

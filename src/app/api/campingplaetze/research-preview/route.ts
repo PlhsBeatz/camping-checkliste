@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { researchDraftGaps } from '@/lib/platzplan-research'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const previewSchema = z.object({
+  name: zText(300).nullish().transform(legacyNull),
+  webseite: zText(2000).nullish(),
+  adresse: zText(500).nullish(),
+  oeffnungszeiten: zText(2000).nullish(),
+  platzplan_url: zText(2000).nullish(),
+  platzplan_url_vorlage: zText(2000).nullish(),
+})
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,14 +21,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as {
-      name?: string
-      webseite?: string | null
-      adresse?: string | null
-      oeffnungszeiten?: string | null
-      platzplan_url?: string | null
-      platzplan_url_vorlage?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, previewSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const name = body.name?.trim() ?? ''
     if (!name && !body.webseite?.trim()) {

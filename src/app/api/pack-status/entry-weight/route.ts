@@ -8,7 +8,6 @@ import {
   setPackEntryWeight,
   setPackEntryPersonWeight,
   clearPackEntryWeightOverride,
-  type PackEntryWeightScope,
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
@@ -16,7 +15,17 @@ import { canAccessVacation } from '@/lib/permissions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const weightSchema = z.object({
+  packEntryId: zOptId.nullish().transform(legacyNull),
+  weight: zWeight.nullish().transform(legacyNull),
+  scope: z.enum(['equipment', 'packlist']).nullish().transform(legacyNull),
+  reset: z.boolean().nullish().transform(legacyNull),
+  mitreisenderId: zOptId.nullish().transform(legacyNull),
+})
+
 
 async function broadcastWeightChange(
   vacationId: string,
@@ -38,13 +47,9 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as {
-      packEntryId?: string
-      weight?: number
-      scope?: PackEntryWeightScope
-      reset?: boolean
-      mitreisenderId?: string
-    }
+    const parsedBody = await parseJsonBody(request, weightSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packEntryId, weight, scope, reset, mitreisenderId } = body
 
     if (!packEntryId) {

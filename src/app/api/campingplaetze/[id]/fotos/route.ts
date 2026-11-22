@@ -14,7 +14,17 @@ import {
   fetchGooglePlacePhotoBytes,
 } from '@/lib/campingplatz-foto-import'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zTextList } from '@/lib/api-schemas'
+
+const fotoPostSchema = z.object({
+  google_photo_name: zText(1000).nullish().transform(legacyNull),
+  google_attributions: zTextList(20, 500).nullish().transform(legacyNull),
+  importToR2: z.boolean().nullish().transform(legacyNull),
+  setAsCover: z.boolean().nullish().transform(legacyNull),
+})
+
 
 /** Nach clientseitiger Kompression i. d. R. deutlich kleiner; großzügiges Limit für Roh-Uploads (z. B. Mobilfotos). */
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
@@ -118,12 +128,9 @@ export async function POST(
       return NextResponse.json({ success: true, data: updated }, { status: 201 })
     }
 
-    const body = (await request.json()) as {
-      google_photo_name?: string
-      google_attributions?: string[]
-      importToR2?: boolean
-      setAsCover?: boolean
-    }
+    const parsedBody = await parseJsonBody(request, fotoPostSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const name = body.google_photo_name?.trim()
     if (!name || !name.startsWith('places/')) {
       return NextResponse.json(

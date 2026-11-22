@@ -12,7 +12,15 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const setAnzahlSchema = z.object({
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  mitreisenderId: zOptId.nullish().transform(legacyNull),
+  anzahl: zCount.nullish().transform(legacyNull),
+  transportId: zOptId.nullish(),
+})
 
 export async function PUT(request: NextRequest) {
   try {
@@ -21,12 +29,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      packingItemId?: string
-      mitreisenderId?: string
-      anzahl?: number
-      transportId?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, setAnzahlSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packingItemId, mitreisenderId, anzahl, transportId } = body
 
     if (!packingItemId || !mitreisenderId || anzahl === undefined || anzahl < 0) {

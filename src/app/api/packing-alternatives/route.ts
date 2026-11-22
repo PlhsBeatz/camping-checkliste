@@ -11,7 +11,17 @@ import {
   pruneXorIgnoresForPackliste,
   replacementAfterRemoving,
 } from '@/lib/packing-alternatives'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const createSchema = z.object({
+  gegenstandIds: zIdList(200).nullish().transform(legacyNull),
+  options: z.array(zIdList(200)).max(50).nullish().transform(legacyNull),
+  titel: zText(200).nullish().transform(legacyNull),
+})
+
+const deleteSchema = z.object({ id: zOptId.nullish().transform(legacyNull) })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -68,11 +78,9 @@ export async function POST(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      gegenstandIds?: string[]
-      options?: string[][]
-      titel?: string
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const input = body.options && body.options.length >= 2 ? body.options : (body.gegenstandIds ?? [])
     const group = await createAlternativeGroup(db, input, body.titel ?? null)
     if (!group) {
@@ -95,7 +103,9 @@ export async function DELETE(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { id?: string }
+    const parsedBody = await parseJsonBody(request, deleteSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id erforderlich' }, { status: 400 })
     }

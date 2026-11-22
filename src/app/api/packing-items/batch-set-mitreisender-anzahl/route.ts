@@ -12,16 +12,25 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const anzahlSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  updates: z
+    .array(
+      z.object({
+        packingItemId: zId,
+        mitreisenderId: zId,
+        anzahl: zCount,
+        transportId: zOptId.nullish(),
+      })
+    )
+    .max(2000)
+    .nullish().transform(legacyNull),
+})
 
 const MAX_BATCH_SIZE = 40
-
-type PersonUpdate = {
-  packingItemId: string
-  mitreisenderId: string
-  anzahl: number
-  transportId?: string | null
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,10 +39,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      updates?: PersonUpdate[]
-    }
+    const parsedBody = await parseJsonBody(request, anzahlSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { vacationId, updates } = body
     if (!vacationId || !Array.isArray(updates) || updates.length === 0) {

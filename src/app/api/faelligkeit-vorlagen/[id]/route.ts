@@ -4,29 +4,28 @@ import {
   updateFaelligkeitVorlage,
   deleteFaelligkeitVorlage,
   type CloudflareEnv,
-  type FaelligkeitKategorie,
-  type FaelligkeitTyp,
-  type FaelligkeitIntervallEinheit,
-  type FaelligkeitIntervallRhythmus,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zWarnungTage } from '@/lib/api-schemas'
 
-interface FaelligkeitVorlageBody {
-  name?: string
-  kategorie?: FaelligkeitKategorie
-  typ?: FaelligkeitTyp
-  intervall_einheit?: FaelligkeitIntervallEinheit | null
-  intervall_wert?: number | null
-  intervall_rhythmus?: FaelligkeitIntervallRhythmus | null
-  warnung_tage_vorher?: number
-  sicherheitsrelevant?: boolean
-  quittierung_erforderlich?: boolean
-  notizen?: string | null
-  hinweis?: string | null
-  sort_order?: number
-}
+const vorlageSchema = z.object({
+  name: zText(200).nullish().transform(legacyNull),
+  kategorie: zFaelligkeitKategorie.nullish().transform(legacyNull),
+  typ: zFaelligkeitTyp.nullish().transform(legacyNull),
+  intervall_einheit: zIntervallEinheit.nullish(),
+  intervall_wert: zIntervallWert.nullish(),
+  intervall_rhythmus: zIntervallRhythmus.nullish(),
+  warnung_tage_vorher: zWarnungTage.nullish().transform(legacyNull),
+  sicherheitsrelevant: z.boolean().nullish().transform(legacyNull),
+  quittierung_erforderlich: z.boolean().nullish().transform(legacyNull),
+  notizen: zText(5000).nullish(),
+  hinweis: zText(2000).nullish(),
+  sort_order: z.number().int().nullish().transform(legacyNull),
+})
+
 
 export async function PUT(
   request: NextRequest,
@@ -39,7 +38,9 @@ export async function PUT(
     if (adminErr) return adminErr
 
     const { id } = await context.params
-    const body = (await request.json()) as FaelligkeitVorlageBody
+    const parsedBody = await parseJsonBody(request, vorlageSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (body.name !== undefined && !body.name.trim()) {
       return NextResponse.json({ error: 'name darf nicht leer sein' }, { status: 400 })
     }

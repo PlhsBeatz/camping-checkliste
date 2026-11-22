@@ -28,7 +28,8 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - API-Routen: `src/app/api/**/route.ts`. **Neue Routen nur mit `withAuth` + zod-Schema** aus
   `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, Body/Query per `schema`/`query`,
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
-  Ältere Routen werden schrittweise umgestellt.
+  Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
+  `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
 - DB-Zugriff: `src/lib/db.ts` (sehr groß) sowie `db-wartung.ts`, `db-verbrauch.ts`, `db-attention.ts`.
   Neue Funktionen bevorzugt in eigene, fachlich getrennte Dateien.
 

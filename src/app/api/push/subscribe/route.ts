@@ -2,7 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, upsertPushSubscription } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { getVapidConfigStatus } from '@/lib/web-push'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const subscribeSchema = z.object({
+  endpoint: zText(2000).nullish().transform(legacyNull),
+  keys: z.object({ p256dh: zText(500).nullish().transform(legacyNull), auth: zText(500).nullish().transform(legacyNull) }).nullish().transform(legacyNull),
+})
+
+const unsubscribeSchema = z.object({ endpoint: zText(2000).nullish().transform(legacyNull) })
+
 
 export async function GET() {
   const status = await getVapidConfigStatus()
@@ -25,10 +34,9 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as {
-      endpoint?: string
-      keys?: { p256dh?: string; auth?: string }
-    }
+    const parsedBody = await parseJsonBody(request, subscribeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.endpoint || !body.keys?.p256dh || !body.keys?.auth) {
       return NextResponse.json(
@@ -58,7 +66,9 @@ export async function DELETE(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as { endpoint?: string }
+    const parsedBody = await parseJsonBody(request, unsubscribeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.endpoint) {
       return NextResponse.json({ success: false, error: 'endpoint required' }, { status: 400 })
     }

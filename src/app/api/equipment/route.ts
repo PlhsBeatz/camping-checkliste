@@ -25,7 +25,6 @@ export async function POST(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const _db = await getDB(env)
-    const _body = (await request.json()) as Record<string, unknown>
 
     // Note: createEquipmentItem is not yet implemented in db.ts
     // This is a placeholder for future implementation

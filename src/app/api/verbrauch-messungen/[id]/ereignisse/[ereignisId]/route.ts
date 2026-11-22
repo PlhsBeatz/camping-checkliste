@@ -6,13 +6,16 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zNullableDate } from '@/lib/api-schemas'
 
-interface EreignisUpdateBody {
-  menge?: number
-  datum?: string | null
-  notizen?: string | null
-}
+const ereignisSchema = z.object({
+  menge: z.number().min(-1_000_000).max(1_000_000).nullish().transform(legacyNull),
+  datum: zNullableDate,
+  notizen: zText(5000).nullish(),
+})
+
 
 export async function PUT(
   request: NextRequest,
@@ -25,7 +28,9 @@ export async function PUT(
     if (writeErr) return writeErr
 
     const { id, ereignisId } = await params
-    const body = (await request.json()) as EreignisUpdateBody
+    const parsedBody = await parseJsonBody(request, ereignisSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const result = await updateVerbrauchEreignis(db, ereignisId, body)

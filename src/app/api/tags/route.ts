@@ -8,7 +8,28 @@ import {
   CloudflareEnv 
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const createSchema = z.object({
+  titel: zText(100).nullish().transform(legacyNull),
+  tag_kategorie_id: zOptId.nullish().transform(legacyNull),
+  reihenfolge: z.number().int().nullish().transform(legacyNull),
+  farbe: zText(50).nullish(),
+  icon: zText(100).nullish(),
+  beschreibung: zText(2000).nullish(),
+})
+
+const updateSchema = z.object({
+  id: zOptId.nullish().transform(legacyNull),
+  titel: zText(100).nullish().transform(legacyNull),
+  tag_kategorie_id: zOptId.nullish().transform(legacyNull),
+  reihenfolge: z.number().int().nullish().transform(legacyNull),
+  farbe: zText(50).nullish(),
+  icon: zText(100).nullish(),
+  beschreibung: zText(2000).nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,14 +53,9 @@ export async function POST(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      titel?: string
-      tag_kategorie_id?: string
-      reihenfolge?: number
-      farbe?: string | null
-      icon?: string | null
-      beschreibung?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!titel || !tagKategorieId) {
@@ -67,15 +83,9 @@ export async function PUT(request: NextRequest) {
     if (adminErr) return adminErr
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      id?: string
-      titel?: string
-      tag_kategorie_id?: string
-      reihenfolge?: number
-      farbe?: string | null
-      icon?: string | null
-      beschreibung?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { id, titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!id || !titel || !tagKategorieId || reihenfolge === undefined) {

@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getMitreisendeBerechtigungen, setMitreisendeBerechtigungen, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zTextList } from '@/lib/api-schemas'
+
+const berechtigungenSchema = z.object({ berechtigungen: zTextList(50, 100).nullish().transform(legacyNull) })
+
 
 export async function GET(
   _request: NextRequest,
@@ -41,7 +46,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'id erforderlich' }, { status: 400 })
     }
 
-    const body = (await request.json()) as { berechtigungen?: string[] }
+    const parsedBody = await parseJsonBody(request, berechtigungenSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const berechtigungen = Array.isArray(body.berechtigungen) ? body.berechtigungen : []
 
     const env = process.env as unknown as CloudflareEnv

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, updateUserMitreisender, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { legacyNull, parseJsonBody, zOptId } from '@/lib/api-handler'
+
+const assignSchema = z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull) })
+
 
 /**
  * Ordnet den aktuell eingeloggten Admin einem Mitreisenden zu.
@@ -14,7 +19,9 @@ export async function POST(request: NextRequest) {
     const adminCheck = requireAdmin(auth.userContext)
     if (adminCheck) return adminCheck
 
-    const body = (await request.json()) as { mitreisenderId?: string }
+    const parsedBody = await parseJsonBody(request, assignSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const mitreisenderId = body.mitreisenderId
 
     if (!mitreisenderId) {

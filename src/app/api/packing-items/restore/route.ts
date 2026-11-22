@@ -12,7 +12,17 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const restoreSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  // Snapshot eines zuvor gelöschten Eintrags (vom eigenen Client) – Kernfelder geprüft, Rest durchgereicht
+  item: z
+    .looseObject({ id: zId, anzahl: zCount })
+    .transform((v) => v as Partial<PackingItem> & { id: string; anzahl: number })
+    .nullish().transform(legacyNull),
+})
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,10 +31,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      item?: Partial<PackingItem> & { id: string; anzahl: number }
-    }
+    const parsedBody = await parseJsonBody(request, restoreSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { vacationId, item } = body
     if (!vacationId || !item?.id) {

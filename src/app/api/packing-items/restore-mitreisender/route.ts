@@ -11,7 +11,22 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const restoreMitSchema = z.object({
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  mitreisender: z
+    .object({
+      mitreisender_id: zOptId.nullish().transform(legacyNull),
+      gepackt: z.boolean().nullish().transform(legacyNull),
+      gepackt_vorgemerkt: z.boolean().nullish().transform(legacyNull),
+      anzahl: zCount.nullish(),
+      transport_id: zOptId.nullish(),
+      einzelgewicht_override: zWeight.nullish(),
+    })
+    .nullish().transform(legacyNull),
+})
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,17 +35,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      packingItemId?: string
-      mitreisender?: {
-        mitreisender_id?: string
-        gepackt?: boolean
-        gepackt_vorgemerkt?: boolean
-        anzahl?: number | null
-        transport_id?: string | null
-        einzelgewicht_override?: number | null
-      }
-    }
+    const parsedBody = await parseJsonBody(request, restoreMitSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { packingItemId, mitreisender } = body
     const mitreisenderId = mitreisender?.mitreisender_id

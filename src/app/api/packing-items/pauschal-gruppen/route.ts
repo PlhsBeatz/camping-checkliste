@@ -6,7 +6,6 @@ import {
   setPauschalGruppenAssignment,
   getVacationIdFromPackingItem,
   getMitreisendeForVacation,
-  type PauschalGruppenModus,
   type SetPauschalGruppenInput,
 } from '@/lib/db'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
@@ -15,7 +14,15 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const gruppenSchema = z.object({
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  pauschalGruppenModus: zPauschalGruppenModus.nullish().transform(legacyNull),
+  verantwortlicheGruppeId: zOptId.nullish(),
+  gruppeIds: zIdList(100).nullish().transform(legacyNull),
+})
 
 export async function PUT(request: NextRequest) {
   try {
@@ -27,12 +34,9 @@ export async function PUT(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      packingItemId?: string
-      pauschalGruppenModus?: PauschalGruppenModus
-      verantwortlicheGruppeId?: string | null
-      gruppeIds?: string[]
-    }
+    const parsedBody = await parseJsonBody(request, gruppenSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { packingItemId, pauschalGruppenModus, verantwortlicheGruppeId, gruppeIds } = body
     if (!packingItemId || !pauschalGruppenModus) {

@@ -6,7 +6,11 @@ import {
   listIntegrationTokens,
   revokeIntegrationToken,
 } from '@/lib/integration-db'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const tokenSchema = z.object({ name: zText(100).nullish().transform(legacyNull) })
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +35,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireSystemAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as { name?: string }
+    const parsedBody = await parseJsonBody(request, tokenSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const name = body.name?.trim()
     if (!name) {
       return NextResponse.json({ error: 'name ist erforderlich' }, { status: 400 })

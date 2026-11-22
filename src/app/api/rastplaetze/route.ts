@@ -13,7 +13,44 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zLat, zLng, zNullableDate, zTextList } from '@/lib/api-schemas'
+
+const createSchema = z.object({
+  name: zText(300).nullish().transform(legacyNull),
+  bewertung: z.enum(['empfehlung', 'no_go']).nullish().transform(legacyNull),
+  kategorie: z.enum(['rastplatz', 'tankstelle', 'parkplatz', 'autohof', 'restaurant', 'sonstiges']).nullish().transform(legacyNull),
+  merkmale: zTextList(50, 100).nullish().transform(legacyNull),
+  bemerkungen: zText(5000).nullish(),
+  adresse: zText(500).nullish(),
+  ort: zText(200).nullish(),
+  land: zText(100).nullish(),
+  bundesland: zText(100).nullish(),
+  lat: zLat.nullish().transform(legacyNull),
+  lng: zLng.nullish().transform(legacyNull),
+  google_place_id: zText(300).nullish(),
+  entdeckt_urlaub_id: zOptId.nullish(),
+  entdeckt_am: zNullableDate,
+})
+
+const updateSchema = z.object({
+  id: zOptId.nullish().transform(legacyNull),
+  is_archived: z.boolean().nullish().transform(legacyNull),
+  name: zText(300).nullish().transform(legacyNull),
+  bewertung: z.enum(['empfehlung', 'no_go']).nullish().transform(legacyNull),
+  kategorie: z.enum(['rastplatz', 'tankstelle', 'parkplatz', 'autohof', 'restaurant', 'sonstiges']).nullish().transform(legacyNull),
+  merkmale: zTextList(50, 100).nullish().transform(legacyNull),
+  bemerkungen: zText(5000).nullish(),
+  adresse: zText(500).nullish(),
+  ort: zText(200).nullish(),
+  land: zText(100).nullish(),
+  bundesland: zText(100).nullish(),
+  lat: zLat.nullish().transform(legacyNull),
+  lng: zLng.nullish().transform(legacyNull),
+  google_place_id: zText(300).nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -39,22 +76,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      name?: string
-      bewertung?: string
-      kategorie?: string
-      merkmale?: string[]
-      bemerkungen?: string | null
-      adresse?: string | null
-      ort?: string | null
-      land?: string | null
-      bundesland?: string | null
-      lat?: number
-      lng?: number
-      google_place_id?: string | null
-      entdeckt_urlaub_id?: string | null
-      entdeckt_am?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.name || !body.bewertung || !body.kategorie || body.lat == null || body.lng == null) {
       return NextResponse.json(
@@ -104,22 +128,9 @@ export async function PUT(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      id?: string
-      name?: string
-      bewertung?: string
-      kategorie?: string
-      merkmale?: string[]
-      bemerkungen?: string | null
-      adresse?: string | null
-      ort?: string | null
-      land?: string | null
-      bundesland?: string | null
-      lat?: number
-      lng?: number
-      google_place_id?: string | null
-      is_archived?: boolean
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })

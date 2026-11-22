@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getUserById, getCampingplatzById } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { calculateRouteWithCaching } from '@/lib/routes'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const routeSchema = z.object({ campingplatzId: zOptId.nullish().transform(legacyNull) })
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,7 +16,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as { campingplatzId?: string }
+    const parsedBody = await parseJsonBody(request, routeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.campingplatzId) {
       return NextResponse.json(
         { success: false, error: 'campingplatzId is required' },

@@ -7,22 +7,24 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { isKnownKatalogSchluessel, type VerbrauchMessmodus } from '@/lib/verbrauch-medien-katalog'
-import { serverError } from '@/lib/api-handler'
+import { isKnownKatalogSchluessel } from '@/lib/verbrauch-medien-katalog'
+import { legacyNull, parseJsonBody, serverError, zText, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zVerbrauchMessmodus } from '@/lib/api-schemas'
 
-interface MedienPostBody {
+const createSchema = z.object({
   /** Katalog-Schlüssel aktivieren */
-  schluessel?: string
-  /** Eigenes Medium anlegen */
-  name?: string
-  einheit?: string
-  messmodus?: VerbrauchMessmodus
-  label_wert_start?: string
-  label_wert_ende?: string
-  sort_order?: number
-  dichte_kg_pro_l?: number | null
-  leergewicht_kg?: number | null
-}
+  schluessel: zText(100).nullish().transform(legacyNull),
+  name: zText(100).nullish().transform(legacyNull),
+  einheit: zText(50).nullish().transform(legacyNull),
+  messmodus: zVerbrauchMessmodus.nullish().transform(legacyNull),
+  label_wert_start: zText(100).nullish().transform(legacyNull),
+  label_wert_ende: zText(100).nullish().transform(legacyNull),
+  dichte_kg_pro_l: z.number().min(0).max(100).nullish(),
+  leergewicht_kg: zWeight.nullish(),
+  sort_order: z.number().int().nullish().transform(legacyNull),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -50,7 +52,9 @@ export async function POST(request: NextRequest) {
     const writeErr = requireWriteWartung(auth.userContext)
     if (writeErr) return writeErr
 
-    const body = (await request.json()) as MedienPostBody
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 

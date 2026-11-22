@@ -6,7 +6,17 @@ import {
   type StayStellplatzFields,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zLat, zLng } from '@/lib/api-schemas'
+
+const stellplatzSchema = z.object({
+  stellplatz_lat: zLat.nullish(),
+  stellplatz_lng: zLng.nullish(),
+  wohnwagen_heading_deg: z.number().min(0).max(360).nullish(),
+  clear: z.boolean().nullish().transform(legacyNull),
+})
+
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -18,9 +28,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (adminErr) return adminErr
 
     const { id: stayId } = await params
-    const body = (await request.json()) as StayStellplatzFields & {
-      clear?: boolean
-    }
+    const parsedBody = await parseJsonBody(request, stellplatzSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)

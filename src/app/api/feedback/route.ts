@@ -7,7 +7,15 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { formatAppVersionDisplay } from '@/lib/app-version'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const feedbackSchema = z.object({
+  title: zText(200).nullish().transform(legacyNull),
+  description: zText(10_000).nullish().transform(legacyNull),
+  type: zText(50).nullish().transform(legacyNull),
+})
+
 
 const MAX_TITLE = 120
 const MAX_DESCRIPTION = 4000
@@ -33,11 +41,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = (await request.json()) as {
-      title?: string
-      description?: string
-      type?: string
-    }
+    const parsedBody = await parseJsonBody(request, feedbackSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const title = typeof body.title === 'string' ? body.title.trim() : ''
     const description =
