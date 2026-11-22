@@ -32,6 +32,19 @@ export default defineConfig({
     {
       name: 'chromium',
       dependencies: ['setup'],
+      testIgnore: /query-pages\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 900 },
+        storageState: 'e2e/.auth/admin.json',
+      },
+    },
+    {
+      // Seiten-Durchlauf kompiliert ~20 Routen on demand und braucht viel Speicher im
+      // Dev-Server – zuletzt, damit ein Engpass die übrigen Smoke-Tests nicht mitreißt.
+      name: 'seiten-durchlauf',
+      dependencies: ['chromium'],
+      testMatch: /query-pages\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 900 },
@@ -49,6 +62,10 @@ export default defineConfig({
       NEXT_DEV_WRANGLER_ENV: 'e2e',
       // Fester Test-Schlüssel; überschreibt .dev.vars (Shell-Werte haben Vorrang)
       JWT_SECRET: 'e2e-test-secret-nur-fuer-lokale-tests-0123456789',
+      // Mehr Heap für `next dev`: sonst startet der Server auf dem CI-Runner beim
+      // Kompilieren vieler Routen neu („approaching the used memory threshold“)
+      // und Anfragen laufen in ERR_CONNECTION_REFUSED.
+      NODE_OPTIONS: [process.env.NODE_OPTIONS, '--max-old-space-size=6144'].filter(Boolean).join(' '),
     },
   },
 })
