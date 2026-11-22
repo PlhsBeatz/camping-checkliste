@@ -63,7 +63,8 @@ export default function BootstrapPage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* method="post": Ein Absenden vor der Hydration darf das Passwort nicht in die URL schreiben */}
+        <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
             <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
               {error}

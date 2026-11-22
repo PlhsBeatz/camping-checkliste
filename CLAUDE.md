@@ -16,7 +16,7 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - **Version nie von Hand ändern** (`package.json`, `src/lib/app-version.ts`) – Releases laufen über
   `pnpm release …` bzw. den Workflow „Release vorbereiten“ (siehe `docs/github-workflow.md`).
   Release-Notizen liegen in `docs/releases/vX.Y.Z.md`. PRs möglichst mit `Closes #…` auf ein Issue mit Milestone verknüpfen.
-- Vor dem Commit prüfen: `pnpm exec tsc --noEmit` und `pnpm lint`. Keine neuen Typfehler einführen.
+- Vor dem Commit prüfen: `pnpm exec tsc --noEmit`, `pnpm lint` und `pnpm test`. Keine neuen Typfehler einführen.
 - Kleine, in sich geschlossene Änderungen; pro Aufgabe ein Branch.
 - Nichts deployen und keine Migrationen mit `--remote` ausführen – das macht Andreas selbst.
 
@@ -37,6 +37,8 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 | Dev-Server | `pnpm dev` |
 | Typprüfung | `pnpm exec tsc --noEmit` |
 | Lint | `pnpm lint` |
+| Unit-Tests (Vitest, `src/**/*.test.ts`) | `pnpm test` |
+| Smoke-Tests (Playwright, `e2e/`, eigene lokale D1 – Dev-DB bleibt unberührt) | `pnpm test:e2e` |
 | Migration lokal | `npx wrangler d1 migrations apply camping-db --local` |
 
 ## Tabu

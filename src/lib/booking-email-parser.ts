@@ -282,7 +282,9 @@ export function parseBookingEmail(
 
   const campingplatz_name =
     firstMatch(combined, [
-      /(?:Camping(?:platz)?|Stellplatz)[:\s]*([^\n,]{3,60})/i,
+      // Kein \s im Trenner: sonst springt der Treffer über den Zeilenumbruch
+      // (Betreff „… Camping“ → erste Mailzeile wurde zum Platznamen).
+      /(?:Camping(?:platz)?|Stellplatz)[: \t]*([^\n,]{3,60})/i,
     ]) ??
     firstMatch(cleanSubj, [
       /(?:Camping(?:platz)?|Stellplatz)\s+([^\-|–]{3,60})/i,
