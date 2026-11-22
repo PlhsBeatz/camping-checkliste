@@ -1,4 +1,5 @@
 import withSerwistInit from '@serwist/next';
+import bundleAnalyzer from '@next/bundle-analyzer';
 import { loadDevVars } from './dev-vars-node.mjs';
 
 /**
@@ -103,4 +104,15 @@ const nextConfig = {
   },
 };
 
-export default withSerwist(nextConfig);
+/**
+ * Bundle-Analyse: `pnpm analyze` (bzw. `ANALYZE=true next build`) schreibt Reports nach
+ * `.next/analyze/`. `ANALYZE=json` liefert maschinenlesbare `client.json` statt HTML.
+ */
+const analyzeMode = process.env.ANALYZE;
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: analyzeMode === 'true' || analyzeMode === 'json',
+  openAnalyzer: false,
+  analyzerMode: analyzeMode === 'json' ? 'json' : 'static',
+});
+
+export default withBundleAnalyzer(withSerwist(nextConfig));

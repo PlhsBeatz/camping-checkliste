@@ -4,8 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
-import { VacationEditModal } from '@/components/vacation-edit-modal'
-import { BookingImportDialog } from '@/components/booking-import-dialog'
+import {
+  LazyBookingImportDialog as BookingImportDialog,
+  LazyVacationEditModal as VacationEditModal,
+} from '@/components/lazy-dialogs'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { ListTile } from '@/components/list-tile'
 import { BrandFab } from '@/components/brand-fab'
