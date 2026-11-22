@@ -7,11 +7,10 @@ import { PackingListGenerator } from '@/components/packing-list-generator'
 import { AddSingleItemDialog } from '@/components/add-single-item-dialog'
 import { PackingXorBanner } from '@/components/packing-xor-banner'
 import { PageShell } from '@/components/page-shell'
-import { PageHeader } from '@/components/page-header'
 import { PackingSettingsSidebar } from '@/components/packing-settings-sidebar'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { PacklistEmptyIllustration, EMPTY_ILLUSTRATION_CLASS } from '@/components/brand-empty-illustrations'
-import { Sparkles, Users } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
@@ -76,7 +75,6 @@ import { useReiseModusContext } from '@/components/reise-modus-provider'
 import { useRastNearbyAlert } from '@/hooks/use-rast-nearby-alert'
 import { useUserPushSettings } from '@/hooks/use-user-push-settings'
 import { usePushSubscribe } from '@/hooks/use-push-subscribe'
-import { Navigation } from 'lucide-react'
 import type { BulkPackingPatch } from '@/components/bulk-packing-edit-modal'
 import {
   applyBulkDeleteToItem,
@@ -98,6 +96,7 @@ import { groupEquipmentForAddDialog } from './_lib/group-equipment'
 import type { PackingItemFormState } from './_lib/packing-item-form'
 import { AddEquipmentDialog } from './_components/add-equipment-dialog'
 import { EditPackingItemDialog } from './_components/edit-packing-item-dialog'
+import { PacklisteHeader } from './_components/packliste-header'
 import { usePacklisteStammdaten } from './_hooks/use-packliste-stammdaten'
 import { usePacklisteTransportVehicles } from './_hooks/use-packliste-transport-vehicles'
 import { usePacklisteVacations } from './_hooks/use-packliste-vacations'
@@ -2990,78 +2989,32 @@ function HomeContent() {
           {currentVacation && (
             <div className="flex-1 min-h-0 flex flex-col min-w-0">
               {/* Header - fix oben, scrollt nicht (Flex-Layout: Header+Progress+Tabs bleiben sichtbar) */}
-              <div className="flex-shrink-0 z-20 bg-card min-w-0">
-                <PageHeader
-                  sticky={false}
-                  className="py-3 px-4"
-                  title={currentVacation.titel}
-                  subtitle={
-                    <>
-                      {new Date(currentVacation.startdatum).toLocaleDateString('de-DE')} -{' '}
-                      {new Date(currentVacation.enddatum).toLocaleDateString('de-DE')}
-                    </>
-                  }
-                  actions={
-                    packingItems.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowPackSettings(true)}
-                        className="flex-shrink-0 p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full"
-                        aria-label="Packprofil"
-                      >
-                        <div
-                          className="h-8 w-8 rounded-full text-white flex items-center justify-center text-xs font-bold bg-primary"
-                          style={
-                            selectedPackProfile && selectedProfileMitreisender
-                              ? (() => {
-                                  const index = sortedVacationMitreisende.findIndex(
-                                    (x) => x.id === selectedPackProfile
-                                  )
-                                  return getMitreisenderAvatarStyle(
-                                    selectedProfileMitreisender,
-                                    index >= 0 ? index : 0
-                                  )
-                                })()
-                              : undefined
-                          }
-                        >
-                          {selectedPackProfile ? (
-                            selectedProfileMitreisender ? (
-                              getTravelerInitials(selectedProfileMitreisender.name)
-                            ) : (
-                              <span
-                                className="inline-block h-3 w-3 rounded-full bg-white/40 animate-pulse"
-                                aria-hidden
-                              />
-                            )
-                          ) : (
-                            <Users className="h-4 w-4" />
-                          )}
-                        </div>
-                      </button>
-                    ) : undefined
-                  }
-                />
-
-                {reiseModus.featureActive && reiseModus.gpsError && (
-                  <div className="px-4 pb-2 border-b border-border/60">
-                    <span className="text-xs text-destructive">{reiseModus.gpsError}</span>
-                  </div>
-                )}
-
-                {nearbyEmpfehlung && (
-                  <div className="mx-4 mb-2 p-2 rounded-lg bg-green-50 border border-green-200 text-sm flex items-center gap-2">
-                    <Navigation className="h-4 w-4 text-green-700 shrink-0" />
-                    <span className="truncate">
-                      Empfehlung
-                      {nearbyDistanceKm != null
-                        ? ` in ca. ${nearbyDistanceKm >= 10 ? Math.round(nearbyDistanceKm) : Math.round(nearbyDistanceKm * 10) / 10} km`
-                        : ''}
-                      : <strong>{nearbyEmpfehlung.name}</strong>
-                    </span>
-                  </div>
-                )}
-              </div>
+              <PacklisteHeader
+                vacation={currentVacation}
+                showProfileButton={packingItems.length > 0}
+                onOpenSettings={() => setShowPackSettings(true)}
+                selectedPackProfile={selectedPackProfile}
+                selectedProfileMitreisender={selectedProfileMitreisender}
+                profileAvatarStyle={
+                  selectedProfileMitreisender
+                    ? getMitreisenderAvatarStyle(
+                        selectedProfileMitreisender,
+                        Math.max(
+                          0,
+                          sortedVacationMitreisende.findIndex((x) => x.id === selectedPackProfile)
+                        )
+                      )
+                    : undefined
+                }
+                profileInitials={
+                  selectedProfileMitreisender
+                    ? getTravelerInitials(selectedProfileMitreisender.name)
+                    : null
+                }
+                gpsError={reiseModus.featureActive ? (reiseModus.gpsError ?? null) : null}
+                nearbyEmpfehlung={nearbyEmpfehlung}
+                nearbyDistanceKm={nearbyDistanceKm}
+              />
 
               {/* Packing List: Progress + Tabs fix oben, Inhalt scrollt */}
               {packingItems.length === 0 && !packingHadContentRef.current ? (
