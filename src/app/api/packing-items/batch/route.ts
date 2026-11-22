@@ -11,24 +11,24 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { parseJsonBody, serverError, zCount, zId, zOptId, zPauschalGruppenModus, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId, zPauschalGruppenModus, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const batchSchema = z.object({
-  vacationId: zOptId.optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
   items: z
     .array(
       z.object({
         gegenstandId: zId,
-        anzahl: zCount.optional(),
+        anzahl: zCount.nullish().transform(legacyNull),
         bemerkung: zText(2000).nullish(),
         transportId: zOptId.nullish(),
-        mitreisende: z.array(z.union([zId, z.object({ id: zId, anzahl: zCount.nullish() })])).max(200).optional(),
-        pauschalGruppenModus: zPauschalGruppenModus.optional(),
+        mitreisende: z.array(z.union([zId, z.object({ id: zId, anzahl: zCount.nullish() })])).max(200).nullish().transform(legacyNull),
+        pauschalGruppenModus: zPauschalGruppenModus.nullish().transform(legacyNull),
       })
     )
     .max(1000)
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 /** Batch: mehrere Packlisten-Einträge in einem Request – D1 batch statt N Einzel-INSERTs */

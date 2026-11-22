@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zJsonObject } from '@/lib/api-handler'
 import {
   getTransportVehiclesWithFestgewicht,
   createTransportVehicle,
@@ -15,6 +15,9 @@ import {
 import type { CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
+
+const transportBodySchema = zJsonObject // Felder prüft parseTransportBody einzeln
+
 
 function parseTransportBody(body: Record<string, unknown>): TransportVehicleInput | { error: string } {
   const name = typeof body.name === 'string' ? body.name.trim() : ''
@@ -164,7 +167,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as Record<string, unknown>
+    const parsedBody = await parseJsonBody(request, transportBodySchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const parsed = parseTransportBody(body)
     if ('error' in parsed) {
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
@@ -228,7 +233,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as Record<string, unknown>
+    const parsedBody = await parseJsonBody(request, transportBodySchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const id = typeof body.id === 'string' ? body.id : null
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })

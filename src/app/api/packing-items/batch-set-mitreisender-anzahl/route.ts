@@ -12,11 +12,11 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const anzahlSchema = z.object({
-  vacationId: zOptId.optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
   updates: z
     .array(
       z.object({
@@ -27,7 +27,7 @@ const anzahlSchema = z.object({
       })
     )
     .max(2000)
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40

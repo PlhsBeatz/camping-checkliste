@@ -13,13 +13,13 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const toggleMitSchema = z.object({
-  packingItemId: zOptId.optional(),
-  mitreisenderId: zOptId.optional(),
-  gepackt: z.boolean().optional(),
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  mitreisenderId: zOptId.nullish().transform(legacyNull),
+  gepackt: z.boolean().nullish().transform(legacyNull),
   /** Optionale Pro-Person-Anzahl beim Anlegen einer neuen Zuordnung. */
   anzahl: zCount.nullish(),
 })

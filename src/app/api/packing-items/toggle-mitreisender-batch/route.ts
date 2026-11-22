@@ -13,15 +13,15 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const toggleBatchSchema = z.object({
-  packingItemId: zOptId.optional(),
+  packingItemId: zOptId.nullish().transform(legacyNull),
   updates: z
-    .array(z.object({ mitreisenderId: zOptId.optional(), gepackt: z.boolean().optional(), anzahl: zCount.nullish() }))
+    .array(z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull), gepackt: z.boolean().nullish().transform(legacyNull), anzahl: zCount.nullish() }))
     .max(200)
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 const MAX_BATCH = 20

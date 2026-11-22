@@ -8,7 +8,11 @@ import {
   getCampingPhotosR2,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const fotoSchema = z.object({ setCover: z.boolean().nullish().transform(legacyNull) })
+
 
 export async function DELETE(
   request: NextRequest,
@@ -65,7 +69,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
     }
 
-    const body = (await request.json()) as { setCover?: boolean }
+    const parsedBody = await parseJsonBody(request, fotoSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.setCover) {
       return NextResponse.json({ success: false, error: 'setCover erforderlich' }, { status: 400 })
     }

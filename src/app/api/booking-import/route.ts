@@ -15,8 +15,27 @@ import { suggestStayMatch } from '@/lib/booking-stay-matcher'
 import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
-import type { CampingStayEmailTyp, ParsedBookingFields, StayBookingFields } from '@/lib/booking-types'
-import { serverError } from '@/lib/api-handler'
+import type { ParsedBookingFields } from '@/lib/booking-types'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zCampingStayEmailTyp, zNullableDate, zStayBookingFields } from '@/lib/api-schemas'
+
+const actionSchema = z.object({
+  action: zText(50).nullish().transform(legacyNull),
+  betreff: zText(1000).nullish().transform(legacyNull),
+  inhalt: z.string().max(500_000).nullish().transform(legacyNull),
+  pending_id: zOptId.nullish().transform(legacyNull),
+  urlaub_id: zOptId.nullish().transform(legacyNull),
+  stay_id: zOptId.nullish(),
+  campingplatz_id: zOptId.nullish(),
+  start_datum: zNullableDate,
+  end_datum: zNullableDate,
+  email_typ: zCampingStayEmailTyp.nullish().transform(legacyNull),
+  booking: zStayBookingFields.nullish().transform(legacyNull),
+  buchung_abreise_extra_tag: z.boolean().nullish().transform(legacyNull),
+  buchung_end_datum: zNullableDate,
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -79,21 +98,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      action?: string
-      betreff?: string
-      inhalt?: string
-      pending_id?: string
-      urlaub_id?: string
-      stay_id?: string | null
-      campingplatz_id?: string | null
-      start_datum?: string | null
-      end_datum?: string | null
-      email_typ?: CampingStayEmailTyp
-      booking?: StayBookingFields
-      buchung_abreise_extra_tag?: boolean
-      buchung_end_datum?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, actionSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (body.action === 'dismiss' && body.pending_id) {
       const ok = await dismissBookingImport(db, body.pending_id)

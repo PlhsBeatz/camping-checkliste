@@ -22,7 +22,60 @@ import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zLat, zLng, zTextList } from '@/lib/api-schemas'
+
+const createSchema = z.object({
+  name: zText(300).nullish().transform(legacyNull),
+  land: zText(100).nullish().transform(legacyNull),
+  bundesland: zText(100).nullish(),
+  ort: zText(200).nullish().transform(legacyNull),
+  webseite: zText(2000).nullish(),
+  video_link: zText(2000).nullish(),
+  platz_typ: zText(50).nullish().transform(legacyNull),
+  pros: zTextList().nullish().transform(legacyNull),
+  cons: zTextList().nullish().transform(legacyNull),
+  adresse: zText(500).nullish(),
+  lat: zLat.nullish(),
+  lng: zLng.nullish(),
+  photo_name: zText(500).nullish(),
+  aufwunschliste: z.boolean().nullish().transform(legacyNull),
+  top_favorit: z.boolean().nullish().transform(legacyNull),
+  platzplan_url: zText(2000).nullish(),
+  platzplan_url_vorlage: zText(2000).nullish(),
+  platzplan_hinweis: zText(2000).nullish(),
+  google_place_id: zText(300).nullish(),
+  telefon: zText(100).nullish(),
+  oeffnungszeiten: zText(2000).nullish(),
+})
+
+const updateSchema = z.object({
+  id: zOptId.nullish().transform(legacyNull),
+  is_archived: z.boolean().nullish().transform(legacyNull),
+  name: zText(300).nullish().transform(legacyNull),
+  land: zText(100).nullish().transform(legacyNull),
+  bundesland: zText(100).nullish(),
+  ort: zText(200).nullish().transform(legacyNull),
+  webseite: zText(2000).nullish(),
+  video_link: zText(2000).nullish(),
+  platz_typ: zText(50).nullish().transform(legacyNull),
+  pros: zTextList().nullish().transform(legacyNull),
+  cons: zTextList().nullish().transform(legacyNull),
+  adresse: zText(500).nullish(),
+  lat: zLat.nullish(),
+  lng: zLng.nullish(),
+  photo_name: zText(500).nullish(),
+  aufwunschliste: z.boolean().nullish().transform(legacyNull),
+  top_favorit: z.boolean().nullish().transform(legacyNull),
+  platzplan_url: zText(2000).nullish(),
+  platzplan_url_vorlage: zText(2000).nullish(),
+  platzplan_hinweis: zText(2000).nullish(),
+  google_place_id: zText(300).nullish(),
+  telefon: zText(100).nullish(),
+  oeffnungszeiten: zText(2000).nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -77,29 +130,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      name?: string
-      land?: string
-      bundesland?: string | null
-      ort?: string
-      webseite?: string | null
-      video_link?: string | null
-      platz_typ?: string
-      pros?: string[]
-      cons?: string[]
-      adresse?: string | null
-      lat?: number | null
-      lng?: number | null
-      photo_name?: string | null
-      aufwunschliste?: boolean
-      top_favorit?: boolean
-      platzplan_url?: string | null
-      platzplan_url_vorlage?: string | null
-      platzplan_hinweis?: string | null
-      google_place_id?: string | null
-      telefon?: string | null
-      oeffnungszeiten?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.name || !body.land || !body.ort || !body.platz_typ) {
       return NextResponse.json(
@@ -185,31 +218,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      id?: string
-      name?: string
-      land?: string
-      bundesland?: string | null
-      ort?: string
-      webseite?: string | null
-      video_link?: string | null
-      platz_typ?: string
-      pros?: string[]
-      cons?: string[]
-      adresse?: string | null
-      lat?: number | null
-      lng?: number | null
-      photo_name?: string | null
-      is_archived?: boolean
-      aufwunschliste?: boolean
-      top_favorit?: boolean
-      platzplan_url?: string | null
-      platzplan_url_vorlage?: string | null
-      platzplan_hinweis?: string | null
-      google_place_id?: string | null
-      telefon?: string | null
-      oeffnungszeiten?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })

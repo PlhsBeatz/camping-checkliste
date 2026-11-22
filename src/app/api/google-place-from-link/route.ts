@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const linkSchema = z.object({ url: zText(2000).nullish().transform(legacyNull) })
+
 
 type PlaceAddressComponentServer = {
   longText?: string
@@ -86,7 +90,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as { url?: string }
+    const parsedBody = await parseJsonBody(request, linkSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const rawUrl = body.url?.trim()
     if (!rawUrl) {
       return NextResponse.json({ success: false, error: 'url is required' }, { status: 400 })

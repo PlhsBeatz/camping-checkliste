@@ -8,6 +8,13 @@ import {
 import type { CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { parseJsonBody, zOptId, zText, zWeight } from '@/lib/api-handler'
+
+const createSchema = z.object({ transportId: zOptId.default(''), titel: zText(200).default(''), gewicht: zWeight })
+
+const updateSchema = z.object({ id: zOptId.default(''), titel: zText(200).default(''), gewicht: zWeight })
+
 
 /**
  * POST /api/transport-vehicles/festgewicht-manuell
@@ -22,7 +29,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { transportId: string; titel: string; gewicht: number }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { transportId, titel, gewicht } = body
     if (!transportId || !titel?.trim()) {
@@ -66,7 +75,9 @@ export async function PUT(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as { id: string; titel: string; gewicht: number }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { id, titel, gewicht } = body
     if (!id || !titel?.trim()) {

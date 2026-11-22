@@ -16,10 +16,10 @@ import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { canAccessVacation, canConfirmVorgemerktForChild } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
-const confirmSchema = z.object({ packingItemId: zOptId.default(''), mitreisenderId: zOptId.optional() })
+const confirmSchema = z.object({ packingItemId: zOptId.default(''), mitreisenderId: zOptId.nullish().transform(legacyNull) })
 
 export async function POST(request: NextRequest) {
   try {

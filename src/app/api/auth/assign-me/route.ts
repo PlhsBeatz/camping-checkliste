@@ -3,9 +3,9 @@ import { getDB, updateUserMitreisender, updateMitreisenderUserId, CloudflareEnv 
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 import { z } from 'zod'
-import { parseJsonBody, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, zOptId } from '@/lib/api-handler'
 
-const assignSchema = z.object({ mitreisenderId: zOptId.optional() })
+const assignSchema = z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull) })
 
 
 /**

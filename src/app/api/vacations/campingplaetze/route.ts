@@ -12,7 +12,32 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zNullableDate } from '@/lib/api-schemas'
+
+const staysSchema = z.object({
+  urlaubId: zOptId.nullish().transform(legacyNull),
+  vacationId: zOptId.nullish().transform(legacyNull),
+  campingplatzIds: zIdList(100).nullish().transform(legacyNull),
+  stays: z
+    .array(
+      z.object({
+        id: zOptId.nullish().transform(legacyNull),
+        stayId: zOptId.nullish().transform(legacyNull),
+        campingplatzId: zOptId.nullish().transform(legacyNull),
+        campingplatz_id: zOptId.nullish().transform(legacyNull),
+        startDatum: zNullableDate,
+        start_datum: zNullableDate,
+        endDatum: zNullableDate,
+        end_datum: zNullableDate,
+        notizen: zText(5000).nullish(),
+      })
+    )
+    .max(100)
+    .nullish().transform(legacyNull),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,22 +78,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      urlaubId?: string
-      vacationId?: string
-      campingplatzIds?: string[]
-      stays?: Array<{
-        id?: string
-        stayId?: string
-        campingplatzId?: string
-        campingplatz_id?: string
-        startDatum?: string | null
-        start_datum?: string | null
-        endDatum?: string | null
-        end_datum?: string | null
-        notizen?: string | null
-      }>
-    }
+    const parsedBody = await parseJsonBody(request, staysSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const vacationId = body.urlaubId || body.vacationId
 

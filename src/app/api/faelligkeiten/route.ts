@@ -4,31 +4,30 @@ import {
   getFaelligkeiten,
   createFaelligkeit,
   type CloudflareEnv,
-  type FaelligkeitKategorie,
-  type FaelligkeitTyp,
-  type FaelligkeitIntervallEinheit,
-  type FaelligkeitIntervallRhythmus,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
-interface FaelligkeitBody {
-  name?: string
-  kategorie?: FaelligkeitKategorie
-  typ?: FaelligkeitTyp
-  equipment_id?: string | null
-  transport_id?: string | null
-  bezug_datum?: string | null
-  gueltig_bis?: string | null
-  letzte_erledigung_am?: string | null
-  intervall_einheit?: FaelligkeitIntervallEinheit | null
-  intervall_wert?: number | null
-  intervall_rhythmus?: FaelligkeitIntervallRhythmus | null
-  warnung_tage_vorher?: number
-  sicherheitsrelevant?: boolean
-  quittierung_erforderlich?: boolean
-  notizen?: string | null
-}
+const createSchema = z.object({
+  name: zText(200).nullish().transform(legacyNull),
+  kategorie: zFaelligkeitKategorie.nullish().transform(legacyNull),
+  typ: zFaelligkeitTyp.nullish().transform(legacyNull),
+  equipment_id: zOptId.nullish(),
+  transport_id: zOptId.nullish(),
+  bezug_datum: zNullableDate,
+  gueltig_bis: zNullableDate,
+  letzte_erledigung_am: zNullableDate,
+  intervall_einheit: zIntervallEinheit.nullish(),
+  intervall_wert: zIntervallWert.nullish(),
+  intervall_rhythmus: zIntervallRhythmus.nullish(),
+  warnung_tage_vorher: zWarnungTage.nullish().transform(legacyNull),
+  sicherheitsrelevant: z.boolean().nullish().transform(legacyNull),
+  quittierung_erforderlich: z.boolean().nullish().transform(legacyNull),
+  notizen: zText(5000).nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -63,7 +62,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireWriteWartung(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as FaelligkeitBody
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.name?.trim() || !body.typ) {
       return NextResponse.json({ error: 'Name und Typ erforderlich' }, { status: 400 })
     }

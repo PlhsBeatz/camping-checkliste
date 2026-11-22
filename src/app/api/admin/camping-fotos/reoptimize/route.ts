@@ -9,12 +9,12 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
-import { formatZodError, serverError } from '@/lib/api-handler'
+import { formatZodError, legacyNull, serverError } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const reoptimizeSchema = z.object({
-  dryRun: z.boolean().optional(),
-  batchOffset: z.number().int().min(0).max(1_000_000).optional(),
+  dryRun: z.boolean().nullish().transform(legacyNull),
+  batchOffset: z.number().int().min(0).max(1_000_000).nullish().transform(legacyNull),
 })
 
 /**

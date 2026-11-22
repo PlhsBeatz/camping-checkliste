@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getCampingplatzById, reorderCampingplatzFotos } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const reorderSchema = z.object({ orderedIds: zIdList(500).nullish().transform(legacyNull) })
+
 
 export async function POST(
   request: NextRequest,
@@ -18,7 +22,9 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const body = (await request.json()) as { orderedIds?: string[] }
+    const parsedBody = await parseJsonBody(request, reorderSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const orderedIds = body.orderedIds
     if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
       return NextResponse.json({ success: false, error: 'orderedIds erforderlich' }, { status: 400 })

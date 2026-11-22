@@ -12,24 +12,24 @@ import {
 } from '@/lib/integration-db'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
-import { parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const createSchema = z.object({
-  name: zText(100).optional(),
-  url: zText(2000).optional(),
-  enabled_events: z.array(z.string().max(100)).max(50).optional(),
+  name: zText(100).nullish().transform(legacyNull),
+  url: zText(2000).nullish().transform(legacyNull),
+  enabled_events: z.array(z.string().max(100)).max(50).nullish().transform(legacyNull),
 })
 
 const updateSchema = z.object({
-  id: zOptId.optional(),
-  name: zText(100).optional(),
-  url: zText(2000).optional(),
-  enabled: z.boolean().optional(),
-  enabled_events: z.array(z.string().max(100)).max(50).optional(),
+  id: zOptId.nullish().transform(legacyNull),
+  name: zText(100).nullish().transform(legacyNull),
+  url: zText(2000).nullish().transform(legacyNull),
+  enabled: z.boolean().nullish().transform(legacyNull),
+  enabled_events: z.array(z.string().max(100)).max(50).nullish().transform(legacyNull),
 })
 
-const actionSchema = z.object({ id: zOptId.optional(), action: zText(50).optional() })
+const actionSchema = z.object({ id: zOptId.nullish().transform(legacyNull), action: zText(50).nullish().transform(legacyNull) })
 
 
 function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {

@@ -3,12 +3,12 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
-import { parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
 import { z } from 'zod'
 
 // Das Bundle selbst prüft normalizeImportBundle (Struktur, Versionen, Warnungen)
 const importSchema = z.object({
-  dryRun: z.boolean().optional(),
+  dryRun: z.boolean().nullish().transform(legacyNull),
   bundle: z.unknown(),
 })
 

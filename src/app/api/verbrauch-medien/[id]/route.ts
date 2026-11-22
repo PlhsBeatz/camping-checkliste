@@ -7,20 +7,22 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import type { VerbrauchMessmodus } from '@/lib/verbrauch-medien-katalog'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zVerbrauchMessmodus } from '@/lib/api-schemas'
 
-interface MedienUpdateBody {
-  name?: string
-  einheit?: string
-  messmodus?: VerbrauchMessmodus
-  label_wert_start?: string
-  label_wert_ende?: string
-  dichte_kg_pro_l?: number | null
-  leergewicht_kg?: number | null
-  ist_aktiv?: boolean
-  sort_order?: number
-}
+const updateSchema = z.object({
+  name: zText(100).nullish().transform(legacyNull),
+  einheit: zText(50).nullish().transform(legacyNull),
+  messmodus: zVerbrauchMessmodus.nullish().transform(legacyNull),
+  label_wert_start: zText(100).nullish().transform(legacyNull),
+  label_wert_ende: zText(100).nullish().transform(legacyNull),
+  dichte_kg_pro_l: z.number().min(0).max(100).nullish(),
+  leergewicht_kg: zWeight.nullish(),
+  sort_order: z.number().int().nullish().transform(legacyNull),
+  ist_aktiv: z.boolean().nullish().transform(legacyNull),
+})
+
 
 export async function GET(
   request: NextRequest,
@@ -56,7 +58,9 @@ export async function PUT(
     if (writeErr) return writeErr
 
     const { id } = await params
-    const body = (await request.json()) as MedienUpdateBody
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const item = await updateVerbrauchMedium(db, id, body)

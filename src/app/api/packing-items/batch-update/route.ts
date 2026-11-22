@@ -13,19 +13,19 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const batchUpdateSchema = z.object({
-  vacationId: zOptId.optional(),
-  itemIds: zIdList().optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
+  itemIds: zIdList().nullish().transform(legacyNull),
   patch: z
     .object({
       transport_id: zOptId.nullish(),
       bemerkung: zText(2000).nullish(),
-      anzahl: zCount.optional(),
+      anzahl: zCount.nullish().transform(legacyNull),
     })
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40

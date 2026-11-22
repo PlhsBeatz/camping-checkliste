@@ -5,19 +5,27 @@ import {
   addFaelligkeitHistorie,
   getFaelligkeit,
   type CloudflareEnv,
-  type FaelligkeitEreignisTyp,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, parseQuery, serverError, zDate, zText } from '@/lib/api-handler'
+import { z } from 'zod'
 
-interface HistorieBody {
-  ereignis_typ: FaelligkeitEreignisTyp
-  datum?: string
-  notiz?: string | null
-  updateLetzteErledigung?: boolean
-  bezug_datum?: string | null
-  gueltig_bis?: string | null
-}
+/** Paging; ungültige Werte → Standard (vorher landete NaN als LIMIT/OFFSET im SQL) */
+const historieQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).catch(50).default(50),
+  offset: z.coerce.number().int().min(0).max(1_000_000).catch(0).default(0),
+})
+import { zFaelligkeitEreignisTyp, zNullableDate } from '@/lib/api-schemas'
+
+const historieSchema = z.object({
+  ereignis_typ: zFaelligkeitEreignisTyp,
+  datum: zDate.nullish().transform(legacyNull),
+  notiz: zText(5000).nullish(),
+  updateLetzteErledigung: z.boolean().nullish().transform(legacyNull),
+  bezug_datum: zNullableDate,
+  gueltig_bis: zNullableDate,
+})
+
 
 export async function GET(
   request: NextRequest,
@@ -29,9 +37,9 @@ export async function GET(
     const readErr = requireReadWartung(auth.userContext)
     if (readErr) return readErr
     const { id } = await params
-    const { searchParams } = new URL(request.url)
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') ?? 50)))
-    const offset = Math.max(0, Number(searchParams.get('offset') ?? 0))
+    const query = parseQuery(request, historieQuery)
+    if (query instanceof NextResponse) return query
+    const { limit, offset } = query.data
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
@@ -55,7 +63,9 @@ export async function POST(
     const writeErr = requireWriteWartung(auth.userContext)
     if (writeErr) return writeErr
     const { id } = await params
-    const body = (await request.json()) as HistorieBody
+    const parsedBody = await parseJsonBody(request, historieSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     if (!body.ereignis_typ) {
       return NextResponse.json({ error: 'ereignis_typ erforderlich' }, { status: 400 })

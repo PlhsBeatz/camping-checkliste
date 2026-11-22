@@ -11,21 +11,21 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { parseJsonBody, serverError, zCount, zOptId, zWeight } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const restoreMitSchema = z.object({
-  packingItemId: zOptId.optional(),
+  packingItemId: zOptId.nullish().transform(legacyNull),
   mitreisender: z
     .object({
-      mitreisender_id: zOptId.optional(),
-      gepackt: z.boolean().optional(),
-      gepackt_vorgemerkt: z.boolean().optional(),
+      mitreisender_id: zOptId.nullish().transform(legacyNull),
+      gepackt: z.boolean().nullish().transform(legacyNull),
+      gepackt_vorgemerkt: z.boolean().nullish().transform(legacyNull),
       anzahl: zCount.nullish(),
       transport_id: zOptId.nullish(),
       einzelgewicht_override: zWeight.nullish(),
     })
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 export async function POST(request: NextRequest) {

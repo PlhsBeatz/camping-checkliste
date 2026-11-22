@@ -11,38 +11,36 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import type { MengenRegel } from '@/lib/packing-quantity'
-import type { EquipmentFaelligkeitDisposition } from '@/lib/db-wartung'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
-interface ReplaceBody {
-  source_id?: string
+const replaceSchema = z.object({
+  source_id: zOptId.nullish().transform(legacyNull),
   /** Optional: Client-ID des Nachfolgers für Offline-Ersetzen */
-  successor_id?: string
-  replace_in_templates?: boolean
-  replace_in_future_packlists?: boolean
-  wartung_disposition?: Extract<
-    EquipmentFaelligkeitDisposition,
-    'keep' | 'transfer' | 'archive_and_create'
-  >
-  was?: string
-  kategorie_id?: string
-  transport_id?: string | null
-  einzelgewicht?: number
-  standard_anzahl?: number
-  status?: string
-  details?: string
-  is_standard?: boolean
-  erst_abreisetag_gepackt?: boolean
-  mitreisenden_typ?: 'pauschal' | 'alle' | 'ausgewaehlte'
-  standard_mitreisende?: string[]
-  in_pauschale_inbegriffen?: boolean
-  mengenregel?: MengenRegel | null
-  tags?: string[]
-  links?: string[]
-  anschaffungsdatum?: string | null
-}
+  successor_id: zOptId.nullish().transform(legacyNull),
+  replace_in_templates: z.boolean().nullish().transform(legacyNull),
+  replace_in_future_packlists: z.boolean().nullish().transform(legacyNull),
+  wartung_disposition: z.enum(['keep', 'transfer', 'archive_and_create']).nullish().transform(legacyNull),
+  was: zText(300).nullish().transform(legacyNull),
+  kategorie_id: zOptId.nullish().transform(legacyNull),
+  transport_id: zOptId.nullish(),
+  einzelgewicht: zWeight.nullish().transform(legacyNull),
+  standard_anzahl: zCount.nullish().transform(legacyNull),
+  status: zText(50).nullish().transform(legacyNull),
+  details: zText(5000).nullish().transform(legacyNull),
+  is_standard: z.boolean().nullish().transform(legacyNull),
+  erst_abreisetag_gepackt: z.boolean().nullish().transform(legacyNull),
+  mitreisenden_typ: zMitreisendenTyp.nullish().transform(legacyNull),
+  standard_mitreisende: zIdList(200).nullish().transform(legacyNull),
+  in_pauschale_inbegriffen: z.boolean().nullish().transform(legacyNull),
+  mengenregel: zMengenRegel.nullish(),
+  tags: zIdList(200).nullish().transform(legacyNull),
+  links: zTextList(50, 2000).nullish().transform(legacyNull),
+  anschaffungsdatum: zNullableDate,
+})
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -51,7 +49,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as ReplaceBody
+    const parsedBody = await parseJsonBody(request, replaceSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.source_id || !body.was || !body.kategorie_id) {
       return NextResponse.json(
         { error: 'source_id, was und kategorie_id sind erforderlich' },

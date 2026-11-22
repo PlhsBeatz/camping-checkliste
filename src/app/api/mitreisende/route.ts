@@ -10,12 +10,44 @@ import {
   getMitreisendenGruppen,
   mitreisendenGruppeExists,
   CloudflareEnv,
-  type Personentyp,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zSitzTransportMap } from '@/lib/api-schemas'
+
+const createSchema = z.object({
+  name: zText(100).nullish().transform(legacyNull),
+  userId: zOptId.nullish(),
+  user_id: zOptId.nullish(),
+  isDefaultMember: z.boolean().nullish().transform(legacyNull),
+  is_default_member: z.boolean().nullish().transform(legacyNull),
+  gruppeId: zOptId.nullish(),
+  gruppe_id: zOptId.nullish(),
+  personentyp: z.enum(['erwachsen', 'kind']).nullish().transform(legacyNull),
+  farbe: zText(50).nullish(),
+  koerpergewicht: zWeight.nullish(),
+})
+
+const updateSchema = z.object({
+  id: zOptId.nullish().transform(legacyNull),
+  name: zText(100).nullish().transform(legacyNull),
+  userId: zOptId.nullish(),
+  user_id: zOptId.nullish(),
+  isDefaultMember: z.boolean().nullish().transform(legacyNull),
+  is_default_member: z.boolean().nullish().transform(legacyNull),
+  gruppeId: zOptId.nullish(),
+  gruppe_id: zOptId.nullish(),
+  personentyp: z.enum(['erwachsen', 'kind']).nullish().transform(legacyNull),
+  farbe: zText(50).nullish(),
+  koerpergewicht: zWeight.nullish(),
+  vacationId: zOptId.nullish().transform(legacyNull),
+  mitreisendeIds: zIdList(200).nullish().transform(legacyNull),
+  sitzTransportByMitreisender: zSitzTransportMap.nullish().transform(legacyNull),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,18 +89,9 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      name?: string
-      userId?: string | null
-      user_id?: string | null
-      isDefaultMember?: boolean
-      is_default_member?: boolean
-      gruppeId?: string | null
-      gruppe_id?: string | null
-      personentyp?: Personentyp
-      farbe?: string | null
-      koerpergewicht?: number | null
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const {
       name,
       userId,
@@ -132,22 +155,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      id?: string
-      name?: string
-      userId?: string | null
-      user_id?: string | null
-      isDefaultMember?: boolean
-      is_default_member?: boolean
-      gruppeId?: string | null
-      gruppe_id?: string | null
-      personentyp?: Personentyp
-      farbe?: string | null
-      koerpergewicht?: number | null
-      vacationId?: string
-      mitreisendeIds?: string[]
-      sitzTransportByMitreisender?: Record<string, string | null>
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const {
       id,
       name,

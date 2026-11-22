@@ -13,10 +13,10 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
-const batchDeleteSchema = z.object({ vacationId: zOptId.optional(), itemIds: zIdList().optional() })
+const batchDeleteSchema = z.object({ vacationId: zOptId.nullish().transform(legacyNull), itemIds: zIdList().nullish().transform(legacyNull) })
 
 const MAX_BATCH_SIZE = 40
 

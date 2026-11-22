@@ -6,10 +6,10 @@ import {
   listIntegrationTokens,
   revokeIntegrationToken,
 } from '@/lib/integration-db'
-import { parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
-const tokenSchema = z.object({ name: zText(100).optional() })
+const tokenSchema = z.object({ name: zText(100).nullish().transform(legacyNull) })
 
 
 export async function GET(request: NextRequest) {

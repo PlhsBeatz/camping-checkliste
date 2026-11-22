@@ -4,24 +4,26 @@ import {
   getVerbrauchMessungen,
   createVerbrauchMessung,
   type CloudflareEnv,
-  type VerbrauchMessungTyp,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { verbrauchUebersichtCutoffYmd } from '@/lib/verbrauch-uebersicht'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zNullableDate } from '@/lib/api-schemas'
 
-interface VerbrauchBody {
-  typ?: VerbrauchMessungTyp
-  urlaub_id?: string | null
-  equipment_id?: string | null
-  transport_id?: string | null
-  messdatum_start?: string | null
-  messdatum_ende?: string | null
-  wert_start?: number | null
-  wert_ende?: number | null
-  einheit?: string
-  notizen?: string | null
-}
+const createSchema = z.object({
+  typ: zText(100).nullish().transform(legacyNull),
+  urlaub_id: zOptId.nullish(),
+  equipment_id: zOptId.nullish(),
+  transport_id: zOptId.nullish(),
+  messdatum_start: zNullableDate,
+  messdatum_ende: zNullableDate,
+  wert_start: z.number().min(-1_000_000).max(1_000_000).nullish(),
+  wert_ende: z.number().min(-1_000_000).max(1_000_000).nullish(),
+  einheit: zText(50).nullish().transform(legacyNull),
+  notizen: zText(5000).nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,7 +66,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireWriteWartung(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as VerbrauchBody
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.typ) {
       return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
     }

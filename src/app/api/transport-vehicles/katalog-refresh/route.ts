@@ -10,7 +10,16 @@ import {
   researchAndUpsertWohnwagenKatalog,
   type FloorplanCandidate,
 } from '@/lib/wohnwagen-katalog-research'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const refreshSchema = z.object({
+  hersteller: zText(200).nullish().transform(legacyNull),
+  modell: zText(200).nullish().transform(legacyNull),
+  baujahr: z.number().int().min(1900).max(2100).nullish(),
+  applyToTransportId: zOptId.nullish(),
+})
+
 
 export type KatalogRefreshResponse = {
   entry: WohnwagenKatalogEntry
@@ -43,12 +52,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = (await request.json()) as {
-      hersteller?: string
-      modell?: string
-      baujahr?: number | null
-      applyToTransportId?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, refreshSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const hersteller = typeof body.hersteller === 'string' ? body.hersteller.trim() : ''
     const modell = typeof body.modell === 'string' ? body.modell.trim() : ''

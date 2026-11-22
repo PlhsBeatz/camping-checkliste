@@ -7,7 +7,11 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const ausruestungSchema = z.object({ equipment_ids: z.unknown().nullish().transform(legacyNull) })
+
 
 export async function GET(
   request: NextRequest,
@@ -44,7 +48,9 @@ export async function PUT(
     if (writeErr) return writeErr
 
     const { id } = await params
-    const body = (await request.json()) as { equipment_ids?: unknown }
+    const parsedBody = await parseJsonBody(request, ausruestungSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const equipmentIds = Array.isArray(body.equipment_ids)
       ? body.equipment_ids.filter((x): x is string => typeof x === 'string')
       : []

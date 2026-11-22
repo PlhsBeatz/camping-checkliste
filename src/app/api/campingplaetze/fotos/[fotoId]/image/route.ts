@@ -3,7 +3,13 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import { serverError } from '@/lib/api-handler'
+import { parseQuery, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+/** Ungültige Breite → Standard 800 (vorher wurde NaN an die Bildverarbeitung gereicht) */
+const imageQuery = z.object({
+  maxWidthPx: z.coerce.number().int().min(1).max(1600).catch(800).default(800),
+})
 
 async function getFotoRow(db: D1Database, fotoId: string) {
   return db
@@ -41,10 +47,9 @@ export async function GET(
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }
 
-    const maxWidthPx = Math.min(
-      1600,
-      Math.max(1, Math.round(Number(new URL(request.url).searchParams.get('maxWidthPx') || 800)))
-    )
+    const query = parseQuery(request, imageQuery)
+    if (query instanceof NextResponse) return query
+    const { maxWidthPx } = query.data
 
     const bucket = await getCampingPhotosR2(env)
     if (row.r2_object_key && bucket) {

@@ -6,7 +6,12 @@ import {
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zLat, zLng } from '@/lib/api-schemas'
+
+const nearbySchema = z.object({ lat: zLat.nullish().transform(legacyNull), lng: zLng.nullish().transform(legacyNull), radius: z.number().min(0).max(50_000).nullish().transform(legacyNull) })
+
 
 type PlaceAddressComponent = {
   longText?: string
@@ -97,7 +102,9 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as { lat?: number; lng?: number; radius?: number }
+    const parsedBody = await parseJsonBody(request, nearbySchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (body.lat == null || body.lng == null) {
       return NextResponse.json(
         { success: false, error: 'lat und lng sind erforderlich' },

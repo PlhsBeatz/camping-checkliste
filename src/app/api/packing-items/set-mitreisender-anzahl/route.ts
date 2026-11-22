@@ -12,13 +12,13 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const setAnzahlSchema = z.object({
-  packingItemId: zOptId.optional(),
-  mitreisenderId: zOptId.optional(),
-  anzahl: zCount.optional(),
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  mitreisenderId: zOptId.nullish().transform(legacyNull),
+  anzahl: zCount.nullish().transform(legacyNull),
   transportId: zOptId.nullish(),
 })
 

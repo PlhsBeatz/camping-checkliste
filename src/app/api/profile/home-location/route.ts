@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, CloudflareEnv, getUserById, updateUserHomeLocation, deleteRoutesForUser } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zLat, zLng } from '@/lib/api-schemas'
+
+const homeSchema = z.object({
+  heimat_adresse: zText(500).nullish(),
+  heimatAdresse: zText(500).nullish(),
+  lat: zLat.nullish(),
+  lng: zLng.nullish(),
+})
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,12 +47,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      heimat_adresse?: string | null
-      heimatAdresse?: string | null
-      lat?: number | null
-      lng?: number | null
-    }
+    const parsedBody = await parseJsonBody(request, homeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const heimat_adresse = (body.heimat_adresse ?? body.heimatAdresse ?? '').trim()
     const lat = body.lat ?? null

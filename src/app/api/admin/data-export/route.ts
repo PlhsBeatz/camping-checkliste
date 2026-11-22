@@ -3,18 +3,18 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { buildBackupBundle, type BackupPreset, type ExportOptions } from '@/lib/data-backup'
 import { buildBackupZipBuffer } from '@/lib/data-backup/backup-zip'
-import { parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
 import { z } from 'zod'
 
 // Einzelwerte werden unten zusätzlich tolerant normalisiert (parsePresets & Co.)
 const exportSchema = z.object({
-  presets: z.unknown().optional(),
-  vacationIds: z.array(z.unknown()).max(1000).optional(),
-  autoClosure: z.boolean().optional(),
-  includeAuth: z.boolean().optional(),
-  includeR2Photos: z.boolean().optional(),
-  r2PhotoBatchOffset: z.unknown().optional(),
-  r2PhotoBatchLimit: z.unknown().optional(),
+  presets: z.unknown().nullish().transform(legacyNull),
+  vacationIds: z.array(z.unknown()).max(1000).nullish().transform(legacyNull),
+  autoClosure: z.boolean().nullish().transform(legacyNull),
+  includeAuth: z.boolean().nullish().transform(legacyNull),
+  includeR2Photos: z.boolean().nullish().transform(legacyNull),
+  r2PhotoBatchOffset: z.unknown().nullish().transform(legacyNull),
+  r2PhotoBatchLimit: z.unknown().nullish().transform(legacyNull),
 })
 
 function parsePresets(v: unknown): BackupPreset[] | undefined {

@@ -3,7 +3,11 @@ import { CloudflareEnv, getDB, getUserPushSettings, getVacation } from '@/lib/db
 import { requireAuth } from '@/lib/api-auth'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const reminderSchema = z.object({ urlaubId: zOptId.nullish().transform(legacyNull) })
+
 
 /**
  * Client: Heimkehr erkannt → Endstand-Push einmalig auslösen.
@@ -13,7 +17,9 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
 
-    const body = (await request.json()) as { urlaubId?: string }
+    const parsedBody = await parseJsonBody(request, reminderSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const urlaubId = typeof body.urlaubId === 'string' ? body.urlaubId.trim() : ''
     if (!urlaubId) {
       return NextResponse.json(

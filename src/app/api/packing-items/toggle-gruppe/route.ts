@@ -15,13 +15,13 @@ import { canAccessVacation, canEditPauschalEntries, gepacktRequiresParentApprova
 import { isAdminRole } from '@/lib/user-roles'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const toggleGruppeSchema = z.object({
-  packingItemId: zOptId.optional(),
-  gruppeId: zOptId.optional(),
-  gepackt: z.boolean().optional(),
+  packingItemId: zOptId.nullish().transform(legacyNull),
+  gruppeId: zOptId.nullish().transform(legacyNull),
+  gepackt: z.boolean().nullish().transform(legacyNull),
 })
 
 export async function PUT(request: NextRequest) {

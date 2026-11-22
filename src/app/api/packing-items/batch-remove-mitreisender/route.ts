@@ -12,12 +12,12 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zId, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const removeSchema = z.object({
-  vacationId: zOptId.optional(),
-  removals: z.array(z.object({ packingItemId: zId, mitreisenderId: zId })).max(2000).optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
+  removals: z.array(z.object({ packingItemId: zId, mitreisenderId: zId })).max(2000).nullish().transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40

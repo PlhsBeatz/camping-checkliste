@@ -12,16 +12,16 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
-import { parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const restoreSchema = z.object({
-  vacationId: zOptId.optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
   // Snapshot eines zuvor gelöschten Eintrags (vom eigenen Client) – Kernfelder geprüft, Rest durchgereicht
   item: z
     .looseObject({ id: zId, anzahl: zCount })
     .transform((v) => v as Partial<PackingItem> & { id: string; anzahl: number })
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 export async function POST(request: NextRequest) {

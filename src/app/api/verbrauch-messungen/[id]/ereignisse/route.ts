@@ -6,13 +6,16 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+import { zNullableDate } from '@/lib/api-schemas'
 
-interface EreignisBody {
-  menge?: number
-  datum?: string | null
-  notizen?: string | null
-}
+const ereignisSchema = z.object({
+  menge: z.number().min(-1_000_000).max(1_000_000).nullish().transform(legacyNull),
+  datum: zNullableDate,
+  notizen: zText(5000).nullish(),
+})
+
 
 export async function GET(
   request: NextRequest,
@@ -48,7 +51,9 @@ export async function POST(
     if (writeErr) return writeErr
 
     const { id } = await params
-    const body = (await request.json()) as EreignisBody
+    const parsedBody = await parseJsonBody(request, ereignisSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (body.menge == null || !(Number(body.menge) > 0)) {
       return NextResponse.json({ error: 'menge muss > 0 sein' }, { status: 400 })
     }

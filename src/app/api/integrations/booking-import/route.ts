@@ -3,19 +3,19 @@ import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { createBookingImportPending } from '@/lib/booking-db'
 import { stripHtml } from '@/lib/booking-email-parser'
-import { parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const importSchema = z.object({
-  betreff: zText(1000).optional(),
-  subject: zText(1000).optional(),
-  absender: zText(500).optional(),
-  from: zText(500).optional(),
+  betreff: zText(1000).nullish().transform(legacyNull),
+  subject: zText(1000).nullish().transform(legacyNull),
+  absender: zText(500).nullish().transform(legacyNull),
+  from: zText(500).nullish().transform(legacyNull),
   // E-Mail-Inhalte können groß sein (HTML-Mails), aber nicht beliebig
-  inhalt: z.string().max(500_000).optional(),
-  text: z.string().max(500_000).optional(),
-  html: z.string().max(1_000_000).optional(),
-  message_id: zText(500).optional(),
+  inhalt: z.string().max(500_000).nullish().transform(legacyNull),
+  text: z.string().max(500_000).nullish().transform(legacyNull),
+  html: z.string().max(1_000_000).nullish().transform(legacyNull),
+  message_id: zText(500).nullish().transform(legacyNull),
 })
 
 

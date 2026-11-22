@@ -14,22 +14,22 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
-import { parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const assignSchema = z.object({
-  vacationId: zOptId.optional(),
+  vacationId: zOptId.nullish().transform(legacyNull),
   assignments: z
     .array(
       z.object({
-        packingItemId: zOptId.optional(),
-        pauschalGruppenModus: zPauschalGruppenModus.optional(),
+        packingItemId: zOptId.nullish().transform(legacyNull),
+        pauschalGruppenModus: zPauschalGruppenModus.nullish().transform(legacyNull),
         verantwortlicheGruppeId: zOptId.nullish(),
-        gruppeIds: zIdList(100).optional(),
+        gruppeIds: zIdList(100).nullish().transform(legacyNull),
       })
     )
     .max(2000)
-    .optional(),
+    .nullish().transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40

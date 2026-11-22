@@ -23,7 +23,7 @@ vi.mock('@/lib/api-auth', async () => {
 vi.mock('@/lib/db', () => ({ getDB: mocks.getDB }))
 vi.mock('@/lib/logger', () => ({ logger: { error: mocks.logError } }))
 
-import { ApiError, parseJsonBody, serverError, withAuth, zEmail } from '@/lib/api-handler'
+import { ApiError, legacyNull, parseJsonBody, parseQuery, serverError, withAuth, zEmail } from '@/lib/api-handler'
 
 function authAs(role: string) {
   mocks.requireAuth.mockResolvedValue({
@@ -133,6 +133,23 @@ describe('Helfer', () => {
     const res = serverError(new Error('SQLITE_CONSTRAINT: users.email'), 'POST /api/x')
     expect(res.status).toBe(500)
     expect(await res.text()).not.toContain('SQLITE')
+  })
+
+  it('parseQuery: Zahlen per coerce, ungültige Werte per catch auf Standard', () => {
+    const schema = z.object({ limit: z.coerce.number().int().min(1).max(100).catch(50).default(50) })
+    expect(parseQuery(req(undefined, 'https://x.test/a?limit=20'), schema)).toEqual({ data: { limit: 20 } })
+    expect(parseQuery(req(undefined, 'https://x.test/a?limit=abc'), schema)).toEqual({ data: { limit: 50 } })
+    expect(parseQuery(req(undefined, 'https://x.test/a?limit=5000'), schema)).toEqual({ data: { limit: 50 } })
+    const strict = parseQuery(req(undefined, 'https://x.test/a'), z.object({ id: z.string().min(1) }))
+    expect((strict as NextResponse).status).toBe(400)
+  })
+
+  it('legacyNull: null bleibt zur Laufzeit erhalten (Altverhalten), Typprüfung greift weiter', () => {
+    const schema = z.object({ details: z.string().max(5).nullish().transform(legacyNull) })
+    expect(schema.parse({ details: null })).toEqual({ details: null })
+    expect(schema.parse({})).toEqual({})
+    expect(schema.safeParse({ details: 'zu lang!' }).success).toBe(false)
+    expect(schema.safeParse({ details: 42 }).success).toBe(false)
   })
 
   it('parseJsonBody liefert Daten oder 400', async () => {

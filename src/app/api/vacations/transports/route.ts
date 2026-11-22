@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
 import {
   getDB,
   getVacation,
@@ -15,6 +15,16 @@ import {
 import { filterVehiclesByGruppeIds } from '@/lib/pauschal-gruppen'
 import { requireAuth } from '@/lib/api-auth'
 import { defaultTransportIdsForDate, vacationActivityDate } from '@/lib/transport-types'
+import { z } from 'zod'
+import { zSitzTransportMap } from '@/lib/api-schemas'
+
+const transportsSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  transportIds: zIdList(50).nullish().transform(legacyNull),
+  sitzTransportByMitreisender: zSitzTransportMap.nullish().transform(legacyNull),
+  ensureDefaults: z.boolean().nullish().transform(legacyNull),
+})
+
 
 /**
  * GET /api/vacations/transports?vacationId=
@@ -76,12 +86,9 @@ export async function PUT(request: NextRequest) {
     if (auth instanceof NextResponse) return auth
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      transportIds?: string[]
-      sitzTransportByMitreisender?: Record<string, string | null>
-      ensureDefaults?: boolean
-    }
+    const parsedBody = await parseJsonBody(request, transportsSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const vacationId = body.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })

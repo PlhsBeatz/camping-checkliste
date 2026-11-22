@@ -19,7 +19,16 @@ import {
   fetchProcessAndStoreFloorplan,
 } from '@/lib/wohnwagen-katalog-research'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const applySchema = z.object({
+  katalogId: zOptId.nullish().transform(legacyNull),
+  applyToTransportId: zOptId.nullish(),
+  mode: z.enum(['url', 'keep', 'reprocess-existing', 'skip', 'clear']).nullish().transform(legacyNull),
+  imageUrl: zText(2000).nullish(),
+})
+
 
 function imageResponseUrl(opts: {
   katalogId: string
@@ -72,12 +81,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as {
-      katalogId?: string
-      applyToTransportId?: string | null
-      mode?: 'url' | 'keep' | 'reprocess-existing' | 'skip' | 'clear'
-      imageUrl?: string | null
-    }
+    const parsedBody = await parseJsonBody(request, applySchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const katalogId = typeof body.katalogId === 'string' ? body.katalogId.trim() : ''
     if (!katalogId) {
