@@ -1,74 +1,62 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/components/auth-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { HomeAddressAutocomplete } from '@/components/home-address-autocomplete'
-import type { ApiResponse } from '@/lib/api-types'
+import { offlineQueryFn } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import { getCachedHomeLocation } from '@/lib/offline-sync'
 import { cacheHomeLocation } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import { Home } from 'lucide-react'
+
+type HomeLocation = {
+  heimat_adresse: string | null
+  heimat_lat: number | null
+  heimat_lng: number | null
+}
 
 export function HomeAddressSettings() {
   const { user, loading } = useAuth()
   const [homeAddress, setHomeAddress] = useState('')
   const [homeLat, setHomeLat] = useState<number | null>(null)
   const [homeLng, setHomeLng] = useState<number | null>(null)
-  const [homeLoading, setHomeLoading] = useState(false)
   const [homeSaving, setHomeSaving] = useState(false)
   const [homeError, setHomeError] = useState<string | null>(null)
   const [homeSuccess, setHomeSuccess] = useState(false)
 
-  const loadHomeLocation = async () => {
-    if (!user) return
-    setHomeLoading(true)
-    setHomeError(null)
-    try {
-      const res = await fetch('/api/profile/home-location')
-      const data = (await res.json()) as ApiResponse<{
-        heimat_adresse: string | null
-        heimat_lat: number | null
-        heimat_lng: number | null
-      }>
-      if (data.success && data.data) {
-        setHomeAddress(data.data.heimat_adresse ?? '')
-        setHomeLat(data.data.heimat_lat)
-        setHomeLng(data.data.heimat_lng)
-        try {
-          await cacheHomeLocation({
-            heimat_adresse: data.data.heimat_adresse ?? null,
-            heimat_lat: data.data.heimat_lat,
-            heimat_lng: data.data.heimat_lng,
-          })
-        } catch (cacheErr) {
-          console.warn('cacheHomeLocation failed:', cacheErr)
-        }
-      }
-    } catch (error) {
-      console.error('Failed to load home location:', error)
-      const cached = await getCachedHomeLocation()
-      if (cached) {
-        setHomeAddress(cached.heimat_adresse ?? '')
-        setHomeLat(cached.heimat_lat)
-        setHomeLng(cached.heimat_lng)
-      } else {
-        setHomeError('Heimatadresse konnte nicht geladen werden.')
-      }
-    } finally {
-      setHomeLoading(false)
-    }
-  }
+  const queryClient = useQueryClient()
+  const homeKey = queryKeys.profile.homeLocation(user?.id ?? null)
+  const homeQuery = useQuery({
+    queryKey: homeKey,
+    enabled: !loading && !!user,
+    queryFn: offlineQueryFn<HomeLocation>({
+      url: '/api/profile/home-location',
+      cacheWrite: (d) =>
+        cacheHomeLocation({
+          heimat_adresse: d.heimat_adresse ?? null,
+          heimat_lat: d.heimat_lat,
+          heimat_lng: d.heimat_lng,
+        }),
+      cacheRead: getCachedHomeLocation,
+    }),
+  })
+  const homeLoading = homeQuery.isFetching
+
+  // Geladene (bzw. nach Reconnect neu geladene) Adresse ins Formular übernehmen
+  useEffect(() => {
+    const d = homeQuery.data
+    if (!d) return
+    setHomeAddress(d.heimat_adresse ?? '')
+    setHomeLat(d.heimat_lat)
+    setHomeLng(d.heimat_lng)
+  }, [homeQuery.data])
 
   useEffect(() => {
-    if (!loading) {
-      void loadHomeLocation()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, user])
-
-  useReconnectRefetch(loadHomeLocation)
+    if (homeQuery.isError) setHomeError('Heimatadresse konnte nicht geladen werden.')
+  }, [homeQuery.isError])
 
   const handleSaveHomeLocation = async () => {
     setHomeSaving(true)
@@ -90,6 +78,11 @@ export function HomeAddressSettings() {
         return
       }
       setHomeSuccess(true)
+      queryClient.setQueryData<HomeLocation>(homeKey, {
+        heimat_adresse: homeAddress || null,
+        heimat_lat: homeLat,
+        heimat_lng: homeLng,
+      })
     } catch (error) {
       console.error('Failed to save home location:', error)
       setHomeError('Heimatadresse konnte nicht gespeichert werden.')

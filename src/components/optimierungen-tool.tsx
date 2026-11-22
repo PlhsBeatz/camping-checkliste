@@ -13,19 +13,17 @@ import type {
   Optimierung,
   OptimierungPrioritaet,
   OptimierungStatus,
-  Vacation,
 } from '@/lib/db/types'
 import { useToast } from '@/hooks/use-toast'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
+import { queryKeys } from '@/lib/query-keys'
 import {
-  fetchAndCache,
   getCachedOptimierungen,
-  getCachedVacations,
 } from '@/lib/offline-sync'
 import {
   cacheOptimierungen,
-  cacheVacations,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
 import { isOffline, showOfflineToast, showQueuedToast } from '@/lib/offline-toast'
@@ -98,9 +96,27 @@ export function OptimierungenTool({
 }: OptimierungenToolProps) {
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
-  const [items, setItems] = useState<Optimierung[]>([])
-  const [vacations, setVacations] = useState<Vacation[]>([])
-  const [loading, setLoading] = useState(true)
+  const {
+    data: items,
+    setData: setItems,
+    isPending: loading,
+    isError: loadFailed,
+    refetch: refetchItems,
+  } = useOfflineApiQuery<Optimierung[]>({
+    queryKey: queryKeys.optimierungen.list,
+    url: '/api/optimierungen',
+    init: { cache: 'no-store' },
+    cacheWrite: cacheOptimierungen,
+    cacheRead: async () => {
+      const cached = await getCachedOptimierungen()
+      if (cached.length > 0) {
+        showOfflineToast({ description: 'Optimierungen werden aus dem lokalen Cache angezeigt.' })
+      }
+      return cached
+    },
+    empty: [],
+  })
+  const { data: vacations } = useVacationsQuery()
 
   const [filterPrio, setFilterPrio] = useState<OptimierungPrioritaet | 'alle' | 'ohne'>('alle')
   const [nurOffene, setNurOffene] = useState(true)
@@ -127,81 +143,18 @@ export function OptimierungenTool({
     setHeaderMenuMounted(true)
   }, [])
 
-  const load = useCallback(async () => {
-    try {
-      const [optResult, vacResult] = await Promise.all([
-        fetchAndCache<Optimierung[]>(
-          '/api/optimierungen',
-          cacheOptimierungen,
-          getCachedOptimierungen,
-          { cache: 'no-store' }
-        ),
-        fetchAndCache<Vacation[]>(
-          '/api/vacations',
-          cacheVacations,
-          getCachedVacations,
-          { cache: 'no-store' }
-        ),
-      ])
-
-      if (optResult.data) {
-        setItems(optResult.data)
-        if (optResult.fromCache) {
-          showOfflineToast({
-            description: 'Optimierungen werden aus dem lokalen Cache angezeigt.',
-          })
-        }
-      } else {
-        setItems([])
-        toast({
-          title: 'Laden fehlgeschlagen',
-          description: 'Optimierungen konnten nicht geladen werden.',
-          variant: 'destructive',
-        })
-      }
-
-      if (vacResult.data) {
-        setVacations(vacResult.data)
-      }
-    } catch (e) {
-      console.error(e)
-      try {
-        const [cachedOpt, cachedVac] = await Promise.all([
-          getCachedOptimierungen(),
-          getCachedVacations(),
-        ])
-        if (cachedOpt.length > 0) {
-          setItems(cachedOpt)
-          setVacations(cachedVac)
-          showOfflineToast({
-            description: 'Optimierungen werden aus dem lokalen Cache angezeigt.',
-          })
-        } else {
-          toast({
-            title: 'Laden fehlgeschlagen',
-            description: 'Netzwerkfehler',
-            variant: 'destructive',
-          })
-        }
-      } catch {
-        toast({
-          title: 'Laden fehlgeschlagen',
-          description: 'Netzwerkfehler',
-          variant: 'destructive',
-        })
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [toast])
-
   useEffect(() => {
-    load()
-  }, [load])
+    if (!loadFailed) return
+    toast({
+      title: 'Laden fehlgeschlagen',
+      description: 'Optimierungen konnten nicht geladen werden.',
+      variant: 'destructive',
+    })
+  }, [loadFailed, toast])
 
-  useReconnectRefetch(() => {
-    void load()
-  })
+  const load = useCallback(async () => {
+    await refetchItems()
+  }, [refetchItems])
 
   const persistItems = useCallback(async (next: Optimierung[]) => {
     setItems(next)
@@ -210,7 +163,7 @@ export function OptimierungenTool({
     } catch (err) {
       console.warn('Optimierungen-Cache schreiben fehlgeschlagen:', err)
     }
-  }, [])
+  }, [setItems])
 
   const filtered = useMemo(() => {
     return items.filter((item) => {
@@ -342,7 +295,7 @@ export function OptimierungenTool({
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, toast]
+    [mutate, setItems, toast]
   )
 
   const handleToggleErledigt = useCallback(

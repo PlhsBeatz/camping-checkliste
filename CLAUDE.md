@@ -33,8 +33,10 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - Datenabruf im Client: TanStack Query (`src/lib/query-client.ts`, Keys in `src/lib/query-keys.ts`).
   Listen mit Offline-Cache über `useOfflineApiQuery` (Dexie-Fallback, `setData` nach Mutationen),
   sonst `useQuery` + `fetchApiData`. Reconnect-Refetch macht Query; `refetchOnWindowFocus` bleibt aus.
-  Schreibzugriffe weiter über `useOptimisticMutation` (Offline-Outbox). Ältere Seiten nutzen noch
-  `useState`/`useReconnectRefetch` – beim Anfassen umstellen.
+  Gemeinsame Stammdaten (Urlaube, Ausrüstung, Kategorien, Tags, Mitreisende, Transportmittel,
+  Campingplätze) nur über `src/hooks/use-stammdaten-queries.ts` – ein Key, eine Lade-Logik.
+  Schreibzugriffe weiter über `useOptimisticMutation` (Offline-Outbox), danach `setData`/Refetch.
+  `useReconnectRefetch` nur noch für die Badge-Zähler (eigener Session-Cache).
 - DB-Zugriff: Fachmodule unter `src/lib/db/` (`client.ts` für `getDB`/R2, `types.ts` für gemeinsame Typen,
   dazu z. B. `vacations.ts`, `packing.ts`, `equipment.ts`, `campingplaetze.ts`, `wartung.ts`, `verbrauch.ts`).
   Kein Sammel-Barrel – direkt aus dem Fachmodul importieren; Client-Komponenten nur Typen aus `@/lib/db/types`.

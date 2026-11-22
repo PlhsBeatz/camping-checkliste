@@ -6,46 +6,25 @@
  */
 import { useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Category, EquipmentItem, MainCategory, Rastplatz } from '@/lib/db/types'
-import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import type { Rastplatz } from '@/lib/db/types'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
-import { getCachedCategories, getCachedEquipment, getCachedMainCategories } from '@/lib/offline-sync'
-import { cacheCategories, cacheEquipment, cacheMainCategories } from '@/lib/offline-db'
+import {
+  useCategoriesQuery,
+  useEquipmentItemsQuery,
+  useMainCategoriesQuery,
+} from '@/hooks/use-stammdaten-queries'
 
-export interface CategoryWithMain extends Category {
-  hauptkategorie_titel: string
-}
+export type { CategoryWithMain } from '@/hooks/use-stammdaten-queries'
 
 const EMPTY_RASTPLAETZE: Rastplatz[] = []
 
 export function usePacklisteStammdaten() {
   const queryClient = useQueryClient()
 
-  const equipment = useOfflineApiQuery<EquipmentItem[]>({
-    queryKey: queryKeys.equipment.list,
-    url: '/api/equipment-items',
-    init: { cache: 'no-store' },
-    cacheWrite: cacheEquipment,
-    cacheRead: getCachedEquipment,
-    empty: [],
-  })
-
-  const categories = useOfflineApiQuery<CategoryWithMain[]>({
-    queryKey: queryKeys.categories.list,
-    url: '/api/categories',
-    cacheWrite: cacheCategories,
-    cacheRead: async () => (await getCachedCategories()) as CategoryWithMain[],
-    empty: [],
-  })
-
-  const mainCategories = useOfflineApiQuery<MainCategory[]>({
-    queryKey: queryKeys.mainCategories.list,
-    url: '/api/main-categories',
-    cacheWrite: cacheMainCategories,
-    cacheRead: getCachedMainCategories,
-    empty: [],
-  })
+  const equipment = useEquipmentItemsQuery()
+  const categories = useCategoriesQuery()
+  const mainCategories = useMainCategoriesQuery()
 
   const rastplaetzeKey = queryKeys.rastplaetze.list(false)
   const { data: rastplaetze = EMPTY_RASTPLAETZE } = useQuery({

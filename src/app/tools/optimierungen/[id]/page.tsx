@@ -28,20 +28,20 @@ import {
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth-provider'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Optimierung, OptimierungFoto, OptimierungStatus, Vacation } from '@/lib/db/types'
+import type { Optimierung, OptimierungFoto, OptimierungStatus } from '@/lib/db/types'
 import {
-  fetchAndCache,
   getCachedOptimierungen,
-  getCachedVacations,
 } from '@/lib/offline-sync'
 import {
   cacheOptimierung,
   cacheOptimierungen,
-  cacheVacations,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
 import { showOfflineToast, showQueuedToast } from '@/lib/offline-toast'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useToast } from '@/hooks/use-toast'
 import { OptimierungEditDialog } from '@/components/optimierung-edit-dialog'
@@ -88,6 +88,29 @@ function statusSubtitle(status: OptimierungStatus | undefined): string {
   return STATUS_LABEL[status]
 }
 
+const EMPTY_FOTOS: OptimierungFoto[] = []
+
+/**
+ * Optimierung laden; bei Fehler/offline aus IndexedDB. `null` = nicht gefunden.
+ */
+async function loadOptimierung(id: string): Promise<Optimierung | null> {
+  try {
+    const res = await fetch(`/api/optimierungen/${encodeURIComponent(id)}`, { cache: 'no-store' })
+    const json = (await res.json()) as ApiResponse<Optimierung>
+    if (res.ok && json.success && json.data) {
+      await cacheOptimierung(json.data).catch(() => undefined)
+      return json.data
+    }
+  } catch (e) {
+    console.error(e)
+  }
+  const hit = (await getCachedOptimierungen().catch(() => [])).find((o) => o.id === id) ?? null
+  if (hit) {
+    showOfflineToast({ description: 'Optimierung wird aus dem lokalen Cache angezeigt.' })
+  }
+  return hit
+}
+
 export default function OptimierungDetailPage() {
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
@@ -95,11 +118,40 @@ export default function OptimierungDetailPage() {
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const { canReadOptimierung, canWriteOptimierung, loading: authLoading } = useAuth()
-  const [item, setItem] = useState<Optimierung | null>(null)
-  const [fotos, setFotos] = useState<OptimierungFoto[]>([])
-  const [vacations, setVacations] = useState<Vacation[]>([])
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
+  const queryClient = useQueryClient()
+  const detailKey = queryKeys.optimierungen.detail(id)
+  const itemQuery = useQuery({
+    queryKey: detailKey,
+    enabled: !!id,
+    queryFn: () => loadOptimierung(id),
+  })
+  const item = itemQuery.data ?? null
+  const notFound = itemQuery.isSuccess && itemQuery.data === null
+  const loading = !!id && itemQuery.isPending
+  const setItem = useCallback(
+    (update: (prev: Optimierung | null) => Optimierung | null) => {
+      queryClient.setQueryData<Optimierung | null>(queryKeys.optimierungen.detail(id), (prev) =>
+        update(prev ?? null)
+      )
+    },
+    [queryClient, id]
+  )
+  const fotosQuery = useQuery({
+    queryKey: queryKeys.optimierungen.fotos(id),
+    enabled: !!id,
+    queryFn: async () => {
+      try {
+        return await fetchApiData<OptimierungFoto[]>(
+          `/api/optimierungen/${encodeURIComponent(id)}/fotos`,
+          { cache: 'no-store' }
+        )
+      } catch {
+        return [] as OptimierungFoto[]
+      }
+    },
+  })
+  const fotos = fotosQuery.data ?? EMPTY_FOTOS
+  const { data: vacations } = useVacationsQuery()
   const [editOpen, setEditOpen] = useState(false)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -117,82 +169,12 @@ export default function OptimierungDetailPage() {
     }
   }, [authLoading, canReadOptimierung, router])
 
+  const refetchItem = itemQuery.refetch
+  const refetchFotos = fotosQuery.refetch
   const load = useCallback(async () => {
     if (!id) return
-    try {
-      const [optRes, vacResult, fotoRes] = await Promise.all([
-        fetch(`/api/optimierungen/${encodeURIComponent(id)}`, { cache: 'no-store' }),
-        fetchAndCache<Vacation[]>(
-          '/api/vacations',
-          cacheVacations,
-          getCachedVacations,
-          { cache: 'no-store' }
-        ),
-        fetch(`/api/optimierungen/${encodeURIComponent(id)}/fotos`, { cache: 'no-store' }),
-      ])
-
-      const optJson = (await optRes.json()) as ApiResponse<Optimierung>
-      if (optRes.ok && optJson.success && optJson.data) {
-        setItem(optJson.data)
-        setNotFound(false)
-        try {
-          await cacheOptimierung(optJson.data)
-        } catch {
-          /* ignore */
-        }
-      } else {
-        const cached = await getCachedOptimierungen()
-        const hit = cached.find((o) => o.id === id) ?? null
-        if (hit) {
-          setItem(hit)
-          setNotFound(false)
-          showOfflineToast({
-            description: 'Optimierung wird aus dem lokalen Cache angezeigt.',
-          })
-        } else {
-          setItem(null)
-          setNotFound(true)
-        }
-      }
-
-      if (vacResult.data) setVacations(vacResult.data)
-
-      const fotoJson = (await fotoRes.json().catch(() => ({}))) as ApiResponse<OptimierungFoto[]>
-      if (fotoRes.ok && fotoJson.success && fotoJson.data) {
-        setFotos(fotoJson.data)
-      } else {
-        setFotos([])
-      }
-    } catch (e) {
-      console.error(e)
-      try {
-        const cached = await getCachedOptimierungen()
-        const hit = cached.find((o) => o.id === id) ?? null
-        if (hit) {
-          setItem(hit)
-          setNotFound(false)
-          showOfflineToast({
-            description: 'Optimierung wird aus dem lokalen Cache angezeigt.',
-          })
-        } else {
-          setNotFound(true)
-        }
-        setVacations(await getCachedVacations())
-      } catch {
-        setNotFound(true)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [id])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useReconnectRefetch(() => {
-    void load()
-  })
+    await Promise.all([refetchItem(), refetchFotos()])
+  }, [id, refetchItem, refetchFotos])
 
   const patchStatus = useCallback(
     async (id: string, status: OptimierungStatus, previousStatus: OptimierungStatus) => {
@@ -225,7 +207,7 @@ export default function OptimierungDetailPage() {
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, toast]
+    [mutate, setItem, toast]
   )
 
   const handleToggleErledigt = useCallback(

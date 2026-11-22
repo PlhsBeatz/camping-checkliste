@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Map } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
 import { useSmartSuggestionAct } from '@/hooks/use-smart-suggestion-act'
 import { useSuggestionFocusFlash, useSuggestionFocusId } from '@/hooks/use-suggestion-focus-flash'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
-import type { ApiResponse } from '@/lib/api-types'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import type { SmartSuggestion } from '@/lib/smart-suggestions'
 import { notifySmartSuggestionsChanged, SMART_SUGGESTIONS_CHANGED_EVENT } from '@/lib/smart-suggestions-events'
 import { PLATZPLAN_SECTION_ID, suggestionDomId } from '@/lib/smart-suggestion-focus'
@@ -26,45 +27,39 @@ export function CampingplatzPlatzplanSection({
   onRefresh: () => Promise<void>
 }) {
   const highlightId = useSuggestionFocusId()
-  const [suggestion, setSuggestion] = useState<SmartSuggestion | null>(null)
   const [fromPlatzplanHash, setFromPlatzplanHash] = useState(false)
-
-  const loadSuggestion = useCallback(async () => {
-    if (!canManage || platzplanUrl) {
-      setSuggestion(null)
-      return
-    }
-    try {
-      const res = await fetch(
+  const queryClient = useQueryClient()
+  const suggestionKey = queryKeys.suggestions.platzplan(campingplatzId)
+  const suggestionEnabled = canManage && !platzplanUrl
+  const { data: loadedSuggestion, refetch } = useQuery({
+    queryKey: suggestionKey,
+    enabled: suggestionEnabled,
+    staleTime: 0,
+    queryFn: async () => {
+      const list = await fetchApiData<SmartSuggestion[]>(
         `/api/suggestions?kind=platzplan&kontextId=${encodeURIComponent(campingplatzId)}`,
         { cache: 'no-store' }
       )
-      const json = (await res.json()) as ApiResponse<SmartSuggestion[]>
-      setSuggestion(json.success && json.data?.[0] ? json.data[0] : null)
-    } catch {
-      setSuggestion(null)
-    }
-  }, [campingplatzId, canManage, platzplanUrl])
+      return list[0] ?? null
+    },
+  })
+  const suggestion = suggestionEnabled ? (loadedSuggestion ?? null) : null
 
-  useEffect(() => {
-    void loadSuggestion()
-  }, [loadSuggestion])
+  const loadSuggestion = useCallback(async () => {
+    if (suggestionEnabled) await refetch()
+  }, [suggestionEnabled, refetch])
 
   useEffect(() => {
     const onChange = () => {
-      void loadSuggestion()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.suggestions.platzplan(campingplatzId) })
     }
     window.addEventListener(SMART_SUGGESTIONS_CHANGED_EVENT, onChange)
     return () => window.removeEventListener(SMART_SUGGESTIONS_CHANGED_EVENT, onChange)
-  }, [loadSuggestion])
+  }, [queryClient, campingplatzId])
 
   useEffect(() => {
     setFromPlatzplanHash(window.location.hash === `#${PLATZPLAN_SECTION_ID}`)
   }, [campingplatzId])
-
-  useReconnectRefetch(() => {
-    void loadSuggestion()
-  })
 
   const afterAct = useCallback(async () => {
     notifySmartSuggestionsChanged()

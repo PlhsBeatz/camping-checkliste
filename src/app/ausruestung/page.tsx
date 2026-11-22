@@ -13,12 +13,6 @@ import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'rea
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import {
   EquipmentItem,
-  Category,
-  MainCategory,
-  TransportVehicle,
-  Tag,
-  TagKategorie,
-  Mitreisender,
 } from '@/lib/db/types'
 import { Faelligkeit } from '@/lib/db/wartung'
 import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
@@ -50,27 +44,25 @@ import {
   type MitreisendenZeile,
 } from '@/lib/equipment-form'
 import {
-  getCachedEquipment,
-  getCachedCategories,
-  getCachedMainCategories,
-  getCachedTransportVehicles,
-  getCachedTags,
-  getCachedTagKategorien,
-  getCachedMitreisende,
   notifyEquipmentChanged,
   fetchAndCacheAlternativeGroups,
 } from '@/lib/offline-sync'
 import {
   cacheEquipment,
-  cacheCategories,
-  cacheMainCategories,
-  cacheTransportVehicles,
-  cacheTags,
-  cacheTagKategorien,
-  cacheMitreisende,
   cacheAlternativeGroups,
 } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery } from '@tanstack/react-query'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
+import {
+  useCategoriesQuery,
+  useEquipmentItemsQuery,
+  useMainCategoriesQuery,
+  useMitreisendeQuery,
+  useTagKategorienQuery,
+  useTagsQuery,
+  useTransportVehiclesQuery,
+} from '@/hooks/use-stammdaten-queries'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { showQueuedToast } from '@/lib/offline-toast'
 import { useCategorySuggestion } from '@/hooks/use-category-suggestion'
@@ -84,10 +76,6 @@ import { EquipmentFaelligkeitDispositionDialog } from '@/components/equipment/eq
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
-interface CategoryWithMain extends Category {
-  hauptkategorie_titel: string
-}
-
 function AusruestungPageContent() {
   const router = useRouter()
   const pathname = usePathname()
@@ -96,24 +84,44 @@ function AusruestungPageContent() {
   const canEditEquipment = canAccessConfig
   const { mutate } = useOptimisticMutation()
   const shareCreate = searchParams.get('share') === '1'
-  const [equipmentItems, setEquipmentItems] = useState<EquipmentItem[]>([])
-  const [categories, setCategories] = useState<CategoryWithMain[]>([])
-  const [mainCategories, setMainCategories] = useState<MainCategory[]>([])
-  const [transportVehicles, setTransportVehicles] = useState<TransportVehicle[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
-  const [tagKategorien, setTagKategorien] = useState<TagKategorie[]>([])
-  const [mitreisende, setMitreisende] = useState<MitreisendenZeile[]>([])
+  const equipmentQuery = useEquipmentItemsQuery()
+  const equipmentItems = equipmentQuery.data
+  const setEquipmentItems = equipmentQuery.setData
+  const { data: categories } = useCategoriesQuery()
+  const { data: mainCategories } = useMainCategoriesQuery()
+  const { data: transportVehicles } = useTransportVehiclesQuery()
+  const { data: tags } = useTagsQuery()
+  const { data: tagKategorien } = useTagKategorienQuery()
+  const { data: mitreisendeRaw } = useMitreisendeQuery()
+  const mitreisende = useMemo<MitreisendenZeile[]>(
+    () => mitreisendeRaw.map(mitreisendenZeileAusApi),
+    [mitreisendeRaw]
+  )
   /** Aufklapp-Zustand für die zusätzlichen Mitreisenden-Zeilen (Individuell) */
   const [individuelleMitreisendeExtraOffen, setIndividuelleMitreisendeExtraOffen] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  const [faelligkeitAmpelMap, setFaelligkeitAmpelMap] = useState<
-    Map<string, FaelligkeitAmpelStatus>
-  >(new Map())
-  const [faelligkeitIdMap, setFaelligkeitIdMap] = useState<Map<string, string>>(new Map())
+  const [isDeleting, setIsDeleting] = useState(false)
+  const isLoading = equipmentQuery.isPending || isDeleting
+  const faelligkeitLinksQuery = useQuery({
+    queryKey: queryKeys.faelligkeiten.equipmentLinks,
+    enabled: canReadWartung,
+    queryFn: () =>
+      fetchApiData<{
+        ampel: Record<string, FaelligkeitAmpelStatus>
+        faelligkeitId: Record<string, string>
+      }>('/api/faelligkeiten/equipment-links'),
+    // Ampel nach Wartungsänderungen aktuell halten (leichter Endpoint): beim Mount und Resume
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  })
+  const faelligkeitAmpelMap = useMemo(
+    () => new Map(Object.entries(faelligkeitLinksQuery.data?.ampel ?? {})),
+    [faelligkeitLinksQuery.data]
+  )
+  const faelligkeitIdMap = useMemo(
+    () => new Map(Object.entries(faelligkeitLinksQuery.data?.faelligkeitId ?? {})),
+    [faelligkeitLinksQuery.data]
+  )
   const [isSaving, setIsSaving] = useState(false)
-  // Bump-Counter, der bei Reconnect alle useEffects (mit Cache-Befüllung) neu auslöst.
-  const [refetchTick, setRefetchTick] = useState(0)
-  useReconnectRefetch(() => setRefetchTick((t) => t + 1))
   
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false)
@@ -137,11 +145,14 @@ function AusruestungPageContent() {
   const handleEquipmentVisibleSection = useCallback((ctx: { mainTitle: string | null; categoryId: string | null }) => {
     equipmentVisibleSectionRef.current = ctx
   }, [])
-  const syncEquipmentSnapshot = useCallback(async (items: EquipmentItem[]) => {
-    setEquipmentItems(items)
-    await cacheEquipment(items)
-    notifyEquipmentChanged()
-  }, [])
+  const syncEquipmentSnapshot = useCallback(
+    async (items: EquipmentItem[]) => {
+      setEquipmentItems(items)
+      await cacheEquipment(items)
+      notifyEquipmentChanged()
+    },
+    [setEquipmentItems]
+  )
   const deleteEquipmentTarget = deleteEquipmentId
     ? equipmentItems.find((item) => item.id === deleteEquipmentId)
     : null
@@ -167,119 +178,6 @@ function AusruestungPageContent() {
     )
   }, [showAddDialog, addCategorySuggestion, formData.kategorie_id])
 
-  // Fetch Equipment Items
-  useEffect(() => {
-    const fetchEquipmentItems = async () => {
-      try {
-        const res = await fetch('/api/equipment-items')
-        const data = (await res.json()) as ApiResponse<EquipmentItem[]>
-        if (data.success && data.data) {
-          setEquipmentItems(data.data)
-          await cacheEquipment(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch equipment items:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedEquipment()
-          if (cached.length > 0) setEquipmentItems(cached)
-        }
-      } finally {
-        setIsLoading(false)
-      }
-    }
-    fetchEquipmentItems()
-  }, [refetchTick])
-
-  useEffect(() => {
-    if (!canReadWartung) return
-    const loadFaelligkeitLinks = () => {
-      void fetch('/api/faelligkeiten/equipment-links')
-        .then((r) => r.json())
-        .then((raw: unknown) => {
-          const data = raw as ApiResponse<{
-            ampel: Record<string, FaelligkeitAmpelStatus>
-            faelligkeitId: Record<string, string>
-          }>
-          if (data.success && data.data) {
-            setFaelligkeitAmpelMap(new Map(Object.entries(data.data.ampel ?? {})))
-            setFaelligkeitIdMap(new Map(Object.entries(data.data.faelligkeitId ?? {})))
-          }
-        })
-        .catch(() => {})
-    }
-
-    loadFaelligkeitLinks()
-
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') loadFaelligkeitLinks()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [refetchTick, pathname, canReadWartung])
-
-  // Fetch Categories
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await fetch('/api/categories')
-        const data = (await res.json()) as ApiResponse<CategoryWithMain[]>
-        if (data.success && data.data) {
-          setCategories(data.data)
-          await cacheCategories(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch categories:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedCategories()
-          if (cached.length > 0) setCategories(cached as CategoryWithMain[])
-        }
-      }
-    }
-    fetchCategories()
-  }, [refetchTick])
-
-  // Fetch Main Categories
-  useEffect(() => {
-    const fetchMainCategories = async () => {
-      try {
-        const res = await fetch('/api/main-categories')
-        const data = (await res.json()) as ApiResponse<MainCategory[]>
-        if (data.success && data.data) {
-          setMainCategories(data.data)
-          await cacheMainCategories(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch main categories:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedMainCategories()
-          if (cached.length > 0) setMainCategories(cached)
-        }
-      }
-    }
-    fetchMainCategories()
-  }, [refetchTick])
-
-  // Fetch Transport Vehicles
-  useEffect(() => {
-    const fetchTransportVehicles = async () => {
-      try {
-        const res = await fetch('/api/transport-vehicles')
-        const data = (await res.json()) as ApiResponse<TransportVehicle[]>
-        if (data.success && data.data) {
-          setTransportVehicles(data.data)
-          await cacheTransportVehicles(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch transport vehicles:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedTransportVehicles()
-          if (cached.length > 0) setTransportVehicles(cached)
-        }
-      }
-    }
-    fetchTransportVehicles()
-  }, [refetchTick])
-
   const loadAlternativeGroups = useCallback(async (force = false) => {
     if (!force && alternativeGroupsLoadedRef.current) return
     setAlternativeGroupsLoading(true)
@@ -293,40 +191,6 @@ function AusruestungPageContent() {
       setAlternativeGroupsLoading(false)
     }
   }, [])
-
-  useEffect(() => {
-    alternativeGroupsLoadedRef.current = false
-  }, [refetchTick])
-
-  // Tags und Tag-Kategorien (Reihenfolge für Dialoge)
-  useEffect(() => {
-    const fetchTagsAndKategorien = async () => {
-      try {
-        const [tagsRes, katRes] = await Promise.all([fetch('/api/tags'), fetch('/api/tag-kategorien')])
-        const tagsJson = (await tagsRes.json()) as ApiResponse<Tag[]>
-        const katJson = (await katRes.json()) as ApiResponse<TagKategorie[]>
-        if (tagsJson.success && tagsJson.data) {
-          setTags(tagsJson.data)
-          await cacheTags(tagsJson.data)
-        }
-        if (katJson.success && katJson.data) {
-          setTagKategorien(katJson.data)
-          await cacheTagKategorien(katJson.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch tags:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const [cachedTags, cachedKat] = await Promise.all([
-            getCachedTags(),
-            getCachedTagKategorien(),
-          ])
-          if (cachedTags.length > 0) setTags(cachedTags)
-          if (cachedKat.length > 0) setTagKategorien(cachedKat)
-        }
-      }
-    }
-    fetchTagsAndKategorien()
-  }, [refetchTick])
 
   const tagGroupsForEquipment = useMemo(
     () => buildTagGroupsForEquipment(tagKategorien, tags),
@@ -359,27 +223,6 @@ function AusruestungPageContent() {
     }
     return `Angelegt ${formatted}`
   }, [ageNeighbors, categories, editingItem, formData.anschaffungsdatum, formData.kategorie_id, formData.was])
-
-  // Fetch Mitreisende
-  useEffect(() => {
-    const fetchMitreisende = async () => {
-      try {
-        const res = await fetch('/api/mitreisende')
-        const data = (await res.json()) as ApiResponse<Mitreisender[]>
-        if (data.success && data.data) {
-          setMitreisende(data.data.map(mitreisendenZeileAusApi))
-          await cacheMitreisende(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch mitreisende:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedMitreisende()
-          if (cached.length > 0) setMitreisende(cached.map(mitreisendenZeileAusApi))
-        }
-      }
-    }
-    fetchMitreisende()
-  }, [refetchTick])
 
   // Bearbeitung: Bei nicht-⭐-Mitreisenden in der Auswahl Bereich automatisch aufklappen
   useEffect(() => {
@@ -708,7 +551,7 @@ function AusruestungPageContent() {
     if (!deleteEquipmentId) return
     const equipmentId = deleteEquipmentId
 
-    setIsLoading(true)
+    setIsDeleting(true)
     try {
       const result = await mutate({
         table: 'equipment-items',
@@ -725,7 +568,7 @@ function AusruestungPageContent() {
       console.error('Failed to delete equipment:', error)
       alert('Fehler beim Löschen des Gegenstands')
     } finally {
-      setIsLoading(false)
+      setIsDeleting(false)
     }
   }
 

@@ -55,9 +55,9 @@ import {
 } from '@/lib/campingplatz-photo-url'
 import { EntityThumb } from '@/components/entity-thumb'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getCachedVacations, getCachedCampingplaetze, getCachedRoute } from '@/lib/offline-sync'
-import { cacheVacations, cacheCampingplaetze, cacheRoute } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import {   getCachedRoute } from '@/lib/offline-sync'
+import {   cacheRoute } from '@/lib/offline-db'
+import { useCampingplaetzeQuery, useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { format, isSameMonth, isSameYear } from 'date-fns'
@@ -76,7 +76,11 @@ function UrlaubePageContent() {
   const [vacationsViewMode, setVacationsViewMode] = useState<'aktuell' | 'archiv'>(() =>
     filterCampingplatzId ? 'archiv' : 'aktuell'
   )
-  const [vacations, setVacations] = useState<Vacation[]>([])
+  const {
+    data: vacations,
+    setData: setVacations,
+    refetch: refetchVacations,
+  } = useVacationsQuery()
   const [isLoading, setIsLoading] = useState(false)
   const [showNewVacationDialog, setShowNewVacationDialog] = useState(false)
   const [editingVacationId, setEditingVacationId] = useState<string | null>(null)
@@ -85,14 +89,11 @@ function UrlaubePageContent() {
   const [vacationCampingplaetze, setVacationCampingplaetze] = useState<Record<string, Campingplatz[]>>(
     {}
   )
-  const [allCampingplaetze, setAllCampingplaetze] = useState<Campingplatz[]>([])
+  const { data: allCampingplaetze, refetch: refetchCampingplaetze } = useCampingplaetzeQuery()
   const [routeInfo, setRouteInfo] = useState<Record<string, CampingplatzRouteInfo>>({})
   const routeInfoRef = useRef(routeInfo)
   routeInfoRef.current = routeInfo
 
-  // Refetch-Tick: bei Reconnect bumpen → die nachfolgenden useEffects mit Cache-Anbindung neu auslösen.
-  const [refetchTick, setRefetchTick] = useState(0)
-  useReconnectRefetch(() => setRefetchTick((t) => t + 1))
   // Kein Visibility-API-Refetch: Aktuell/Archiv-Cutoff läuft über Kalendertag (kostenlos).
   const calendarDay = useAppCalendarDay()
 
@@ -138,52 +139,6 @@ function UrlaubePageContent() {
       router.replace(qs ? `/urlaube?${qs}` : '/urlaube')
     }
   }
-
-  // Fetch Vacations
-  useEffect(() => {
-    const fetchVacations = async () => {
-      try {
-        const res = await fetch('/api/vacations')
-        const data = (await res.json()) as ApiResponse<Vacation[]>
-        if (data.success && data.data) {
-          setVacations(data.data)
-          await cacheVacations(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch vacations:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedVacations()
-          if (cached.length > 0) setVacations(cached)
-        }
-      }
-    }
-    fetchVacations()
-  }, [refetchTick])
-
-  // Campingplätze für alle Urlaube laden (lazy)
-  useEffect(() => {
-    const loadCamping = async () => {
-      try {
-        const resAll = await fetch('/api/campingplaetze')
-        const dataAll = (await resAll.json()) as ApiResponse<Campingplatz[]>
-        if (dataAll.success && dataAll.data) {
-          setAllCampingplaetze(dataAll.data)
-          try {
-            await cacheCampingplaetze(dataAll.data)
-          } catch (e) {
-            console.warn('cacheCampingplaetze failed:', e)
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch campingplaetze:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedCampingplaetze()
-          if (cached.length > 0) setAllCampingplaetze(cached)
-        }
-      }
-    }
-    void loadCamping()
-  }, [refetchTick])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -458,7 +413,10 @@ function UrlaubePageContent() {
               ''
             }
             pendingCount={bookingImportCount}
-            onConfirmed={() => setRefetchTick((t) => t + 1)}
+            onConfirmed={() => {
+              void refetchVacations()
+              void refetchCampingplaetze()
+            }}
           />
         ) : null
       }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,9 @@ import {
   type FeedbackNotifyMode,
   type UserPushSettings,
 } from '@/lib/push-settings'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import { usePushSubscribe } from '@/hooks/use-push-subscribe'
 import {
   FeedbackStatusBadge,
@@ -64,6 +66,8 @@ async function savePushSettings(next: UserPushSettings): Promise<PushSettingsDat
   return json.data
 }
 
+const EMPTY_MINE: MineItem[] = []
+
 export function FeedbackPage() {
   const pushSubscribe = usePushSubscribe()
   const [type, setType] = useState<FeedbackType>('bug')
@@ -73,16 +77,27 @@ export function FeedbackPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [pageSuccess, setPageSuccess] = useState<string | null>(null)
 
-  const [mine, setMine] = useState<MineItem[]>([])
-  const [mineLoading, setMineLoading] = useState(true)
-  const [mineError, setMineError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const mineQuery = useQuery({
+    queryKey: queryKeys.feedback.mine,
+    queryFn: () => fetchApiData<MineItem[]>('/api/feedback/mine', { credentials: 'include' }),
+  })
+  const mine = mineQuery.data ?? EMPTY_MINE
+  const mineLoading = mineQuery.isFetching && !mineQuery.data
+  const mineError = mineQuery.isError ? 'Eigene Meldungen konnten nicht geladen werden.' : null
 
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [detail, setDetail] = useState<DetailItem | null>(null)
 
-  const [pushSettings, setPushSettings] = useState<PushSettingsData | null>(null)
+  const { data: pushSettings = null } = useQuery({
+    queryKey: queryKeys.profile.pushSettings,
+    queryFn: () =>
+      fetchApiData<PushSettingsData>('/api/profile/push-settings', { credentials: 'include' }),
+  })
+  const setPushSettings = (next: PushSettingsData) =>
+    queryClient.setQueryData(queryKeys.profile.pushSettings, next)
   const [notifyPromptOpen, setNotifyPromptOpen] = useState(false)
   const [promptMode, setPromptMode] = useState<FeedbackNotifyMode>('done')
   const [promptSaving, setPromptSaving] = useState(false)
@@ -95,45 +110,10 @@ export function FeedbackPage() {
     setFormError(null)
   }
 
+  const refetchMine = mineQuery.refetch
   const loadMine = useCallback(async () => {
-    setMineLoading(true)
-    setMineError(null)
-    try {
-      const res = await fetch('/api/feedback/mine', { credentials: 'include' })
-      const json = (await res.json()) as ApiResponse<MineItem[]>
-      if (!json.success || !json.data) {
-        setMineError(json.error ?? 'Eigene Meldungen konnten nicht geladen werden.')
-        setMine([])
-        return
-      }
-      setMine(json.data)
-    } catch {
-      setMineError('Eigene Meldungen konnten nicht geladen werden.')
-      setMine([])
-    } finally {
-      setMineLoading(false)
-    }
-  }, [])
-
-  const loadPushSettings = useCallback(async () => {
-    try {
-      const res = await fetch('/api/profile/push-settings', { credentials: 'include' })
-      const json = (await res.json()) as ApiResponse<PushSettingsData>
-      if (json.success && json.data) setPushSettings(json.data)
-    } catch {
-      /* optional */
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadMine()
-    void loadPushSettings()
-  }, [loadMine, loadPushSettings])
-
-  useReconnectRefetch(() => {
-    void loadMine()
-    void loadPushSettings()
-  })
+    await refetchMine()
+  }, [refetchMine])
 
   const openDetail = async (item: MineItem) => {
     setDetailOpen(true)

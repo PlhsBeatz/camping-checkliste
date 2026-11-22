@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
@@ -10,41 +10,64 @@ import { BrandFab } from '@/components/brand-fab'
 import { BrandSpinner } from '@/components/brand-spinner'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import { X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import type { ApiResponse } from '@/lib/api-types'
-import type { EquipmentItem, TransportVehicle, Category, MainCategory } from '@/lib/db/types'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
+import {
+  useCategoriesQuery,
+  useEquipmentItemsQuery,
+  useMainCategoriesQuery,
+  useTransportVehiclesQuery,
+} from '@/hooks/use-stammdaten-queries'
 import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db/wartung'
 import { FaelligkeitDashboardView } from '@/components/wartung/faelligkeit-dashboard'
 import { FaelligkeitFormDialog } from '@/components/wartung/faelligkeit-form-dialog'
 import { FaelligkeitQuittierungDialog } from '@/components/wartung/faelligkeit-quittierung-dialog'
 import { FaelligkeitHistorieList } from '@/components/wartung/faelligkeit-historie-list'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import { flattenFaelligkeitDashboard } from '@/lib/faelligkeit-time-groups'
-import {
-  getCachedFaelligkeiten,
-  getCachedEquipment,
-  getCachedCategories,
-  getCachedMainCategories,
-  getCachedTransportVehicles,
-} from '@/lib/offline-sync'
-import {
-  cacheFaelligkeiten,
-  cacheEquipment,
-  cacheCategories,
-  cacheMainCategories,
-  cacheTransportVehicles,
-} from '@/lib/offline-db'
+import { getCachedFaelligkeiten } from '@/lib/offline-sync'
+import { cacheFaelligkeiten } from '@/lib/offline-db'
+
+/** Dashboard laden und Fälligkeiten in IndexedDB spiegeln; offline aus dem Cache gruppieren. */
+async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
+  try {
+    const data = await fetchApiData<FaelligkeitDashboard>('/api/faelligkeiten/dashboard', {
+      cache: 'no-store',
+    })
+    await cacheFaelligkeiten([
+      ...data.ueberfaellig,
+      ...data.bald_faellig,
+      ...data.ok,
+      ...data.nur_info,
+    ]).catch((e) => console.warn('cacheFaelligkeiten failed:', e))
+    return data
+  } catch (error) {
+    const cached = await getCachedFaelligkeiten()
+    if (cached.length === 0) throw error
+    const d: FaelligkeitDashboard = { ueberfaellig: [], bald_faellig: [], ok: [], nur_info: [] }
+    for (const item of cached) d[item.ampel_status ?? 'ok'].push(item)
+    return d
+  }
+}
 
 function WartungPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canReadWartung, canWriteWartung, loading: authLoading } = useAuth()
-  const [dashboard, setDashboard] = useState<FaelligkeitDashboard | null>(null)
-  const [equipment, setEquipment] = useState<EquipmentItem[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [mainCategories, setMainCategories] = useState<MainCategory[]>([])
-  const [transports, setTransports] = useState<TransportVehicle[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryEnabled = !authLoading && canReadWartung
+  const dashboardQuery = useQuery({
+    queryKey: queryKeys.faelligkeiten.dashboard,
+    enabled: queryEnabled,
+    queryFn: loadFaelligkeitDashboard,
+  })
+  const dashboard = dashboardQuery.data ?? null
+  const { data: equipment } = useEquipmentItemsQuery()
+  const { data: categories } = useCategoriesQuery()
+  const { data: mainCategories } = useMainCategoriesQuery()
+  const { data: transports } = useTransportVehiclesQuery()
+  const loading = queryEnabled && dashboardQuery.isPending
 
   const [formOpen, setFormOpen] = useState(false)
   const [editItem, setEditItem] = useState<Faelligkeit | null>(null)
@@ -54,12 +77,6 @@ function WartungPageContent() {
   const [initialEquipmentId, setInitialEquipmentId] = useState<string | null>(null)
   const [initialEquipmentName, setInitialEquipmentName] = useState<string | null>(null)
   const [initialTransportId, setInitialTransportId] = useState<string | null>(null)
-  const loadSeqRef = useRef(0)
-
-  const fetchNoStore = useCallback((url: string) => {
-    const sep = url.includes('?') ? '&' : '?'
-    return fetch(`${url}${sep}_=${Date.now()}`, { cache: 'no-store' })
-  }, [])
 
   useEffect(() => {
     if (authLoading) return
@@ -68,110 +85,10 @@ function WartungPageContent() {
     }
   }, [authLoading, canReadWartung, router])
 
-  const load = useCallback(async () => {
-    const seq = ++loadSeqRef.current
-    try {
-      const [dashRes, eqRes, catRes, mainCatRes, trRes] = await Promise.all([
-        fetchNoStore('/api/faelligkeiten/dashboard'),
-        fetchNoStore('/api/equipment-items'),
-        fetchNoStore('/api/categories'),
-        fetchNoStore('/api/main-categories'),
-        fetchNoStore('/api/transport-vehicles'),
-      ])
-      const dashData = (await dashRes.json()) as ApiResponse<FaelligkeitDashboard>
-      const eqData = (await eqRes.json()) as ApiResponse<EquipmentItem[]>
-      const catData = (await catRes.json()) as ApiResponse<Category[]>
-      const mainCatData = (await mainCatRes.json()) as ApiResponse<MainCategory[]>
-      const trData = (await trRes.json()) as ApiResponse<TransportVehicle[]>
-
-      if (seq !== loadSeqRef.current) return
-
-      if (dashData.success && dashData.data) {
-        setDashboard(dashData.data)
-        const all = [
-          ...dashData.data.ueberfaellig,
-          ...dashData.data.bald_faellig,
-          ...dashData.data.ok,
-          ...dashData.data.nur_info,
-        ]
-        await cacheFaelligkeiten(all)
-      }
-      if (eqData.success && eqData.data) {
-        setEquipment(eqData.data)
-        await cacheEquipment(eqData.data)
-      }
-      if (catData.success && catData.data) {
-        setCategories(catData.data)
-        await cacheCategories(catData.data)
-      }
-      if (mainCatData.success && mainCatData.data) {
-        setMainCategories(mainCatData.data)
-        await cacheMainCategories(mainCatData.data)
-      }
-      if (trData.success && trData.data) {
-        setTransports(trData.data)
-        await cacheTransportVehicles(trData.data)
-      }
-    } catch (error) {
-      console.error('Wartung load failed:', error)
-      if (seq !== loadSeqRef.current) return
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getCachedFaelligkeiten()
-        if (cached.length > 0) {
-          const d: FaelligkeitDashboard = {
-            ueberfaellig: [],
-            bald_faellig: [],
-            ok: [],
-            nur_info: [],
-          }
-          for (const item of cached) {
-            const s = item.ampel_status ?? 'ok'
-            d[s].push(item)
-          }
-          setDashboard(d)
-        }
-        const cachedEq = await getCachedEquipment()
-        if (cachedEq.length > 0) setEquipment(cachedEq)
-        const cachedCat = await getCachedCategories()
-        if (cachedCat.length > 0) setCategories(cachedCat)
-        const cachedMain = await getCachedMainCategories()
-        if (cachedMain.length > 0) setMainCategories(cachedMain)
-        const cachedTr = await getCachedTransportVehicles()
-        if (cachedTr.length > 0) setTransports(cachedTr)
-      }
-    } finally {
-      if (seq === loadSeqRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [fetchNoStore])
-
+  const refetchDashboard = dashboardQuery.refetch
   const refreshDashboard = useCallback(async () => {
-    const seq = ++loadSeqRef.current
-    try {
-      const res = await fetchNoStore('/api/faelligkeiten/dashboard')
-      const data = (await res.json()) as ApiResponse<FaelligkeitDashboard>
-      if (seq !== loadSeqRef.current) return
-      if (data.success && data.data) {
-        setDashboard(data.data)
-        const all = [
-          ...data.data.ueberfaellig,
-          ...data.data.bald_faellig,
-          ...data.data.ok,
-          ...data.data.nur_info,
-        ]
-        await cacheFaelligkeiten(all)
-      }
-    } catch (error) {
-      console.error('Wartung dashboard refresh failed:', error)
-    }
-  }, [fetchNoStore])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useReconnectRefetch(load)
+    await refetchDashboard()
+  }, [refetchDashboard])
 
   const handleEdit = (item: Faelligkeit) => {
     setEditItem(item)

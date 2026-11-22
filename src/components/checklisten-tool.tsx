@@ -66,9 +66,9 @@ import {
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import { queryKeys } from '@/lib/query-keys'
 import {
-  fetchAndCache,
   getCachedChecklisten,
   OUTBOX_SYNCED_EVENT_NAME,
 } from '@/lib/offline-sync'
@@ -485,8 +485,30 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const { canAccessConfig } = useAuth()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
-  const [loading, setLoading] = useState(true)
-  const [data, setData] = useState<ChecklisteMitStruktur[]>([])
+  const checklistenQuery = useOfflineApiQuery<ChecklisteMitStruktur[]>({
+    queryKey: queryKeys.checklisten.tree,
+    url: '/api/checklisten',
+    init: { cache: 'no-store' },
+    cacheWrite: cacheChecklisten,
+    cacheRead: async () => {
+      const cached = await getCachedChecklisten()
+      if (cached.length > 0) {
+        toast({
+          title:
+            typeof navigator !== 'undefined' && !navigator.onLine
+              ? 'Offline-Modus'
+              : 'Eingeschränkte Verbindung',
+          description: 'Checklisten werden aus dem lokalen Cache angezeigt.',
+        })
+      }
+      return cached
+    },
+    empty: [],
+  })
+  const data = checklistenQuery.data
+  const setData = checklistenQuery.setData
+  const loading = checklistenQuery.isPending
+  const loadFailed = checklistenQuery.isError
   const [editMode, setEditMode] = useState(false)
   const [newListOpen, setNewListOpen] = useState(false)
   const [newListTitel, setNewListTitel] = useState('')
@@ -521,63 +543,14 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   )
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { data, fromCache } = await fetchAndCache<ChecklisteMitStruktur[]>(
-        '/api/checklisten',
-        cacheChecklisten,
-        getCachedChecklisten,
-        { cache: 'no-store' }
-      )
-      if (data !== null) {
-        setData(data)
-        if (fromCache) {
-          toast({
-            title:
-              typeof navigator !== 'undefined' && !navigator.onLine
-                ? 'Offline-Modus'
-                : 'Eingeschränkte Verbindung',
-            description: 'Checklisten werden aus dem lokalen Cache angezeigt.',
-          })
-        }
-      } else {
-        setData([])
-        toast({
-          title: 'Checklisten konnten nicht geladen werden.',
-          variant: 'destructive',
-        })
-      }
-    } catch (err) {
-      console.warn('Checklisten laden fehlgeschlagen:', err)
-      try {
-        const cached = await getCachedChecklisten()
-        if (cached.length > 0) {
-          setData(cached)
-          toast({
-            title: 'Offline-Modus',
-            description: 'Checklisten werden aus dem lokalen Cache angezeigt.',
-          })
-        } else {
-          setData([])
-          toast({ title: 'Fehler beim Laden', variant: 'destructive' })
-        }
-      } catch {
-        setData([])
-        toast({ title: 'Fehler beim Laden', variant: 'destructive' })
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [toast])
-
   useEffect(() => {
-    load()
-  }, [load])
+    if (loadFailed) toast({ title: 'Checklisten konnten nicht geladen werden.', variant: 'destructive' })
+  }, [loadFailed, toast])
 
-  useReconnectRefetch(() => {
-    void load()
-  })
+  const refetchChecklisten = checklistenQuery.refetch
+  const load = useCallback(async () => {
+    await refetchChecklisten()
+  }, [refetchChecklisten])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -829,7 +802,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         return prev
       })
     },
-    [mutate, load, toast]
+    [mutate, load, setData, toast]
   )
 
   const createList = async () => {

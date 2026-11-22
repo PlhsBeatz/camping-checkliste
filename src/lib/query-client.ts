@@ -7,8 +7,8 @@
  *   Query bis zum Reconnect.
  * - `refetchOnReconnect`: ersetzt `useReconnectRefetch` – nur für Queries, die gerade
  *   angezeigt werden. Das Senden der Offline-Outbox bleibt bei `OfflineBanner`.
- * - `refetchOnWindowFocus: false`: Resume-Refetch bleibt bewusst gedrosselt
- *   (`useVisibilityRefetch` bzw. `staleTime`), schützt Workers Free (CPU, 1102).
+ * - `refetchOnWindowFocus: false`: kein Refetch bei jedem Resume, schützt Workers Free
+ *   (CPU, 1102). Einzelne leichte Queries dürfen es pro Query einschalten.
  * - Mutationen laufen weiter über `useOptimisticMutation` (Outbox); danach Cache per
  *   `setQueryData`/`invalidateQueries` aktualisieren.
  */

@@ -12,7 +12,9 @@ import type {
   RoadmapPayload,
   RoadmapVersion,
 } from '@/lib/github-feedback'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery } from '@tanstack/react-query'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import {
   FeedbackStatusBadge,
   FeedbackTypeLabel,
@@ -125,9 +127,25 @@ function ReleaseMetaLine({
 }
 
 export function AppInfosPage() {
-  const [roadmap, setRoadmap] = useState<RoadmapPayload>(EMPTY_ROADMAP)
-  const [roadmapLoading, setRoadmapLoading] = useState(true)
-  const [roadmapError, setRoadmapError] = useState<string | null>(null)
+  const roadmapQuery = useQuery({
+    queryKey: queryKeys.feedback.roadmap,
+    queryFn: async () => {
+      const data = await fetchApiData<RoadmapPayload>('/api/feedback/roadmap', {
+        credentials: 'include',
+      })
+      // Altes Format (Array) aus einem Cache ignorieren
+      return Array.isArray(data) ? EMPTY_ROADMAP : data
+    },
+    // Roadmap kommt von GitHub (Milestones/Issues) – ändert sich selten
+    staleTime: 10 * 60_000,
+  })
+  const roadmap = roadmapQuery.data ?? EMPTY_ROADMAP
+  const roadmapLoading = roadmapQuery.isPending
+  const roadmapError = roadmapQuery.isError
+    ? roadmapQuery.error instanceof Error && roadmapQuery.error.message
+      ? roadmapQuery.error.message
+      : 'Roadmap konnte nicht geladen werden.'
+    : null
 
   const [releasesOpen, setReleasesOpen] = useState(false)
   const [releaseView, setReleaseView] = useState<ReleaseView>('detail')
@@ -149,27 +167,6 @@ export function AppInfosPage() {
     const scroller = node?.closest('.overflow-y-auto')
     return scroller instanceof HTMLElement ? scroller : null
   }
-
-  const loadRoadmap = useCallback(async () => {
-    setRoadmapLoading(true)
-    setRoadmapError(null)
-    try {
-      const res = await fetch('/api/feedback/roadmap', { credentials: 'include' })
-      const json = (await res.json()) as ApiResponse<RoadmapPayload>
-      if (!json.success || !json.data) {
-        setRoadmapError(json.error ?? 'Roadmap konnte nicht geladen werden.')
-        setRoadmap(EMPTY_ROADMAP)
-        return
-      }
-      // Altes Format (Array) aus einem Cache ignorieren
-      setRoadmap(Array.isArray(json.data) ? EMPTY_ROADMAP : json.data)
-    } catch {
-      setRoadmapError('Roadmap konnte nicht geladen werden.')
-      setRoadmap(EMPTY_ROADMAP)
-    } finally {
-      setRoadmapLoading(false)
-    }
-  }, [])
 
   const fetchReleasesPage = useCallback(async (nextPage: number) => {
     const res = await fetch(`/api/app/releases?page=${nextPage}`, {
@@ -226,11 +223,6 @@ export function AppInfosPage() {
     }
   }, [fetchReleasesPage, hasMore, page, releasesLoading])
 
-  useEffect(() => {
-    void loadRoadmap()
-  }, [loadRoadmap])
-
-  useReconnectRefetch(loadRoadmap)
 
   // Infinite scroll nur in der Listenansicht
   useEffect(() => {

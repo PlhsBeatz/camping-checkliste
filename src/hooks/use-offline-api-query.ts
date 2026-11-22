@@ -24,8 +24,10 @@ export function useOfflineApiQuery<T>(opts: {
   enabled?: boolean
   /** z. B. `{ cache: 'no-store' }` */
   init?: RequestInit
+  /** Zeitstempel-Parameter anhängen (umgeht HTTP-/Service-Worker-Caches) */
+  cacheBust?: boolean
 }) {
-  const { queryKey, url, cacheWrite, cacheRead, enabled, init } = opts
+  const { queryKey, url, cacheWrite, cacheRead, enabled, init, cacheBust } = opts
   /** Erster `empty`-Wert bleibt referenzstabil (sonst neues `[]` pro Render → Effekt-Schleifen). */
   const emptyRef = useRef(opts.empty)
   const empty = emptyRef.current
@@ -36,6 +38,7 @@ export function useOfflineApiQuery<T>(opts: {
     queryFn: offlineQueryFn<T>({
       url,
       init,
+      cacheBust,
       cacheWrite,
       cacheRead: cacheRead
         ? async () => {
@@ -49,9 +52,12 @@ export function useOfflineApiQuery<T>(opts: {
   })
 
   const keyHash = JSON.stringify(queryKey)
+  /** Wie ein `useState`-Setter: neuer Wert oder Updater auf dem aktuellen Stand. */
   const setData = useCallback(
-    (update: (prev: T) => T) => {
-      queryClient.setQueryData<T>(JSON.parse(keyHash) as QueryKey, (prev) => update(prev ?? empty))
+    (update: T | ((prev: T) => T)) => {
+      queryClient.setQueryData<T>(JSON.parse(keyHash) as QueryKey, (prev) =>
+        typeof update === 'function' ? (update as (p: T) => T)(prev ?? empty) : update
+      )
     },
     [queryClient, keyHash, empty]
   )
