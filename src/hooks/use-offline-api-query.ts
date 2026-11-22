@@ -22,8 +22,10 @@ export function useOfflineApiQuery<T>(opts: {
   /** Wert für `data`, solange nichts geladen ist, und Ausgangswert für `setData`. */
   empty: T
   enabled?: boolean
+  /** z. B. `{ cache: 'no-store' }` */
+  init?: RequestInit
 }) {
-  const { queryKey, url, cacheWrite, cacheRead, enabled } = opts
+  const { queryKey, url, cacheWrite, cacheRead, enabled, init } = opts
   /** Erster `empty`-Wert bleibt referenzstabil (sonst neues `[]` pro Render → Effekt-Schleifen). */
   const emptyRef = useRef(opts.empty)
   const empty = emptyRef.current
@@ -33,6 +35,7 @@ export function useOfflineApiQuery<T>(opts: {
     enabled,
     queryFn: offlineQueryFn<T>({
       url,
+      init,
       cacheWrite,
       cacheRead: cacheRead
         ? async () => {

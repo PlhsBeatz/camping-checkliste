@@ -11,21 +11,16 @@ import { PageHeader } from '@/components/page-header'
 import { PackingSettingsSidebar } from '@/components/packing-settings-sidebar'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { PacklistEmptyIllustration, EMPTY_ILLUSTRATION_CLASS } from '@/components/brand-empty-illustrations'
-import { Sparkles, Search, Users } from 'lucide-react'
+import { Sparkles, Users } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   Vacation,
   PackingItem,
-  TransportVehicle,
-  Mitreisender,
   EquipmentItem,
-  Category,
-  MainCategory,
-  Rastplatz,
 } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
-import { berechneAnzahl, berechneReiseTage, istKind, regelKurzLabel } from '@/lib/packing-quantity'
+import { berechneAnzahl, berechneReiseTage, istKind } from '@/lib/packing-quantity'
 import { packingAddFromEquipment } from '@/lib/packing-item-from-equipment'
 import { packingItemsEqual } from '@/lib/packing-items-equal'
 import {
@@ -36,29 +31,14 @@ import {
 } from '@/lib/packing-items-memory'
 import {
   getVacationMitreisendeMemory,
-  loadLocalVacationMitreisende,
-  setVacationMitreisendeMemory,
 } from '@/lib/vacation-mitreisende-memory'
 import {
   sortMitreisendeNachRolleUndName,
   sortMitreisendenZeilenNachStammdaten,
 } from '@/lib/mitreisenden-sort'
-import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { MarkAllConfirmationDialog } from '@/components/mark-all-confirmation-dialog'
-import { Input } from '@/components/ui/input'
-import { WeightInput } from '@/components/ui/weight-input'
-import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { CategoryGroupedSelectField } from '@/components/category-select-grouped'
-import { cn, formatWeight, formatWeightForDisplay, getInitials, parseWeightInput } from '@/lib/utils'
+import { cn, formatWeight, getInitials, parseWeightInput } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
 import { useAuth } from '@/components/auth-provider'
 import { isAdminRole } from '@/lib/user-roles'
@@ -117,20 +97,21 @@ import {
   type ShowPackListUndoToast,
 } from '@/lib/packing-delete-undo'
 import { usePackingSync } from '@/hooks/use-packing-sync'
+import { findNextVacation } from './_lib/find-next-vacation'
+import { groupEquipmentForAddDialog } from './_lib/group-equipment'
+import type { PackingItemFormState } from './_lib/packing-item-form'
+import { AddEquipmentDialog } from './_components/add-equipment-dialog'
+import { EditPackingItemDialog } from './_components/edit-packing-item-dialog'
+import { usePacklisteStammdaten } from './_hooks/use-packliste-stammdaten'
+import { usePacklisteTransportVehicles } from './_hooks/use-packliste-transport-vehicles'
+import { usePacklisteVacations } from './_hooks/use-packliste-vacations'
+import { useVacationMitreisende } from './_hooks/use-vacation-mitreisende'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import type { PackingSyncMessage } from '@/lib/packing-sync'
 import { applyPackingSyncPatches } from '@/lib/packing-sync-apply'
 import {
   fetchAndCache,
   getCachedPackingItems,
-  getCachedVacations,
-  getCachedEquipment,
-  getCachedCategories,
-  getCachedMainCategories,
-  getCachedTransportVehicles,
-  getCachedVacationTransportIds,
-  getCachedVacationMitreisende,
-  cacheVacationTransports,
   subscribeToOnlineStatus,
   getSyncQueueCount,
   OUTBOX_SYNCED_EVENT_NAME,
@@ -146,12 +127,6 @@ import {
 import { isOffline, showOfflineToast } from '@/lib/offline-toast'
 import {
   cachePackingItems,
-  cacheVacations,
-  cacheEquipment,
-  cacheCategories,
-  cacheMainCategories,
-  cacheTransportVehicles,
-  cacheVacationMitreisende,
 } from '@/lib/offline-db'
 
 const PACKABLE_STATUSES: readonly string[] = ['Normal', 'Immer gepackt']
@@ -165,37 +140,6 @@ const POST_RECONNECT_REFRESH_GAP_MS = 2500
 /** Nach manuellem Refresh: WS-Events ignorieren (Sync sendet viele packing-list-changed). */
 const WS_FETCH_COOLDOWN_MS = 6000
 
-// Helper function to find the next vacation - FIXED
-const findNextVacation = (vacations: Vacation[]): Vacation | null => {
-  if (vacations.length === 0) return null
-  
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  // Find vacations that start today or in the future
-  const upcomingVacations = vacations.filter(v => {
-    const startDate = new Date(v.startdatum)
-    startDate.setHours(0, 0, 0, 0)
-    return startDate >= today
-  })
-  
-  if (upcomingVacations.length === 0) {
-    // No upcoming vacations, return the most recent one
-    return vacations.sort((a, b) => 
-      new Date(b.startdatum).getTime() - new Date(a.startdatum).getTime()
-    )[0] || null
-  }
-  
-  // Return the vacation with the earliest start date (closest to today)
-  return upcomingVacations.sort((a, b) => 
-    new Date(a.startdatum).getTime() - new Date(b.startdatum).getTime()
-  )[0] || null
-}
-
-interface CategoryWithMain extends Category {
-  hauptkategorie_titel: string
-}
-
 function HomeContent() {
   const { user, canSelectOtherProfiles, canAccessConfig, gepacktRequiresParentApproval, canEditPauschalEntries } = useAuth()
   const { mutate } = useOptimisticMutation()
@@ -204,14 +148,17 @@ function HomeContent() {
 
   // Data state – ohne sessionStorage beim ersten Render (SSR/Hydration-kompatibel)
   const [storageHydrated, setStorageHydrated] = useState(false)
-  const [vacations, setVacations] = useState<Vacation[]>([])
   const [packingItems, setPackingItems] = useState<PackingItem[]>([])
+  const { vacations } = usePacklisteVacations()
+  const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
+  const [vacationMitreisende, setVacationMitreisende] = useVacationMitreisende(selectedVacationId)
+  const transportVehicles = usePacklisteTransportVehicles(selectedVacationId, packingItems)
+  const { equipmentItems, refreshEquipmentItems, categories, mainCategories, rastplaetze } =
+    usePacklisteStammdaten()
   const packingItemsRef = useRef(packingItems)
   packingItemsRef.current = packingItems
   /** Einmal Inhalt für diesen Urlaub gehabt – leere Meldung nur dann, nicht während Hintergrund-Sync. */
   const packingHadContentRef = useRef(false)
-  const [transportVehicles, setTransportVehicles] = useState<TransportVehicle[]>([])
-  const [vacationMitreisende, setVacationMitreisende] = useState<Mitreisender[]>([])
   const ownGruppeId = useMemo(
     () => resolveOwnGruppeId(user?.gruppe_id, vacationMitreisende),
     [user?.gruppe_id, vacationMitreisende]
@@ -242,17 +189,12 @@ function HomeContent() {
     if (user && isAdminRole(user.role)) return vacationMitreisende
     return packProfileScopeMitreisende
   }, [user, vacationMitreisende, packProfileScopeMitreisende])
-  const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
   const [xorJustRemoved, setXorJustRemoved] = useState<{ id: string; was: string } | null>(null)
-  const [rastplaetze, setRastplaetze] = useState<Rastplatz[]>([])
   const [isLoading, setIsLoading] = useState(false)
   
   // Equipment data for FAB modal
-  const [equipmentItems, setEquipmentItems] = useState<EquipmentItem[]>([])
   const equipmentItemsRef = useRef(equipmentItems)
   equipmentItemsRef.current = equipmentItems
-  const [categories, setCategories] = useState<CategoryWithMain[]>([])
-  const [mainCategories, setMainCategories] = useState<MainCategory[]>([])
   
   // UI state
   const [showPackSettings, setShowPackSettings] = useState(false)
@@ -327,7 +269,8 @@ function HomeContent() {
       }
     }
     setStorageHydrated(true)
-  }, [])
+    // Nur beim Mount; der Setter aus useVacationMitreisende ist stabil
+  }, [setVacationMitreisende])
 
   const persistPacklistUi = useCallback(
     (patch: Parameters<typeof writePacklistUiSettings>[1]) => {
@@ -409,7 +352,7 @@ function HomeContent() {
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<Set<string>>(new Set())
   
   // Form state
-  const [packingItemForm, setPackingItemForm] = useState({
+  const [packingItemForm, setPackingItemForm] = useState<PackingItemFormState>({
     gegenstandId: '',
     anzahl: '1',
     bemerkung: '',
@@ -424,32 +367,12 @@ function HomeContent() {
   const urlProfil = usePacklistProfilSearchParam()
   const urlWantsOverview = urlProfil === 'uebersicht' || urlProfil === 'alle'
 
-  // Refetch-Tick: bei Reconnect bumpen → Stammdaten- und Urlaubsliste neu laden
-  const [refetchTick] = useState(0)
-
-  const vacationFetchVersionRef = useRef(0)
 
   // „Packliste öffnen“ (/packliste?vacation=…): Auswahl sofort setzen, nicht auf API warten
   useEffect(() => {
     if (!urlVacationId) return
     setSelectedVacationId(urlVacationId)
   }, [urlVacationId])
-
-  // Urlaubsliste laden (IndexedDB-Fallback wie bei Packlisten-Einträgen)
-  useEffect(() => {
-    const myVersion = ++vacationFetchVersionRef.current
-    const loadVacations = async () => {
-      const { data } = await fetchAndCache<Vacation[]>(
-        '/api/vacations',
-        cacheVacations,
-        getCachedVacations,
-        { cache: 'no-store' }
-      )
-      if (myVersion !== vacationFetchVersionRef.current) return
-      if (data !== null) setVacations(data)
-    }
-    void loadVacations()
-  }, [refetchTick])
 
   // Gewählten Urlaub: URL → bestehende Auswahl beibehalten → sessionStorage → nächster
   useEffect(() => {
@@ -845,23 +768,6 @@ function HomeContent() {
     [runPackingRefresh]
   )
 
-  const refreshEquipmentItems = useCallback(async () => {
-    try {
-      const res = await fetch('/api/equipment-items', { cache: 'no-store' })
-      const data = (await res.json()) as ApiResponse<EquipmentItem[]>
-      if (data.success && data.data) {
-        setEquipmentItems(data.data)
-        await cacheEquipment(data.data)
-      }
-    } catch (error) {
-      console.error('Failed to fetch equipment items:', error)
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getCachedEquipment()
-        if (cached.length > 0) setEquipmentItems(cached)
-      }
-    }
-  }, [])
-
   useEffect(() => {
     if (typeof window === 'undefined') return
     const onEquipmentChanged = () => {
@@ -992,47 +898,6 @@ function HomeContent() {
     return () => window.removeEventListener(OUTBOX_SYNCED_EVENT_NAME, onOutboxSynced)
   }, [schedulePostReconnectRefresh])
 
-  // Mitreisende / Packprofile: Cache zuerst (sofort), dann Netzwerk (aktuell halten).
-  // Ohne Cache-first wartet die UI auf den API-Call – selectedPackProfile steht dann
-  // schon aus dem Storage, aber Namen/Avatare fehlen („??", leere Profil-Auswahl).
-  useEffect(() => {
-    if (!selectedVacationId) {
-      setVacationMitreisende([])
-      return
-    }
-    const vacationId = selectedVacationId
-    let cancelled = false
-
-    void (async () => {
-      const local = await loadLocalVacationMitreisende(vacationId)
-      if (!cancelled && local) {
-        setVacationMitreisende(local)
-      }
-
-      const { data } = await fetchAndCache<Mitreisender[]>(
-        `/api/mitreisende?vacationId=${vacationId}`,
-        (items) => cacheVacationMitreisende(vacationId, items),
-        () => getCachedVacationMitreisende(vacationId),
-        { cache: 'no-store' }
-      )
-      if (!cancelled && data !== null) {
-        setVacationMitreisende(data)
-        if (data.length > 0) {
-          setVacationMitreisendeMemory(vacationId, data)
-        }
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [selectedVacationId])
-
-  useEffect(() => {
-    if (!selectedVacationId || vacationMitreisende.length === 0) return
-    setVacationMitreisendeMemory(selectedVacationId, vacationMitreisende)
-  }, [selectedVacationId, vacationMitreisende])
-
   // Standard-Packprofil je nach Rolle setzen:
   // - Kind/Gast: immer eigenes Profil
   // - Admin: pro Urlaub genau einmal automatisch eigenes Profil wählen; danach manuelle Auswahl respektieren
@@ -1090,150 +955,6 @@ function HomeContent() {
     clearPacklistOverviewProfilFromUrl()
   }, [urlWantsOverview, canSelectOtherProfiles, selectedVacationId, persistPacklistUi])
 
-  // Fetch Equipment Items for FAB modal
-  useEffect(() => {
-    void refreshEquipmentItems()
-  }, [refetchTick, refreshEquipmentItems])
-
-  // Fetch Categories
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await fetch('/api/categories')
-        const data = (await res.json()) as ApiResponse<CategoryWithMain[]>
-        if (data.success && data.data) {
-          setCategories(data.data)
-          await cacheCategories(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch categories:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedCategories()
-          if (cached.length > 0) setCategories(cached as CategoryWithMain[])
-        }
-      }
-    }
-    fetchCategories()
-  }, [refetchTick])
-
-  // Fetch Main Categories
-  useEffect(() => {
-    const fetchMainCategories = async () => {
-      try {
-        const res = await fetch('/api/main-categories')
-        const data = (await res.json()) as ApiResponse<MainCategory[]>
-        if (data.success && data.data) {
-          setMainCategories(data.data)
-          await cacheMainCategories(data.data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch main categories:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedMainCategories()
-          if (cached.length > 0) setMainCategories(cached)
-        }
-      }
-    }
-    fetchMainCategories()
-  }, [refetchTick])
-
-  const usedTransportIdsKey = useMemo(() => {
-    const ids = new Set<string>()
-    for (const p of packingItems) {
-      if (p.transport_id) ids.add(p.transport_id)
-      for (const m of p.mitreisende ?? []) {
-        if (m.transport_id) ids.add(m.transport_id)
-      }
-    }
-    return [...ids].sort().join(',')
-  }, [packingItems])
-
-  // Fetch Transport Vehicles (Urlaubsauswahl ∪ bereits in Packliste verwendete)
-  useEffect(() => {
-    const fetchTransportVehicles = async () => {
-      try {
-        const res = await fetch('/api/transport-vehicles')
-        const data = (await res.json()) as ApiResponse<TransportVehicle[]>
-        if (!data.success || !data.data) return
-        let list = data.data
-        await cacheTransportVehicles(data.data)
-
-        if (selectedVacationId) {
-          try {
-            const vtRes = await fetch(
-              `/api/vacations/transports?vacationId=${selectedVacationId}`
-            )
-            const vtData = (await vtRes.json()) as ApiResponse<{
-              transportIds: string[]
-              allVehicles: TransportVehicle[]
-              mitreisendeSitz?: Record<string, string | null>
-            }>
-            if (vtData.success && vtData.data) {
-              await cacheVacationTransports(
-                selectedVacationId,
-                vtData.data.transportIds,
-                vtData.data.mitreisendeSitz ?? {}
-              )
-              const byId = new Map(data.data.map((v) => [v.id, v]))
-              for (const v of vtData.data.allVehicles ?? []) byId.set(v.id, v)
-              const vacationIds = new Set(vtData.data.transportIds)
-              const usedIds = new Set(
-                usedTransportIdsKey ? usedTransportIdsKey.split(',') : []
-              )
-              const unionIds = new Set([...vacationIds, ...usedIds])
-              if (unionIds.size > 0) {
-                list = [...unionIds]
-                  .map((id) => byId.get(id))
-                  .filter((v): v is TransportVehicle => !!v)
-                  .sort((a, b) => a.name.localeCompare(b.name))
-              }
-            }
-          } catch {
-            const cachedIds = await getCachedVacationTransportIds(selectedVacationId)
-            if (cachedIds.length > 0) {
-              const byId = new Map(data.data.map((v) => [v.id, v]))
-              const usedIds = new Set(
-                usedTransportIdsKey ? usedTransportIdsKey.split(',') : []
-              )
-              const unionIds = new Set([...cachedIds, ...usedIds])
-              list = [...unionIds]
-                .map((id) => byId.get(id))
-                .filter((v): v is TransportVehicle => !!v)
-                .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-            }
-          }
-        }
-
-        setTransportVehicles(list)
-      } catch (error) {
-        console.error('Failed to fetch transport vehicles:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedTransportVehicles()
-          if (cached.length === 0) return
-          if (selectedVacationId) {
-            const cachedIds = await getCachedVacationTransportIds(selectedVacationId)
-            if (cachedIds.length > 0) {
-              const byId = new Map(cached.map((v) => [v.id, v]))
-              const usedIds = new Set(
-                usedTransportIdsKey ? usedTransportIdsKey.split(',') : []
-              )
-              const unionIds = new Set([...cachedIds, ...usedIds])
-              setTransportVehicles(
-                [...unionIds]
-                  .map((id) => byId.get(id))
-                  .filter((v): v is TransportVehicle => !!v)
-                  .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-              )
-              return
-            }
-          }
-          setTransportVehicles(cached)
-        }
-      }
-    }
-    fetchTransportVehicles()
-  }, [refetchTick, selectedVacationId, usedTransportIdsKey])
-
   // Get available equipment (not on packing list, or on list but without selected person)
   const availableEquipment = useMemo(() => {
     const scopeIds = selectedPackProfile
@@ -1271,45 +992,10 @@ function HomeContent() {
   }, [equipmentItems, packingItems, selectedPackProfile, canEditPauschalEntries, packProfileScopeMitreisende])
 
   // Filter and group available equipment (nur Kategorien mit verfügbaren Gegenständen)
-  const groupedAvailableEquipment = useMemo(() => {
-    const filtered = availableEquipment.filter(item => {
-      if (!searchTerm) return true
-      return item.was.toLowerCase().includes(searchTerm.toLowerCase())
-    })
-
-    const mainCategoryGroups: Record<string, Record<string, EquipmentItem[]>> = {}
-    filtered.forEach(item => {
-      const category = categories.find(c => c.id === item.kategorie_id)
-      if (!category) return
-      const mainCategory = mainCategories.find(mc => mc.id === category.hauptkategorie_id)
-      if (!mainCategory) return
-      const mainCategoryName = mainCategory.titel
-      const categoryName = category.titel
-      if (!mainCategoryGroups[mainCategoryName]) mainCategoryGroups[mainCategoryName] = {}
-      if (!mainCategoryGroups[mainCategoryName][categoryName]) mainCategoryGroups[mainCategoryName][categoryName] = []
-      mainCategoryGroups[mainCategoryName][categoryName].push(item)
-    })
-
-    return mainCategories
-      .filter(mc => mainCategoryGroups[mc.titel])
-      .sort((a, b) => (a.reihenfolge || 0) - (b.reihenfolge || 0))
-      .map(mc => {
-        const mainCatGroup = mainCategoryGroups[mc.titel]!
-        return {
-          id: mc.id,
-          name: mc.titel,
-          order: mc.reihenfolge || 0,
-          categories: categories
-            .filter(c => c.hauptkategorie_id === mc.id && mainCatGroup[c.titel])
-            .sort((a, b) => (a.reihenfolge || 0) - (b.reihenfolge || 0))
-            .map(c => ({
-              id: c.id,
-              name: c.titel,
-              items: mainCatGroup[c.titel]!
-            }))
-        }
-      })
-  }, [availableEquipment, searchTerm, categories, mainCategories])
+  const groupedAvailableEquipment = useMemo(
+    () => groupEquipmentForAddDialog(availableEquipment, searchTerm, categories, mainCategories),
+    [availableEquipment, searchTerm, categories, mainCategories]
+  )
 
   const unassignedPauschalCount = useMemo(
     () => countUnassignedPauschalItems(packingItems),
@@ -1459,25 +1145,6 @@ function HomeContent() {
     activeSegment: reiseModus.activeSegment,
     pushEnabled: canReceivePush,
   })
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const r = await fetch('/api/rastplaetze')
-        const j = (await r.json()) as ApiResponse<Rastplatz[]>
-        if (j.success && j.data) setRastplaetze(j.data)
-      } catch {
-        /* ignore */
-      }
-    })()
-    const onSaved = (event: Event) => {
-      const saved = (event as CustomEvent<Rastplatz>).detail
-      if (!saved?.id) return
-      setRastplaetze((prev) => [...prev.filter((x) => x.id !== saved.id), saved])
-    }
-    window.addEventListener('rastplatz-saved', onSaved)
-    return () => window.removeEventListener('rastplatz-saved', onSaved)
-  }, [])
 
   // Beim Wechsel des Urlaubs: gespeicherte UI laden (nur wenn Urlaub wechselt – nicht bei Reconnect-Refetch)
   useEffect(() => {
@@ -3794,8 +3461,8 @@ function HomeContent() {
             </Card>
           )}
 
-          {/* Edit Item Dialog */}
-          <ResponsiveModal
+          {/* Packlisten-Eintrag bearbeiten */}
+          <EditPackingItemDialog
             open={showEditItemDialog}
             onOpenChange={(open) => {
               setShowEditItemDialog(open)
@@ -3805,190 +3472,18 @@ function HomeContent() {
                 setEditingWeightSnapshot(null)
               }
             }}
-            title={
-              editingForMitreisenderId &&
-              packingItems.find((p) => p.id === editingPackingItemId)?.is_temporaer
-                ? 'Packlisten-Eintrag bearbeiten'
-                : editingForMitreisenderId
-                  ? 'Anzahl für Mitreisenden anpassen'
-                  : 'Packlisten-Eintrag bearbeiten'
-            }
-          >
-            <div className="space-y-4">
-              {(() => {
-                const editItem = packingItems.find((p) => p.id === editingPackingItemId)
-                if (!editItem?.is_temporaer) return null
-                return (
-                  <>
-                    <div>
-                      <Label htmlFor="edit-was">Bezeichnung</Label>
-                      <Input
-                        id="edit-was"
-                        value={packingItemForm.was}
-                        onChange={(e) => setPackingItemForm({ ...packingItemForm, was: e.target.value })}
-                        placeholder="Name des Gegenstands"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-kategorie">Kategorie</Label>
-                      <CategoryGroupedSelectField
-                        triggerId="edit-kategorie"
-                        value={packingItemForm.kategorieId}
-                        onValueChange={(v) => setPackingItemForm({ ...packingItemForm, kategorieId: v })}
-                        categories={categories}
-                        mainCategories={mainCategories}
-                      />
-                    </div>
-                  </>
-                )
-              })()}
-              <div>
-                <Label htmlFor="edit-anzahl">Anzahl</Label>
-                <Input
-                  id="edit-anzahl"
-                  type="number"
-                  min="1"
-                  value={packingItemForm.anzahl}
-                  onChange={(e) => setPackingItemForm({ ...packingItemForm, anzahl: e.target.value })}
-                />
-                {(() => {
-                  // Info-Tooltip: Zeigt, ob der Wert aus einer Mengenregel berechnet wurde.
-                  // Nutzer kann den Wert weiterhin manuell überschreiben.
-                  const eq = equipmentItems.find((e) => e.id === packingItemForm.gegenstandId)
-                  if (!eq?.mengenregel) return null
-                  return (
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Aus Regel: {regelKurzLabel(eq.mengenregel)}
-                    </p>
-                  )
-                })()}
-              </div>
-              {(() => {
-                const editItem = packingItems.find((p) => p.id === editingPackingItemId)
-                if (!editItem) return null
-                if (editingForMitreisenderId && editItem.mitreisenden_typ === 'pauschal') return null
-
-                const isProfileEdit = !!editingForMitreisenderId
-                const personEntry = isProfileEdit
-                  ? editItem.mitreisende?.find((m) => m.mitreisender_id === editingForMitreisenderId)
-                  : undefined
-                const equipWeight = editItem.ausruestung_einzelgewicht
-                const inheritedWeight = isProfileEdit
-                  ? editItem.is_temporaer
-                    ? editItem.einzelgewicht != null && editItem.einzelgewicht > 0
-                      ? editItem.einzelgewicht
-                      : null
-                    : editItem.einzelgewicht_override != null && editItem.einzelgewicht_override > 0
-                      ? editItem.einzelgewicht_override
-                      : equipWeight != null && equipWeight > 0
-                        ? equipWeight
-                        : null
-                  : equipWeight
-                const hasOverride = isProfileEdit
-                  ? personEntry?.einzelgewicht_override != null &&
-                    personEntry.einzelgewicht_override > 0
-                  : !editItem.is_temporaer &&
-                    editItem.einzelgewicht_override != null &&
-                    editItem.einzelgewicht_override > 0
-
-                return (
-                  <div className="space-y-3">
-                    <div>
-                      <Label htmlFor="edit-gewicht">
-                        {isProfileEdit
-                          ? 'Gewicht für diese Person (Stück)'
-                          : 'Gewicht für diesen Urlaub (Stück)'}
-                      </Label>
-                      <WeightInput
-                        id="edit-gewicht"
-                        value={packingItemForm.gewicht}
-                        onChange={(v) => setPackingItemForm({ ...packingItemForm, gewicht: v })}
-                        placeholder={
-                          inheritedWeight != null && inheritedWeight > 0
-                            ? formatWeightForDisplay(inheritedWeight, 6)
-                            : undefined
-                        }
-                        className="max-w-[180px]"
-                      />
-                      {!isProfileEdit &&
-                        !editItem.is_temporaer &&
-                        equipWeight != null &&
-                        equipWeight > 0 && (
-                          <p className="text-xs text-muted-foreground mt-1.5">
-                            Ausrüstung: {formatWeight(equipWeight, 1)}
-                          </p>
-                        )}
-                    </div>
-                    {hasOverride && (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:bg-amber-950/20 px-3 py-2 space-y-2">
-                        <p className="text-xs text-amber-800 dark:text-amber-200">
-                          {isProfileEdit
-                            ? inheritedWeight != null && inheritedWeight > 0
-                              ? `Gewicht weicht vom Standard (${formatWeight(inheritedWeight, 1)}) ab.`
-                              : 'Für diese Person ist ein eigenes Gewicht gesetzt.'
-                            : equipWeight != null && equipWeight > 0
-                              ? `Gewicht weicht von der Ausrüstung (${formatWeight(equipWeight, 1)}) ab.`
-                              : 'Für diesen Urlaub ist ein eigenes Gewicht gesetzt.'}
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-xs"
-                          disabled={isLoading}
-                          onClick={handleResetPackEntryWeight}
-                        >
-                          {isProfileEdit ? 'Auf Standard zurücksetzen' : 'Auf Ausrüstungswert zurücksetzen'}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )
-              })()}
-              {!editingForMitreisenderId && (
-              <div>
-                <Label htmlFor="edit-bemerkung">Bemerkung (optional)</Label>
-                <Input
-                  id="edit-bemerkung"
-                  placeholder="z.B. nur für Wanderungen"
-                  value={packingItemForm.bemerkung}
-                  onChange={(e) => setPackingItemForm({ ...packingItemForm, bemerkung: e.target.value })}
-                />
-              </div>
-              )}
-              <div>
-                <Label htmlFor="edit-transport">Transport</Label>
-                <Select
-                  value={packingItemForm.transportId || undefined}
-                  onValueChange={(v) =>
-                    setPackingItemForm({
-                      ...packingItemForm,
-                      transportId: v,
-                    })
-                  }
-                >
-                  <SelectTrigger id="edit-transport">
-                    <SelectValue placeholder="Kein Transport" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {transportVehicles.map((tv) => (
-                      <SelectItem key={tv.id} value={tv.id}>
-                        {tv.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {!packingItemForm.transportId && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Beim Anlegen/Generieren ohne Zuordnung – bitte ein Transportmittel wählen.
-                  </p>
-                )}
-              </div>
-              <Button onClick={handleUpdatePackingItem} disabled={isLoading} className="w-full">
-                {isLoading ? 'Wird aktualisiert...' : 'Aktualisieren'}
-              </Button>
-            </div>
-          </ResponsiveModal>
+            editItem={packingItems.find((p) => p.id === editingPackingItemId)}
+            editingForMitreisenderId={editingForMitreisenderId}
+            packingItemForm={packingItemForm}
+            setPackingItemForm={setPackingItemForm}
+            categories={categories}
+            mainCategories={mainCategories}
+            equipmentItems={equipmentItems}
+            transportVehicles={transportVehicles}
+            isLoading={isLoading}
+            handleResetPackEntryWeight={handleResetPackEntryWeight}
+            handleUpdatePackingItem={handleUpdatePackingItem}
+          />
 
           {/* Packlisten-Eintrag löschen – Bestätigung */}
           <ConfirmDialog
@@ -4019,8 +3514,8 @@ function HomeContent() {
             deleteMode
           />
 
-      {/* Add Equipment Dialog - Drawer auf Mobile, Dialog auf Desktop */}
-      <ResponsiveModal
+      {/* Gegenstände hinzufügen – Drawer auf Mobile, Dialog auf Desktop */}
+      <AddEquipmentDialog
         open={showAddItemDialog}
         onOpenChange={(open) => {
           setShowAddItemDialog(open)
@@ -4029,144 +3524,21 @@ function HomeContent() {
             setSearchTerm('')
           }
         }}
-        title="Gegenstände hinzufügen"
-        customContent
-        hideCloseButton
-        contentClassName="max-w-4xl max-h-[90vh] sm:max-h-[90vh] h-[85vh] sm:h-auto flex flex-col"
-      >
-        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div className="px-6 pt-6 pb-0 flex-shrink-0 flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">Gegenstände hinzufügen</h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setAddSingleItemInitialName(searchTerm)
-                setAddSingleItemScrollMain(addDialogScrollContextRef.current?.mainCategory ?? null)
-                setShowAddSingleItemDialog(true)
-              }}
-            >
-              Neu
-            </Button>
-          </div>
-
-          {/* Search Bar */}
-          <div className="px-6 pt-4 pb-4 flex-shrink-0">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Suche nach Gegenständen..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-          </div>
-
-          {/* Equipment List - Scrollable */}
-          <div
-            ref={addDialogScrollRef}
-            className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-4 min-w-0"
-          >
-            {groupedAvailableEquipment.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground space-y-4">
-                <p>
-                  {searchTerm ? 'Keine Gegenstände gefunden' : 'Alle Gegenstände sind bereits auf der Packliste'}
-                </p>
-                {searchTerm && (
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="bg-primary hover:bg-primary/90"
-                    onClick={() => {
-                      setAddSingleItemInitialName(searchTerm)
-                      setAddSingleItemScrollMain(addDialogScrollContextRef.current?.mainCategory ?? null)
-                      setShowAddSingleItemDialog(true)
-                    }}
-                  >
-                    Neu anlegen
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {groupedAvailableEquipment.map(mainGroup => (
-                  <div key={mainGroup.id} data-main-category={mainGroup.name}>
-                    {/* Main Category Header */}
-                    <div className="bg-primary text-white px-4 py-2 rounded-t-lg font-bold">
-                      {mainGroup.name}
-                    </div>
-                    
-                    {/* Categories */}
-                    {mainGroup.categories.map(category => (
-                      <div
-                        key={category.id}
-                        data-main-category={mainGroup.name}
-                        data-category={category.name}
-                        className="border-x border-b border-subtle last:rounded-b-lg"
-                      >
-                        {/* Category Header */}
-                        <div className="bg-muted/50 px-4 py-2 font-semibold text-sm">
-                          {category.name} ({category.items.length})
-                        </div>
-                        
-                        {/* Items */}
-                        <div className="divide-y divide-gray-200 dark:divide-white/10 bg-card">
-                          {category.items.map(item => (
-                            <div
-                              key={item.id}
-                              className="flex items-center gap-3 px-4 py-3 bg-card hover:bg-muted cursor-pointer min-w-0"
-                              onClick={() => handleToggleEquipmentSelection(item.id)}
-                            >
-                              <Checkbox
-                                checked={selectedEquipmentIds.has(item.id)}
-                                onCheckedChange={() => handleToggleEquipmentSelection(item.id)}
-                                onClick={(e) => e.stopPropagation()}
-                                className="flex-shrink-0"
-                              />
-                              <div className="flex-1 min-w-0 overflow-hidden">
-                                <div className="font-medium truncate">{item.was}</div>
-                                {item.details && (
-                                  <div className="text-sm text-muted-foreground truncate">
-                                    {item.details}
-                                  </div>
-                                )}
-                              </div>
-                              {item.einzelgewicht != null && (
-                                <div className="text-sm text-muted-foreground flex-shrink-0">
-                                  {formatWeight(item.einzelgewicht)}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Footer - Sticky */}
-          <div className="px-6 pt-4 pb-6 bg-card flex gap-2 flex-shrink-0">
-            <Button
-              onClick={handleAddSelectedEquipment}
-              disabled={selectedEquipmentIds.size === 0 || isLoading}
-              className="flex-1 bg-primary hover:bg-primary/90"
-            >
-              {isLoading ? 'Wird hinzugefügt...' : `${selectedEquipmentIds.size} Gegenstand${selectedEquipmentIds.size !== 1 ? 'e' : ''} hinzufügen`}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowAddItemDialog(false)}
-              disabled={isLoading}
-            >
-              Abbrechen
-            </Button>
-          </div>
-        </div>
-      </ResponsiveModal>
+        searchTerm={searchTerm}
+        setSearchTerm={setSearchTerm}
+        groupedAvailableEquipment={groupedAvailableEquipment}
+        selectedEquipmentIds={selectedEquipmentIds}
+        handleToggleEquipmentSelection={handleToggleEquipmentSelection}
+        handleAddSelectedEquipment={handleAddSelectedEquipment}
+        isLoading={isLoading}
+        addDialogScrollRef={addDialogScrollRef}
+        onCreateNew={() => {
+          setAddSingleItemInitialName(searchTerm)
+          setAddSingleItemScrollMain(addDialogScrollContextRef.current?.mainCategory ?? null)
+          setShowAddSingleItemDialog(true)
+        }}
+        onCancel={() => setShowAddItemDialog(false)}
+      />
 
       {/* Packing List Generator Dialog */}
       <PackingListGenerator
@@ -4209,9 +3581,7 @@ function HomeContent() {
               applyPackingItemsFromFetch(data.data)
             }
           }
-          const eqRes = await fetch('/api/equipment-items')
-          const eqData = (await eqRes.json()) as ApiResponse<EquipmentItem[]>
-          if (eqData.success && eqData.data) setEquipmentItems(eqData.data)
+          await refreshEquipmentItems()
         }}
       />
     </PageShell>
