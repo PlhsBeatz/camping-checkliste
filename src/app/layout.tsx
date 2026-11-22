@@ -4,6 +4,7 @@ import { ChunkLoadRecovery } from '@/components/chunk-load-recovery'
 import { PwaUpdatePrompt } from '@/components/pwa-update-prompt'
 import { ThemeProvider } from '@/components/theme-provider'
 import { AuthProvider } from '@/components/auth-provider'
+import { QueryProvider } from '@/components/query-provider'
 import { BookingImportBadgeProvider } from '@/components/booking-import-badge-provider'
 import { MustChangePasswordGuard } from '@/components/must-change-password-guard'
 import { OfflineBanner } from '@/components/offline-banner'
@@ -65,6 +66,7 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased text-foreground overflow-x-clip`}>
         <ThemeProvider>
+          <QueryProvider>
           <AuthProvider>
             <BookingImportBadgeProvider>
             <OfflineBanner />
@@ -81,6 +83,7 @@ export default function RootLayout({
             <Toaster richColors closeButton position="top-center" />
             </BookingImportBadgeProvider>
           </AuthProvider>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

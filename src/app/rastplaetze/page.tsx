@@ -15,14 +15,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { ApiResponse } from '@/lib/api-types'
 import { Rastplatz } from '@/lib/db/types'
 import { RastplaetzeTable } from '@/components/rastplaetze-table'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RastplatzEditModal } from '@/components/rastplatz-edit-modal'
 import { getCachedRastplaetze } from '@/lib/offline-sync'
 import { cacheRastplaetze } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import { queryKeys } from '@/lib/query-keys'
 import { buildGpxWaypoints, downloadGpx } from '@/lib/maps-export'
 import { parseCoordParam } from '@/lib/share-target'
 
@@ -30,8 +30,14 @@ function RastplaetzePageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canAccessConfig } = useAuth()
-  const [items, setItems] = useState<Rastplatz[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const { data: items, isPending: isLoading, setData: setItems } = useOfflineApiQuery<Rastplatz[]>({
+    queryKey: queryKeys.rastplaetze.list(true),
+    url: '/api/rastplaetze?includeArchived=true',
+    cacheWrite: cacheRastplaetze,
+    cacheRead: getCachedRastplaetze,
+    empty: [],
+  })
+  const [isDeleting, setIsDeleting] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
   const [editTarget, setEditTarget] = useState<Rastplatz | null>(null)
   const [createPrefill, setCreatePrefill] = useState<Partial<{
@@ -43,35 +49,6 @@ function RastplaetzePageContent() {
   }> | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Rastplatz | null>(null)
   const shareCreate = searchParams.get('share') === '1'
-
-  const load = async () => {
-    try {
-      const res = await fetch('/api/rastplaetze?includeArchived=true')
-      const data = (await res.json()) as ApiResponse<Rastplatz[]>
-      if (data.success && data.data) {
-        setItems(data.data)
-        try {
-          await cacheRastplaetze(data.data)
-        } catch (e) {
-          console.warn('cacheRastplaetze failed:', e)
-        }
-      }
-    } catch (error) {
-      console.error('Failed to fetch rastplaetze:', error)
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getCachedRastplaetze()
-        if (cached.length > 0) setItems(cached)
-      }
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
-
-  useReconnectRefetch(load)
 
   useEffect(() => {
     if (!shareCreate || !canAccessConfig || showDialog) return
@@ -112,7 +89,7 @@ function RastplaetzePageContent() {
 
   const executeDelete = async () => {
     if (!deleteTarget) return
-    setIsLoading(true)
+    setIsDeleting(true)
     try {
       const res = await fetch(`/api/rastplaetze?id=${deleteTarget.id}`, { method: 'DELETE' })
       const data = (await res.json()) as { success?: boolean; error?: string }
@@ -126,7 +103,7 @@ function RastplaetzePageContent() {
       alert('Fehler beim Löschen des Rastplatzes.')
     } finally {
       setDeleteTarget(null)
-      setIsLoading(false)
+      setIsDeleting(false)
     }
   }
 
@@ -216,7 +193,7 @@ function RastplaetzePageContent() {
             : ''
         }
         onConfirm={() => void executeDelete()}
-        isLoading={isLoading}
+        isLoading={isDeleting}
       />
     </PageShell>
   )

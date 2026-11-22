@@ -17,50 +17,31 @@ import {
 } from '@/components/campingplatz-edit-modal'
 import { getCachedCampingplaetze } from '@/lib/offline-sync'
 import { cacheCampingplaetze, cacheCampingplatz } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import { queryKeys } from '@/lib/query-keys'
 import { parseCoordParam } from '@/lib/share-target'
 
 function CampingplaetzePageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canAccessConfig } = useAuth()
-  const [items, setItems] = useState<Campingplatz[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const {
+    data: items,
+    isPending: isLoading,
+    setData: setItems,
+  } = useOfflineApiQuery<Campingplatz[]>({
+    queryKey: queryKeys.campingplaetze.list,
+    url: '/api/campingplaetze',
+    cacheWrite: cacheCampingplaetze,
+    cacheRead: getCachedCampingplaetze,
+    empty: [],
+  })
+  const [isBusy, setIsBusy] = useState(false)
   const [showDialog, setShowDialog] = useState(false)
   const [editTarget, setEditTarget] = useState<Campingplatz | null>(null)
   const [createPrefill, setCreatePrefill] = useState<CampingplatzCreatePrefill | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Campingplatz | null>(null)
   const [archivePrompt, setArchivePrompt] = useState<Campingplatz | null>(null)
-
-  const load = async () => {
-    try {
-      const res = await fetch('/api/campingplaetze')
-      const data = (await res.json()) as ApiResponse<Campingplatz[]>
-      if (data.success && data.data) {
-        setItems(data.data)
-        try {
-          await cacheCampingplaetze(data.data)
-        } catch (e) {
-          console.warn('cacheCampingplaetze failed:', e)
-        }
-      }
-    } catch (error) {
-      console.error('Failed to fetch campingplaetze:', error)
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getCachedCampingplaetze()
-        if (cached.length > 0) setItems(cached)
-      }
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    void load()
-  }, [])
-
-  // Bei Reconnect: Liste erneut laden
-  useReconnectRefetch(load)
 
   const bearbeitenId = searchParams.get('bearbeiten')
   const shareCreate = searchParams.get('share') === '1'
@@ -145,7 +126,7 @@ function CampingplaetzePageContent() {
   const executeDelete = async () => {
     if (!deleteTarget) return
     const target = deleteTarget
-    setIsLoading(true)
+    setIsBusy(true)
     try {
       const res = await fetch(`/api/campingplaetze?id=${target.id}`, {
         method: 'DELETE',
@@ -177,7 +158,7 @@ function CampingplaetzePageContent() {
       console.error('Failed to delete campingplatz:', error)
       alert('Fehler beim Löschen des Campingplatzes.')
     } finally {
-      setIsLoading(false)
+      setIsBusy(false)
       setDeleteTarget(null)
     }
   }
@@ -185,7 +166,7 @@ function CampingplaetzePageContent() {
   const executeArchive = async () => {
     if (!archivePrompt) return
     const target = archivePrompt
-    setIsLoading(true)
+    setIsBusy(true)
     try {
       const res = await fetch(
         `/api/campingplaetze?id=${target.id}&forceArchive=true`,
@@ -205,7 +186,7 @@ function CampingplaetzePageContent() {
       console.error('Failed to archive campingplatz:', error)
       alert('Fehler beim Archivieren des Campingplatzes.')
     } finally {
-      setIsLoading(false)
+      setIsBusy(false)
       setArchivePrompt(null)
     }
   }
@@ -266,7 +247,7 @@ function CampingplaetzePageContent() {
         title="Campingplatz löschen"
         description="Möchten Sie diesen Campingplatz wirklich löschen? Existiert der Platz nicht mehr (dauerhaft geschlossen), sollten Sie ihn nach Abgleich mit den Urlaubsreisen archivieren statt zu löschen. Ist er noch Urlaubsreisen zugeordnet, werden Sie zum Archivieren aufgefordert."
         onConfirm={executeDelete}
-        isLoading={isLoading}
+        isLoading={isBusy}
       />
 
       <ConfirmDialog
@@ -277,7 +258,7 @@ function CampingplaetzePageContent() {
         title="Ins Archiv verschieben"
         description="Dieser Campingplatz ist bereits Urlaubsreisen zugeordnet und kann nicht endgültig gelöscht werden. Im Archiv bleibt er in der Historie erhalten (z. B. wenn der Platz nicht mehr existiert). Bestehende Urlaubs-Zuordnungen bleiben sichtbar."
         onConfirm={executeArchive}
-        isLoading={isLoading}
+        isLoading={isBusy}
       />
     </PageShell>
   )
