@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { parseJsonBody, serverError, zJsonObject } from '@/lib/api-handler'
 import { getDB } from '@/lib/db/client'
-import { mitreisendenGruppeExists } from '@/lib/db/mitreisende'
+import { hasAnyMitreisendenGruppe, mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
   getTransportVehiclesWithFestgewicht,
   createTransportVehicle,
@@ -118,12 +118,19 @@ function parseTransportBody(body: Record<string, unknown>): TransportVehicleInpu
   }
 }
 
-/** Haushalt prüfen; Default wird einmalig in create/updateTransportVehicle gesetzt. */
+/**
+ * Haushalt prüfen; Default wird einmalig in create/updateTransportVehicle gesetzt.
+ * Ohne Angabe muss es mindestens einen Haushalt geben – sonst schlägt der Default
+ * (Fremdschlüssel auf `mitreisenden_gruppe`) mit einem 500er fehl.
+ */
 async function validateGruppeIdForWrite(
   db: Awaited<ReturnType<typeof getDB>>,
   parsed: TransportVehicleInput
 ): Promise<{ error: string } | null> {
-  if (!parsed.gruppeId) return null
+  if (!parsed.gruppeId) {
+    if (await hasAnyMitreisendenGruppe(db)) return null
+    return { error: 'Bitte zuerst unter Mitreisende einen Haushalt anlegen.' }
+  }
   if (!(await mitreisendenGruppeExists(db, parsed.gruppeId))) {
     return { error: 'Haushalt nicht gefunden' }
   }

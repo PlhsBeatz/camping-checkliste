@@ -210,6 +210,12 @@ export async function mitreisendenGruppeExists(db: D1Database, id: string): Prom
   return row != null
 }
 
+/** Gibt es überhaupt einen Haushalt? (Default-Zuordnung braucht mindestens einen) */
+export async function hasAnyMitreisendenGruppe(db: D1Database): Promise<boolean> {
+  const row = await db.prepare('SELECT 1 AS ok FROM mitreisenden_gruppe LIMIT 1').first<{ ok: number }>()
+  return row != null
+}
+
 export async function getMitreisenderStammdaten(
   db: D1Database,
   id: string
