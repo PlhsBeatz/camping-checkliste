@@ -28,6 +28,17 @@ export const WARMUP_PATHS = [
   '/api/packing-items?vacationId=warmup',
   '/api/main-categories',
   '/api/categories',
+  // Packliste lädt beim Öffnen zusätzlich diese Routen
+  '/api/mitreisende',
+  '/api/mitreisende?vacationId=warmup',
+  '/api/equipment-items',
+  '/api/transport-vehicles',
+  '/api/rastplaetze',
+  '/api/attention?count=1',
+  '/api/suggestions?count=1',
+  '/api/profile/push-settings',
+  '/api/profile/reise-gps',
+  '/api/push/subscribe',
 ]
 
 /** Test-Zugang für die frische E2E-DB (nur lokal, keine echten Daten). */

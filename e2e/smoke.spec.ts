@@ -69,8 +69,8 @@ test('Packliste abhaken', async ({ page, request }) => {
   const vacationId = await createPacklisteMitEintrag(request, was)
 
   await gotoHydrated(page, `/packliste?vacation=${vacationId}`)
-  const eintrag = page.getByText(was).first()
-  await expect(eintrag).toBeVisible()
+  // Erster Aufruf im Dev-Server kann dauern (Routen werden on demand kompiliert)
+  await expect(page.getByText(was).first()).toBeVisible({ timeout: 60_000 })
   await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
 
   await expect.poll(() => isGepackt(request, vacationId, was)).toBe(true)
@@ -81,7 +81,7 @@ test('Offline abhaken → online synchronisiert', async ({ page, context, reques
   const vacationId = await createPacklisteMitEintrag(request, was)
 
   await gotoHydrated(page, `/packliste?vacation=${vacationId}`)
-  await expect(page.getByText(was).first()).toBeVisible()
+  await expect(page.getByText(was).first()).toBeVisible({ timeout: 60_000 })
 
   await context.setOffline(true)
   await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
