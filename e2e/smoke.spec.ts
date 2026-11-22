@@ -73,7 +73,8 @@ test('Packliste abhaken', async ({ page, request }) => {
   await expect(page.getByText(was).first()).toBeVisible({ timeout: 60_000 })
   await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
 
-  await expect.poll(() => isGepackt(request, vacationId, was)).toBe(true)
+  // Erster PUT nach Serverstart kann im Dev-Server >20 s dauern (on-demand-Kompilierung)
+  await expect.poll(() => isGepackt(request, vacationId, was), { timeout: 60_000 }).toBe(true)
 })
 
 test('Offline abhaken → online synchronisiert', async ({ page, context, request }) => {
