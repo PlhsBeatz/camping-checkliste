@@ -9,21 +9,19 @@ import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { BrandSpinner } from '@/components/brand-spinner'
 import { CardGridSkeleton } from '@/components/list-skeleton'
-import type { ApiResponse } from '@/lib/api-types'
-import type { Vacation } from '@/lib/db/types'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { VerbrauchMessungSection } from '@/components/verbrauch/verbrauch-messung-section'
 import { VerbrauchUebersichtKarten } from '@/components/verbrauch/verbrauch-uebersicht-karten'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
+import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
+import { queryKeys } from '@/lib/query-keys'
 import {
   getCachedVerbrauchMessungen,
   getCachedVerbrauchMedien,
-  getCachedVacations,
 } from '@/lib/offline-sync'
 import {
   cacheVerbrauchMessungen,
   cacheVerbrauchMedien,
-  cacheVacations,
 } from '@/lib/offline-db'
 
 function VerbrauchPageContent() {
@@ -31,12 +29,34 @@ function VerbrauchPageContent() {
   const searchParams = useSearchParams()
   const mediumParam = searchParams.get('medium')?.trim() || ''
   const { canReadWartung, canWriteWartung, canAccessConfig, loading: authLoading } = useAuth()
-  const [medien, setMedien] = useState<VerbrauchMedium[]>([])
-  const [messungen, setMessungen] = useState<VerbrauchMessung[]>([])
-  const [vacations, setVacations] = useState<Vacation[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryEnabled = !authLoading && canReadWartung
+  const medienQuery = useOfflineApiQuery<VerbrauchMedium[]>({
+    queryKey: queryKeys.verbrauchMedien.active,
+    url: '/api/verbrauch-medien?active=1',
+    init: { cache: 'no-store' },
+    cacheBust: true,
+    cacheWrite: cacheVerbrauchMedien,
+    cacheRead: getCachedVerbrauchMedien,
+    empty: [],
+    enabled: queryEnabled,
+  })
+  const messungenQuery = useOfflineApiQuery<VerbrauchMessung[]>({
+    queryKey: queryKeys.verbrauchMessungen.list,
+    url: '/api/verbrauch-messungen',
+    init: { cache: 'no-store' },
+    cacheBust: true,
+    cacheWrite: cacheVerbrauchMessungen,
+    cacheRead: getCachedVerbrauchMessungen,
+    empty: [],
+    enabled: queryEnabled,
+  })
+  const vacationsQuery = useVacationsQuery({ enabled: queryEnabled })
+  const medien = medienQuery.data
+  const messungen = messungenQuery.data
+  const vacations = vacationsQuery.data
+  const setMessungen = messungenQuery.setData
+  const loading = medienQuery.isPending || messungenQuery.isPending
   const [activeMediumKey, setActiveMediumKey] = useState<string>('')
-  const loadSeqRef = useRef(0)
   const appliedMediumParamRef = useRef<string | null>(null)
 
   const activeMedien = useMemo(() => medien.filter((m) => m.ist_aktiv), [medien])
@@ -59,11 +79,6 @@ function VerbrauchPageContent() {
     [router, searchParams]
   )
 
-  const fetchNoStore = useCallback((url: string) => {
-    const sep = url.includes('?') ? '&' : '?'
-    return fetch(`${url}${sep}_=${Date.now()}`, { cache: 'no-store' })
-  }, [])
-
   useEffect(() => {
     if (authLoading) return
     if (!canReadWartung) {
@@ -81,7 +96,7 @@ function VerbrauchPageContent() {
       void cacheVerbrauchMessungen(next)
       return next
     })
-  }, [])
+  }, [setMessungen])
 
   const removeMessung = useCallback((id: string) => {
     setMessungen((prev) => {
@@ -89,57 +104,14 @@ function VerbrauchPageContent() {
       void cacheVerbrauchMessungen(next)
       return next
     })
-  }, [])
+  }, [setMessungen])
 
+  const refetchMedien = medienQuery.refetch
+  const refetchMessungen = messungenQuery.refetch
+  const refetchVacations = vacationsQuery.refetch
   const load = useCallback(async () => {
-    const seq = ++loadSeqRef.current
-    try {
-      const [medienRes, verbrRes, vacRes] = await Promise.all([
-        fetchNoStore('/api/verbrauch-medien?active=1'),
-        fetchNoStore('/api/verbrauch-messungen'),
-        fetchNoStore('/api/vacations'),
-      ])
-      const medienData = (await medienRes.json()) as ApiResponse<VerbrauchMedium[]>
-      const verbrData = (await verbrRes.json()) as ApiResponse<VerbrauchMessung[]>
-      const vacData = (await vacRes.json()) as ApiResponse<Vacation[]>
-
-      if (seq !== loadSeqRef.current) return
-
-      if (medienData.success && medienData.data) {
-        setMedien(medienData.data)
-        await cacheVerbrauchMedien(medienData.data)
-      }
-      if (verbrData.success && verbrData.data) {
-        setMessungen(verbrData.data)
-        await cacheVerbrauchMessungen(verbrData.data)
-      }
-      if (vacData.success && vacData.data) {
-        setVacations(vacData.data)
-        await cacheVacations(vacData.data)
-      }
-    } catch (error) {
-      console.error('Verbrauch load failed:', error)
-      if (seq !== loadSeqRef.current) return
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cachedM = await getCachedVerbrauchMedien()
-        if (cachedM.length > 0) setMedien(cachedM)
-        const cachedV = await getCachedVerbrauchMessungen()
-        if (cachedV.length > 0) setMessungen(cachedV)
-        const cachedVac = await getCachedVacations()
-        if (cachedVac.length > 0) setVacations(cachedVac)
-      }
-    } finally {
-      if (seq === loadSeqRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [fetchNoStore])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useReconnectRefetch(load)
+    await Promise.all([refetchMedien(), refetchMessungen(), refetchVacations()])
+  }, [refetchMedien, refetchMessungen, refetchVacations])
 
   useEffect(() => {
     if (activeMedien.length === 0) {

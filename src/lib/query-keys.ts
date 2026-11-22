@@ -4,6 +4,24 @@
  * trifft alle Varianten eines Bereichs.
  */
 export const queryKeys = {
+  profile: {
+    homeLocation: (userId: string | null) => ['profile', 'home-location', userId] as const,
+  },
+  suggestions: {
+    all: ['suggestions'] as const,
+    list: ['suggestions', 'list'] as const,
+    platzplan: (campingplatzId: string) => ['suggestions', 'platzplan', campingplatzId] as const,
+  },
+  tags: {
+    list: ['tags', 'list'] as const,
+  },
+  tagKategorien: {
+    list: ['tag-kategorien', 'list'] as const,
+  },
+  mitreisende: {
+    all: ['mitreisende'] as const,
+    withGruppen: ['mitreisende', 'with-gruppen'] as const,
+  },
   vacations: {
     list: ['vacations', 'list'] as const,
   },
@@ -18,6 +36,7 @@ export const queryKeys = {
   },
   transportVehicles: {
     all: ['transport-vehicles'] as const,
+    list: ['transport-vehicles', 'list'] as const,
     forPackliste: (vacationId: string | null, usedIdsKey: string) =>
       ['transport-vehicles', 'packliste', { vacationId, usedIdsKey }] as const,
   },
@@ -25,11 +44,19 @@ export const queryKeys = {
     all: ['campingplaetze'] as const,
     list: ['campingplaetze', 'list'] as const,
   },
+  faelligkeiten: {
+    all: ['faelligkeiten'] as const,
+    dashboard: ['faelligkeiten', 'dashboard'] as const,
+  },
   faelligkeitVorlagen: {
     list: ['faelligkeit-vorlagen', 'list'] as const,
   },
   verbrauchMedien: {
     list: ['verbrauch-medien', 'list'] as const,
+    active: ['verbrauch-medien', 'active'] as const,
+  },
+  verbrauchMessungen: {
+    list: ['verbrauch-messungen', 'list'] as const,
   },
   rastplaetze: {
     all: ['rastplaetze'] as const,

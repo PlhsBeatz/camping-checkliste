@@ -38,9 +38,14 @@ export function offlineQueryFn<T>(opts: {
   cacheWrite: (data: T) => Promise<void>
   cacheRead?: () => Promise<T | null>
   init?: RequestInit
+  /** Zeitstempel-Parameter anhängen (umgeht HTTP-/Service-Worker-Caches) */
+  cacheBust?: boolean
 }): () => Promise<T> {
   return async () => {
-    const { data, ok } = await fetchAndCache<T>(opts.url, opts.cacheWrite, opts.cacheRead, opts.init)
+    const url = opts.cacheBust
+      ? `${opts.url}${opts.url.includes('?') ? '&' : '?'}_=${Date.now()}`
+      : opts.url
+    const { data, ok } = await fetchAndCache<T>(url, opts.cacheWrite, opts.cacheRead, opts.init)
     if (!ok || data === null) throw new ApiQueryError(`Laden fehlgeschlagen: ${opts.url}`)
     return data
   }

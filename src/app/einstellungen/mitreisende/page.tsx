@@ -5,72 +5,63 @@ import { ConfigPageLayout } from '@/components/config-page-layout'
 import { TravelersManager } from '@/components/travelers-manager'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
 import { UserPlus, UsersRound } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Mitreisender, MitreisendenGruppe } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { getCachedMitreisende, getCachedMitreisendenGruppen } from '@/lib/offline-sync'
 import { cacheMitreisende, cacheMitreisendenGruppen } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { queryKeys } from '@/lib/query-keys'
+
+const EMPTY_MITREISENDE: Mitreisender[] = []
+const EMPTY_GRUPPEN: MitreisendenGruppe[] = []
+
+/** Personen + Haushalte in einem Request; offline/Fehler aus IndexedDB. */
+async function loadMitreisendeMitGruppen(): Promise<{
+  mitreisende: Mitreisender[]
+  gruppen: MitreisendenGruppe[]
+}> {
+  try {
+    const res = await fetch('/api/mitreisende?includeGroups=1')
+    const data = (await res.json()) as ApiResponse<Mitreisender[]> & {
+      gruppen?: MitreisendenGruppe[]
+    }
+    if (res.ok && data.success && data.data) {
+      const gruppen = data.gruppen ?? []
+      await Promise.all([
+        cacheMitreisende(data.data),
+        data.gruppen ? cacheMitreisendenGruppen(data.gruppen) : Promise.resolve(),
+      ]).catch((e) => console.warn('Mitreisende-Cache fehlgeschlagen:', e))
+      return { mitreisende: data.data, gruppen }
+    }
+  } catch (error) {
+    console.error('Failed to fetch mitreisende:', error)
+  }
+  const [mitreisende, gruppen] = await Promise.all([
+    getCachedMitreisende(),
+    getCachedMitreisendenGruppen(),
+  ])
+  if (mitreisende.length === 0 && gruppen.length === 0) {
+    throw new Error('Mitreisende konnten nicht geladen werden')
+  }
+  return { mitreisende, gruppen }
+}
 
 export default function MitreisendePage() {
-  const [allMitreisende, setAllMitreisende] = useState<Mitreisender[]>([])
-  const [gruppen, setGruppen] = useState<MitreisendenGruppe[]>([])
   const [fabMenuOpen, setFabMenuOpen] = useState(false)
   const [openNewTravelerTrigger, setOpenNewTravelerTrigger] = useState(false)
   const [openNewGroupTrigger, setOpenNewGroupTrigger] = useState(false)
 
-  const applyMitreisendeResponse = async (
-    data: ApiResponse<Mitreisender[]> & { gruppen?: MitreisendenGruppe[] }
-  ) => {
-    if (data.success && data.data) {
-      setAllMitreisende(data.data)
-      await cacheMitreisende(data.data)
-    }
-    if (data.success && data.gruppen) {
-      setGruppen(data.gruppen)
-      await cacheMitreisendenGruppen(data.gruppen)
-    }
-  }
-
-  useEffect(() => {
-    const fetchAllMitreisende = async () => {
-      try {
-        const res = await fetch('/api/mitreisende?includeGroups=1')
-        const data = (await res.json()) as ApiResponse<Mitreisender[]> & { gruppen?: MitreisendenGruppe[] }
-        await applyMitreisendeResponse(data)
-      } catch (error) {
-        console.error('Failed to fetch mitreisende:', error)
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const [cached, cachedGruppen] = await Promise.all([
-            getCachedMitreisende(),
-            getCachedMitreisendenGruppen(),
-          ])
-          if (cached.length > 0) setAllMitreisende(cached)
-          if (cachedGruppen.length > 0) setGruppen(cachedGruppen)
-        }
-      }
-    }
-    fetchAllMitreisende()
-  }, [])
+  const { data, refetch } = useQuery({
+    queryKey: queryKeys.mitreisende.withGruppen,
+    queryFn: loadMitreisendeMitGruppen,
+  })
+  const allMitreisende = data?.mitreisende ?? EMPTY_MITREISENDE
+  const gruppen = data?.gruppen ?? EMPTY_GRUPPEN
 
   const handleRefresh = async () => {
-    try {
-      const res = await fetch('/api/mitreisende?includeGroups=1')
-      const data = (await res.json()) as ApiResponse<Mitreisender[]> & { gruppen?: MitreisendenGruppe[] }
-      await applyMitreisendeResponse(data)
-    } catch {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const [cached, cachedGruppen] = await Promise.all([
-          getCachedMitreisende(),
-          getCachedMitreisendenGruppen(),
-        ])
-        if (cached.length > 0) setAllMitreisende(cached)
-        if (cachedGruppen.length > 0) setGruppen(cachedGruppen)
-      }
-    }
+    await refetch()
   }
-
-  useReconnectRefetch(handleRefresh)
 
   return (
     <ConfigPageLayout

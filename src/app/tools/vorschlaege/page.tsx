@@ -1,6 +1,7 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
@@ -10,35 +11,33 @@ import {
   SuggestionsEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
 import { TempPromoteEquipmentDialog } from '@/components/temp-promote-equipment-dialog'
-import type { ApiResponse } from '@/lib/api-types'
+import { fetchApiData } from '@/lib/api-query'
+import { queryKeys } from '@/lib/query-keys'
 import type { SmartSuggestion } from '@/lib/smart-suggestions'
 import { notifySmartSuggestionsChanged } from '@/lib/smart-suggestions-events'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import { useSmartSuggestionAct } from '@/hooks/use-smart-suggestion-act'
 import { useSuggestionFocusFlash, useSuggestionFocusId } from '@/hooks/use-suggestion-focus-flash'
 import { useAuth } from '@/components/auth-provider'
 import { useTempPromoteEquipment } from '@/hooks/use-temp-promote-equipment'
 
+const EMPTY_SUGGESTIONS: SmartSuggestion[] = []
+
 function VorschlaegePageContent() {
   const focusId = useSuggestionFocusId()
   const { canAccessConfig } = useAuth()
-  const [items, setItems] = useState<SmartSuggestion[]>([])
-
-  const load = useCallback(async () => {
-    const res = await fetch('/api/suggestions', { cache: 'no-store' })
-    const json = (await res.json()) as ApiResponse<SmartSuggestion[]>
-    if (json.success && json.data) {
-      setItems(json.data)
-      notifySmartSuggestionsChanged(json.data.length)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-  useReconnectRefetch(() => {
-    void load()
+  const { data: items = EMPTY_SUGGESTIONS, refetch } = useQuery({
+    queryKey: queryKeys.suggestions.list,
+    queryFn: async () => {
+      const data = await fetchApiData<SmartSuggestion[]>('/api/suggestions', { cache: 'no-store' })
+      notifySmartSuggestionsChanged(data.length)
+      return data
+    },
+    // Vorschläge ändern sich serverseitig (Cron/Ingest) – beim Öffnen immer frisch
+    staleTime: 0,
   })
+  const load = useCallback(async () => {
+    await refetch()
+  }, [refetch])
 
   const { busyId, act } = useSmartSuggestionAct(load)
   const focusReady = Boolean(focusId && items.some((s) => s.id === focusId))
