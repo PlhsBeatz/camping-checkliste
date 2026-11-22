@@ -6,6 +6,7 @@
 export const queryKeys = {
   profile: {
     homeLocation: (userId: string | null) => ['profile', 'home-location', userId] as const,
+    pushSettings: ['profile', 'push-settings'] as const,
   },
   suggestions: {
     all: ['suggestions'] as const,
@@ -43,6 +44,16 @@ export const queryKeys = {
   campingplaetze: {
     all: ['campingplaetze'] as const,
     list: ['campingplaetze', 'list'] as const,
+  },
+  optimierungen: {
+    all: ['optimierungen'] as const,
+    list: ['optimierungen', 'list'] as const,
+    detail: (id: string) => ['optimierungen', 'detail', id] as const,
+    fotos: (id: string) => ['optimierungen', 'fotos', id] as const,
+  },
+  feedback: {
+    mine: ['feedback', 'mine'] as const,
+    roadmap: ['feedback', 'roadmap'] as const,
   },
   faelligkeiten: {
     all: ['faelligkeiten'] as const,

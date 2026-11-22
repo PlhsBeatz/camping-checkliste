@@ -52,9 +52,12 @@ export function useOfflineApiQuery<T>(opts: {
   })
 
   const keyHash = JSON.stringify(queryKey)
+  /** Wie ein `useState`-Setter: neuer Wert oder Updater auf dem aktuellen Stand. */
   const setData = useCallback(
-    (update: (prev: T) => T) => {
-      queryClient.setQueryData<T>(JSON.parse(keyHash) as QueryKey, (prev) => update(prev ?? empty))
+    (update: T | ((prev: T) => T)) => {
+      queryClient.setQueryData<T>(JSON.parse(keyHash) as QueryKey, (prev) =>
+        typeof update === 'function' ? (update as (p: T) => T)(prev ?? empty) : update
+      )
     },
     [queryClient, keyHash, empty]
   )
