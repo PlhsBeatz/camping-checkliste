@@ -35,3 +35,8 @@ data.sql
 # Altes Build-Artefakt (next-pwa/Workbox), wird nicht mehr genutzt
 public/workbox-*.js
 
+
+# --- Tests ---
+e2e/.auth/
+playwright-report/
+test-results/

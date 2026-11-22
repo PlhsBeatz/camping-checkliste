@@ -1,0 +1,93 @@
+import { expect, test, type APIRequestContext } from '@playwright/test'
+import { ADMIN, apiJson, gotoHydrated, unique } from './helpers'
+
+/** Urlaub + Kategorie + temporärer Packlisten-Eintrag über die API (schnell, ohne UI). */
+async function createPacklisteMitEintrag(request: APIRequestContext, was: string) {
+  const hk = await apiJson<{ id: string }>(request, 'POST', '/api/main-categories', { titel: unique('HK') })
+  const kat = await apiJson<{ id: string }>(request, 'POST', '/api/categories', {
+    titel: unique('Kategorie'),
+    hauptkategorieId: hk.id,
+  })
+  const vac = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+    titel: unique('Packtest'),
+    startdatum: '2027-07-01',
+    enddatum: '2027-07-08',
+  })
+  await apiJson(request, 'POST', '/api/packing-items', {
+    vacationId: vac.data.id,
+    temporary: true,
+    was,
+    kategorieId: kat.id,
+  })
+  return vac.data.id
+}
+
+async function isGepackt(request: APIRequestContext, vacationId: string, was: string): Promise<boolean> {
+  const res = await request.get(`/api/packing-items?vacationId=${vacationId}`)
+  const body = (await res.json()) as { data: { was: string; gepackt: boolean }[] }
+  return body.data.find((i) => i.was === was)?.gepackt ?? false
+}
+
+test.describe('Login', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test('meldet mit gültigen Zugangsdaten an und lehnt falsche ab', async ({ page }) => {
+    await gotoHydrated(page, '/login')
+    await page.locator('#email').fill(ADMIN.email)
+    await page.locator('#password').fill('falsches-passwort-123')
+    await page.getByRole('button', { name: /anmelden/i }).click()
+    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByText(/ungültig|falsch|fehlgeschlagen/i).first()).toBeVisible()
+
+    await page.locator('#password').fill(ADMIN.password)
+    await page.getByRole('button', { name: /anmelden/i }).click()
+    await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 })
+  })
+})
+
+test('Urlaub anlegen', async ({ page }) => {
+  const titel = unique('Sommer am See')
+  await gotoHydrated(page, '/urlaube')
+  await page.getByRole('button', { name: 'Neuer Urlaub' }).click()
+  await page.locator('#titel').fill(titel)
+
+  await page.getByRole('button', { name: /Start- und Enddatum wählen/ }).click()
+  // Zeitraum im zweiten angezeigten Monat (immer in der Zukunft – die Liste zeigt nur kommende Reisen)
+  const naechsterMonat = page.getByRole('grid').nth(1)
+  const tag = (n: number) =>
+    naechsterMonat.locator('button[name="day"]:not(.day-outside)', { hasText: new RegExp(`^${n}$`) })
+  await tag(10).click()
+  await tag(15).click()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Urlaub erstellen' }).click()
+  await expect(page.getByText(titel).first()).toBeVisible()
+})
+
+test('Packliste abhaken', async ({ page, request }) => {
+  const was = unique('Zeltheringe')
+  const vacationId = await createPacklisteMitEintrag(request, was)
+
+  await gotoHydrated(page, `/packliste?vacation=${vacationId}`)
+  const eintrag = page.getByText(was).first()
+  await expect(eintrag).toBeVisible()
+  await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
+
+  await expect.poll(() => isGepackt(request, vacationId, was)).toBe(true)
+})
+
+test('Offline abhaken → online synchronisiert', async ({ page, context, request }) => {
+  const was = unique('Taschenlampe')
+  const vacationId = await createPacklisteMitEintrag(request, was)
+
+  await gotoHydrated(page, `/packliste?vacation=${vacationId}`)
+  await expect(page.getByText(was).first()).toBeVisible()
+
+  await context.setOffline(true)
+  await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
+  // Server kennt die Änderung noch nicht
+  expect(await isGepackt(request, vacationId, was)).toBe(false)
+
+  await context.setOffline(false)
+  await expect.poll(() => isGepackt(request, vacationId, was), { timeout: 60_000 }).toBe(true)
+})

@@ -54,6 +54,38 @@
       "triggers": {
         "crons": []
       }
+    },
+    // Nur lokal für Playwright (`pnpm test:e2e`, über NEXT_DEV_WRANGLER_ENV=e2e): eigene lokale
+    // D1 neben der Dev-DB, damit Tests keine Dev-Daten anfassen. Wird nie deployt.
+    "e2e": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "camping-db-e2e",
+          "database_id": "00000000-0000-4000-8000-0000000000e2",
+          "migrations_dir": "./migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "CAMPING_PHOTOS",
+          "bucket_name": "camping-packliste-photos-e2e"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "PACKING_SYNC_DO",
+            "class_name": "PackingSyncDO"
+          }
+        ]
+      },
+      "vars": {
+        "NEXTJS_ENV": "development"
+      },
+      "triggers": {
+        "crons": []
+      }
     }
   },
   "d1_databases": [
