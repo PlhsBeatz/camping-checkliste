@@ -3,7 +3,21 @@ import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { createBookingImportPending } from '@/lib/booking-db'
 import { stripHtml } from '@/lib/booking-email-parser'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const importSchema = z.object({
+  betreff: zText(1000).optional(),
+  subject: zText(1000).optional(),
+  absender: zText(500).optional(),
+  from: zText(500).optional(),
+  // E-Mail-Inhalte können groß sein (HTML-Mails), aber nicht beliebig
+  inhalt: z.string().max(500_000).optional(),
+  text: z.string().max(500_000).optional(),
+  html: z.string().max(1_000_000).optional(),
+  message_id: zText(500).optional(),
+})
+
 
 /** Webhook für weitergeleitete Buchungs-E-Mails (Integration-Token oder Apps Script). */
 export async function POST(request: NextRequest) {
@@ -13,16 +27,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      betreff?: string
-      subject?: string
-      absender?: string
-      from?: string
-      inhalt?: string
-      text?: string
-      html?: string
-      message_id?: string
-    }
+    const parsedBody = await parseJsonBody(request, importSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const betreff = body.betreff ?? body.subject ?? ''
     const absender = body.absender ?? body.from ?? null

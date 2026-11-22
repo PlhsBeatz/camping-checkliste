@@ -12,7 +12,25 @@ import {
 } from '@/lib/integration-db'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const createSchema = z.object({
+  name: zText(100).optional(),
+  url: zText(2000).optional(),
+  enabled_events: z.array(z.string().max(100)).max(50).optional(),
+})
+
+const updateSchema = z.object({
+  id: zOptId.optional(),
+  name: zText(100).optional(),
+  url: zText(2000).optional(),
+  enabled: z.boolean().optional(),
+  enabled_events: z.array(z.string().max(100)).max(50).optional(),
+})
+
+const actionSchema = z.object({ id: zOptId.optional(), action: zText(50).optional() })
+
 
 function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -44,11 +62,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireSystemAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as {
-      name?: string
-      url?: string
-      enabled_events?: IntegrationEventType[]
-    }
+    const parsedBody = await parseJsonBody(request, createSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const name = body.name?.trim()
     const url = body.url?.trim()
     if (!name || !url) {
@@ -93,13 +109,9 @@ export async function PUT(request: NextRequest) {
     const adminErr = requireSystemAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as {
-      id?: string
-      name?: string
-      url?: string
-      enabled?: boolean
-      enabled_events?: IntegrationEventType[]
-    }
+    const parsedBody = await parseJsonBody(request, updateSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (!body.id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
@@ -155,7 +167,9 @@ export async function PATCH(request: NextRequest) {
     const adminErr = requireSystemAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    const body = (await request.json()) as { id?: string; action?: string }
+    const parsedBody = await parseJsonBody(request, actionSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     if (body.action !== 'test' || !body.id) {
       return NextResponse.json({ error: 'action=test und id erforderlich' }, { status: 400 })
     }

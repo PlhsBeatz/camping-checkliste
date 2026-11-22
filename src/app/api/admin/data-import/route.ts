@@ -3,7 +3,14 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+// Das Bundle selbst prüft normalizeImportBundle (Struktur, Versionen, Warnungen)
+const importSchema = z.object({
+  dryRun: z.boolean().optional(),
+  bundle: z.unknown(),
+})
 
 export async function POST(request: NextRequest) {
   try {
@@ -63,12 +70,9 @@ export async function POST(request: NextRequest) {
         }
       }
     } else {
-      let body: Record<string, unknown>
-      try {
-        body = (await request.json()) as Record<string, unknown>
-      } catch {
-        return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-      }
+      const parsedBody = await parseJsonBody(request, importSchema)
+      if (parsedBody instanceof NextResponse) return parsedBody
+      const body = parsedBody.data
 
       dryRun = body.dryRun === true
       const rawBundle = body.bundle

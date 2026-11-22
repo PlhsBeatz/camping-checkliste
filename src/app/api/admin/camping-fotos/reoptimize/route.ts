@@ -9,7 +9,13 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
-import { serverError } from '@/lib/api-handler'
+import { formatZodError, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const reoptimizeSchema = z.object({
+  dryRun: z.boolean().optional(),
+  batchOffset: z.number().int().min(0).max(1_000_000).optional(),
+})
 
 /**
  * Cloudflare Workers Free: ca. 10 ms CPU und max. 50 Subrequests je Aufruf.
@@ -73,12 +79,18 @@ export async function POST(request: NextRequest) {
     const adminErr = requireAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    let body: { dryRun?: boolean; batchOffset?: number } = {}
+    // Leerer oder fehlender Body ist erlaubt (Standardwerte)
+    let raw: unknown = {}
     try {
-      body = (await request.json()) as { dryRun?: boolean; batchOffset?: number }
+      raw = await request.json()
     } catch {
-      body = {}
+      raw = {}
     }
+    const parsed = reoptimizeSchema.safeParse(raw ?? {})
+    if (!parsed.success) {
+      return NextResponse.json({ success: false, error: formatZodError(parsed.error) }, { status: 400 })
+    }
+    const body = parsed.data
 
     const dryRun = body.dryRun === true
     const batchOffset = Math.max(0, Math.floor(Number(body.batchOffset ?? 0)))

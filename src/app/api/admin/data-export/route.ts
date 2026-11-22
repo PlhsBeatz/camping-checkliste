@@ -3,7 +3,19 @@ import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { buildBackupBundle, type BackupPreset, type ExportOptions } from '@/lib/data-backup'
 import { buildBackupZipBuffer } from '@/lib/data-backup/backup-zip'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError } from '@/lib/api-handler'
+import { z } from 'zod'
+
+// Einzelwerte werden unten zusätzlich tolerant normalisiert (parsePresets & Co.)
+const exportSchema = z.object({
+  presets: z.unknown().optional(),
+  vacationIds: z.array(z.unknown()).max(1000).optional(),
+  autoClosure: z.boolean().optional(),
+  includeAuth: z.boolean().optional(),
+  includeR2Photos: z.boolean().optional(),
+  r2PhotoBatchOffset: z.unknown().optional(),
+  r2PhotoBatchLimit: z.unknown().optional(),
+})
 
 function parsePresets(v: unknown): BackupPreset[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -54,12 +66,9 @@ export async function POST(request: NextRequest) {
     const adminErr = requireSystemAdmin(auth.userContext)
     if (adminErr) return adminErr
 
-    let body: Record<string, unknown>
-    try {
-      body = (await request.json()) as Record<string, unknown>
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
+    const parsedBody = await parseJsonBody(request, exportSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const options: ExportOptions = {
       presets: parsePresets(body.presets),
