@@ -68,7 +68,8 @@ import {
   shouldFetchRoute,
 } from '@/lib/client-route-info'
 import { isUsableRoutePolyline } from '@/lib/route-polyline'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
 import { getVacationCountdown } from '@/lib/vacation-helpers'
@@ -331,17 +332,71 @@ function RouteLeg({
   )
 }
 
+type VacationDetail = {
+  vacation: Vacation | null
+  mitreisende: Mitreisender[]
+  campingplaetze: Campingplatz[]
+  stays: VacationCampingStay[]
+  stayEmails: Record<string, UrlaubCampingplatzEmail[]>
+  error: string | null
+}
+
+const EMPTY_DETAIL: VacationDetail = {
+  vacation: null,
+  mitreisende: [],
+  campingplaetze: [],
+  stays: [],
+  stayEmails: {},
+  error: null,
+}
+
+/** Urlaub mit Mitreisenden und Aufenthalten laden; offline Grunddaten aus IndexedDB. */
+async function loadVacationDetail(id: string): Promise<VacationDetail> {
+  const fromCache = async (): Promise<VacationDetail | null> => {
+    if (typeof navigator === 'undefined' || navigator.onLine) return null
+    const v = (await getCachedVacations()).find((c) => c.id === id)
+    if (!v) return null
+    return { ...EMPTY_DETAIL, vacation: v, mitreisende: await getCachedVacationMitreisende(id) }
+  }
+  try {
+    const res = await fetch(`/api/vacations/${id}`)
+    const data = (await res.json()) as ApiResponse<{
+      vacation: Vacation
+      mitreisende: Mitreisender[]
+      campingplaetze: Campingplatz[]
+      stays?: VacationCampingStay[]
+      stayEmails?: Record<string, UrlaubCampingplatzEmail[]>
+    }>
+    if (!data.success || !data.data) {
+      return (await fromCache()) ?? { ...EMPTY_DETAIL, error: data.error ?? 'Nicht gefunden' }
+    }
+    return {
+      vacation: data.data.vacation,
+      mitreisende: data.data.mitreisende,
+      campingplaetze: data.data.campingplaetze,
+      stays: data.data.stays ?? [],
+      stayEmails: data.data.stayEmails ?? {},
+      error: null,
+    }
+  } catch {
+    return (await fromCache()) ?? { ...EMPTY_DETAIL, error: 'Laden fehlgeschlagen' }
+  }
+}
+
 export default function UrlaubDetailPage() {
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
   const { user, loading, canAccessConfig } = useAuth()
-  const [vacation, setVacation] = useState<Vacation | null>(null)
-  const [mitreisende, setMitreisende] = useState<Mitreisender[]>([])
-  const [campingplaetze, setCampingplaetze] = useState<Campingplatz[]>([])
-  const [stays, setStays] = useState<VacationCampingStay[]>([])
-  const [stayEmails, setStayEmails] = useState<Record<string, UrlaubCampingplatzEmail[]>>({})
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const detailQuery = useQuery({
+    queryKey: queryKeys.vacations.detail(id),
+    enabled: !!id,
+    queryFn: () => loadVacationDetail(id),
+  })
+  const detail = detailQuery.data ?? EMPTY_DETAIL
+  const { vacation, mitreisende, campingplaetze, stays, stayEmails } = detail
+  const loadError = detail.error
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -362,74 +417,16 @@ export default function UrlaubDetailPage() {
   const routeInfoRef = useRef(routeInfo)
   routeInfoRef.current = routeInfo
 
+  const refetchDetail = detailQuery.refetch
   const load = useCallback(async () => {
     if (!id) return
-    setLoadError(null)
-    try {
-      const res = await fetch(`/api/vacations/${id}`)
-      const data = (await res.json()) as ApiResponse<{
-        vacation: Vacation
-        mitreisende: Mitreisender[]
-        campingplaetze: Campingplatz[]
-        stays?: VacationCampingStay[]
-        stayEmails?: Record<string, UrlaubCampingplatzEmail[]>
-      }>
-      if (!data.success || !data.data) {
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const cached = await getCachedVacations()
-          const v = cached.find((c) => c.id === id)
-          if (v) {
-            setVacation(v)
-            setMitreisende(await getCachedVacationMitreisende(id))
-            setCampingplaetze([])
-            setStays([])
-            setStayEmails({})
-            return
-          }
-        }
-        setLoadError(data.error ?? 'Nicht gefunden')
-        setVacation(null)
-        setMitreisende([])
-        setCampingplaetze([])
-        setStays([])
-        setStayEmails({})
-        return
-      }
-      setVacation(data.data.vacation)
-      setMitreisende(data.data.mitreisende)
-      setCampingplaetze(data.data.campingplaetze)
-      setStays(data.data.stays ?? [])
-      setStayEmails(data.data.stayEmails ?? {})
-    } catch {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const cached = await getCachedVacations()
-        const v = cached.find((c) => c.id === id)
-        if (v) {
-          setVacation(v)
-          setMitreisende(await getCachedVacationMitreisende(id))
-          setCampingplaetze([])
-          setStays([])
-          return
-        }
-      }
-      setLoadError('Laden fehlgeschlagen')
-      setVacation(null)
-      setMitreisende([])
-      setCampingplaetze([])
-      setStays([])
-      setStayEmails({})
-    }
-  }, [id])
+    await refetchDetail()
+  }, [id, refetchDetail])
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login')
   }, [loading, user, router])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useReconnectRefetch(load)
 
   useEffect(() => {
     let aborted = false
@@ -1233,8 +1230,13 @@ export default function UrlaubDetailPage() {
           onOpenChange={setEditOpen}
           vacationId={vacation.id}
           onSaved={({ vacation: saved, campingplaetze: savedCamping }) => {
-            setVacation(saved)
-            setCampingplaetze(savedCamping)
+            // Sofort anzeigen, danach vollständig (Aufenthalte, E-Mails) nachladen
+            queryClient.setQueryData<VacationDetail>(queryKeys.vacations.detail(id), (prev) => ({
+              ...(prev ?? EMPTY_DETAIL),
+              vacation: saved,
+              campingplaetze: savedCamping,
+              error: null,
+            }))
             void load()
           }}
         />
