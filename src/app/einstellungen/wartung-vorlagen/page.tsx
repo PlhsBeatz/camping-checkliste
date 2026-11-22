@@ -3,7 +3,7 @@
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { FaelligkeitVorlagenManager } from '@/components/faelligkeit-vorlagen-manager'
 import { useCallback, useEffect, useState } from 'react'
-import type { FaelligkeitVorlage } from '@/lib/db'
+import type { FaelligkeitVorlage } from '@/lib/db/wartung'
 import type { ApiResponse } from '@/lib/api-types'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import { ListSkeleton } from '@/components/list-skeleton'

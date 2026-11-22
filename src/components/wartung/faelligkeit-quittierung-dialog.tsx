@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
-import type { Faelligkeit } from '@/lib/db'
+import type { Faelligkeit } from '@/lib/db/wartung'
 
 function todayYmd(): string {
   return new Date().toISOString().slice(0, 10)

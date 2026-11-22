@@ -3,8 +3,8 @@
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
-import type { Faelligkeit } from '@/lib/db'
-import type { EquipmentFaelligkeitDisposition } from '@/lib/db-wartung'
+import type { Faelligkeit } from '@/lib/db/wartung'
+import type { EquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 
 export type ReplaceWartungDisposition = Extract<
   EquipmentFaelligkeitDisposition,

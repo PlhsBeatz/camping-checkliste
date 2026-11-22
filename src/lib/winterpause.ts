@@ -3,7 +3,7 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
-import type { Vacation } from '@/lib/db'
+import type { Vacation } from '@/lib/db/types'
 import { findRelevantVacation, getDepartureDate, getTripPhase } from '@/lib/trip-readiness'
 
 /** Nächster Start muss weiter weg sein als diese Lücke, sonst zählt die Reisephase. */

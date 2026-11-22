@@ -30,8 +30,10 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
   `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
-- DB-Zugriff: `src/lib/db.ts` (sehr groß) sowie `db-wartung.ts`, `db-verbrauch.ts`, `db-attention.ts`.
-  Neue Funktionen bevorzugt in eigene, fachlich getrennte Dateien.
+- DB-Zugriff: Fachmodule unter `src/lib/db/` (`client.ts` für `getDB`/R2, `types.ts` für gemeinsame Typen,
+  dazu z. B. `vacations.ts`, `packing.ts`, `equipment.ts`, `campingplaetze.ts`, `wartung.ts`, `verbrauch.ts`).
+  Kein Sammel-Barrel – direkt aus dem Fachmodul importieren; Client-Komponenten nur Typen aus `@/lib/db/types`.
+  Neue Funktionen ins passende Fachmodul oder in ein neues, fachlich getrenntes.
 
 ## Befehle
 

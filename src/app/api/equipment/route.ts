@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getEquipmentItems, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getEquipmentItems } from '@/lib/db/equipment'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 import { serverError } from '@/lib/api-handler'
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const _db = await getDB(env)
 
-    // Note: createEquipmentItem is not yet implemented in db.ts
+    // Note: createEquipmentItem is not yet implemented in db/equipment.ts
     // This is a placeholder for future implementation
     logger.info('Create equipment item requested (nicht implementiert)', { route: '/api/equipment' })
 

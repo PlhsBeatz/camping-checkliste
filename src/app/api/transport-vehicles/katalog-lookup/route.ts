@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, lookupWohnwagenKatalog, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { lookupWohnwagenKatalog } from '@/lib/db/transport'
 import { requireAuth } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

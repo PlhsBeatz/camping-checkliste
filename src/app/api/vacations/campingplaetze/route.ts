@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  CloudflareEnv,
-  getDB,
-  getVacations,
-  getVacation,
   getCampingplaetzeForVacation,
   getCampingplaetzeForVacationsBatch,
   setCampingplaetzeForVacation,
   type CampingStayInput,
-} from '@/lib/db'
+} from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getVacations, getVacation } from '@/lib/db/vacations'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'

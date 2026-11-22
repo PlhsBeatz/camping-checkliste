@@ -6,7 +6,7 @@ import {
   type CampingplatzRouteInfo,
 } from '@/lib/client-route-info'
 import type { HubTravelNav } from '@/lib/hub-travel-nav'
-import type { Rastplatz } from '@/lib/db'
+import type { Rastplatz } from '@/lib/db/types'
 import {
   ADAC_MAX_WAYPOINTS,
   googleMapsWaypointLimit,

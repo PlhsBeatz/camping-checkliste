@@ -1,12 +1,9 @@
 import type { D1Database } from '@cloudflare/workers-types'
-import {
-  addPackingItem,
-  getEquipmentItem,
-  getMitreisendeForVacation,
-  getPacklisteId,
-  getVacation,
-  updateCampingplatz,
-} from '@/lib/db'
+import { updateCampingplatz } from '@/lib/db/campingplaetze'
+import { getEquipmentItem } from '@/lib/db/equipment'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import { addPackingItem, getPacklisteId } from '@/lib/db/packing'
+import { getVacation } from '@/lib/db/vacations'
 import { packingAddFromEquipment } from '@/lib/packing-item-from-equipment'
 import { createAlternativeGroup } from '@/lib/packing-alternatives'
 import { isRejectedPlatzplanUrl } from '@/lib/platzplan-url'

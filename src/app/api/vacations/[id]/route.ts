@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  CloudflareEnv,
-  getDB,
-  getVacation,
-  getMitreisendeForVacation,
-  getCampingplaetzeForVacation,
-  getCampingStaysForVacation,
-} from '@/lib/db'
+import { getCampingplaetzeForVacation, getCampingStaysForVacation } from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import { getVacation } from '@/lib/db/vacations'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { getEmailsForStays } from '@/lib/booking-db'

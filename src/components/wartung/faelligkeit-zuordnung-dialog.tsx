@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { Category, EquipmentItem, MainCategory, TransportVehicle } from '@/lib/db'
+import type { Category, EquipmentItem, MainCategory, TransportVehicle } from '@/lib/db/types'
 import { groupEquipmentForPicker } from '@/lib/equipment-picker-groups'
 import { cn } from '@/lib/utils'
 

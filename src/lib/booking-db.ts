@@ -15,7 +15,7 @@ import {
   deriveAndPersistVacationDates,
   getCampingStaysForVacation,
   type CampingStayInput,
-} from './db'
+} from '@/lib/db/campingplaetze'
 import { mergeStayBookingFields } from './booking-merge'
 
 const MAX_TEXT_LEN = 8000

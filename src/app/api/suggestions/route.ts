@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getDB, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/user-roles'
 import { isSnoozePresetDays } from '@/lib/attention-snooze'

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv, getUserById, updateUserHomeLocation, deleteRoutesForUser } from '@/lib/db'
+import { deleteRoutesForUser } from '@/lib/db/campingplatz-routes'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getUserById, updateUserHomeLocation } from '@/lib/db/users'
 import { requireAuth } from '@/lib/api-auth'
 import { parseJsonBody, serverError, zText } from '@/lib/api-handler'
 import { z } from 'zod'

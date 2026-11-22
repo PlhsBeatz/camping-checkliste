@@ -1,4 +1,4 @@
-import type { Campingplatz } from '@/lib/db'
+import type { Campingplatz } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 
 /** ADAC-Places-Format: lat_lng_typ_routingPointType */

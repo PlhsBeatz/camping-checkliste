@@ -1,5 +1,5 @@
 import { buildAdacRouteUrl, formatAdacPlace, openPlaceInAdacMaps } from '@/lib/adac-maps'
-import type { Rastplatz } from '@/lib/db'
+import type { Rastplatz } from '@/lib/db/types'
 import { haversineDistanceKm } from '@/lib/routes'
 import { isPointNearAnyEncodedPolyline } from '@/lib/route-polyline'
 import { isPointInSegmentCorridor, type TravelSegment } from '@/lib/travel-segment'

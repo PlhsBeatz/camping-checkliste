@@ -26,9 +26,10 @@ import {
   EMPTY_ILLUSTRATION_CLASS,
   GearEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
-import type { EquipmentItem, VerbrauchMedium } from '@/lib/db'
+import type { EquipmentItem } from '@/lib/db/types'
+import type { VerbrauchMedium } from '@/lib/db/verbrauch'
 import type { ApiResponse } from '@/lib/api-types'
-import type { VerbrauchMediumAusruestungLink } from '@/lib/db-verbrauch'
+import type { VerbrauchMediumAusruestungLink } from '@/lib/db/verbrauch'
 import {
   VERBRAUCH_MEDIEN_KATALOG,
   type VerbrauchMessmodus,

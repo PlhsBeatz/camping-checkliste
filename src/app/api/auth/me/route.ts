@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, clearAuthCookie } from '@/lib/auth'
-import { userTokenVersion } from '@/lib/db-token-version'
+import { userTokenVersion } from '@/lib/db/token-version'
 import { isAdminRole, isSystemAdminRole } from '@/lib/auth'
-import { getDB, getUserById, getMitreisendeBerechtigungen, getMitreisenderStammdaten, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
+import { getUserById, getMitreisendeBerechtigungen } from '@/lib/db/users'
 import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {

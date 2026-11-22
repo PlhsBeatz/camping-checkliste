@@ -1,7 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import type { ParsedBookingFields } from './booking-types'
-import type { Campingplatz } from './db'
-import { getVacations, getCampingplaetze, getCampingStaysForVacations } from './db'
+import type { Campingplatz } from '@/lib/db/types'
+import { getCampingplaetze, getCampingStaysForVacations } from '@/lib/db/campingplaetze'
+import { getVacations } from '@/lib/db/vacations'
 
 export type StayMatchSuggestion = {
   urlaub_id: string

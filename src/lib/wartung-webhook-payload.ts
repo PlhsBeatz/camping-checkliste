@@ -1,7 +1,7 @@
 /**
  * CloudEvents-Payload für Wartungs-Webhooks (Erinnerung / Fälligkeit).
  */
-import type { Faelligkeit } from '@/lib/db-wartung'
+import type { Faelligkeit } from '@/lib/db/wartung'
 import { differenceCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
 import { resolveEffectiveDueDate } from '@/lib/faelligkeit-status'
 

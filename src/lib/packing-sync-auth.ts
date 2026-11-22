@@ -12,7 +12,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { getTokenFromRequest, verifyTokenWithSecret } from './auth'
 import { canAccessVacation, type UserContext } from './permissions'
 import type { UserRole } from './user-roles'
-import { userTokenVersion } from './db-token-version'
+import { userTokenVersion } from '@/lib/db/token-version'
 
 export type PackingSyncAuthResult =
   | { ok: true }

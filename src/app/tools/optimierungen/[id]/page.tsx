@@ -28,7 +28,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/components/auth-provider'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Optimierung, OptimierungFoto, OptimierungStatus, Vacation } from '@/lib/db'
+import type { Optimierung, OptimierungFoto, OptimierungStatus, Vacation } from '@/lib/db/types'
 import {
   fetchAndCache,
   getCachedOptimierungen,

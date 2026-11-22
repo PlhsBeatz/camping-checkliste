@@ -4,8 +4,8 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
-import type { Vacation } from '@/lib/db'
-import type { VerbrauchMessung } from '@/lib/db-verbrauch'
+import type { Vacation } from '@/lib/db/types'
+import type { VerbrauchMessung } from '@/lib/db/verbrauch'
 import { haversineDistanceKm } from '@/lib/routes'
 import type { GeoPoint } from '@/lib/sonnen-hub-arrival'
 import { isReturnHomeSegment, type TravelSegment } from '@/lib/travel-segment'

@@ -4,15 +4,15 @@ import {
   todayInAppTimezone,
 } from '@/lib/app-timezone'
 import type { ChecklisteHubAnlass } from '@/lib/checkliste-hub-anlass'
+import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
   Optimierung,
   PackingItem,
-  PackStatusData,
   Rastplatz,
   Vacation,
   VacationCampingStay,
-} from '@/lib/db'
-import type { Faelligkeit } from '@/lib/db-wartung'
+} from '@/lib/db/types'
+import type { Faelligkeit } from '@/lib/db/wartung'
 import { isSafetySnoozeBlocked, isSnoozeAllowedForItem } from '@/lib/attention-snooze'
 import {
   computePackingProgress,
@@ -35,7 +35,7 @@ import {
   type GeoPoint,
 } from '@/lib/sonnen-hub-arrival'
 import { formatBookingMoney } from '@/lib/booking-format'
-import type { RestzahlungAttentionStay } from '@/lib/db'
+import type { RestzahlungAttentionStay } from '@/lib/db/campingplaetze'
 
 export const MAX_ATTENTION_ITEMS = 7
 /** Optimierungen in der Todo-Liste: fällig innerhalb dieser Tage (oder überfällig). */

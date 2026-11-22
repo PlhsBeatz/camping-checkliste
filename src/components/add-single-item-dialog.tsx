@@ -14,7 +14,7 @@ import {
 } from '@/components/category-select-grouped'
 import { EquipmentItemFormFields } from '@/components/equipment/equipment-item-form-fields'
 import type { ApiResponse } from '@/lib/api-types'
-import type { EquipmentItem, MainCategory, Mitreisender, Tag, TagKategorie } from '@/lib/db'
+import type { EquipmentItem, MainCategory, Mitreisender, Tag, TagKategorie } from '@/lib/db/types'
 import { sortMitreisendeNachRolleUndName } from '@/lib/mitreisenden-sort'
 import { hasMultipleVacationGroups } from '@/lib/pauschal-gruppen'
 import {

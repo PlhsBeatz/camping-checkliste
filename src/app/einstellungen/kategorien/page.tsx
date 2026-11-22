@@ -5,7 +5,7 @@ import { ConfigPageLayout } from '@/components/config-page-layout'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
 import { FolderPlus, Layers } from 'lucide-react'
 import { useState, useEffect } from 'react'
-import { Category, MainCategory, TransportVehicle } from '@/lib/db'
+import { Category, MainCategory, TransportVehicle } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import {
   getCachedCategories,

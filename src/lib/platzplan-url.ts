@@ -1,4 +1,4 @@
-import type { Campingplatz } from './db'
+import type { Campingplatz } from '@/lib/db/types'
 
 function urlPathname(url: string): string {
   try {

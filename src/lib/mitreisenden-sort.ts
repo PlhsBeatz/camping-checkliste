@@ -1,4 +1,4 @@
-import type { Mitreisender } from '@/lib/db'
+import type { Mitreisender } from '@/lib/db/types'
 import type { UserRole } from '@/lib/user-roles'
 
 /**

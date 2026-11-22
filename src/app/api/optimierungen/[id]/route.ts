@@ -1,15 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  updateOptimierung,
-  deleteOptimierung,
-  getOptimierungById,
-  getCampingPhotosR2,
-  CloudflareEnv,
-  type OptimierungStatus,
-  type OptimierungBereich,
-  type OptimierungPrioritaet,
-} from '@/lib/db'
+import { getDB, getCampingPhotosR2, CloudflareEnv } from '@/lib/db/client'
+import { updateOptimierung, deleteOptimierung, getOptimierungById } from '@/lib/db/optimierungen'
+import type { OptimierungStatus, OptimierungBereich, OptimierungPrioritaet } from '@/lib/db/types'
 import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { isOptimierungFaelligkeitModus } from '@/lib/optimierung-faelligkeit'
 import { serverError } from '@/lib/api-handler'

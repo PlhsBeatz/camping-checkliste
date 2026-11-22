@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PackingItem } from '@/lib/db'
+import type { PackingItem } from '@/lib/db/types'
 import { applyPackingSyncPatches } from '@/lib/packing-sync-apply'
 
 function item(overrides: Partial<PackingItem> = {}): PackingItem {

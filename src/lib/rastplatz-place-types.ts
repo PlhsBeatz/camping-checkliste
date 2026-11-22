@@ -1,4 +1,4 @@
-import type { RastplatzKategorie } from '@/lib/db'
+import type { RastplatzKategorie } from '@/lib/db/types'
 
 export const RASTPLATZ_KATEGORIEN: Array<{ value: RastplatzKategorie; label: string }> = [
   { value: 'rastplatz', label: 'Rastplatz' },

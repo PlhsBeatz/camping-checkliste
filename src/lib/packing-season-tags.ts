@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { addCalendarDays, normalizeCalendarDate } from '@/lib/app-timezone'
-import type { Tag, TagKategorie } from '@/lib/db'
+import type { Tag, TagKategorie } from '@/lib/db/types'
 
 export type SeasonBucket = 'sommer' | 'winter' | 'uebergang'
 

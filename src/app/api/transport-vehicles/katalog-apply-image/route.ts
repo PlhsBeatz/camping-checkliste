@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getCampingPhotosR2,
-  getDB,
-  getTransportVehicleById,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getTransportVehicleById } from '@/lib/db/transport'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   clearKatalogGrundrissImage,

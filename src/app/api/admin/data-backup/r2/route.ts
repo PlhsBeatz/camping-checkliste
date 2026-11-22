@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
+import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { R2_KEY_TABLES, isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
 import { serverError } from '@/lib/api-handler'

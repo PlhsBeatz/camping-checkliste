@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingplatzById, reorderCampingplatzFotos } from '@/lib/db'
+import { getCampingplatzById, reorderCampingplatzFotos } from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zIdList } from '@/lib/api-handler'
 import { z } from 'zod'

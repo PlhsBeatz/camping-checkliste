@@ -9,7 +9,12 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { type Optimierung, type OptimierungPrioritaet, type OptimierungStatus, type Vacation } from '@/lib/db'
+import type {
+  Optimierung,
+  OptimierungPrioritaet,
+  OptimierungStatus,
+  Vacation,
+} from '@/lib/db/types'
 import { useToast } from '@/hooks/use-toast'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'

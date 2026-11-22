@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getTagKategorien,
   updateTagKategorie,
   createTagKategorie,
   deleteTagKategorie,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/tags'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'

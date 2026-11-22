@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getFaelligkeitDashboard, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getFaelligkeitDashboard } from '@/lib/db/wartung'
 import { requireAuth, requireReadWartung } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

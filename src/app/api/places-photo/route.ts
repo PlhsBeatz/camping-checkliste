@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import type { CloudflareEnv } from '@/lib/db'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { serverError } from '@/lib/api-handler'
 
 const MAX_WIDTH = 1600

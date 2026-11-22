@@ -1,4 +1,4 @@
-import type { Mitreisender, PackingItem, PackingItemGruppe } from '@/lib/db'
+import type { Mitreisender, PackingItem, PackingItemGruppe } from '@/lib/db/types'
 
 export type PauschalGruppenModus = 'offen' | 'einmal' | 'pro_gruppe' | 'ausgewaehlte_gruppen'
 

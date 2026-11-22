@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { clearAuthCookie } from '@/lib/auth'
 import { requireAuth } from '@/lib/api-auth'
-import { bumpTokenVersion } from '@/lib/db-token-version'
+import { bumpTokenVersion } from '@/lib/db/token-version'
 import { logger } from '@/lib/logger'
 
 /** Auf allen Geräten abmelden: token_version hochzählen und eigenes Cookie löschen */

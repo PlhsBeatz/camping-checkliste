@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { Rastplatz } from '@/lib/db'
+import type { Rastplatz } from '@/lib/db/types'
 import { haversineDistanceKm } from '@/lib/routes'
 import { isPointInSegmentCorridor } from '@/lib/travel-segment'
 import type { TravelSegment } from '@/lib/travel-segment'

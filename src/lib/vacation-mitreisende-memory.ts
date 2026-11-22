@@ -1,4 +1,4 @@
-import type { Mitreisender } from './db'
+import type { Mitreisender } from '@/lib/db/types'
 import { getCachedVacationMitreisende } from './offline-sync'
 
 /** Kurzzeit-Speicher pro Urlaub – Packprofile sofort anzeigen (ohne Netzwerk-Wartezeit). */

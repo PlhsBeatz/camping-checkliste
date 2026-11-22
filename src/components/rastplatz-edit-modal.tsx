@@ -5,7 +5,7 @@ import { ExternalLink, LocateFixed, MapPin, ThumbsDown, ThumbsUp } from 'lucide-
 import { useEffect, useState } from 'react'
 import type { ApiResponse } from '@/lib/api-types'
 import type { NearbyPlaceResult } from '@/app/api/places/nearby/route'
-import type { Rastplatz, RastplatzBewertung, RastplatzKategorie } from '@/lib/db'
+import type { Rastplatz, RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'

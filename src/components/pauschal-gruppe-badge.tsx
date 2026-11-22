@@ -6,7 +6,7 @@ import {
   getPauschalBadgeLabels,
   type PauschalBadgeVariant,
 } from '@/lib/pauschal-gruppen'
-import type { PackingItem } from '@/lib/db'
+import type { PackingItem } from '@/lib/db/types'
 
 interface PauschalGruppeBadgeProps {
   item: PackingItem

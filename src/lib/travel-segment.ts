@@ -4,7 +4,7 @@ import {
   isUsableRoutePolyline,
   ROUTE_POLYLINE_CORRIDOR_KM,
 } from '@/lib/route-polyline'
-import type { Campingplatz, Vacation, VacationCampingStay } from '@/lib/db'
+import type { Campingplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { normalizeCalendarDate, todayInAppTimezone } from '@/lib/app-timezone'
 import { getDepartureDate } from '@/lib/trip-readiness'
 

@@ -5,12 +5,9 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { todayInAppTimezone } from '@/lib/app-timezone'
-import {
-  getOpenVerbrauchEndstandMessungen,
-  getVacations,
-  isVerbrauchEndstandPushSent,
-  markVerbrauchEndstandPushSent,
-} from '@/lib/db'
+import { isVerbrauchEndstandPushSent, markVerbrauchEndstandPushSent } from '@/lib/db/users'
+import { getVacations } from '@/lib/db/vacations'
+import { getOpenVerbrauchEndstandMessungen } from '@/lib/db/verbrauch'
 import { buildVerbrauchEndstandPush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
 import {

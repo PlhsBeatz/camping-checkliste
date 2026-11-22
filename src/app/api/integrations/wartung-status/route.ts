@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getWartungStatusForIntegration, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getWartungStatusForIntegration } from '@/lib/db/wartung'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { serverError } from '@/lib/api-handler'
 

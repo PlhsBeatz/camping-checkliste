@@ -5,7 +5,12 @@ import {
   ChevronUp,
   ChevronDown,
 } from 'lucide-react'
-import type { Optimierung, OptimierungPrioritaet, OptimierungStatus, Vacation } from '@/lib/db'
+import type {
+  Optimierung,
+  OptimierungPrioritaet,
+  OptimierungStatus,
+  Vacation,
+} from '@/lib/db/types'
 import {
   FAELLIGKEIT_MODUS_LABEL,
   describeFaelligkeit,

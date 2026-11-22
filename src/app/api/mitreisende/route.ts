@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getMitreisende,
   getMitreisendeForVacation,
   createMitreisender,
@@ -9,8 +9,7 @@ import {
   setMitreisendeForVacation,
   getMitreisendenGruppen,
   mitreisendenGruppeExists,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/mitreisende'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'

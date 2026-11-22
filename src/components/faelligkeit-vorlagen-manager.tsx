@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { FaelligkeitVorlage } from '@/lib/db'
+import type { FaelligkeitVorlage } from '@/lib/db/wartung'
 import type {
   FaelligkeitIntervallEinheit,
   FaelligkeitIntervallRhythmus,

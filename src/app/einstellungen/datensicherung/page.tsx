@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import type { BackupPreset } from '@/lib/data-backup'
-import type { Vacation } from '@/lib/db'
+import type { Vacation } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'

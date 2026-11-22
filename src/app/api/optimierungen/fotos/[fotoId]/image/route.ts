@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingPhotosR2, getOptimierungFotoById } from '@/lib/db'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { getOptimierungFotoById } from '@/lib/db/optimierungen'
 import { requireAuth, requireReadOptimierung } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

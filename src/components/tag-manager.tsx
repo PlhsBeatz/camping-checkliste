@@ -43,7 +43,7 @@ import {
   GripVertical,
   FolderPlus,
 } from 'lucide-react'
-import { Tag, TagKategorie } from '@/lib/db'
+import { Tag, TagKategorie } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { USER_COLORS, DEFAULT_USER_COLOR_BG, toColorInputValue } from '@/lib/user-colors'
 import type { ReactNode } from 'react'

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { parseJsonBody, serverError, zJsonObject } from '@/lib/api-handler'
+import { getDB } from '@/lib/db/client'
+import { mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
   getTransportVehiclesWithFestgewicht,
   createTransportVehicle,
@@ -8,11 +10,9 @@ import {
   replaceTransportVehicle,
   isTransportVehicleInUse,
   inactivateTransportVehicle,
-  getDB,
-  mitreisendenGruppeExists,
-  type TransportVehicleInput,
-} from '@/lib/db'
-import type { CloudflareEnv } from '@/lib/db'
+} from '@/lib/db/transport'
+import type { TransportVehicleInput } from '@/lib/db/types'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
 

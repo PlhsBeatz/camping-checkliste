@@ -14,7 +14,16 @@ import { PacklistEmptyIllustration, EMPTY_ILLUSTRATION_CLASS } from '@/component
 import { Sparkles, Search, Users } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Vacation, PackingItem, TransportVehicle, Mitreisender, EquipmentItem, Category, MainCategory, Rastplatz } from '@/lib/db'
+import {
+  Vacation,
+  PackingItem,
+  TransportVehicle,
+  Mitreisender,
+  EquipmentItem,
+  Category,
+  MainCategory,
+  Rastplatz,
+} from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { berechneAnzahl, berechneReiseTage, istKind, regelKurzLabel } from '@/lib/packing-quantity'
 import { packingAddFromEquipment } from '@/lib/packing-item-from-equipment'

@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getEquipmentItems,
   getEquipmentItem,
   createEquipmentItem,
   updateEquipmentItem,
   deleteEquipmentItem,
-  getTagsForEquipment,
-  getAllTagsForEquipment,
-  applyEquipmentFaelligkeitDisposition,
   replaceTemporaryWithEquipmentInFuturePacklisten,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/equipment'
+import { getTagsForEquipment, getAllTagsForEquipment } from '@/lib/db/tags'
+import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'

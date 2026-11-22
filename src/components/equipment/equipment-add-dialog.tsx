@@ -9,7 +9,7 @@ import {
   type EquipmentFormTransport,
 } from '@/components/equipment/equipment-item-form-fields'
 import type { CategorySelectScrollTarget } from '@/components/category-select-grouped'
-import type { MainCategory } from '@/lib/db'
+import type { MainCategory } from '@/lib/db/types'
 import type { AgeRelevanceNeighbor } from '@/lib/equipment-age-relevance'
 import type {
   EquipmentFormValues,

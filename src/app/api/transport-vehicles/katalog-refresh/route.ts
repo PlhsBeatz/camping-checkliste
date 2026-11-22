@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getCampingPhotosR2,
-  getDB,
-  type CloudflareEnv,
-  type WohnwagenKatalogEntry,
-} from '@/lib/db'
+import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
+import type { WohnwagenKatalogEntry } from '@/lib/db/types'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   researchAndUpsertWohnwagenKatalog,

@@ -1,7 +1,7 @@
 import type {
   CampingplatzRouteCacheEntry,
   CampingplatzSegmentRouteCacheEntry,
-} from '@/lib/db'
+} from '@/lib/db/types'
 import { isHomeRouteCacheComplete, isUsableRoutePolyline } from '@/lib/route-polyline'
 
 /** Max. API-Versuche pro Route-Schlüssel pro Browser-Session (gegen Retry-Schleifen). */

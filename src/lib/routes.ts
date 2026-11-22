@@ -1,13 +1,15 @@
 import { D1Database } from '@cloudflare/workers-types'
 import {
-  Campingplatz,
-  CampingplatzRouteCacheEntry,
-  CampingplatzSegmentRouteCacheEntry,
   getRouteForUserAndCampingplatz,
   setRouteForUserAndCampingplatz,
   getSegmentRoute,
   setSegmentRoute,
-} from '@/lib/db'
+} from '@/lib/db/campingplatz-routes'
+import {
+  Campingplatz,
+  CampingplatzRouteCacheEntry,
+  CampingplatzSegmentRouteCacheEntry,
+} from '@/lib/db/types'
 import { isUsableRoutePolyline, isHomeRouteCacheComplete } from '@/lib/route-polyline'
 
 const EARTH_RADIUS_KM = 6371

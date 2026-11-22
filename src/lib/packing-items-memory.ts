@@ -1,4 +1,4 @@
-import type { PackingItem } from './db'
+import type { PackingItem } from '@/lib/db/types'
 import { getCachedPackingItems } from './offline-sync'
 
 /** Kurzzeit-Speicher pro Urlaub – überlebt React-Remount (Strict Mode) ohne leere Packliste. */

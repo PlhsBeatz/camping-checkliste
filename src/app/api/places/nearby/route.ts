@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
-import type { RastplatzKategorie } from '@/lib/db'
+import type { RastplatzKategorie } from '@/lib/db/types'
 import {
   RASTPLATZ_NEARBY_INCLUDED_TYPES,
   inferRastplatzKategorieFromGoogleTypes,

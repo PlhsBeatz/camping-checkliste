@@ -1,5 +1,5 @@
 /**
- * Minimaler E-Mail-Ingest für den Worker – ohne schwere db.ts-/Matcher-Imports.
+ * Minimaler E-Mail-Ingest für den Worker – ohne schwere DB-/Matcher-Imports.
  * Verhindert Worker Error 1102 (CPU-Limit) bei Mails mit großen Anhängen.
  */
 

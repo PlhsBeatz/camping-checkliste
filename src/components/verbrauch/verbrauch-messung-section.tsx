@@ -19,12 +19,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
-import type {
-  VerbrauchEreignis,
-  VerbrauchMedium,
-  VerbrauchMessung,
-  Vacation,
-} from '@/lib/db'
+import type { Vacation } from '@/lib/db/types'
+import type { VerbrauchEreignis, VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import type { ApiResponse } from '@/lib/api-types'
 import { formatVerbrauchMitEinheit, verbrauchDifferenz } from '@/lib/verbrauch-format'
 import { supportsGewichtZuLiter } from '@/lib/verbrauch-medien-katalog'

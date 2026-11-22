@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getVerbrauchMedium,
   getVerbrauchMedienAusruestungLinks,
   setVerbrauchMediumAusruestung,
-  type CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/verbrauch'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
 import { z } from 'zod'

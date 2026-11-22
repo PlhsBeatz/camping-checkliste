@@ -7,7 +7,11 @@ const dbMock = vi.hoisted(() => ({
   getCampingplaetze: vi.fn(),
   getCampingStaysForVacations: vi.fn(),
 }))
-vi.mock('@/lib/db', () => dbMock)
+vi.mock('@/lib/db/vacations', () => ({ getVacations: dbMock.getVacations }))
+vi.mock('@/lib/db/campingplaetze', () => ({
+  getCampingplaetze: dbMock.getCampingplaetze,
+  getCampingStaysForVacations: dbMock.getCampingStaysForVacations,
+}))
 
 import { suggestStayMatch } from '@/lib/booking-stay-matcher'
 

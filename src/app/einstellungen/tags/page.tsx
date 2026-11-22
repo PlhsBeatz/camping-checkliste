@@ -3,7 +3,7 @@
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { TagManager } from '@/components/tag-manager'
 import { useState, useEffect } from 'react'
-import { Tag, TagKategorie } from '@/lib/db'
+import { Tag, TagKategorie } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { getCachedTags, getCachedTagKategorien } from '@/lib/offline-sync'
 import { cacheTags, cacheTagKategorien } from '@/lib/offline-db'

@@ -1,4 +1,4 @@
-import type { PackingItem, PackingItemMitreisender } from '@/lib/db'
+import type { PackingItem, PackingItemMitreisender } from '@/lib/db/types'
 import { applyBulkDeleteToItem } from '@/lib/bulk-packing-profile'
 
 export type ShowPackListUndoToast = (opts: {

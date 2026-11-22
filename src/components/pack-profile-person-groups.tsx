@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
-import type { Mitreisender } from '@/lib/db'
+import type { Mitreisender } from '@/lib/db/types'
 import type { PackProfileGroup } from '@/lib/pack-profile-groups'
 
 function ProfileGridButton({

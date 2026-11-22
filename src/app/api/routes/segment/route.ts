@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingplatzById } from '@/lib/db'
+import { getCampingplatzById } from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { calculateSegmentRouteWithCaching } from '@/lib/routes'
 import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'

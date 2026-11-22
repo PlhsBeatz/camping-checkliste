@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/page-header'
 import { Scale, Package, TrendingUp, AlertTriangle, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
 import { formatWeight, parseWeightInput } from '@/lib/utils'
-import { Vacation } from '@/lib/db'
+import { Vacation } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
   PackStatusData,
@@ -17,7 +17,7 @@ import type {
   PackStatusEntryOhneGewicht,
   PackStatusProgressHauptkategorie,
   PackEntryWeightScope,
-} from '@/lib/db'
+} from '@/lib/db/pack-status'
 import { getCachedVacations, getCachedPackStatus, enqueueSync } from '@/lib/offline-sync'
 import { cacheVacations, cachePackStatus } from '@/lib/offline-db'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'

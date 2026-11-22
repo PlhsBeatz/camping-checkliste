@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db'
+import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { findRelevantVacation, getTripPhase } from '@/lib/trip-readiness'
 import { isGpsTravelDay, isTravelDayToday } from '@/lib/travel-segment'
 import { getCachedVacations } from '@/lib/offline-sync'

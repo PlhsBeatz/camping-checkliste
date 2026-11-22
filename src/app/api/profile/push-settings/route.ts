@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getUserPushSettings, updateUserPushSettings } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getUserPushSettings, updateUserPushSettings } from '@/lib/db/users'
 import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/user-roles'
 import {

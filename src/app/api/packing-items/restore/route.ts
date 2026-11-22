@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import {
-  getDB,
-  getPacklisteId,
-  getMitreisendeForVacation,
-  restorePackingItemFromSnapshot,
-  type CloudflareEnv,
-  type PackingItem,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import { getPacklisteId } from '@/lib/db/packing'
+import { restorePackingItemFromSnapshot } from '@/lib/db/packing-mitreisende'
+import type { PackingItem } from '@/lib/db/types'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'

@@ -1,4 +1,4 @@
-import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db'
+import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import {
   differenceCalendarDays,
   normalizeCalendarDate,

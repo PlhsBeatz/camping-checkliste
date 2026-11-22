@@ -33,7 +33,7 @@ import {
   EMPTY_ILLUSTRATION_CLASS,
   PeopleEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
-import { Mitreisender, MitreisendenGruppe, Personentyp } from '@/lib/db'
+import { Mitreisender, MitreisendenGruppe, Personentyp } from '@/lib/db/types'
 import type { UserRole } from '@/lib/user-roles'
 import { userRoleLabel, personentypLabel } from '@/lib/user-role-labels'
 import { useAuth } from '@/components/auth-provider'

@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getFaelligkeiten,
-  createFaelligkeit,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getFaelligkeiten, createFaelligkeit } from '@/lib/db/wartung'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'

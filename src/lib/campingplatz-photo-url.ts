@@ -1,4 +1,4 @@
-import type { Campingplatz } from '@/lib/db'
+import type { Campingplatz } from '@/lib/db/types'
 import { placesPhotoProxyUrl } from '@/lib/places-photo'
 
 /** Felder für Cover-URL (Campingplatz oder Attention-Tile). */

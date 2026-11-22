@@ -5,7 +5,7 @@ import {
   createMainCategory,
   updateMainCategory,
   deleteMainCategory,
-} from '@/lib/db'
+} from '@/lib/db/categories'
 import { ApiError, withAuth, zId, zPauschalFields, zReihenfolge, zRequiredText } from '@/lib/api-handler'
 
 const createSchema = z.object({

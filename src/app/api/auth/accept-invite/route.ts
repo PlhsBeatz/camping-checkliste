@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getInvitationByToken, acceptInvitation, createUser, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import {
+  getInvitationByToken,
+  acceptInvitation,
+  createUser,
+  updateMitreisenderUserId,
+} from '@/lib/db/users'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'

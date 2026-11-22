@@ -5,8 +5,9 @@
 import type { UserRole } from './user-roles'
 import { isAdminRole } from './user-roles'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getMitreisendeBerechtigungen, getMitreisenderStammdaten } from './db'
-import type { Personentyp } from './db'
+import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
+import { getMitreisendeBerechtigungen } from '@/lib/db/users'
+import type { Personentyp } from '@/lib/db/types'
 import {
   BERECHTIGUNG_READ_OPTIMIERUNG,
   BERECHTIGUNG_READ_WARTUNG,

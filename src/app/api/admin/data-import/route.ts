@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
+import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'

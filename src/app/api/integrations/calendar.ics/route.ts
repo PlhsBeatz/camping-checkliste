@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { getOrBuildIcalBody } from '@/lib/integration-ical'
 import { parseIcalView, parseIncludeDeparture } from '@/lib/ical-vacations'

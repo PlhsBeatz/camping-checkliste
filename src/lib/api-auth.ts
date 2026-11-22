@@ -5,8 +5,9 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getSession, isAdminRole, isSystemAdminRole, clearAuthCookie } from '@/lib/auth'
-import { userTokenVersion } from '@/lib/db-token-version'
-import { getDB, getUserById, CloudflareEnv } from '@/lib/db'
+import { userTokenVersion } from '@/lib/db/token-version'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getUserById } from '@/lib/db/users'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
   canReadOptimierung,

@@ -5,7 +5,7 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
-} from '@/lib/db'
+} from '@/lib/db/categories'
 import { ApiError, withAuth, zId, zPauschalFields, zReihenfolge, zRequiredText } from '@/lib/api-handler'
 
 /** Hauptkategorie-ID kommt teils als Zahl aus Alt-Clients */

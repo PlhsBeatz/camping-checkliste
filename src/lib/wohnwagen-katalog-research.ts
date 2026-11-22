@@ -5,7 +5,7 @@
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { chatJson } from '@/lib/ai/openrouter-client'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
-import type { WohnwagenKatalogEntry } from '@/lib/db'
+import type { WohnwagenKatalogEntry } from '@/lib/db/types'
 import {
   applyKatalogImageToTransport,
   upsertWohnwagenKatalogEntry,
@@ -884,7 +884,7 @@ grundriss_bild_url / grundriss_bild_urls: direkte .jpg/.png/.webp des 2D-Grundri
       r2_object_key: null,
       content_type: null,
     })
-    const { getTransportVehicleById } = await import('@/lib/db')
+    const { getTransportVehicleById } = await import('@/lib/db/transport')
     const vehicle = await getTransportVehicleById(input.db, input.applyToTransportId)
     if (vehicle?.grundriss_bild_r2_key) {
       transportExistingImageUrl = `/api/transport-vehicles/${encodeURIComponent(input.applyToTransportId)}/grundriss-image`

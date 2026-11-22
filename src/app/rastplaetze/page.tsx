@@ -16,7 +16,7 @@ import {
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ApiResponse } from '@/lib/api-types'
-import { Rastplatz } from '@/lib/db'
+import { Rastplatz } from '@/lib/db/types'
 import { RastplaetzeTable } from '@/components/rastplaetze-table'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { RastplatzEditModal } from '@/components/rastplatz-edit-modal'

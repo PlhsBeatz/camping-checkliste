@@ -1,4 +1,4 @@
-import type { PackingItem } from './db'
+import type { PackingItem } from '@/lib/db/types'
 
 /** Stabiler Vergleich für Reconnect-Refetch – vermeidet UI-Flackern bei identischen Daten. */
 export function packingItemsEqual(a: PackingItem[], b: PackingItem[]): boolean {

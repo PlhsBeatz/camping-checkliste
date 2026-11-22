@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { TransportVehicle } from '@/lib/db'
+import type { TransportVehicle } from '@/lib/db/types'
 import type { BulkEditFieldDefaults, BulkEditBemerkungMode } from '@/lib/bulk-packing-profile'
 
 export type BulkPackingPatch = {

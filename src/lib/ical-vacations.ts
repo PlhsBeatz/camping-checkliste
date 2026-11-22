@@ -1,5 +1,5 @@
 import { addCalendarDays, normalizeCalendarDate } from '@/lib/app-timezone'
-import type { Vacation, VacationCampingStay } from '@/lib/db'
+import type { Vacation, VacationCampingStay } from '@/lib/db/types'
 
 export type IcalView = 'summary' | 'stays'
 

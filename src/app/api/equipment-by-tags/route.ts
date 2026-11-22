@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getEquipmentByTags,
   getTagsForEquipmentBatch,
   getStandardMitreisendeForEquipmentBatch,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/tags'
 import { requireAuth } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

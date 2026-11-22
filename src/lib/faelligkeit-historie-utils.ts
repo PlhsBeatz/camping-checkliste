@@ -1,4 +1,4 @@
-import type { Faelligkeit, FaelligkeitHistorieInitial } from '@/lib/db'
+import type { Faelligkeit, FaelligkeitHistorieInitial } from '@/lib/db/wartung'
 
 export function getInitialHistorieDatum(initial: FaelligkeitHistorieInitial): string | null {
   return initial.bezug_datum ?? initial.initial_erledigung_am ?? null
