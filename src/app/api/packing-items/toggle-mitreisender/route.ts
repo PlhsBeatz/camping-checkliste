@@ -13,7 +13,16 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const toggleMitSchema = z.object({
+  packingItemId: zOptId.optional(),
+  mitreisenderId: zOptId.optional(),
+  gepackt: z.boolean().optional(),
+  /** Optionale Pro-Person-Anzahl beim Anlegen einer neuen Zuordnung. */
+  anzahl: zCount.nullish(),
+})
 
 export async function PUT(request: NextRequest) {
   try {
@@ -22,13 +31,9 @@ export async function PUT(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    const body = (await request.json()) as {
-      packingItemId?: string
-      mitreisenderId?: string
-      gepackt?: boolean
-      /** Optionale Pro-Person-Anzahl beim Anlegen einer neuen Zuordnung. */
-      anzahl?: number | null
-    }
+    const parsedBody = await parseJsonBody(request, toggleMitSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packingItemId, mitreisenderId, gepackt, anzahl } = body
 
     if (!packingItemId || !mitreisenderId || gepackt === undefined) {

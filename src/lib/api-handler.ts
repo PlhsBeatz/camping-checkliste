@@ -195,6 +195,17 @@ export const zEmail = z.string().trim().toLowerCase().pipe(z.email('Ungültige E
  * Für neue Passwörter zusätzlich `isPasswordLongEnough` bzw. `zNewPassword`.
  */
 export const zPassword = z.string().min(1, 'Pflichtfeld').max(200, 'Höchstens 200 Zeichen')
+/** ID-Feld ohne Pflicht (Route prüft Pflichtfelder selbst mit eigener Meldung) */
+export const zOptId = z.string().trim().max(100)
+/** Liste von IDs mit Obergrenze (Batch-Endpunkte) */
+export const zIdList = (max = 1000) => z.array(zId).max(max)
+/** Stückzahl / Menge */
+export const zCount = z.number().min(0).max(100_000)
+/** Gewicht in kg */
+export const zWeight = z.number().min(0).max(100_000)
+/** Boolean-Flag */
+export const zFlag = z.boolean()
+export const zPauschalGruppenModus = z.enum(['offen', 'einmal', 'pro_gruppe', 'ausgewaehlte_gruppen'])
 /** YYYY-MM-DD, optional mit Zeitanteil */
 export const zDate = z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Datum im Format JJJJ-MM-TT erwartet')
 /** Optionales Datum: Formulare schicken leere Felder als '' – das bleibt erlaubt */

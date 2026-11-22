@@ -6,7 +6,6 @@ import {
   setPauschalGruppenAssignment,
   getMitreisendeForVacation,
   getVacationIdsFromPackingItems,
-  type PauschalGruppenModus,
   type SetPauschalGruppenInput,
 } from '@/lib/db'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
@@ -15,16 +14,25 @@ import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const assignSchema = z.object({
+  vacationId: zOptId.optional(),
+  assignments: z
+    .array(
+      z.object({
+        packingItemId: zOptId.optional(),
+        pauschalGruppenModus: zPauschalGruppenModus.optional(),
+        verantwortlicheGruppeId: zOptId.nullish(),
+        gruppeIds: zIdList(100).optional(),
+      })
+    )
+    .max(2000)
+    .optional(),
+})
 
 const MAX_BATCH_SIZE = 40
-
-type BatchAssignment = {
-  packingItemId?: string
-  pauschalGruppenModus?: PauschalGruppenModus
-  verantwortlicheGruppeId?: string | null
-  gruppeIds?: string[]
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,10 +44,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      assignments?: BatchAssignment[]
-    }
+    const parsedBody = await parseJsonBody(request, assignSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { vacationId, assignments } = body
     if (!vacationId || !Array.isArray(assignments) || assignments.length === 0) {

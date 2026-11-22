@@ -16,7 +16,10 @@ import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { canAccessVacation, canConfirmVorgemerktForChild } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const confirmSchema = z.object({ packingItemId: zOptId.default(''), mitreisenderId: zOptId.optional() })
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,10 +28,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      packingItemId: string
-      mitreisenderId?: string
-    }
+    const parsedBody = await parseJsonBody(request, confirmSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packingItemId, mitreisenderId } = body
 
     if (!packingItemId) {

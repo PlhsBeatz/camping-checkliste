@@ -13,7 +13,10 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const batchDeleteSchema = z.object({ vacationId: zOptId.optional(), itemIds: zIdList().optional() })
 
 const MAX_BATCH_SIZE = 40
 
@@ -24,10 +27,9 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      vacationId?: string
-      itemIds?: string[]
-    }
+    const parsedBody = await parseJsonBody(request, batchDeleteSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
 
     const { vacationId, itemIds } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0) {

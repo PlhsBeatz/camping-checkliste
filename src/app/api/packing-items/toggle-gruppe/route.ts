@@ -15,7 +15,14 @@ import { canAccessVacation, canEditPauschalEntries, gepacktRequiresParentApprova
 import { isAdminRole } from '@/lib/user-roles'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const toggleGruppeSchema = z.object({
+  packingItemId: zOptId.optional(),
+  gruppeId: zOptId.optional(),
+  gepackt: z.boolean().optional(),
+})
 
 export async function PUT(request: NextRequest) {
   try {
@@ -27,11 +34,9 @@ export async function PUT(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = (await request.json()) as {
-      packingItemId?: string
-      gruppeId?: string
-      gepackt?: boolean
-    }
+    const parsedBody = await parseJsonBody(request, toggleGruppeSchema)
+    if (parsedBody instanceof NextResponse) return parsedBody
+    const body = parsedBody.data
     const { packingItemId, gruppeId, gepackt } = body
 
     if (!packingItemId || !gruppeId || gepackt === undefined) {
