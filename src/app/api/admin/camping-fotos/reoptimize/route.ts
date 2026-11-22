@@ -9,6 +9,7 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
+import { serverError } from '@/lib/api-handler'
 
 /**
  * Cloudflare Workers Free: ca. 10 ms CPU und max. 50 Subrequests je Aufruf.
@@ -196,7 +197,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/admin/camping-fotos/reoptimize')
   }
 }

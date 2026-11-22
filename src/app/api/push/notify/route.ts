@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/api-auth'
 import { sendPushToUser } from '@/lib/web-push'
 import { isPushNotificationPayload } from '@/lib/push-notifications'
 import { isPushTypeEnabled } from '@/lib/push-settings'
+import { serverError } from '@/lib/api-handler'
 
 /**
  * Client triggert Push (PWA hat GPS, SW nicht).
@@ -68,7 +69,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/push/notify')
   }
 }

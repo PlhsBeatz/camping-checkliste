@@ -22,6 +22,7 @@ import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,8 +63,7 @@ export async function GET(request: NextRequest) {
     })
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/campingplaetze')
   }
 }
 
@@ -171,8 +171,7 @@ export async function POST(request: NextRequest) {
     const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/campingplaetze')
   }
 }
 
@@ -295,8 +294,7 @@ export async function PUT(request: NextRequest) {
     const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/campingplaetze')
   }
 }
 
@@ -374,8 +372,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, archived: false })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/campingplaetze')
   }
 }
 

@@ -6,6 +6,7 @@ import { isAdminRole } from '@/lib/user-roles'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,7 +53,6 @@ export async function GET(request: NextRequest) {
     res.headers.set('Cache-Control', 'private, no-store')
     return res
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/attention')
   }
 }

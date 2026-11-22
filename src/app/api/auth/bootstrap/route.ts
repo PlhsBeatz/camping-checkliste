@@ -4,6 +4,10 @@ import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
 import type { UserRole } from '@/lib/user-roles'
+import { z } from 'zod'
+import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+
+const bootstrapSchema = z.object({ email: zEmail, password: zPassword })
 
 const ERSTER_BENUTZER_ROLLE: UserRole = 'system_admin'
 
@@ -26,11 +30,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = (await request.json()) as { email?: string; password?: string }
-    const email = body.email?.trim()
-    const password = body.password
+    const parsed = await parseJsonBody(request, bootstrapSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const { email, password } = parsed.data
 
-    if (!email || !isPasswordLongEnough(password)) {
+    if (!isPasswordLongEnough(password)) {
       return NextResponse.json(
         { success: false, error: `E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
         { status: 400 }

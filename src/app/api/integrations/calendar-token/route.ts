@@ -6,6 +6,7 @@ import {
   rotateCalendarIntegrationToken,
 } from '@/lib/integration-db'
 import { ICAL_FEED_META } from '@/lib/ical-vacations'
+import { serverError } from '@/lib/api-handler'
 
 function buildFeedUrls(origin: string, token: string) {
   return ICAL_FEED_META.map((meta) => {
@@ -58,8 +59,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/calendar-token')
   }
 }
 
@@ -90,7 +90,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/integrations/calendar-token')
   }
 }

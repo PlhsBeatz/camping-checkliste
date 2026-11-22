@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getFaelligkeitDashboard, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireReadWartung } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,7 +16,6 @@ export async function GET(request: NextRequest) {
     res.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=120')
     return res
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/faelligkeiten/dashboard')
   }
 }

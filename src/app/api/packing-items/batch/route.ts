@@ -11,6 +11,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
+import { serverError } from '@/lib/api-handler'
 
 /** Batch: mehrere Packlisten-Einträge in einem Request – D1 batch statt N Einzel-INSERTs */
 export async function POST(request: NextRequest) {
@@ -66,7 +67,6 @@ export async function POST(request: NextRequest) {
       data: { added: successCount, total: items.length, results },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/packing-items/batch')
   }
 }

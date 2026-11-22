@@ -1,53 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { isAdminRole } from '@/lib/auth'
-import { requireAuth } from '@/lib/api-auth'
-import { getDB, createInvitation, CloudflareEnv } from '@/lib/db'
-import { logger } from '@/lib/logger'
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createInvitation } from '@/lib/db'
+import { ApiError, withAuth, zId } from '@/lib/api-handler'
 
-export async function POST(request: NextRequest) {
-  try {
-    // Rolle aus der DB (userContext), nicht aus dem JWT – sonst behält ein herabgestufter Admin seine Rechte
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    if (!isAdminRole(auth.userContext.role)) {
-      return NextResponse.json(
-        { success: false, error: 'Nur Administratoren können Einladungen erstellen' },
-        { status: 403 }
-      )
-    }
+const inviteSchema = z.object({
+  mitreisenderId: zId,
+  role: z.enum(['admin', 'standard'], 'role muss admin oder standard sein'),
+})
 
-    const body = (await request.json()) as {
-      mitreisenderId?: string
-      role?: 'admin' | 'standard'
-    }
+// Rolle aus der DB (userContext), nicht aus dem JWT – sonst behält ein herabgestufter Admin seine Rechte
+export const POST = withAuth(
+  async ({ request, db, body, userContext }) => {
     const { mitreisenderId, role } = body
 
-    if (!mitreisenderId || !role || !['admin', 'standard'].includes(role)) {
-      return NextResponse.json(
-        { success: false, error: 'mitreisenderId und role (admin|standard) erforderlich' },
-        { status: 400 }
-      )
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const mitreisender = await db
       .prepare('SELECT user_id FROM mitreisende WHERE id = ?')
       .bind(mitreisenderId)
       .first<{ user_id: string | null }>()
     if (mitreisender?.user_id) {
-      return NextResponse.json(
-        { success: false, error: 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer' },
-        { status: 400 }
-      )
+      throw new ApiError(400, 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
     }
 
-    const invite = await createInvitation(db, mitreisenderId, role, auth.userContext.userId)
+    const invite = await createInvitation(db, mitreisenderId, role, userContext.userId)
     if (!invite) {
-      return NextResponse.json(
-        { success: false, error: 'Einladung konnte nicht erstellt werden' },
-        { status: 500 }
-      )
+      throw new Error('createInvitation lieferte kein Ergebnis')
     }
 
     const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
@@ -61,11 +37,6 @@ export async function POST(request: NextRequest) {
       token: invite.token,
       link,
     })
-  } catch (error) {
-    logger.error('Invite error', error, { route: '/api/auth/invite' })
-    return NextResponse.json(
-      { success: false, error: 'Fehler beim Erstellen der Einladung' },
-      { status: 500 }
-    )
-  }
-}
+  },
+  { route: 'POST /api/auth/invite', schema: inviteSchema, role: 'admin' }
+)

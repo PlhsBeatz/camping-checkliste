@@ -11,6 +11,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireAdmin, requireReadWartung } from '@/lib/api-auth'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
+import { serverError } from '@/lib/api-handler'
 
 interface FaelligkeitVorlageBody {
   name?: string
@@ -38,8 +39,7 @@ export async function GET(request: NextRequest) {
     const data = await getFaelligkeitVorlagen(db)
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/faelligkeit-vorlagen')
   }
 }
 
@@ -79,7 +79,6 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, data: created }, { status: 201 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/faelligkeit-vorlagen')
   }
 }

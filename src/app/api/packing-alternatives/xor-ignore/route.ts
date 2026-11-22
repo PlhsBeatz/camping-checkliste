@@ -16,6 +16,7 @@ import {
   listAlternativeGroups,
   pruneXorIgnoresForPackliste,
 } from '@/lib/packing-alternatives'
+import { serverError } from '@/lib/api-handler'
 
 async function assertVacationAccess(
   request: NextRequest,
@@ -64,8 +65,7 @@ export async function GET(request: NextRequest) {
     const ignoredGroupIds = await ignoredIdsForVacation(access.db, vacationId)
     return NextResponse.json({ success: true, data: { ignoredGroupIds } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/packing-alternatives/xor-ignore')
   }
 }
 
@@ -103,8 +103,7 @@ export async function POST(request: NextRequest) {
     await notifyPackingSyncChange(access.env, vacationId)
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/packing-alternatives/xor-ignore')
   }
 }
 
@@ -142,7 +141,6 @@ export async function DELETE(request: NextRequest) {
     await notifyPackingSyncChange(access.env, vacationId)
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/packing-alternatives/xor-ignore')
   }
 }

@@ -5,6 +5,13 @@ import { getDB, getUserById, updateUserPassword, clearUserMustChangePassword, Cl
 import { hashPassword, verifyPassword } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
+import { z } from 'zod'
+import { parseJsonBody, zPassword } from '@/lib/api-handler'
+
+const changePasswordSchema = z.object({
+  currentPassword: zPassword.optional(),
+  newPassword: zPassword,
+})
 
 /**
  * Eigenes Passwort ändern.
@@ -21,11 +28,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const body = (await request.json()) as {
-      currentPassword?: string
-      newPassword?: string
-    }
-    const { currentPassword, newPassword } = body
+    const parsed = await parseJsonBody(request, changePasswordSchema)
+    if (parsed instanceof NextResponse) return parsed
+    const { currentPassword, newPassword } = parsed.data
 
     if (!isPasswordLongEnough(newPassword)) {
       return NextResponse.json(

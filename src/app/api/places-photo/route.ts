@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import type { CloudflareEnv } from '@/lib/db'
+import { serverError } from '@/lib/api-handler'
 
 const MAX_WIDTH = 1600
 const DEFAULT_WIDTH = 400
@@ -53,7 +54,6 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/places-photo')
   }
 }

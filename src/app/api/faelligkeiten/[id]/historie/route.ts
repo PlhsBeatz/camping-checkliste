@@ -8,6 +8,7 @@ import {
   type FaelligkeitEreignisTyp,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 interface HistorieBody {
   ereignis_typ: FaelligkeitEreignisTyp
@@ -40,8 +41,7 @@ export async function GET(
     }
     return NextResponse.json({ success: true, data: view })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/faelligkeiten/[id]/historie')
   }
 }
 
@@ -83,7 +83,6 @@ export async function POST(
     }
     return NextResponse.json({ success: true, data: entry })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/faelligkeiten/[id]/historie')
   }
 }

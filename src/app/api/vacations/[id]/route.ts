@@ -10,6 +10,7 @@ import {
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { getEmailsForStays } from '@/lib/booking-db'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(
   request: NextRequest,
@@ -53,7 +54,6 @@ export async function GET(
       data: { vacation, mitreisende, campingplaetze, stays, stayEmails },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/vacations/[id]')
   }
 }

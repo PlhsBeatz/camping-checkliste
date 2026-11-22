@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+
+const mocks = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  getDB: vi.fn(async () => ({ fake: 'db' })),
+  logError: vi.fn(),
+}))
+
+vi.mock('@/lib/api-auth', async () => {
+  const { NextResponse: R } = await import('next/server')
+  return {
+    requireAuth: mocks.requireAuth,
+    requireAdmin: (ctx: { role: string }) =>
+      ctx.role === 'admin' || ctx.role === 'system_admin'
+        ? null
+        : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
+    requireSystemAdmin: (ctx: { role: string }) =>
+      ctx.role === 'system_admin' ? null : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
+  }
+})
+vi.mock('@/lib/db', () => ({ getDB: mocks.getDB }))
+vi.mock('@/lib/logger', () => ({ logger: { error: mocks.logError } }))
+
+import { ApiError, parseJsonBody, serverError, withAuth, zEmail } from '@/lib/api-handler'
+
+function authAs(role: string) {
+  mocks.requireAuth.mockResolvedValue({
+    session: { id: 'u1' },
+    userContext: { userId: 'u1', role, mitreisenderId: null },
+  })
+}
+
+function req(body?: unknown, url = 'https://x.test/api/demo') {
+  return new NextRequest(url, {
+    method: body === undefined ? 'GET' : 'POST',
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+const ctx = { params: Promise.resolve({}) }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  authAs('admin')
+})
+
+describe('withAuth', () => {
+  const schema = z.object({ titel: z.string().min(1).max(5) })
+
+  it('reicht validierten Body, DB und userContext an den Handler', async () => {
+    const handler = vi.fn(async ({ body, db, userContext }) =>
+      NextResponse.json({ titel: body.titel, db, role: userContext.role })
+    )
+    const route = withAuth(handler, { route: 'POST /api/demo', schema })
+    const res = await route(req({ titel: 'Zelt', extra: 'weg' }), ctx)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ titel: 'Zelt', db: { fake: 'db' }, role: 'admin' })
+    // Unbekannte Felder werden verworfen
+    expect(handler.mock.calls[0]?.[0].body).toEqual({ titel: 'Zelt' })
+  })
+
+  it('gibt 401 von requireAuth unverändert weiter', async () => {
+    mocks.requireAuth.mockResolvedValue(NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 }))
+    const handler = vi.fn()
+    const res = await withAuth(handler, { route: 'GET /api/demo' })(req(), ctx)
+    expect(res.status).toBe(401)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('prüft die Mindestrolle', async () => {
+    authAs('standard')
+    const handler = vi.fn()
+    expect((await withAuth(handler, { route: 'x', role: 'admin' })(req(), ctx)).status).toBe(403)
+    authAs('admin')
+    expect((await withAuth(handler, { route: 'x', role: 'system_admin' })(req(), ctx)).status).toBe(403)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('400 bei kaputtem JSON und bei Schemafehlern – mit Feldhinweis', async () => {
+    const route = withAuth(vi.fn(), { route: 'x', schema })
+    const kaputt = await route(req('{nicht json'), ctx)
+    expect(kaputt.status).toBe(400)
+    const zuLang = await route(req({ titel: 'viel zu lang' }), ctx)
+    expect(zuLang.status).toBe(400)
+    expect(((await zuLang.json()) as { error: string }).error).toContain('titel')
+  })
+
+  it('validiert Query-Parameter', async () => {
+    const route = withAuth(async ({ query }) => NextResponse.json(query), {
+      route: 'x',
+      query: z.object({ id: z.string().min(1) }),
+    })
+    expect((await route(req(undefined, 'https://x.test/api/demo'), ctx)).status).toBe(400)
+    const ok = await route(req(undefined, 'https://x.test/api/demo?id=abc'), ctx)
+    expect(await ok.json()).toEqual({ id: 'abc' })
+  })
+
+  it('ApiError ergibt die gewünschte Antwort', async () => {
+    const res = await withAuth(
+      async () => {
+        throw new ApiError(404, 'Nicht gefunden')
+      },
+      { route: 'x' }
+    )(req(), ctx)
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ success: false, error: 'Nicht gefunden' })
+  })
+
+  it('unerwartete Fehler: generische 500, Details nur im Log', async () => {
+    const res = await withAuth(
+      async () => {
+        throw new Error('D1_ERROR: no such column: geheim')
+      },
+      { route: 'POST /api/demo' }
+    )(req(), ctx)
+    expect(res.status).toBe(500)
+    const text = await res.text()
+    expect(text).not.toContain('geheim')
+    expect(mocks.logError).toHaveBeenCalledWith('API-Fehler', expect.any(Error), { route: 'POST /api/demo' })
+  })
+
+  it('löst Route-Params auf', async () => {
+    const route = withAuth<{ id: string }>(async ({ params }) => NextResponse.json(params), { route: 'x' })
+    const res = await route(req(), { params: Promise.resolve({ id: '42' }) })
+    expect(await res.json()).toEqual({ id: '42' })
+  })
+})
+
+describe('Helfer', () => {
+  it('serverError verrät keine Details', async () => {
+    const res = serverError(new Error('SQLITE_CONSTRAINT: users.email'), 'POST /api/x')
+    expect(res.status).toBe(500)
+    expect(await res.text()).not.toContain('SQLITE')
+  })
+
+  it('parseJsonBody liefert Daten oder 400', async () => {
+    const schema = z.object({ email: zEmail })
+    const ok = await parseJsonBody(req({ email: '  Anna@Example.ORG ' }), schema)
+    expect(ok).toEqual({ data: { email: 'anna@example.org' } })
+    const bad = await parseJsonBody(req({ email: 'keine-mail' }), schema)
+    expect(bad).toBeInstanceOf(NextResponse)
+    expect((bad as NextResponse).status).toBe(400)
+  })
+})

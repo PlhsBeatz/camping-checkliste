@@ -12,6 +12,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -56,9 +57,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error) {
     logger.error('Error removing mitreisender from packing item', error, { route: '/api/packing-items/remove-mitreisender' })
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return serverError(error, 'DELETE /api/packing-items/remove-mitreisender')
   }
 }

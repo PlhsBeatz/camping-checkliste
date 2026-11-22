@@ -12,6 +12,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { isOptimierungFaelligkeitModus } from '@/lib/optimierung-faelligkeit'
+import { serverError } from '@/lib/api-handler'
 
 const STATUSES: OptimierungStatus[] = [
   'idee',
@@ -56,8 +57,7 @@ export async function GET(
     }
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/optimierungen/[id]')
   }
 }
 
@@ -146,8 +146,7 @@ export async function PUT(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/optimierungen/[id]')
   }
 }
 
@@ -176,7 +175,6 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/optimierungen/[id]')
   }
 }

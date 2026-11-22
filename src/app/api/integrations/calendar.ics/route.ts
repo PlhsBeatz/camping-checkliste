@@ -3,6 +3,7 @@ import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { getOrBuildIcalBody } from '@/lib/integration-ical'
 import { parseIcalView, parseIncludeDeparture } from '@/lib/ical-vacations'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +37,6 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/calendar.ics')
   }
 }

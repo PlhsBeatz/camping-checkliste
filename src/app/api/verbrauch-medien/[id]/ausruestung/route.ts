@@ -7,6 +7,7 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(
   request: NextRequest,
@@ -28,8 +29,7 @@ export async function GET(
     const links = await getVerbrauchMedienAusruestungLinks(db, id)
     return NextResponse.json({ success: true, data: links })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/verbrauch-medien/[id]/ausruestung')
   }
 }
 
@@ -59,7 +59,6 @@ export async function PUT(
     const links = await setVerbrauchMediumAusruestung(db, id, equipmentIds)
     return NextResponse.json({ success: true, data: links })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/verbrauch-medien/[id]/ausruestung')
   }
 }

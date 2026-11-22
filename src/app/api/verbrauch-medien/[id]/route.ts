@@ -8,6 +8,7 @@ import {
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import type { VerbrauchMessmodus } from '@/lib/verbrauch-medien-katalog'
+import { serverError } from '@/lib/api-handler'
 
 interface MedienUpdateBody {
   name?: string
@@ -40,8 +41,7 @@ export async function GET(
     }
     return NextResponse.json({ success: true, data: item })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/verbrauch-medien/[id]')
   }
 }
 
@@ -65,8 +65,7 @@ export async function PUT(
     }
     return NextResponse.json({ success: true, data: item })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/verbrauch-medien/[id]')
   }
 }
 
@@ -89,7 +88,6 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/verbrauch-medien/[id]')
   }
 }

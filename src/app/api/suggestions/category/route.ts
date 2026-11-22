@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, type CloudflareEnv } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { suggestCategoryForName } from '@/lib/packing-category-suggest'
+import { serverError } from '@/lib/api-handler'
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,7 +21,6 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ success: true, data: match })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/suggestions/category')
   }
 }

@@ -3,6 +3,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
+import { serverError } from '@/lib/api-handler'
 
 async function getFotoRow(db: D1Database, fotoId: string) {
   return db
@@ -87,7 +88,6 @@ export async function GET(
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/campingplaetze/fotos/[fotoId]/image')
   }
 }

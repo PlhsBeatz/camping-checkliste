@@ -16,6 +16,7 @@ import {
 import { processCampingplatzDataChecks } from '@/lib/campingplatz-change-check'
 import { refreshAllIcalCaches } from '@/lib/integration-ical'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 function verifyCronSecret(request: NextRequest): boolean {
   const expected = process.env.INTEGRATION_CRON_SECRET?.trim()
@@ -89,8 +90,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/cron/daily')
   }
 }
 
@@ -113,7 +113,6 @@ export async function POST(request: NextRequest) {
     const data = buildTripStatusPayload(vacation, items)
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/integrations/cron/daily')
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { getWohnwagenKatalogById } from '@/lib/wohnwagen-katalog-db'
+import { serverError } from '@/lib/api-handler'
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -45,7 +46,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/transport-vehicles/katalog/[id]/image')
   }
 }

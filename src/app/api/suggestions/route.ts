@@ -19,6 +19,7 @@ import {
   type SmartSuggestionKind,
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
+import { serverError } from '@/lib/api-handler'
 
 function isKind(v: string): v is SmartSuggestionKind {
   return (SMART_SUGGESTION_KINDS as readonly string[]).includes(v)
@@ -86,8 +87,7 @@ export async function GET(request: NextRequest) {
     await attachVacationTitles(db, visible)
     return NextResponse.json({ success: true, data: visible })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/suggestions')
   }
 }
 
@@ -147,7 +147,6 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: false, error: 'Unbekannte action' }, { status: 400 })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/suggestions')
   }
 }

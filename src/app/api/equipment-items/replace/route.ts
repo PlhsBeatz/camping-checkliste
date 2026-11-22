@@ -14,6 +14,7 @@ import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import type { MengenRegel } from '@/lib/packing-quantity'
 import type { EquipmentFaelligkeitDisposition } from '@/lib/db-wartung'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
+import { serverError } from '@/lib/api-handler'
 
 interface ReplaceBody {
   source_id?: string
@@ -135,7 +136,6 @@ export async function POST(request: NextRequest) {
       data: { source: retired, successor: successor ?? created },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'POST /api/equipment-items/replace')
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getWartungStatusForIntegration, type CloudflareEnv } from '@/lib/db'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +13,6 @@ export async function GET(request: NextRequest) {
     const data = await getWartungStatusForIntegration(db)
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'GET /api/integrations/wartung-status')
   }
 }

@@ -6,6 +6,7 @@ import {
   type CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireWriteWartung } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 interface EreignisUpdateBody {
   menge?: number
@@ -36,8 +37,7 @@ export async function PUT(
       data: { ereignis: result.ereignis, messung: result.messung },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/verbrauch-messungen/[id]/ereignisse/[ereignisId]')
   }
 }
 
@@ -63,7 +63,6 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true, data: { messung: result.messung } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/verbrauch-messungen/[id]/ereignisse/[ereignisId]')
   }
 }

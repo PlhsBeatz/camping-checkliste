@@ -3,6 +3,7 @@ import { CloudflareEnv, getDB, getUserPushSettings, getVacation } from '@/lib/db
 import { requireAuth } from '@/lib/api-auth'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
+import { serverError } from '@/lib/api-handler'
 
 /**
  * Client: Heimkehr erkannt → Endstand-Push einmalig auslösen.
@@ -60,7 +61,6 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/verbrauch/endstand-reminder')
   }
 }

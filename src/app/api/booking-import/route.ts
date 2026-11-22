@@ -16,6 +16,7 @@ import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { CampingStayEmailTyp, ParsedBookingFields, StayBookingFields } from '@/lib/booking-types'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -65,8 +66,7 @@ export async function GET(request: NextRequest) {
     const list = await listPendingBookingImports(db)
     return NextResponse.json({ success: true, data: { count, list } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/booking-import')
   }
 }
 
@@ -241,7 +241,6 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     )
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/booking-import')
   }
 }

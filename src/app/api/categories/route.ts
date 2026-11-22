@@ -1,123 +1,63 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { 
-  getDB, 
-  getCategoriesWithMainCategories, 
-  createCategory, 
-  updateCategory, 
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import {
+  getCategoriesWithMainCategories,
+  createCategory,
+  updateCategory,
   deleteCategory,
-  CloudflareEnv 
 } from '@/lib/db'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { ApiError, withAuth, zId, zPauschalFields, zReihenfolge, zRequiredText } from '@/lib/api-handler'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+/** Hauptkategorie-ID kommt teils als Zahl aus Alt-Clients */
+const zHauptkategorieId = z.union([zId, z.number()]).transform(String)
+
+const createSchema = z.object({
+  titel: zRequiredText(100),
+  hauptkategorieId: zHauptkategorieId,
+  reihenfolge: zReihenfolge,
+  ...zPauschalFields,
+})
+
+const updateSchema = z.object({
+  id: zId,
+  titel: zRequiredText(100),
+  hauptkategorieId: zHauptkategorieId.optional(),
+  reihenfolge: zReihenfolge,
+  ...zPauschalFields,
+})
+
+const deleteQuery = z.object({ id: zId })
+
+export const GET = withAuth(
+  async ({ db }) => {
     const categories = await getCategoriesWithMainCategories(db)
-
     return NextResponse.json({ success: true, data: categories })
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+  },
+  { route: 'GET /api/categories' }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    interface PostCategoryBody {
-      titel: string
-      hauptkategorieId: string | number
-      reihenfolge?: number
-      pauschalgewicht?: number | null
-      pauschal_pro_person?: boolean
-      pauschal_transport_id?: string | null
-    }
-
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
-
-    function isValidPostCategoryBody(obj: unknown): obj is PostCategoryBody {
-      if (obj === null || typeof obj !== 'object') return false
-      const o = obj as Record<string, unknown>
-      const titel = o['titel']
-      const hauptkategorieId = o['hauptkategorieId']
-      return (
-        typeof titel === 'string' &&
-        titel.trim().length > 0 &&
-        (typeof hauptkategorieId === 'string' || typeof hauptkategorieId === 'number')
-      )
-    }
-
-    if (!isValidPostCategoryBody(body)) {
-      return NextResponse.json(
-        { error: 'titel (string, nicht leer) und hauptkategorieId (string/number) sind erforderlich' },
-        { status: 400 }
-      )
-    }
-
-    const { titel, hauptkategorieId, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id } =
-      body
-
+export const POST = withAuth(
+  async ({ db, body }) => {
+    const { titel, hauptkategorieId, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id } = body
     const id = await createCategory(
       db,
       titel,
-      String(hauptkategorieId),
+      hauptkategorieId,
       reihenfolge,
       pauschalgewicht,
       pauschal_pro_person,
       pauschal_transport_id
     )
-
-    if (!id) {
-      return NextResponse.json({ error: 'Failed to create category' }, { status: 400 })
-    }
-
+    if (!id) throw new ApiError(400, 'Kategorie konnte nicht angelegt werden')
     return NextResponse.json({ success: true, id }, { status: 201 })
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+  },
+  { route: 'POST /api/categories', schema: createSchema, role: 'admin' }
+)
 
-interface PutCategoryBody {
-  id: string
-  titel: string
-  hauptkategorieId?: string
-  reihenfolge?: number
-  pauschalgewicht?: number | null
-  pauschal_pro_person?: boolean
-  pauschal_transport_id?: string | null
-}
-
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const body = (await request.json()) as PutCategoryBody
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const { id, titel, hauptkategorieId, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id } =
       body
-
-    if (!id || !titel) {
-      return NextResponse.json({ error: 'id and titel are required' }, { status: 400 })
-    }
-
     const success = await updateCategory(
       db,
       id,
@@ -128,42 +68,17 @@ export async function PUT(request: NextRequest) {
       pauschal_pro_person,
       pauschal_transport_id
     )
-
-    if (!success) {
-      return NextResponse.json({ error: 'Failed to update category' }, { status: 400 })
-    }
-
+    if (!success) throw new ApiError(400, 'Kategorie konnte nicht aktualisiert werden')
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+  },
+  { route: 'PUT /api/categories', schema: updateSchema, role: 'admin' }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-
-    if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
-    }
-
-    const success = await deleteCategory(db, id)
-
-    if (!success) {
-      return NextResponse.json({ error: 'Failed to delete category' }, { status: 400 })
-    }
-
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const success = await deleteCategory(db, query.id)
+    if (!success) throw new ApiError(400, 'Kategorie konnte nicht gelöscht werden')
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+  },
+  { route: 'DELETE /api/categories', query: deleteQuery, role: 'admin' }
+)

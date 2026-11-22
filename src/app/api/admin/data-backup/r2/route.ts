@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { R2_KEY_TABLES, isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
+import { serverError } from '@/lib/api-handler'
 
 /**
  * Einzeldatei-Transfer für die Datensicherung mit Bildern (#287).
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return serverError(e, 'GET /api/admin/data-backup/r2')
   }
 }
 
@@ -91,6 +92,6 @@ export async function PUT(request: NextRequest) {
     await bucket.put(key, data, { httpMetadata: { contentType } })
     return NextResponse.json({ success: true })
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 })
+    return serverError(e, 'PUT /api/admin/data-backup/r2')
   }
 }

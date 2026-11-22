@@ -13,6 +13,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 const MAX_BATCH_SIZE = 40
 
@@ -89,9 +90,6 @@ export async function PATCH(request: NextRequest) {
     })
   } catch (error) {
     logger.error('Error batch updating packing items', error, { route: '/api/packing-items/batch-update' })
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
-    )
+    return serverError(error, 'PATCH /api/packing-items/batch-update')
   }
 }

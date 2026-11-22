@@ -15,6 +15,7 @@ import {
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { logger } from '@/lib/logger'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,8 +44,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, data: mitreisende, gruppen })
   } catch (error) {
     logger.error('Error in GET /api/mitreisende', error, { route: '/api/mitreisende' })
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 })
+    return serverError(error, 'GET /api/mitreisende')
   }
 }
 
@@ -108,10 +108,18 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { id } })
   } catch (error) {
-    logger.error('Error in POST /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : String(error)
-    const status = errorMessage.includes('FOREIGN KEY') || errorMessage.includes('existiert nicht') ? 400 : 500
-    return NextResponse.json({ success: false, error: errorMessage }, { status })
+    // Bekannte Zuordnungsfehler als 400 mit verständlicher Meldung, alles andere generisch
+    if (errorMessage.includes('existiert nicht')) {
+      return NextResponse.json({ success: false, error: errorMessage }, { status: 400 })
+    }
+    if (errorMessage.includes('FOREIGN KEY')) {
+      return NextResponse.json(
+        { success: false, error: 'Verknüpfter Datensatz existiert nicht' },
+        { status: 400 }
+      )
+    }
+    return serverError(error, 'POST /api/mitreisende')
   }
 }
 
@@ -196,10 +204,18 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    logger.error('Error in PUT /api/mitreisende', error, { route: '/api/mitreisende' })
     const errorMessage = error instanceof Error ? error.message : String(error)
-    const status = errorMessage.includes('FOREIGN KEY') || errorMessage.includes('existiert nicht') ? 400 : 500
-    return NextResponse.json({ success: false, error: errorMessage }, { status })
+    // Bekannte Zuordnungsfehler als 400 mit verständlicher Meldung, alles andere generisch
+    if (errorMessage.includes('existiert nicht')) {
+      return NextResponse.json({ success: false, error: errorMessage }, { status: 400 })
+    }
+    if (errorMessage.includes('FOREIGN KEY')) {
+      return NextResponse.json(
+        { success: false, error: 'Verknüpfter Datensatz existiert nicht' },
+        { status: 400 }
+      )
+    }
+    return serverError(error, 'PUT /api/mitreisende')
   }
 }
 
@@ -227,7 +243,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error) {
     logger.error('Error in DELETE /api/mitreisende', error, { route: '/api/mitreisende' })
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 })
+    return serverError(error, 'DELETE /api/mitreisende')
   }
 }

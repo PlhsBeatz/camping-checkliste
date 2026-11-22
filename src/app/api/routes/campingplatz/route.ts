@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getUserById, getCampingplatzById } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { calculateRouteWithCaching } from '@/lib/routes'
+import { serverError } from '@/lib/api-handler'
 
 export async function POST(request: NextRequest) {
   try {
@@ -65,8 +66,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/routes/campingplatz')
   }
 }
 

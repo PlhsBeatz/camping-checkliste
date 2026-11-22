@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CloudflareEnv, getDB, getUserReiseGpsMode, updateUserReiseGpsMode } from '@/lib/db'
 import { requireAuth } from '@/lib/api-auth'
 import { parseReiseGpsMode } from '@/lib/reise-gps-settings'
+import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,8 +18,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { mode } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/profile/reise-gps')
   }
 }
 
@@ -45,7 +45,6 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { mode } })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/profile/reise-gps')
   }
 }

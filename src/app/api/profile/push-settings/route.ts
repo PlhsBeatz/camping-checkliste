@@ -6,6 +6,7 @@ import {
   isFeedbackNotifyMode,
   type UserPushSettings,
 } from '@/lib/push-settings'
+import { serverError } from '@/lib/api-handler'
 
 function parseBody(body: unknown): UserPushSettings | null {
   if (!body || typeof body !== 'object') return null
@@ -72,8 +73,7 @@ export async function GET(request: NextRequest) {
       data: toResponseData(settings),
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'GET /api/profile/push-settings')
   }
 }
 
@@ -116,7 +116,6 @@ export async function PUT(request: NextRequest) {
       data: settings ? toResponseData(settings) : toSave,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/profile/push-settings')
   }
 }

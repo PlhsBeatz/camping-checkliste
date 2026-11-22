@@ -6,6 +6,7 @@ import {
   CloudflareEnv,
 } from '@/lib/db'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { serverError } from '@/lib/api-handler'
 
 export async function PUT(
   request: NextRequest,
@@ -40,8 +41,7 @@ export async function PUT(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'PUT /api/checklisten/[id]/kategorien/[kategorieId]')
   }
 }
 
@@ -63,7 +63,6 @@ export async function DELETE(
     }
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return serverError(error, 'DELETE /api/checklisten/[id]/kategorien/[kategorieId]')
   }
 }

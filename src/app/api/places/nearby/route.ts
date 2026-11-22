@@ -6,6 +6,7 @@ import {
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { serverError } from '@/lib/api-handler'
 
 type PlaceAddressComponent = {
   longText?: string
@@ -162,7 +163,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: places })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error)
-    return NextResponse.json({ success: false, error: message }, { status: 500 })
+    return serverError(error, 'POST /api/places/nearby')
   }
 }
