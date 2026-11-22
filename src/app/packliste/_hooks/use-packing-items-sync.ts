@@ -1,0 +1,333 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PackingItem } from '@/lib/db/types'
+import type { ApiResponse } from '@/lib/api-types'
+import { packingItemsEqual } from '@/lib/packing-items-equal'
+import {
+  getPackingItemsMemory,
+  loadLocalPackingItems,
+  setPackingItemsMemory,
+  snapshotPackingItemsToMemory,
+} from '@/lib/packing-items-memory'
+import { usePackingSync } from '@/hooks/use-packing-sync'
+import type { PackingSyncMessage } from '@/lib/packing-sync'
+import { applyPackingSyncPatches } from '@/lib/packing-sync-apply'
+import {
+  fetchAndCache,
+  getCachedPackingItems,
+  subscribeToOnlineStatus,
+  getSyncQueueCount,
+  OUTBOX_SYNCED_EVENT_NAME,
+  EQUIPMENT_CHANGED_EVENT_NAME,
+} from '@/lib/offline-sync'
+import { cachePackingItems } from '@/lib/offline-db'
+
+/** Mehrere Refetch-Auslöser (Reconnect, Outbox, WS) zu einem UI-Update bündeln. */
+const PACKING_REFRESH_DEBOUNCE_MS = 400
+/** Mindestabstand zwischen Post-Reconnect-Refreshes (verhindert doppeltes Laden). */
+const POST_RECONNECT_REFRESH_GAP_MS = 2500
+/** Nach manuellem Refresh: WS-Events ignorieren (Sync sendet viele packing-list-changed). */
+const WS_FETCH_COOLDOWN_MS = 6000
+
+/**
+ * Packlisten-Einträge laden und aktuell halten (#245) – unverändert aus der Seite übernommen:
+ * - Versionszähler gegen veraltete Antworten, Debounce und In-Flight-Bündelung
+ * - WebSocket-Deltas (`usePackingSync`), Reconnect- und Outbox-Refresh mit Cooldowns
+ * - Spiegelung in Memory und IndexedDB (Remount, Offline)
+ * - `pendingMutationsRef`: solange eigene Mutationen laufen, keine Server-Stände übernehmen
+ */
+export function usePackingItemsSync({
+  selectedVacationId,
+  refreshEquipmentItems,
+}: {
+  selectedVacationId: string | null
+  refreshEquipmentItems: () => Promise<void>
+}) {
+  const [packingItems, setPackingItems] = useState<PackingItem[]>([])
+  const packingItemsRef = useRef(packingItems)
+  packingItemsRef.current = packingItems
+  /** Einmal Inhalt für diesen Urlaub gehabt – leere Meldung nur dann, nicht während Hintergrund-Sync. */
+  const packingHadContentRef = useRef(false)
+  const packingListReadyVacationIdRef = useRef<string | null>(null)
+  // Versionszähler: veraltete Fetch-Antworten ignorieren (verhindert Race bei schnellem Abhaken)
+  const fetchPackingVersionRef = useRef(0)
+  const packingRefreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const packingRefreshInFlightRef = useRef<Promise<void> | null>(null)
+  const wsRefreshSuppressUntilRef = useRef(0)
+  const postReconnectRefreshUntilRef = useRef(0)
+  const lastPackingFetchAtRef = useRef(0)
+
+  // Zähler ausstehender eigener Mutationen: Refetch nur wenn 0 (Änderung von anderem Gerät
+  // oder alle eigenen PUTs abgeschlossen – verhindert partielle Daten bei schnellem Abhaken)
+  const pendingMutationsRef = useRef(0)
+
+  const applyPackingItemsFromFetch = useCallback(
+    (next: PackingItem[]) => {
+      if (!selectedVacationId) return
+      packingListReadyVacationIdRef.current = selectedVacationId
+      setPackingItems((prev) => {
+        // Leere Antwort während eigener laufender Mutation nicht übernehmen (Race).
+        if (next.length === 0 && prev.length > 0 && pendingMutationsRef.current > 0) {
+          return prev
+        }
+        if (packingItemsEqual(prev, next)) return prev
+        setPackingItemsMemory(selectedVacationId, next)
+        if (next.length > 0) {
+          packingHadContentRef.current = true
+        }
+        lastPackingFetchAtRef.current = Date.now()
+        return next
+      })
+    },
+    [selectedVacationId]
+  )
+
+  const refetchPackingItemsFromServer = useCallback(async () => {
+    if (!selectedVacationId) return
+    try {
+      const itemsRes = await fetch(`/api/packing-items?vacationId=${selectedVacationId}`, {
+        cache: 'no-store',
+      })
+      const itemsData = (await itemsRes.json()) as ApiResponse<PackingItem[]>
+      if (itemsData.success && itemsData.data) {
+        applyPackingItemsFromFetch(itemsData.data)
+      }
+    } catch (error) {
+      console.error('Failed to refetch packing items:', error)
+    }
+  }, [selectedVacationId, applyPackingItemsFromFetch])
+
+  /** Beim Offline-Wechsel: sichtbare Liste sofort in Memory/IDB sichern, bevor async Fetches enden.
+   *  Kein `setPackingItems` – die UI zeigt die Liste bereits, ein erneutes Setzen ist überflüssig. */
+  const preservePackingSnapshot = useCallback((vacationId: string): boolean => {
+    const current = packingItemsRef.current
+    if (current.length === 0) return false
+    packingHadContentRef.current = true
+    snapshotPackingItemsToMemory(vacationId, current)
+    void cachePackingItems(vacationId, current)
+    return true
+  }, [])
+
+  const restorePackingFromLocal = useCallback(
+    async (vacationId: string, version: number) => {
+      if (preservePackingSnapshot(vacationId)) return
+      const local = await loadLocalPackingItems(vacationId)
+      if (version !== fetchPackingVersionRef.current) return
+      if (local) applyPackingItemsFromFetch(local)
+    },
+    [applyPackingItemsFromFetch, preservePackingSnapshot]
+  )
+
+  // Fetch Packing Items: offline nur lokal; online Server inkl. leerer Liste als Wahrheit
+  const fetchPackingItemsNow = useCallback(async () => {
+    if (!selectedVacationId) return
+    const vacationId = selectedVacationId
+    const myVersion = ++fetchPackingVersionRef.current
+
+    try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await restorePackingFromLocal(vacationId, myVersion)
+        return
+      }
+
+      const { data, fromCache, ok } = await fetchAndCache<PackingItem[]>(
+        `/api/packing-items?vacationId=${vacationId}`,
+        (items) => cachePackingItems(vacationId, items),
+        () => getCachedPackingItems(vacationId),
+        { cache: 'no-store' }
+      )
+      if (myVersion !== fetchPackingVersionRef.current) return
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await restorePackingFromLocal(vacationId, myVersion)
+        return
+      }
+
+      // Autoritative Server-Antwort (auch leere Packliste nach Löschen des letzten Eintrags)
+      if (ok && data !== null && !fromCache) {
+        applyPackingItemsFromFetch(data)
+        return
+      }
+
+      if (data !== null && data.length > 0) {
+        applyPackingItemsFromFetch(data)
+        return
+      }
+
+      await restorePackingFromLocal(vacationId, myVersion)
+    } finally {
+      if (myVersion === fetchPackingVersionRef.current) {
+        packingListReadyVacationIdRef.current = vacationId
+      }
+    }
+  }, [selectedVacationId, applyPackingItemsFromFetch, restorePackingFromLocal])
+
+  const runPackingRefresh = useCallback(async () => {
+    if (packingRefreshInFlightRef.current) {
+      return packingRefreshInFlightRef.current
+    }
+    const run = fetchPackingItemsNow()
+    packingRefreshInFlightRef.current = run
+    void run.finally(() => {
+      if (packingRefreshInFlightRef.current === run) {
+        packingRefreshInFlightRef.current = null
+      }
+    })
+    return run
+  }, [fetchPackingItemsNow])
+
+  const schedulePackingRefresh = useCallback(
+    (delayMs = PACKING_REFRESH_DEBOUNCE_MS) => {
+      if (packingRefreshDebounceRef.current) {
+        clearTimeout(packingRefreshDebounceRef.current)
+      }
+      packingRefreshDebounceRef.current = setTimeout(() => {
+        packingRefreshDebounceRef.current = null
+        void runPackingRefresh()
+      }, delayMs)
+    },
+    [runPackingRefresh]
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onEquipmentChanged = () => {
+      void refreshEquipmentItems()
+      schedulePackingRefresh()
+    }
+    window.addEventListener(EQUIPMENT_CHANGED_EVENT_NAME, onEquipmentChanged)
+    return () => window.removeEventListener(EQUIPMENT_CHANGED_EVENT_NAME, onEquipmentChanged)
+  }, [refreshEquipmentItems, schedulePackingRefresh])
+
+  /** Nach Reconnect/Outbox höchstens ein gebündelter Packlisten-Refresh. */
+  const schedulePostReconnectRefresh = useCallback(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+    const now = Date.now()
+    if (now < postReconnectRefreshUntilRef.current) return
+    postReconnectRefreshUntilRef.current = now + POST_RECONNECT_REFRESH_GAP_MS
+    wsRefreshSuppressUntilRef.current = now + WS_FETCH_COOLDOWN_MS
+    schedulePackingRefresh(PACKING_REFRESH_DEBOUNCE_MS)
+  }, [schedulePackingRefresh])
+
+  useEffect(() => {
+    return () => {
+      if (packingRefreshDebounceRef.current) {
+        clearTimeout(packingRefreshDebounceRef.current)
+      }
+    }
+  }, [])
+
+  // Optimistische Änderungen: Memory + IndexedDB (Remount & Offline)
+  useEffect(() => {
+    if (!selectedVacationId) return
+    if (packingItems.length > 0) {
+      packingHadContentRef.current = true
+      setPackingItemsMemory(selectedVacationId, packingItems)
+      void cachePackingItems(selectedVacationId, packingItems)
+      return
+    }
+    // Nach bekanntem Inhalt: leere Liste auch lokal persistieren (letzter Eintrag gelöscht)
+    if (packingHadContentRef.current) {
+      setPackingItemsMemory(selectedVacationId, [])
+      void cachePackingItems(selectedVacationId, [])
+    }
+  }, [selectedVacationId, packingItems])
+
+  useEffect(() => {
+    if (!selectedVacationId) return
+    const mem = getPackingItemsMemory(selectedVacationId)
+    packingHadContentRef.current = (mem?.length ?? 0) > 0
+  }, [selectedVacationId])
+
+  const fetchPackingItemsNowRef = useRef(fetchPackingItemsNow)
+  fetchPackingItemsNowRef.current = fetchPackingItemsNow
+
+  useEffect(() => {
+    if (!selectedVacationId) return
+    void fetchPackingItemsNowRef.current()
+  }, [selectedVacationId])
+
+  // WebSocket: Delta-Patches lokal mergen (kein D1-Full-Fetch); sonst Full-Reload
+  const handlePackingSyncUpdate = useCallback(
+    (message?: PackingSyncMessage) => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return
+      if (Date.now() < wsRefreshSuppressUntilRef.current) return
+      if (pendingMutationsRef.current > 0) return
+
+      if (message?.type === 'packing-patch' && message.patches.length > 0) {
+        setPackingItems((prev) => applyPackingSyncPatches(prev, message.patches))
+        return
+      }
+
+      if (Date.now() - lastPackingFetchAtRef.current < WS_FETCH_COOLDOWN_MS) return
+      schedulePackingRefresh()
+    },
+    [schedulePackingRefresh]
+  )
+  usePackingSync(selectedVacationId, handlePackingSyncUpdate)
+
+  // Bei Reconnect: Sync über OfflineBanner; hier nur gebündelter Daten-Refresh (kein doppeltes processSyncQueue)
+  useEffect(() => {
+    let initial = true
+    let lastOnline =
+      typeof navigator !== 'undefined' ? navigator.onLine : true
+    return subscribeToOnlineStatus((online) => {
+      if (initial) {
+        initial = false
+        lastOnline = online
+        return
+      }
+      if (!online && lastOnline) {
+        fetchPackingVersionRef.current += 1
+        if (packingRefreshDebounceRef.current) {
+          clearTimeout(packingRefreshDebounceRef.current)
+          packingRefreshDebounceRef.current = null
+        }
+        packingRefreshInFlightRef.current = null
+        if (selectedVacationId) {
+          void restorePackingFromLocal(
+            selectedVacationId,
+            fetchPackingVersionRef.current
+          )
+        }
+      }
+      if (online && !lastOnline) {
+        wsRefreshSuppressUntilRef.current = Date.now() + WS_FETCH_COOLDOWN_MS
+        // Während der Offline-Zeit verpasst der WebSocket Änderungen anderer Geräte.
+        // Deshalb beim Reconnect einmal gebündelt nachladen – der Merge über
+        // applyPackingItemsFromFetch ersetzt die Liste nur bei echten Änderungen und
+        // animiert ausschließlich die geänderten Einträge (kein Neuaufbau).
+        // Ausnahme: Stehen eigene Änderungen aus, kommt der Refresh erst NACH dem
+        // Outbox-Sync (OUTBOX_SYNCED) – sonst würde der Server kurz den alten Stand
+        // zurückspielen, bevor die eigenen Mutationen gepusht sind.
+        void getSyncQueueCount().then((count) => {
+          if (count === 0) schedulePostReconnectRefresh()
+        })
+      }
+      lastOnline = online
+    })
+  }, [selectedVacationId, restorePackingFromLocal, schedulePostReconnectRefresh])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onOutboxSynced = () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return
+      wsRefreshSuppressUntilRef.current = Date.now() + WS_FETCH_COOLDOWN_MS
+      schedulePostReconnectRefresh()
+    }
+    window.addEventListener(OUTBOX_SYNCED_EVENT_NAME, onOutboxSynced)
+    return () => window.removeEventListener(OUTBOX_SYNCED_EVENT_NAME, onOutboxSynced)
+  }, [schedulePostReconnectRefresh])
+
+  return {
+    packingItems,
+    setPackingItems,
+    packingItemsRef,
+    packingHadContentRef,
+    packingListReadyVacationIdRef,
+    pendingMutationsRef,
+    applyPackingItemsFromFetch,
+    refetchPackingItemsFromServer,
+  }
+}
