@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, Pencil, Trash2, GripVertical } from 'lucide-react'
-import { Category, MainCategory, TransportVehicle } from '@/lib/db'
+import { Category, MainCategory, TransportVehicle } from '@/lib/db/types'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { ApiResponse } from '@/lib/api-types'
 

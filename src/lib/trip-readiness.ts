@@ -5,7 +5,7 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
-import type { PackingItem, Vacation } from '@/lib/db'
+import type { PackingItem, Vacation } from '@/lib/db/types'
 
 export type TripPhase =
   | 'planning'

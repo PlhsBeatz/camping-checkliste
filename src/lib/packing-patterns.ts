@@ -4,7 +4,8 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { findCurrentOrNextVacation } from '@/lib/attention-feed'
-import { getCampingplaetzeForVacation, getVacations } from '@/lib/db'
+import { getCampingplaetzeForVacation } from '@/lib/db/campingplaetze'
+import { getVacations } from '@/lib/db/vacations'
 import { formatSeasonBuckets, seasonFromYmd, type SeasonBucket } from '@/lib/packing-season-tags'
 import {
   fitReasonText,

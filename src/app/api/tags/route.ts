@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { 
-  getDB, 
-  getTags, 
-  createTag, 
-  updateTag, 
-  deleteTag,
-  CloudflareEnv 
-} from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getTags, createTag, updateTag, deleteTag } from '@/lib/db/tags'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'

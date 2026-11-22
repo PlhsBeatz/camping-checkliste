@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import {
-  getDB,
   getPackingItems,
   updatePackingItem,
   addPackingItem,
@@ -9,11 +10,9 @@ import {
   deletePackingItem,
   getPacklisteId,
   getVacationIdFromPackingItem,
-  getMitreisendeForVacation,
   getPackingItemPauschalVorgemerkt,
-  isTemporaryPackingEintrag,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/packing'
+import { isTemporaryPackingEintrag } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'

@@ -33,13 +33,13 @@ import {
   EMPTY_ILLUSTRATION_CLASS,
   TransportEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
+import type { TransportVehicleWithFestgewicht } from '@/lib/db/transport'
 import {
   TransportVehicle,
   TransportVehicleFestgewichtManuell,
-  type TransportVehicleWithFestgewicht,
   type Mitreisender,
   type MitreisendenGruppe,
-} from '@/lib/db'
+} from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { cn, formatWeightForDisplay, parseWeightInput } from '@/lib/utils'
 import { useAuth } from '@/components/auth-provider'

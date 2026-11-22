@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, updateUserMitreisender, updateMitreisenderUserId, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { updateUserMitreisender, updateMitreisenderUserId } from '@/lib/db/users'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 import { z } from 'zod'

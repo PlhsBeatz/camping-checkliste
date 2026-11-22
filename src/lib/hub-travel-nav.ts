@@ -1,11 +1,6 @@
 import { hasArrivedAtCampingForSunCard, type GeoPoint } from '@/lib/sonnen-hub-arrival'
-import {
-  getRouteForUserAndCampingplatz,
-  getSegmentRoute,
-  type Rastplatz,
-  type Vacation,
-  type VacationCampingStay,
-} from '@/lib/db'
+import { getRouteForUserAndCampingplatz, getSegmentRoute } from '@/lib/db/campingplatz-routes'
+import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
 import {
   GOOGLE_MAPS_MAX_WAYPOINTS_DESKTOP,
   getSegmentEmpfehlungsWaypoints,

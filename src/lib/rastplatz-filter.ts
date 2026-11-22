@@ -1,4 +1,4 @@
-import type { Rastplatz } from '@/lib/db'
+import type { Rastplatz } from '@/lib/db/types'
 
 export type RastplatzBewertungFilter = 'all' | 'empfehlung' | 'no_go'
 

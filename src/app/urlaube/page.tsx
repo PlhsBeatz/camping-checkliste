@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Suspense, useState, useEffect, useRef, useMemo } from 'react'
-import { Vacation, Campingplatz } from '@/lib/db'
+import { Vacation, Campingplatz } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import {
   type CampingplatzRouteInfo,

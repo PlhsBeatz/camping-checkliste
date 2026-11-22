@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getVerbrauchMedienAusruestungLinks,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getVerbrauchMedienAusruestungLinks } from '@/lib/db/verbrauch'
 import { requireAuth, requireReadWartung } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

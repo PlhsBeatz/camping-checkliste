@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types'
-import type { WohnwagenKatalogEntry } from '@/lib/db'
+import type { WohnwagenKatalogEntry } from '@/lib/db/types'
 
 export type WohnwagenKatalogUpsert = {
   id: string

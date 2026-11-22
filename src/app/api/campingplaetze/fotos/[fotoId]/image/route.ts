@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import { parseQuery, serverError } from '@/lib/api-handler'

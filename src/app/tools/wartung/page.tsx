@@ -11,14 +11,8 @@ import { BrandSpinner } from '@/components/brand-spinner'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import { X } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
-import type {
-  Faelligkeit,
-  FaelligkeitDashboard,
-  EquipmentItem,
-  TransportVehicle,
-  Category,
-  MainCategory,
-} from '@/lib/db'
+import type { EquipmentItem, TransportVehicle, Category, MainCategory } from '@/lib/db/types'
+import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db/wartung'
 import { FaelligkeitDashboardView } from '@/components/wartung/faelligkeit-dashboard'
 import { FaelligkeitFormDialog } from '@/components/wartung/faelligkeit-form-dialog'
 import { FaelligkeitQuittierungDialog } from '@/components/wartung/faelligkeit-quittierung-dialog'

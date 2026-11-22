@@ -1,7 +1,7 @@
 import type { Buchungsstatus, StayBookingFields } from './booking-types'
 import { BUCHUNGSSTATUS_LABELS } from './booking-types'
 import { formatBookingMoney } from './booking-format'
-import type { VacationCampingStay } from './db'
+import type { VacationCampingStay } from '@/lib/db/types'
 
 export type BookingFieldChange = {
   field: keyof StayBookingFields

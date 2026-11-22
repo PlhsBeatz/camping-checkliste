@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getUserByEmail, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getUserByEmail } from '@/lib/db/users'
 import { verifyPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import {
   getLoginRateLimitKeys,
@@ -10,7 +11,7 @@ import {
   type LoginRateLimitKeys,
 } from '@/lib/login-rate-limit'
 import type { D1Database } from '@cloudflare/workers-types'
-import { userTokenVersion } from '@/lib/db-token-version'
+import { userTokenVersion } from '@/lib/db/token-version'
 import { logger } from '@/lib/logger'
 import { z } from 'zod'
 import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'

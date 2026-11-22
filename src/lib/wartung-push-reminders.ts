@@ -10,7 +10,7 @@ import {
   listUsersWithWartungPush,
   markFaelligkeitDueSent,
   markFaelligkeitPushSent,
-} from '@/lib/db-wartung'
+} from '@/lib/db/wartung'
 import { buildWartungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
 import { todayInAppTimezone } from '@/lib/app-timezone'

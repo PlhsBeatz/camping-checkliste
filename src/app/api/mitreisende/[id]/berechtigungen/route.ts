@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getMitreisendeBerechtigungen, setMitreisendeBerechtigungen, CloudflareEnv } from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getMitreisendeBerechtigungen, setMitreisendeBerechtigungen } from '@/lib/db/users'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'

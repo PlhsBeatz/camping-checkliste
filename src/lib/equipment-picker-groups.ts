@@ -1,4 +1,4 @@
-import type { Category, EquipmentItem, MainCategory } from '@/lib/db'
+import type { Category, EquipmentItem, MainCategory } from '@/lib/db/types'
 
 export type GroupedEquipmentPicker = {
   mainCategoryId: string

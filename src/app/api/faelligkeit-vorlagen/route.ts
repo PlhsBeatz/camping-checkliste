@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getFaelligkeitVorlagen,
-  createFaelligkeitVorlage,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getFaelligkeitVorlagen, createFaelligkeitVorlage } from '@/lib/db/wartung'
 import { requireAuth, requireAdmin, requireReadWartung } from '@/lib/api-auth'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
 import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'

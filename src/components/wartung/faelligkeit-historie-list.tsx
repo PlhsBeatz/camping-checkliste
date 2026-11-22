@@ -1,13 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import type {
-  Faelligkeit,
-  FaelligkeitHistorie,
-  FaelligkeitHistorieInitial,
-  FaelligkeitEreignisTyp,
-  FaelligkeitIntervallEinheit,
-} from '@/lib/db'
+import type { Faelligkeit, FaelligkeitHistorie, FaelligkeitHistorieInitial } from '@/lib/db/wartung'
+import type { FaelligkeitEreignisTyp, FaelligkeitIntervallEinheit } from '@/lib/faelligkeit-status'
 import type { ApiResponse } from '@/lib/api-types'
 import {
   faelligkeitToHistorieInitial,

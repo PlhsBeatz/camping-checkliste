@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getUserById, updateUserPassword } from '@/lib/db'
+import { getUserById, updateUserPassword } from '@/lib/db/users'
 import { hashPassword, isSystemAdminRole } from '@/lib/auth'
 import { isPasswordLongEnough } from '@/lib/password-policy'
-import { bumpTokenVersion } from '@/lib/db-token-version'
+import { bumpTokenVersion } from '@/lib/db/token-version'
 import { ApiError, withAuth, zId, zPassword } from '@/lib/api-handler'
 
 /** Zufälliges sicheres Passwort (12 Zeichen, Buchstaben + Ziffern) */

@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { TransportmittelManager } from '@/components/transportmittel-manager'
 import { useState, useEffect } from 'react'
-import { TransportVehicle } from '@/lib/db'
+import { TransportVehicle } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { getCachedTransportVehicles } from '@/lib/offline-sync'
 import { cacheTransportVehicles } from '@/lib/offline-db'

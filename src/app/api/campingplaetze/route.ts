@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  CloudflareEnv,
-  getDB,
   getCampingplaetze,
   getUrlaubCountByCampingplatzIds,
   createCampingplatz,
@@ -11,13 +9,15 @@ import {
   getCampingplatzById,
   getCampingplatzFotos,
   createCampingplatzFoto,
-  getCampingPhotosR2,
-  deleteRoutesForCampingplatz,
   getUrlaubCountForCampingplatz,
-  getUserById,
+} from '@/lib/db/campingplaetze'
+import {
+  deleteRoutesForCampingplatz,
   getRoutesForUserAndCampingplatzIds,
-  CampingplatzTyp,
-} from '@/lib/db'
+} from '@/lib/db/campingplatz-routes'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { CampingplatzTyp } from '@/lib/db/types'
+import { getUserById } from '@/lib/db/users'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'

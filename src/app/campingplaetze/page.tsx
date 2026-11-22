@@ -8,7 +8,7 @@ import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ApiResponse } from '@/lib/api-types'
-import { Campingplatz, type CampingplatzFoto } from '@/lib/db'
+import { Campingplatz, type CampingplatzFoto } from '@/lib/db/types'
 import { CampingplaetzeTable } from '@/components/campingplaetze-table'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {

@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
 import {
-  CloudflareEnv,
-  getDB,
   getOptimierungById,
   getOptimierungFotos,
   createOptimierungFoto,
   updateOptimierungFotoR2,
   buildOptimierungFotoObjectKey,
-  getCampingPhotosR2,
-} from '@/lib/db'
+} from '@/lib/db/optimierungen'
 import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { serverError } from '@/lib/api-handler'

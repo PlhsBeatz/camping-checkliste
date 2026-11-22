@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getUserPushSettings } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getUserPushSettings } from '@/lib/db/users'
 import { requireAuth } from '@/lib/api-auth'
 import { sendPushToUser } from '@/lib/web-push'
 import { isPushNotificationPayload } from '@/lib/push-notifications'

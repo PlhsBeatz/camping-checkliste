@@ -20,7 +20,7 @@ vi.mock('@/lib/api-auth', async () => {
       ctx.role === 'system_admin' ? null : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
   }
 })
-vi.mock('@/lib/db', () => ({ getDB: mocks.getDB }))
+vi.mock('@/lib/db/client', () => ({ getDB: mocks.getDB }))
 vi.mock('@/lib/logger', () => ({ logger: { error: mocks.logError } }))
 
 import { ApiError, legacyNull, parseJsonBody, parseQuery, serverError, withAuth, zEmail } from '@/lib/api-handler'

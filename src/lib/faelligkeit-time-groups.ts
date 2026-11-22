@@ -1,7 +1,7 @@
 /**
  * Zeitliche Gruppierung von Fälligkeiten für die Listenansicht.
  */
-import type { Faelligkeit } from '@/lib/db'
+import type { Faelligkeit } from '@/lib/db/wartung'
 import { todayInAppTimezone } from '@/lib/app-timezone'
 
 export type FaelligkeitTimeBlock =

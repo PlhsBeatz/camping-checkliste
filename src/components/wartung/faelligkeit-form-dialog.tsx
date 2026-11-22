@@ -16,7 +16,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
-import type { Faelligkeit, EquipmentItem, TransportVehicle, Category, MainCategory } from '@/lib/db'
+import type { EquipmentItem, TransportVehicle, Category, MainCategory } from '@/lib/db/types'
+import type { Faelligkeit } from '@/lib/db/wartung'
 import type {
   FaelligkeitTyp,
   FaelligkeitIntervallEinheit,

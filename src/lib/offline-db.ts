@@ -8,6 +8,7 @@
  */
 
 import Dexie, { type EntityTable } from 'dexie'
+import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
   Vacation,
   EquipmentItem,
@@ -25,14 +26,11 @@ import type {
   CampingplatzFoto,
   CampingplatzRouteCacheEntry,
   CampingplatzSegmentRouteCacheEntry,
-  PackStatusData,
   Rastplatz,
   Optimierung,
-  Faelligkeit,
-  VerbrauchMessung,
-  VerbrauchMedium,
-  FaelligkeitVorlage,
-} from './db'
+} from '@/lib/db/types'
+import type { VerbrauchMessung, VerbrauchMedium } from '@/lib/db/verbrauch'
+import type { Faelligkeit, FaelligkeitVorlage } from '@/lib/db/wartung'
 import type { AttentionFeed } from './attention-feed'
 import type { AlternativeGroup } from './packing-alternatives'
 

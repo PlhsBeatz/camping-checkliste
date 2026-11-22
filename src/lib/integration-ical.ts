@@ -1,5 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types'
-import { getCampingStaysForVacations, getVacations } from '@/lib/db'
+import { getCampingStaysForVacations } from '@/lib/db/campingplaetze'
+import { getVacations } from '@/lib/db/vacations'
 import {
   ICAL_FEED_META,
   buildVacationsIcs,

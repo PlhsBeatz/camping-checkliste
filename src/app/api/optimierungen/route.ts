@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getOptimierungen,
-  createOptimierung,
-  reorderOptimierungen,
-  CloudflareEnv,
-  type OptimierungStatus,
-  type OptimierungBereich,
-  type OptimierungPrioritaet,
-} from '@/lib/db'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getOptimierungen, createOptimierung, reorderOptimierungen } from '@/lib/db/optimierungen'
+import type { OptimierungStatus, OptimierungBereich, OptimierungPrioritaet } from '@/lib/db/types'
 import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { isOptimierungFaelligkeitModus } from '@/lib/optimierung-faelligkeit'
 import { serverError } from '@/lib/api-handler'

@@ -9,7 +9,7 @@ import {
 } from '@/lib/app-timezone'
 import { buildOptimierungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
-import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db'
+import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
 
 export const OPTIMIERUNG_REMINDER_WEEKS = [4, 2] as const
 export type OptimierungReminderWeeks = (typeof OPTIMIERUNG_REMINDER_WEEKS)[number]

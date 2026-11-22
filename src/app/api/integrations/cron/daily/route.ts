@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getVacations, getPackingItems, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getPackingItems } from '@/lib/db/packing'
+import { getVacations } from '@/lib/db/vacations'
 import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { processIntegrationCron } from '@/lib/integration-events'

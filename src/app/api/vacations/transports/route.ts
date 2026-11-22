@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { legacyNull, parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { setMitreisendeForVacation, getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import {
-  getDB,
-  getVacation,
   getVacationTransports,
   setVacationTransports,
-  setMitreisendeForVacation,
-  getMitreisendeForVacation,
   ensureVacationTransportDefaults,
   getTransportVehicles,
   getTransportGruppeIdsForVacation,
-  type CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/transport'
+import { getVacation } from '@/lib/db/vacations'
 import { filterVehiclesByGruppeIds } from '@/lib/pauschal-gruppen'
 import { requireAuth } from '@/lib/api-auth'
 import { defaultTransportIdsForDate, vacationActivityDate } from '@/lib/transport-types'

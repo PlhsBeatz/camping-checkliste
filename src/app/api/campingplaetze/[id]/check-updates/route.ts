@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingplatzById, type CloudflareEnv } from '@/lib/db'
+import { getCampingplatzById } from '@/lib/db/campingplaetze'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { checkCampingplatzForUpdates } from '@/lib/campingplatz-change-check'
 import { serverError } from '@/lib/api-handler'

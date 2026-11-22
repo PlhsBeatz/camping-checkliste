@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  CloudflareEnv,
-  getDB,
   getCampingplatzById,
   getCampingplatzFotos,
   getUrlaubCountForCampingplatz,
-} from '@/lib/db'
+} from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { getUserById, updateUserRole } from '@/lib/db'
+import { getUserById, updateUserRole } from '@/lib/db/users'
 import type { UserRole } from '@/lib/auth'
 import { isSystemAdminRole } from '@/lib/auth'
 import { ApiError, withAuth } from '@/lib/api-handler'

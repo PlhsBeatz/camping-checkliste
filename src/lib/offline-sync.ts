@@ -33,6 +33,7 @@ import {
   type SyncQueueEntry,
   normalizeCampingplatzForOfflineCache,
 } from './offline-db'
+import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
   Vacation,
   EquipmentItem,
@@ -48,17 +49,14 @@ import type {
   Campingplatz,
   CampingplatzFoto,
   CampingplatzRouteCacheEntry,
-  PackStatusData,
   Rastplatz,
   Optimierung,
-  Faelligkeit,
-  VerbrauchMessung,
-  VerbrauchMedium,
-  FaelligkeitVorlage,
-} from './db'
+} from '@/lib/db/types'
+import type { VerbrauchMessung, VerbrauchMedium } from '@/lib/db/verbrauch'
+import type { Faelligkeit, FaelligkeitVorlage } from '@/lib/db/wartung'
 import type { AlternativeGroup } from './packing-alternatives'
 
-/** Wie `getPackingItems` in `db.ts` nach dem Merge (Hauptkat → Kategorie → Titel). */
+/** Wie `getPackingItems` in `db/packing.ts` nach dem Merge (Hauptkat → Kategorie → Titel). */
 function sortPackingItemsForDisplay(items: PackingItem[]): PackingItem[] {
   return [...items].sort((a, b) => {
     const hkA = a.orderHk ?? 999

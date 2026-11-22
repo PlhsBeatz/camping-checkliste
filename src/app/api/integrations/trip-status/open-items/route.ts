@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getVacation,
-  getPackingItems,
-  getVacations,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getPackingItems } from '@/lib/db/packing'
+import { getVacation, getVacations } from '@/lib/db/vacations'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import {
   computePackingProgress,

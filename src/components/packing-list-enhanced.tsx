@@ -17,7 +17,11 @@ import {
 } from "@/components/ui/popover";
 import { MoreVertical, Edit2, Trash2, RotateCcw, CheckCheck, Check, Clock, ChevronRight, Search, X, AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type MutableRefObject } from "react";
-import { PackingItem as DBPackingItem, type Mitreisender, type TransportVehicle } from "@/lib/db";
+import {
+  PackingItem as DBPackingItem,
+  type Mitreisender,
+  type TransportVehicle,
+} from '@/lib/db/types';
 import { MarkAllConfirmationDialog, type TravelerForMarkAll } from "./mark-all-confirmation-dialog";
 import { UndoToast } from "./undo-toast";
 import { BrandEmptyState } from "@/components/brand-empty-state";

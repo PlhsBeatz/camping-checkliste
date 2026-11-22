@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type { ApiResponse } from '@/lib/api-types'
-import type { EquipmentItem } from '@/lib/db'
+import type { EquipmentItem } from '@/lib/db/types'
 import {
   formatXorChoice,
   type AlternativeGroup,

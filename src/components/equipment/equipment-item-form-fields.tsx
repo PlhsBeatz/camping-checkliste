@@ -43,7 +43,7 @@ import {
   type MitreisendenZeile,
   type TagGroupForEquipment,
 } from '@/lib/equipment-form'
-import type { Category, MainCategory } from '@/lib/db'
+import type { Category, MainCategory } from '@/lib/db/types'
 import { cn } from '@/lib/utils'
 
 /** shadcn-Checkbox, dunkelgrün, Zeilen wie „Als Standard markieren“ (h-4 w-4) */

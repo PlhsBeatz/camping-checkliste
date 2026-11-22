@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getAllFaelligkeitEquipmentLinks,
-  type CloudflareEnv,
-  type FaelligkeitAmpelStatus,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getAllFaelligkeitEquipmentLinks } from '@/lib/db/wartung'
+import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
 import { requireAuth, requireReadWartung } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

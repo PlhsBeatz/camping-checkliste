@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db'
+import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db/wartung'
 import { FaelligkeitStatusIndicator } from '@/components/wartung/faelligkeit-ampel-badge'
 import { Button } from '@/components/ui/button'
 import {

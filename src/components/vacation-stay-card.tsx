@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
-import type { VacationCampingStay } from '@/lib/db'
+import type { VacationCampingStay } from '@/lib/db/types'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
 import { BUCHUNGSSTATUS_LABELS, type Buchungsstatus } from '@/lib/booking-types'
 import { formatBookingMoney } from '@/lib/booking-format'

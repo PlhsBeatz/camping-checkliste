@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Car } from 'lucide-react'
-import type { Mitreisender, TransportVehicle } from '@/lib/db'
+import type { Mitreisender, TransportVehicle } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { filterVehiclesByGruppeIds, getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import {

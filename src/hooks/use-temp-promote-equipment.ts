@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Category, MainCategory, Mitreisender, Tag, TagKategorie, TransportVehicle } from '@/lib/db'
+import type {
+  Category,
+  MainCategory,
+  Mitreisender,
+  Tag,
+  TagKategorie,
+  TransportVehicle,
+} from '@/lib/db/types'
 import type { SmartSuggestion } from '@/lib/smart-suggestions'
 import type { TempPromotePrefillHint } from '@/lib/temp-promote-prefill'
 import type { CategorySelectScrollTarget } from '@/components/category-select-grouped'

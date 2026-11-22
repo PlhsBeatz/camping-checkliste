@@ -1,4 +1,4 @@
-import type { PackingItem } from '@/lib/db'
+import type { PackingItem } from '@/lib/db/types'
 import type { PackingSyncPatchOp } from '@/lib/packing-sync'
 
 /**

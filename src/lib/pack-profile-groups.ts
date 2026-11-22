@@ -1,4 +1,4 @@
-import type { Mitreisender } from '@/lib/db'
+import type { Mitreisender } from '@/lib/db/types'
 import { sortMitreisendeNachRolleUndName } from '@/lib/mitreisenden-sort'
 
 export interface PackProfileGroup {

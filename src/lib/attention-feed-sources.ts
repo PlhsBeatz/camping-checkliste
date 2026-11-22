@@ -1,29 +1,23 @@
 import type { D1Database } from '@cloudflare/workers-types'
+import { getCampingStaysForVacation, getRestzahlungAttentionStays } from '@/lib/db/campingplaetze'
+import { getChecklistenHubSummaries } from '@/lib/db/checklisten'
+import { getOptimierungen } from '@/lib/db/optimierungen'
+import { getPackStatus, type PackStatusData } from '@/lib/db/pack-status'
+import { getPackingGegenstandIdsForVacation, getPackingItemsForHub } from '@/lib/db/packing'
+import { getRastplaetzeForHub } from '@/lib/db/rastplaetze'
+import type { PackingItem, Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
+import { getUserById } from '@/lib/db/users'
+import { getVacations } from '@/lib/db/vacations'
 import {
-  getCampingStaysForVacation,
-  getChecklistenHubSummaries,
-  getOptimierungen,
-  getPackingGegenstandIdsForVacation,
-  getPackingItemsForHub,
-  getPackStatus,
-  getRastplaetzeForHub,
-  getRestzahlungAttentionStays,
-  getUserById,
-  getVacations,
   getOpenVerbrauchEndstandMessungen,
   getVerbrauchClimateStayHints,
   getVerbrauchMedien,
   getVerbrauchMedienAusruestungLinks,
   getVerbrauchMessungenForReichweite,
-  type PackingItem,
-  type PackStatusData,
-  type Rastplatz,
-  type Vacation,
-  type VacationCampingStay,
   type VerbrauchClimateStayHint,
-} from '@/lib/db'
-import { getFaelligkeitenForHub } from '@/lib/db-wartung'
-import { getAttentionSnoozes } from '@/lib/db-attention'
+} from '@/lib/db/verbrauch'
+import { getFaelligkeitenForHub } from '@/lib/db/wartung'
+import { getAttentionSnoozes } from '@/lib/db/attention'
 import { findCurrentOrNextVacation, type AttentionFeedInput } from '@/lib/attention-feed'
 import {
   listSmartSuggestions,

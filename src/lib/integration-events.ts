@@ -1,11 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
-import {
-  getVacation,
-  getPackingItemsForHub,
-  getVacations,
-  getDB,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getPackingItemsForHub } from '@/lib/db/packing'
+import { getVacation, getVacations } from '@/lib/db/vacations'
 import {
   applyIntegrationPackingDelta,
   getEnabledIntegrationWebhooks,

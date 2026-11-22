@@ -1,5 +1,5 @@
 import { haversineDistanceKm } from '@/lib/routes'
-import type { VacationCampingStay } from '@/lib/db'
+import type { VacationCampingStay } from '@/lib/db/types'
 
 export type GeoPoint = { lat: number; lng: number }
 

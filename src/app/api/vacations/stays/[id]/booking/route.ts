@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { updateCampingStayBooking } from '@/lib/booking-db'
 import { parseJsonBody, serverError } from '@/lib/api-handler'

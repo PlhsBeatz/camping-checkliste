@@ -13,7 +13,7 @@ import type { UserRole } from '@/lib/user-roles'
 import { isAdminRole, isSystemAdminRole } from '@/lib/user-roles'
 import { getCachedAuthUser, scheduleChecklistenPrefetch, scheduleOptimierungenPrefetch, subscribeToOnlineStatus } from '@/lib/offline-sync'
 import { cacheAuthUser, clearAuthUser } from '@/lib/offline-db'
-import type { Personentyp } from '@/lib/db'
+import type { Personentyp } from '@/lib/db/types'
 
 export interface AuthUser {
   id: string

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getVacations, getCampingStaysForVacation, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db'
+import { getCampingStaysForVacation } from '@/lib/db/campingplaetze'
+import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
+import { getVacations } from '@/lib/db/vacations'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   confirmBookingImport,

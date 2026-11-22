@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { Category, MainCategory } from '@/lib/db'
+import type { Category, MainCategory } from '@/lib/db/types'
 
 export type CategoryWithMainTitle = Pick<Category, 'id' | 'titel' | 'hauptkategorie_id'> & {
   hauptkategorie_titel: string

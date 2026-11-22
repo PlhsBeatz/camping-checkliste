@@ -2,7 +2,8 @@
  * Packlisten-Eintrag aus Ausrüstungs-Stammdaten – gleiche Logik wie der Packlisten-Generator.
  * Unabhängig vom gerade gewählten Packprofil.
  */
-import type { EquipmentItem, Mitreisender, PackingItemMitreisenderInput, Vacation } from '@/lib/db'
+import type { PackingItemMitreisenderInput } from '@/lib/db/packing'
+import type { EquipmentItem, Mitreisender, Vacation } from '@/lib/db/types'
 import { hasMultipleVacationGroups, type PauschalGruppenModus } from '@/lib/pauschal-gruppen'
 import { berechneAnzahl, berechneReiseTage, istKind } from '@/lib/packing-quantity'
 

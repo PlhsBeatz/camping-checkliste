@@ -1,7 +1,8 @@
 import type { ParsedBookingFields, Buchungsstatus, CampingStayEmailTyp } from './booking-types'
 import type { ExtractedBookingPdf } from './booking-email-pdf'
 import { enrichParsedBookingAmounts } from './booking-amount-extract'
-import { getVacations, getCampingStaysForVacations } from './db'
+import { getCampingStaysForVacations } from '@/lib/db/campingplaetze'
+import { getVacations } from '@/lib/db/vacations'
 import {
   chatJson,
   OPENROUTER_DEFAULT_MODEL,

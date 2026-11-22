@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getUserReiseGpsMode, updateUserReiseGpsMode } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getUserReiseGpsMode, updateUserReiseGpsMode } from '@/lib/db/users'
 import { requireAuth } from '@/lib/api-auth'
 import { parseReiseGpsMode } from '@/lib/reise-gps-settings'
 import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'

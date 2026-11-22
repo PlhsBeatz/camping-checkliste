@@ -1,4 +1,11 @@
-import type { Category, EquipmentItem, MainCategory, Mitreisender, Tag, TagKategorie } from '@/lib/db'
+import type {
+  Category,
+  EquipmentItem,
+  MainCategory,
+  Mitreisender,
+  Tag,
+  TagKategorie,
+} from '@/lib/db/types'
 import { todayInAppTimezone } from '@/lib/app-timezone'
 import {
   shouldPrefillReplaceAcquisitionDate,

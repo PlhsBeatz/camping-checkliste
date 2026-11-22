@@ -2,7 +2,7 @@
 
 import { useId, useMemo } from 'react'
 import { Area, AreaChart, ResponsiveContainer, YAxis } from 'recharts'
-import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db'
+import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { formatVerbrauch, scaleVerbrauchAnzeige } from '@/lib/verbrauch-format'
 import {
   computeAlleVerbrauchUebersichten,

@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  updateChecklisteKategorie,
-  deleteChecklisteKategorie,
-  CloudflareEnv,
-} from '@/lib/db'
+import { updateChecklisteKategorie, deleteChecklisteKategorie } from '@/lib/db/checklisten'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

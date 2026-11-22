@@ -5,8 +5,8 @@ import {
   deletePushSubscriptionByEndpoint,
   getAllPushSubscriptions,
   getPushSubscriptionsForUser,
-} from '@/lib/db'
-import type { CloudflareEnv } from '@/lib/db'
+} from '@/lib/db/push-subscriptions'
+import type { CloudflareEnv } from '@/lib/db/client'
 import type { PushNotificationPayload } from '@/lib/push-notifications'
 import { describeVapidSetupError, type VapidDiagnostics } from '@/lib/push-vapid-errors'
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/api-auth'
-import { getDB, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { processFeedbackStatusPush } from '@/lib/feedback-status-push'
 import {
   extractFeedbackDescription,

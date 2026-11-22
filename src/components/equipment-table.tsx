@@ -34,7 +34,7 @@ import {
   type LifecycleFilterYear,
 } from '@/lib/equipment-lifecycle'
 import { todayInAppTimezone } from '@/lib/app-timezone'
-import { EquipmentItem, Category, MainCategory, TransportVehicle, Tag } from '@/lib/db'
+import { EquipmentItem, Category, MainCategory, TransportVehicle, Tag } from '@/lib/db/types'
 import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
 import { FaelligkeitAmpelBadge } from '@/components/wartung/faelligkeit-ampel-badge'
 import { regelKurzLabel } from '@/lib/packing-quantity'

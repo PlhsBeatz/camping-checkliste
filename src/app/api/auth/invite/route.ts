@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createInvitation } from '@/lib/db'
+import { createInvitation } from '@/lib/db/users'
 import { ApiError, withAuth, zId } from '@/lib/api-handler'
 
 const inviteSchema = z.object({

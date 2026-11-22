@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  CloudflareEnv,
-  getDB,
   getCampingplatzById,
   getCampingplatzFotos,
   createCampingplatzFoto,
   updateCampingplatzFotoR2,
-  getCampingPhotosR2,
-} from '@/lib/db'
+} from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   buildCampingplatzFotoObjectKey,

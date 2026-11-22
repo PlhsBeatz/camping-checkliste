@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  updateCampingStayStellplatz,
-  type CloudflareEnv,
-  type StayStellplatzFields,
-} from '@/lib/db'
+import { updateCampingStayStellplatz, type StayStellplatzFields } from '@/lib/db/campingplaetze'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
 import { z } from 'zod'

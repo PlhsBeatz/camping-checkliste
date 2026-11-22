@@ -1,5 +1,5 @@
 import { differenceInCalendarDays } from 'date-fns'
-import type { Campingplatz, Vacation } from '@/lib/db'
+import type { Campingplatz, Vacation } from '@/lib/db/types'
 
 export function deriveReisezielName(
   reisezielName: string,

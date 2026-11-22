@@ -1,5 +1,5 @@
 import type { UserRole } from '@/lib/user-roles'
-import type { Personentyp } from '@/lib/db'
+import type { Personentyp } from '@/lib/db/types'
 
 export function userRoleLabel(role: UserRole | null | undefined): string {
   if (!role) return ''

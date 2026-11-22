@@ -11,9 +11,18 @@ import { BrandFab } from '@/components/brand-fab'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { EquipmentItem, Category, MainCategory, TransportVehicle, Tag, TagKategorie, Mitreisender, Faelligkeit } from '@/lib/db'
+import {
+  EquipmentItem,
+  Category,
+  MainCategory,
+  TransportVehicle,
+  Tag,
+  TagKategorie,
+  Mitreisender,
+} from '@/lib/db/types'
+import { Faelligkeit } from '@/lib/db/wartung'
 import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
-import type { EquipmentFaelligkeitDisposition } from '@/lib/db-wartung'
+import type { EquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 import { todayInAppTimezone } from '@/lib/app-timezone'
 import { confirmedAgeNeighbors, shouldShowAngelegtAm } from '@/lib/equipment-age-relevance'
 import { formatAngelegtAm, shouldCopyWeightOnReplace } from '@/lib/equipment-lifecycle'

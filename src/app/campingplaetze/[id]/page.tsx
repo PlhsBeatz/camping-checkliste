@@ -22,7 +22,7 @@ import {
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import type { ApiResponse } from '@/lib/api-types'
-import { Campingplatz, type CampingplatzFoto } from '@/lib/db'
+import { Campingplatz, type CampingplatzFoto } from '@/lib/db/types'
 import Image from 'next/image'
 import { campingplatzFotoImageSrc } from '@/lib/campingplatz-photo-url'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'

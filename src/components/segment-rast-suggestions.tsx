@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { Rastplatz } from '@/lib/db'
+import type { Rastplatz } from '@/lib/db/types'
 import { type TravelLegPhase, type TravelSegment } from '@/lib/travel-segment'
 import {
   ADAC_MAX_WAYPOINTS,

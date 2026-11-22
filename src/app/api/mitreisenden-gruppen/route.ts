@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import {
-  getDB,
   getMitreisendenGruppen,
   createMitreisendenGruppe,
   updateMitreisendenGruppe,
   deleteMitreisendenGruppe,
   countMitreisendeInGruppe,
-  CloudflareEnv,
-} from '@/lib/db'
+} from '@/lib/db/mitreisende'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'

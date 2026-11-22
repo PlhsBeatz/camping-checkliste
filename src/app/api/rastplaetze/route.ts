@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
 import {
-  CloudflareEnv,
-  getDB,
   getRastplaetze,
   getRastplatzById,
   createRastplatz,
   updateRastplatz,
   deleteRastplatz,
   archiveRastplatz,
-  type RastplatzBewertung,
-  type RastplatzKategorie,
-} from '@/lib/db'
+} from '@/lib/db/rastplaetze'
+import type { RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
 import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'

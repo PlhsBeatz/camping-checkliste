@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, upsertPushSubscription } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { upsertPushSubscription } from '@/lib/db/push-subscriptions'
 import { requireAuth } from '@/lib/api-auth'
 import { getVapidConfigStatus } from '@/lib/web-push'
 import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
@@ -75,7 +76,7 @@ export async function DELETE(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const { deletePushSubscriptionByEndpoint } = await import('@/lib/db')
+    const { deletePushSubscriptionByEndpoint } = await import('@/lib/db/push-subscriptions')
     await deletePushSubscriptionByEndpoint(db, body.endpoint)
     return NextResponse.json({ success: true })
   } catch (error: unknown) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getRastplatzById } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getRastplatzById } from '@/lib/db/rastplaetze'
 import { requireAuth } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db'
-import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db-attention'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db/attention'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'

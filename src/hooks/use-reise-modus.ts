@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Vacation, VacationCampingStay } from '@/lib/db'
+import type { Vacation, VacationCampingStay } from '@/lib/db/types'
 import { findRelevantVacation, getTripPhase } from '@/lib/trip-readiness'
 import {
   buildReiseModusSegments,

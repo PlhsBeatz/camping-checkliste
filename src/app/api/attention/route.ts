@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'

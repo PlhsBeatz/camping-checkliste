@@ -10,7 +10,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import type { Optimierung, OptimierungFoto, Vacation } from '@/lib/db'
+import type { Optimierung, OptimierungFoto, Vacation } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { prepareCampingplatzUploadFile } from '@/lib/compress-upload-image'
 import { computeFaelligAm, describeFaelligkeit } from '@/lib/optimierung-faelligkeit'

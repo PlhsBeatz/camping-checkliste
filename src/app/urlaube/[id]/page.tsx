@@ -24,7 +24,13 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ApiResponse } from '@/lib/api-types'
-import { Vacation, Mitreisender, Campingplatz, VacationCampingStay, Rastplatz } from '@/lib/db'
+import {
+  Vacation,
+  Mitreisender,
+  Campingplatz,
+  VacationCampingStay,
+  Rastplatz,
+} from '@/lib/db/types'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { VacationStayCard } from '@/components/vacation-stay-card'

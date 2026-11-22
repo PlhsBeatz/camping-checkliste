@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB } from '@/lib/db/client'
 import {
-  getDB,
   createTransportVehicleFestgewichtManuell,
   updateTransportVehicleFestgewichtManuell,
-  deleteTransportVehicleFestgewichtManuell
-} from '@/lib/db'
-import type { CloudflareEnv } from '@/lib/db'
+  deleteTransportVehicleFestgewichtManuell,
+} from '@/lib/db/transport'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 import { z } from 'zod'

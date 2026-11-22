@@ -1,4 +1,4 @@
-import type { PackingItem, Mitreisender } from '@/lib/db'
+import type { PackingItem, Mitreisender } from '@/lib/db/types'
 import { sortMitreisendenZeilenNachStammdaten } from '@/lib/mitreisenden-sort'
 
 export type BulkScopeTraveler = {

@@ -31,7 +31,7 @@ import {
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { StayDateRangePicker } from '@/components/stay-date-range-picker'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Vacation, VacationCampingStay } from '@/lib/db'
+import type { Vacation, VacationCampingStay } from '@/lib/db/types'
 import type {
   BookingImportPending,
   CampingStayEmailTyp,

@@ -15,7 +15,7 @@ log.error('Speichern fehlgeschlagen', error, { userId })
 - Mindest-Level über die Variable `LOG_LEVEL` (`debug` | `info` | `warn` | `error`, Standard `info`).
 - Keine Request-Bodies, Passwörter oder Tokens loggen.
 - Umgestellt sind bisher alle API-Routen und `worker.ts`. Die übrigen `console.*`-Aufrufe
-  (v. a. `src/lib/db.ts` und Client-Komponenten) werden schrittweise umgestellt.
+  (v. a. `src/lib/db/` und Client-Komponenten) werden schrittweise umgestellt.
 
 ## Workers Logs
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { VacationCampingStay } from '@/lib/db'
+import type { VacationCampingStay } from '@/lib/db/types'
 import {
   buildSegmentPolylinesMap,
   type SegmentPolylineSource,

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getUsers } from '@/lib/db'
+import { getUsers } from '@/lib/db/users'
 import { withAuth } from '@/lib/api-handler'
 
 // Rolle aus der DB (userContext), nicht aus dem JWT

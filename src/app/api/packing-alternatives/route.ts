@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getMitreisendeForVacation, getPackingItems, getPacklisteId, type CloudflareEnv } from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import { getPackingItems, getPacklisteId } from '@/lib/db/packing'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import {

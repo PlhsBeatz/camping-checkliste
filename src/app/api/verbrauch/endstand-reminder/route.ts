@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getUserPushSettings, getVacation } from '@/lib/db'
+import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { getUserPushSettings } from '@/lib/db/users'
+import { getVacation } from '@/lib/db/vacations'
 import { requireAuth } from '@/lib/api-auth'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'

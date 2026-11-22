@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  getDB,
-  getVerbrauchMessung,
-  createVerbrauchEreignis,
-  type CloudflareEnv,
-} from '@/lib/db'
+import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getVerbrauchMessung, createVerbrauchEreignis } from '@/lib/db/verbrauch'
 import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
 import { z } from 'zod'

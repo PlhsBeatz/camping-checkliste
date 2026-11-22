@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { VacationCampingStay } from '@/lib/db'
+import type { VacationCampingStay } from '@/lib/db/types'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
 import {
   BUCHUNGSSTATUS_LABELS,

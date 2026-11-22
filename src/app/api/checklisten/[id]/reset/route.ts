@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, resetChecklisteErledigt, CloudflareEnv } from '@/lib/db'
+import { resetChecklisteErledigt } from '@/lib/db/checklisten'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { serverError } from '@/lib/api-handler'
 

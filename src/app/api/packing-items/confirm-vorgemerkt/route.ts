@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { getMitreisendeForVacation, getMitreisenderStammdaten } from '@/lib/db/mitreisende'
+import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import {
-  getDB,
-  CloudflareEnv,
   confirmVorgemerktPauschal,
   confirmVorgemerktForMitreisender,
-  getVacationIdFromPackingItem,
-  getMitreisendeForVacation,
-  getMitreisenderStammdaten,
-  getMitreisendeBerechtigungen,
-} from '@/lib/db'
+} from '@/lib/db/packing-mitreisende'
+import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { requireAuth } from '@/lib/api-auth'

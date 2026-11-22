@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getDB } from '@/lib/db/client'
 import {
   getTransportVehicleFestgewichtManuell,
   getEquipmentItemsFestInstalliertByTransport,
-  getDB
-} from '@/lib/db'
-import type { CloudflareEnv } from '@/lib/db'
+} from '@/lib/db/transport'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { requireAuth } from '@/lib/api-auth'
 import { logger } from '@/lib/logger'
 

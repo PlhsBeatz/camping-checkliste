@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db'
+import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { formatVerbrauchMitEinheit, verbrauchDifferenz } from '@/lib/verbrauch-format'
 import { cn } from '@/lib/utils'
 

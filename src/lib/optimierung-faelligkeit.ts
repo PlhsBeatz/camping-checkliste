@@ -9,7 +9,7 @@
  *
  * Winterpause entfällt fachlich (= Saisonstart).
  */
-import type { Vacation } from '@/lib/db'
+import type { Vacation } from '@/lib/db/types'
 import {
   addCalendarDays,
   normalizeCalendarDate,

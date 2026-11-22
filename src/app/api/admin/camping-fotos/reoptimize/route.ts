@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import {
-  CloudflareEnv,
-  getDB,
-  getCampingPhotosR2,
-  listCampingplatzFotosWithR2Keys,
-  updateCampingplatzFotoR2,
-} from '@/lib/db'
+import { listCampingplatzFotosWithR2Keys, updateCampingplatzFotoR2 } from '@/lib/db/campingplaetze'
+import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
 import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
