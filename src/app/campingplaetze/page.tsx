@@ -4,7 +4,7 @@ import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BrandFab } from '@/components/brand-fab'
-import { BrandSpinner } from '@/components/brand-spinner'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ApiResponse } from '@/lib/api-types'
@@ -215,7 +215,7 @@ function CampingplaetzePageContent() {
       <PageHeader title="Campingplätze" />
 
       {isLoading ? (
-        <BrandSpinner label="Campingplätze werden geladen..." />
+        <ListSkeleton thumb label="Campingplätze werden geladen" />
       ) : (
         <CampingplaetzeTable
           items={items}

@@ -21,7 +21,8 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
-| **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page / Block-Ladeindikator |
+| **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Auth-Gates, Suspense-Fallbacks) – **nicht** für Listen |
+| **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
@@ -122,6 +123,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 | **GroupedNavList** | Settings-Nav | Kartengruppen, interne Trenner |
 | **ListTile** | Entity-Zeilen | `rounded-xl border border-subtle shadow-sm px-4 py-3`; volle Content-Breite |
 | **EntityThumb** | Vorschaubild in Entity-Zeilen | `sm` 48 / `md` 56; Cover oder `bg-brand-muted` + Icon |
+| **ListSkeleton** | Liste lädt | Gleiche Kachelform wie `ListTile` → kein Layout-Sprung; `label` für Screenreader |
 | **Card** | Formular-/Feature-Blöcke | `CardTitle` Default `text-lg`; bei Bedarf `text-base` überschreiben |
 
 ---
@@ -161,6 +163,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 - Neue Einstellungen: `ConfigPageLayout` + `SETTINGS_NAV_GROUPS`
 - Brand-Utilities / `border-subtle` / `bg-primary`
 - Listen-Vorschaubilder: `EntityThumb`; Icon-Einstiege: `BrandIconWell`
+- Ladezustand von Listen: `ListSkeleton` (Dashboards: `CardGridSkeleton`), kein Spinner und kein „Wird geladen…“-Text
 - Fotos nur bei Ort/Reise mit vorhandenem Cover
 
 **Don’t**
@@ -168,6 +171,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 - Outer-Flex + Sidebar + Sticky-Header manuell kopieren
 - `AppShell` wiederbeleben (entfernt)
 - Neues `rgb(45,79,30)` ohne Token/`brand-colors`; abweichende Sticky-`z-*` ohne Grund
+- `BrandSpinner` oder „Wird geladen…“-Text als Ladezustand von Listen
 - Deko-Illustrationen oder Fake-Media (z. B. grüner Ersatzstreifen) auf Datenflächen ohne Foto
 - Cover-Banner am Urlaubs-Detail-Countdown erneut einführen ohne neue Produktentscheidung
 
@@ -188,6 +192,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 - `ConfigPageLayout` intern auf `PageShell` (+ `BackLink`)
 - Maps/Charts/Progress/Icons: `BRAND_GREEN_RGB` / `BRAND_ORANGE_RGB` aus `brand-colors.ts`
 - Stammdaten/System-URLs unter `/einstellungen/…` (Alt-Pfade redirecten)
+- Ladezustände: `ListSkeleton`/`CardGridSkeleton` in Campingplätze, Rastplätze, Ausrüstung, Wartung, Verbrauch, Optimierungen, Verbrauch-Medien, Wartungs-Vorlagen
 - Visuelle Aufwertung (teilweise): `BrandIconWell`, `EntityThumb`, Heute-Cover, Urlaub-Listen-Cover-Streifen; Detail-Countdown-Foto und Brand-Fallback-Streifen verworfen
 
 ### Offen (optional)

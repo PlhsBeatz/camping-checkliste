@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FaelligkeitVorlage } from '@/lib/db'
 import type { ApiResponse } from '@/lib/api-types'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { ListSkeleton } from '@/components/list-skeleton'
 
 export default function WartungVorlagenPage() {
   const [vorlagen, setVorlagen] = useState<FaelligkeitVorlage[]>([])
@@ -34,7 +35,7 @@ export default function WartungVorlagenPage() {
   return (
     <ConfigPageLayout>
       {loading ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">Wird geladen…</p>
+        <ListSkeleton label="Wartungs-Vorlagen werden geladen" />
       ) : (
         <FaelligkeitVorlagenManager vorlagen={vorlagen} onRefresh={load} />
       )}

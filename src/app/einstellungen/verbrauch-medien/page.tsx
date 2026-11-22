@@ -9,6 +9,7 @@ import type { ApiResponse } from '@/lib/api-types'
 import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
 import { VERBRAUCH_MEDIEN_KATALOG } from '@/lib/verbrauch-medien-katalog'
 import { BookOpen, Plus } from 'lucide-react'
+import { ListSkeleton } from '@/components/list-skeleton'
 
 export default function VerbrauchMedienPage() {
   const [medien, setMedien] = useState<VerbrauchMedium[]>([])
@@ -69,7 +70,7 @@ export default function VerbrauchMedienPage() {
       }
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground py-8 text-center">Wird geladen…</p>
+        <ListSkeleton label="Verbrauch-Medien werden geladen" />
       ) : (
         <VerbrauchMedienManager
           medien={medien}

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BrandFab } from '@/components/brand-fab'
-import { BrandSpinner } from '@/components/brand-spinner'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { MoreVertical, Download } from 'lucide-react'
 import {
   DropdownMenu,
@@ -173,7 +173,7 @@ function RastplaetzePageContent() {
       />
 
       {isLoading ? (
-        <BrandSpinner label="Rastplätze werden geladen..." />
+        <ListSkeleton label="Rastplätze werden geladen" />
       ) : (
         <RastplaetzeTable
           items={items}
