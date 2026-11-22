@@ -50,7 +50,8 @@ import {
   cacheRoute,
   cacheHomeLocation,
 } from '@/lib/offline-db'
-import { useReconnectRefetch } from '@/hooks/use-reconnect-refetch'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query-keys'
 import {
   cacheEntryToRouteInfo,
   parseCampingplatzRouteApiData,
@@ -59,6 +60,43 @@ import {
 } from '@/lib/client-route-info'
 import { buildPlatzplanUrl } from '@/lib/platzplan-url'
 import { CampingplatzPlatzplanSection } from '@/components/campingplatz-platzplan-section'
+
+
+type CampingplatzDetail = {
+  campingplatz: Campingplatz | null
+  fotos: CampingplatzFoto[]
+  error: string | null
+}
+
+const EMPTY_FOTOS: CampingplatzFoto[] = []
+
+/** Detail laden; offline aus IndexedDB. Fehler kommen als `error` zurück (kein Retry nötig). */
+async function loadCampingplatzDetail(id: string): Promise<CampingplatzDetail> {
+  const fromCache = async (): Promise<CampingplatzDetail | null> => {
+    if (typeof navigator === 'undefined' || navigator.onLine) return null
+    const [cp, ft] = await Promise.all([getCachedCampingplatz(id), getCachedCampingplatzFotos(id)])
+    return cp ? { campingplatz: cp, fotos: ft, error: null } : null
+  }
+  try {
+    const res = await fetch(`/api/campingplaetze/${id}`)
+    const data = (await res.json()) as ApiResponse<{
+      campingplatz: Campingplatz
+      fotos: CampingplatzFoto[]
+    }>
+    if (!data.success || !data.data) {
+      return (await fromCache()) ?? { campingplatz: null, fotos: [], error: data.error ?? 'Nicht gefunden' }
+    }
+    try {
+      await cacheCampingplatz(data.data.campingplatz)
+      await cacheCampingplatzFotos(id, data.data.fotos)
+    } catch (e) {
+      console.warn('Cache write failed:', e)
+    }
+    return { campingplatz: data.data.campingplatz, fotos: data.data.fotos, error: null }
+  } catch {
+    return (await fromCache()) ?? { campingplatz: null, fotos: [], error: 'Laden fehlgeschlagen' }
+  }
+}
 
 function CampingplatzDetailEditModalGate({
   detailId,
@@ -94,9 +132,21 @@ export default function CampingplatzDetailPage() {
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
   const { user, loading, canAccessConfig } = useAuth()
-  const [campingplatz, setCampingplatz] = useState<Campingplatz | null>(null)
-  const [fotos, setFotos] = useState<CampingplatzFoto[]>([])
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const detailQuery = useQuery({
+    queryKey: queryKeys.campingplaetze.detail(id ?? ''),
+    enabled: !!id,
+    queryFn: () => loadCampingplatzDetail(id!),
+  })
+  const campingplatz = detailQuery.data?.campingplatz ?? null
+  const fotos = detailQuery.data?.fotos ?? EMPTY_FOTOS
+  const loadError = detailQuery.data?.error ?? null
+  const setCampingplatz = (saved: Campingplatz) =>
+    queryClient.setQueryData<CampingplatzDetail>(queryKeys.campingplaetze.detail(saved.id), (prev) => ({
+      campingplatz: saved,
+      fotos: prev?.fotos ?? [],
+      error: null,
+    }))
   const [routeInfo, setRouteInfo] = useState<{
     distanceKm: number
     durationMinutes: number
@@ -114,70 +164,16 @@ export default function CampingplatzDetailPage() {
     setListHref(peekCampingplaetzeListHref())
   }, [])
 
+  const refetchDetail = detailQuery.refetch
   const load = useCallback(async () => {
     if (!id) return
-    setLoadError(null)
-    try {
-      const res = await fetch(`/api/campingplaetze/${id}`)
-      const data = (await res.json()) as ApiResponse<{
-        campingplatz: Campingplatz
-        fotos: CampingplatzFoto[]
-      }>
-      if (!data.success || !data.data) {
-        // Antwort vom Server ohne Erfolg → ggf. trotzdem Cache anbieten
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          const [cp, ft] = await Promise.all([
-            getCachedCampingplatz(id),
-            getCachedCampingplatzFotos(id),
-          ])
-          if (cp) {
-            setCampingplatz(cp)
-            setFotos(ft)
-            return
-          }
-        }
-        setLoadError(data.error ?? 'Nicht gefunden')
-        setCampingplatz(null)
-        setFotos([])
-        return
-      }
-      setCampingplatz(data.data.campingplatz)
-      setFotos(data.data.fotos)
-      try {
-        await cacheCampingplatz(data.data.campingplatz)
-        await cacheCampingplatzFotos(id, data.data.fotos)
-      } catch (e) {
-        console.warn('Cache write failed:', e)
-      }
-    } catch {
-      // Offline-Fallback
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        const [cp, ft] = await Promise.all([
-          getCachedCampingplatz(id),
-          getCachedCampingplatzFotos(id),
-        ])
-        if (cp) {
-          setCampingplatz(cp)
-          setFotos(ft)
-          return
-        }
-      }
-      setLoadError('Laden fehlgeschlagen')
-      setCampingplatz(null)
-      setFotos([])
-    }
-  }, [id])
+    await refetchDetail()
+  }, [id, refetchDetail])
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login')
   }, [loading, user, router])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  // Bei Reconnect: Detaildaten erneut vom Server holen
-  useReconnectRefetch(load)
 
   const runDataCheck = async () => {
     if (!id || checkBusy) return

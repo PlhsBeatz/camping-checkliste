@@ -44,6 +44,10 @@ export const queryKeys = {
   campingplaetze: {
     all: ['campingplaetze'] as const,
     list: ['campingplaetze', 'list'] as const,
+    detail: (id: string) => ['campingplaetze', 'detail', id] as const,
+  },
+  packStatus: {
+    detail: (vacationId: string) => ['pack-status', vacationId] as const,
   },
   optimierungen: {
     all: ['optimierungen'] as const,
