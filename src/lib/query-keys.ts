@@ -4,6 +4,23 @@
  * trifft alle Varianten eines Bereichs.
  */
 export const queryKeys = {
+  vacations: {
+    list: ['vacations', 'list'] as const,
+  },
+  equipment: {
+    list: ['equipment-items', 'list'] as const,
+  },
+  categories: {
+    list: ['categories', 'list'] as const,
+  },
+  mainCategories: {
+    list: ['main-categories', 'list'] as const,
+  },
+  transportVehicles: {
+    all: ['transport-vehicles'] as const,
+    forPackliste: (vacationId: string | null, usedIdsKey: string) =>
+      ['transport-vehicles', 'packliste', { vacationId, usedIdsKey }] as const,
+  },
   campingplaetze: {
     all: ['campingplaetze'] as const,
     list: ['campingplaetze', 'list'] as const,

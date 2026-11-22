@@ -112,3 +112,41 @@ test('Listen über TanStack Query: Rastplätze und Wartungs-Vorlagen laden', asy
   await page.goBack()
   await expect(page.getByText(name).first()).toBeVisible()
 })
+
+test('Packliste: Gegenstand über den Dialog „Gegenstände hinzufügen“ ergänzen', async ({ page, request }) => {
+  const hk = await apiJson<{ id: string }>(request, 'POST', '/api/main-categories', { titel: unique('HK') })
+  const kat = await apiJson<{ id: string }>(request, 'POST', '/api/categories', {
+    titel: unique('Kategorie'),
+    hauptkategorieId: hk.id,
+  })
+  const was = unique('Campinglampe')
+  await apiJson(request, 'POST', '/api/equipment-items', {
+    was,
+    kategorie_id: kat.id,
+    standard_anzahl: 1,
+    status: 'Normal',
+    mitreisenden_typ: 'pauschal',
+  })
+  const vac = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+    titel: unique('Dialogtest'),
+    startdatum: '2027-08-01',
+    enddatum: '2027-08-08',
+  })
+
+  await gotoHydrated(page, `/packliste?vacation=${vac.data.id}`)
+  await page.getByRole('button', { name: 'Gegenstände hinzufügen' }).click({ timeout: 60_000 })
+  await page.getByPlaceholder('Suche nach Gegenständen...').fill(was)
+  await page.getByRole('dialog').getByText(was).click()
+  await page.getByRole('button', { name: '1 Gegenstand hinzufügen' }).click()
+
+  await expect
+    .poll(
+      async () => {
+        const res = await request.get(`/api/packing-items?vacationId=${vac.data.id}`)
+        const body = (await res.json()) as { data: { was: string }[] }
+        return body.data.some((i) => i.was === was)
+      },
+      { timeout: 60_000 }
+    )
+    .toBe(true)
+})
