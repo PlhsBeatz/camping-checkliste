@@ -1414,7 +1414,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             )}
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
-              <Button
+              <Button aria-label="Weitere Aktionen"
                 variant="ghost"
                 size="icon"
                 data-no-bulk-long-press

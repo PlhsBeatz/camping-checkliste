@@ -615,7 +615,7 @@ function UrlaubePageContent() {
                       {canAccessConfig && (
                       <DropdownMenu modal={false} open={openMenuId === vacation.id} onOpenChange={(o) => setOpenMenuId(o ? vacation.id : null)}>
                         <DropdownMenuTrigger asChild>
-                          <Button
+                          <Button aria-label="Weitere Aktionen"
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -13,9 +14,11 @@ import {
 import {
   arrayMove,
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { DND_ACCESSIBILITY_DE } from '@/lib/dnd-a11y'
 import { CSS } from '@dnd-kit/utilities'
 import type { FaelligkeitVorlage } from '@/lib/db/wartung'
 import type {
@@ -205,7 +208,7 @@ function SortableVorlageRow({
         onOpenChange={(o) => setMenuOpenId(o ? vorlage.id : null)}
       >
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
+          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -448,7 +451,8 @@ export function FaelligkeitVorlagenManager({
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const itemIds = useMemo(() => items.map((v) => v.id), [items])
@@ -565,7 +569,7 @@ export function FaelligkeitVorlagenManager({
           description="Vorlagen beschleunigen neue Fälligkeiten – einmal anlegen, immer wieder nutzen."
         />
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <DndContext accessibility={DND_ACCESSIBILITY_DE} sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
             <div className={`space-y-2 ${reordering ? 'opacity-70 pointer-events-none' : ''}`}>
               {items.map((v) => (

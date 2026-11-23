@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react'
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -12,9 +13,11 @@ import {
 import {
   arrayMove,
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { DND_ACCESSIBILITY_DE } from '@/lib/dnd-a11y'
 import { CSS } from '@dnd-kit/utilities'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -104,7 +107,7 @@ function SortableTagRow({
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-7 w-7 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -239,7 +242,8 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
 
   const sensors = useSensors(
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const tagKategorienSorted = useMemo(
@@ -617,6 +621,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
 
       {hasStructure && (
         <DndContext
+          accessibility={DND_ACCESSIBILITY_DE}
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}

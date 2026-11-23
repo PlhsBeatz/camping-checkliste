@@ -144,7 +144,7 @@ export function ReiseRastPanel({
               Du bist an der Strecke angehalten.
             </p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onDismiss}>
+          <Button aria-label="Hinweis schließen" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onDismiss}>
             <X className="h-4 w-4" />
           </Button>
         </div>
