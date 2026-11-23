@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { ListTile } from '@/components/list-tile'
 import { EntityThumb } from '@/components/entity-thumb'
 import { StayWeather } from '@/components/stay-weather'
+import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -45,7 +46,16 @@ export function VacationStayCard({
     stay.preis_gesamt != null ||
     Boolean(stay.buchung_abreise_extra_tag)
 
-  const isExpandable = hasBookingSummary || emails.length > 0 || canEdit
+  // Wetter nur für laufende/künftige Aufenthalte mit Koordinaten – erst im aufgeklappten Bereich.
+  const today = useAppCalendarDay()
+  const hasWeather =
+    cp.lat != null &&
+    cp.lng != null &&
+    Boolean(stay.start_datum) &&
+    Boolean(stay.end_datum) &&
+    stay.end_datum! >= today
+
+  const isExpandable = hasBookingSummary || emails.length > 0 || canEdit || hasWeather
 
   const actionBtnClass = cn(
     'h-9 flex-1 min-w-0 text-[11px] sm:text-sm font-medium border-0 px-2',
@@ -123,14 +133,6 @@ export function VacationStayCard({
           )}
         </button>
 
-        <StayWeather
-          lat={cp.lat}
-          lng={cp.lng}
-          start={stay.start_datum}
-          end={stay.end_datum}
-          className="px-3 pb-2"
-        />
-
         {open && isExpandable && (
           <div className="border-t border-subtle px-3 py-3 space-y-3 bg-muted/15">
             <div
@@ -155,6 +157,14 @@ export function VacationStayCard({
                 E-Mails ({emails.length})
               </Button>
             </div>
+            {hasWeather && (
+              <StayWeather
+                lat={cp.lat}
+                lng={cp.lng}
+                start={stay.start_datum}
+                end={stay.end_datum}
+              />
+            )}
             <CampingStayBookingPanel
               stay={stay}
               emails={emails}

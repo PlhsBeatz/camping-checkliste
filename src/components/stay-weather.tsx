@@ -214,6 +214,7 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
 
   return (
     <section className={cn('space-y-2', className)} aria-label="Wettervorhersage">
+      <h3 className="text-xs font-medium text-brand-heading">Wettervorhersage</h3>
       <ul className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
         {days.map((d) => {
           const { kind, label } = describeWeatherCode(d.code)
