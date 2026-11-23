@@ -47,6 +47,43 @@ describe('applyPackingSyncPatches', () => {
     expect(out[0]).toMatchObject({ gepackt: false, gepackt_vorgemerkt: true, gepackt_vorgemerkt_durch: 'm1' })
   })
 
+  it('item-gepackt: Entpacken (Rückgängig) setzt gepackt zurück (#315)', () => {
+    const out = applyPackingSyncPatches(
+      [item({ gepackt: true })],
+      [{ op: 'item-gepackt', id: 'i1', gepackt: false }]
+    )
+    expect(out[0]?.gepackt).toBe(false)
+  })
+
+  it('item-gepackt: Kind entfernt eigene Vormerkung – gepackt bleibt unverändert', () => {
+    const out = applyPackingSyncPatches(
+      [item({ gepackt: true, gepackt_vorgemerkt: true, gepackt_vorgemerkt_durch: 'kind' })],
+      [{ op: 'item-gepackt', id: 'i1', gepackt: false, gepackt_vorgemerkt: false, gepackt_vorgemerkt_durch: null }]
+    )
+    expect(out[0]).toMatchObject({ gepackt: true, gepackt_vorgemerkt: false, gepackt_vorgemerkt_durch: undefined })
+  })
+
+  it('item-gepackt: Bestätigung der Vormerkung setzt gepackt und löscht Vormerkung', () => {
+    const out = applyPackingSyncPatches(
+      [item({ gepackt_vorgemerkt: true, gepackt_vorgemerkt_durch: 'kind' })],
+      [{ op: 'item-gepackt', id: 'i1', gepackt: true, gepackt_vorgemerkt: false, gepackt_vorgemerkt_durch: null }]
+    )
+    expect(out[0]).toMatchObject({ gepackt: true, gepackt_vorgemerkt: false, gepackt_vorgemerkt_durch: undefined })
+  })
+
+  it('mitreisender-gepackt: Bestätigung der Vormerkung setzt gepackt', () => {
+    const out = applyPackingSyncPatches(
+      [
+        item({
+          mitreisenden_typ: 'ausgewaehlte',
+          mitreisende: [{ mitreisender_id: 'm1', mitreisender_name: 'Anna', gepackt: false, gepackt_vorgemerkt: true }],
+        }),
+      ],
+      [{ op: 'mitreisender-gepackt', id: 'i1', mitreisenderId: 'm1', gepackt: true, gepackt_vorgemerkt: false }]
+    )
+    expect(out[0]?.mitreisende?.[0]).toMatchObject({ gepackt: true, gepackt_vorgemerkt: false })
+  })
+
   it('mitreisender-gepackt: aktualisiert vorhandene und ergänzt fehlende Mitreisende', () => {
     const base = item({
       mitreisenden_typ: 'ausgewaehlte',

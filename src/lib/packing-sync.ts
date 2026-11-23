@@ -11,7 +11,11 @@ export interface PackingSyncEnv {
   PACKING_SYNC_DO?: DurableObjectNamespace
 }
 
-/** Einzelne Gepackt-Änderung für Client-seitiges Merge ohne Full-Fetch. */
+/**
+ * Einzelne Gepackt-Änderung für Client-seitiges Merge ohne Full-Fetch.
+ * Reine Vormerkungs-Änderungen senden `gepackt: false` + `gepackt_vorgemerkt`;
+ * echtes Entpacken sendet `gepackt: false` ohne Vormerkungsfelder.
+ */
 export type PackingSyncPatchOp =
   | {
       op: 'item-gepackt'
