@@ -18,12 +18,15 @@ import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import {
+  climatePackingHints,
   describeWeatherCode,
   forecastAvailableFrom,
   roundWeatherCoord,
   weatherPackingHints,
-  type WeatherForecastResult,
+  type WeatherClimate,
+  type WeatherDay,
   type WeatherKind,
+  type WeatherResult,
 } from '@/lib/weather'
 import { cn } from '@/lib/utils'
 
@@ -50,17 +53,108 @@ function formatDay(date: string): string {
   return format(parseISO(date), 'EEE d.M.', { locale: de })
 }
 
+function HintChips({ hints }: { hints: string[] }) {
+  if (hints.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {hints.map((h) => (
+        <li
+          key={h}
+          className="rounded-full bg-accent-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium"
+        >
+          {h}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Attribution() {
+  return (
+    <p className="text-[10px] text-muted-foreground">
+      Wetterdaten:{' '}
+      <a
+        href="https://open-meteo.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2"
+      >
+        Open-Meteo
+      </a>
+    </p>
+  )
+}
+
+const fmtDeg = (n: number | null) => (n == null ? '–' : `${Math.round(n)}°`)
+
+/** Klimamittel der Vorjahre für Reisen außerhalb der 16-Tage-Vorhersage. */
+function ClimateSummary({ climate, availableFrom }: { climate: WeatherClimate; availableFrom: string }) {
+  const rainDays =
+    climate.rainDayShare != null ? Math.round(climate.rainDayShare * climate.tripDays) : null
+  return (
+    <section className="space-y-2" aria-label="Klimamittel">
+      <div className="rounded-lg border border-subtle bg-card px-3 py-2 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs font-medium text-brand-heading">
+            Typisches Wetter in diesem Zeitraum
+          </span>
+          <span className="text-[11px] text-muted-foreground shrink-0">
+            Ø {climate.fromYear}–{climate.toYear}
+          </span>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-xs">
+          <div>
+            <dt className="text-muted-foreground">Tags / Nachts</dt>
+            <dd className="font-medium tabular-nums">
+              {fmtDeg(climate.avgTempMax)} / {fmtDeg(climate.avgTempMin)}
+            </dd>
+          </div>
+          {rainDays != null && (
+            <div>
+              <dt className="text-muted-foreground">Regentage</dt>
+              <dd className="font-medium tabular-nums">
+                ca. {rainDays} von {climate.tripDays}
+              </dd>
+            </div>
+          )}
+          {climate.avgSunshineHours != null && (
+            <div>
+              <dt className="text-muted-foreground">Sonne</dt>
+              <dd className="font-medium tabular-nums">
+                Ø {Math.round(climate.avgSunshineHours)} h/Tag
+              </dd>
+            </div>
+          )}
+          {climate.extremeMax != null && climate.extremeMin != null && (
+            <div>
+              <dt className="text-muted-foreground">Spanne</dt>
+              <dd className="font-medium tabular-nums">
+                {fmtDeg(climate.extremeMin)} bis {fmtDeg(climate.extremeMax)}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <p className="text-[11px] text-muted-foreground">
+          Durchschnitt der Vorjahre – echte Vorhersage ab{' '}
+          {format(parseISO(availableFrom), 'd. MMMM', { locale: de })}.
+        </p>
+      </div>
+      <HintChips hints={climatePackingHints(climate)} />
+      <Attribution />
+    </section>
+  )
+}
+
 /**
- * Wettervorhersage (Open-Meteo) für einen Aufenthalt (#258).
- * Vor dem Vorhersagehorizont nur ein Hinweis, vergangene Aufenthalte ohne Anzeige.
+ * Wetter (Open-Meteo) für einen Aufenthalt (#258): Tagesvorhersage innerhalb von 16 Tagen,
+ * sonst Klimamittel der Vorjahre. Vergangene Aufenthalte ohne Anzeige.
  */
 export function StayWeather({ lat, lng, start, end, className }: Props) {
   const today = useAppCalendarDay()
   const hasInput = lat != null && lng != null && Boolean(start) && Boolean(end)
   const isPast = hasInput && end! < today
   const availableFrom = hasInput ? forecastAvailableFrom(start!) : null
-  const tooEarly = availableFrom != null && today < availableFrom
-  const enabled = hasInput && !isPast && !tooEarly
+  const enabled = hasInput && !isPast
 
   const query = useQuery({
     queryKey: enabled
@@ -72,7 +166,7 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
         )
       : ['weather', 'disabled'],
     queryFn: () =>
-      fetchApiData<WeatherForecastResult>(
+      fetchApiData<WeatherResult>(
         `/api/weather?${new URLSearchParams({
           lat: String(roundWeatherCoord(lat!)),
           lng: String(roundWeatherCoord(lng!)),
@@ -87,14 +181,6 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
 
   if (!hasInput || isPast) return null
 
-  if (tooEarly) {
-    return (
-      <p className={cn('text-xs text-muted-foreground', className)}>
-        Wettervorhersage ab {format(parseISO(availableFrom!), 'd. MMMM', { locale: de })}
-      </p>
-    )
-  }
-
   if (query.isPending) {
     return (
       <div
@@ -108,12 +194,21 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
   if (query.isError) {
     return (
       <p className={cn('text-xs text-muted-foreground', className)}>
-        Wettervorhersage gerade nicht verfügbar.
+        Wetterdaten gerade nicht verfügbar.
       </p>
     )
   }
 
-  const days = query.data.days
+  if (query.data.kind === 'climate') {
+    if (!query.data.climate) return null
+    return (
+      <div className={className}>
+        <ClimateSummary climate={query.data.climate} availableFrom={availableFrom!} />
+      </div>
+    )
+  }
+
+  const days: WeatherDay[] = query.data.days
   if (days.length === 0) return null
   const hints = weatherPackingHints(days)
 
@@ -149,29 +244,8 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
           )
         })}
       </ul>
-      {hints.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {hints.map((h) => (
-            <li
-              key={h}
-              className="rounded-full bg-accent-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium"
-            >
-              {h}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-[10px] text-muted-foreground">
-        Wetterdaten:{' '}
-        <a
-          href="https://open-meteo.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-2"
-        >
-          Open-Meteo
-        </a>
-      </p>
+      <HintChips hints={hints} />
+      <Attribution />
     </section>
   )
 }

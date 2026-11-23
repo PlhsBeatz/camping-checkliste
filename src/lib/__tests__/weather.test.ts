@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  climatePackingHints,
+  climateWindows,
+  computeClimate,
+  tripDayCount,
   buildOpenMeteoForecastUrl,
   describeWeatherCode,
   filterWeatherDays,
@@ -78,5 +82,62 @@ describe('weather', () => {
     expect(hints).toContain('Heiß – Sonnenschutz und genug Wasser')
     expect(hints).toContain('Kalte Nächte – warme Schlafsachen')
     expect(hints).toContain('Starke Böen – Heringe und Abspannung prüfen')
+  })
+
+  it('bildet Vergleichsfenster der Vorjahre (Jahreswechsel, Schalttag)', () => {
+    expect(tripDayCount('2027-07-09', '2027-07-23')).toBe(15)
+    expect(climateWindows('2027-07-09', '2027-07-23', 2026, 2)).toEqual([
+      { start: '2024-07-09', end: '2024-07-23' },
+      { start: '2025-07-09', end: '2025-07-23' },
+    ])
+    expect(climateWindows('2026-12-30', '2027-01-02', 2026, 1)).toEqual([
+      { start: '2025-12-30', end: '2026-01-02' },
+    ])
+    expect(climateWindows('2028-02-29', '2028-03-01', 2026, 1)[0]!.start).toBe('2025-02-28')
+  })
+
+  it('mittelt nur Tage innerhalb der Fenster', () => {
+    const climate = computeClimate(
+      {
+        daily: {
+          time: ['2024-07-09', '2024-07-10', '2024-07-11', '2025-07-09', '2025-07-10'],
+          temperature_2m_max: [20, 30, 99, 22, 28],
+          temperature_2m_min: [10, 12, 99, 8, 10],
+          precipitation_sum: [0, 5, 99, 2, 0],
+          sunshine_duration: [36000, 7200, 0, 28800, 36000],
+        },
+      },
+      [
+        { start: '2024-07-09', end: '2024-07-10' },
+        { start: '2025-07-09', end: '2025-07-10' },
+      ],
+      2
+    )
+    expect(climate).toMatchObject({
+      fromYear: 2024,
+      toYear: 2025,
+      sampleDays: 4,
+      tripDays: 2,
+      avgTempMax: 25,
+      avgTempMin: 10,
+      rainDayShare: 0.5,
+      avgSunshineHours: 7.5,
+      extremeMax: 30,
+      extremeMin: 8,
+    })
+    expect(computeClimate({ daily: { time: [] } }, [], 1)).toBeNull()
+  })
+
+  it('leitet Packhinweise aus dem Klimamittel ab', () => {
+    const base = {
+      fromYear: 2021, toYear: 2025, sampleDays: 70, tripDays: 14,
+      avgTempMax: 22, avgTempMin: 12, avgPrecipitationMm: 1, rainDayShare: 0.1,
+      avgSunshineHours: 8, extremeMax: 27, extremeMin: 7,
+    }
+    expect(climatePackingHints(base)).toEqual([])
+    expect(climatePackingHints({ ...base, rainDayShare: 0.4, extremeMin: -1 })).toEqual([
+      'Oft Regen um diese Zeit – Regenkleidung?',
+      'Kalte Nächte möglich – warme Schlafsachen',
+    ])
   })
 })
