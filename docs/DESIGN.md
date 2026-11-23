@@ -96,6 +96,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 | **Packliste** | `PageShell bare` + `PageHeader sticky={false}`; Dual-Sidebar Packprofil; `h-dvh`-Scroll |
 | **Ausrüstung** | `PageShell` mit `h-dvh` + internem Tabellen-Scroll |
 | **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline / Gmail-Suche** | Kein App-Menü, zentrierte Minimal-Layouts |
+| **Packliste-Druckansicht / geteilte Packliste** (`/packliste/druck`, `/geteilt/[token]`) | Kein App-Menü, druckfreundlich (`print:`-Varianten); gemeinsame `PacklisteReadonlyView` |
 | **Packlisten-Items** | Komplexe States – nicht 1:1 `ListTile` |
 | **Canvas/SVG/Icons** | Brand-Farben aus `brand-colors.ts` wo Tailwind nicht greift (Maps, Charts, Icons) |
 
