@@ -48,6 +48,9 @@ concurrency:
 
 jobs:
   sync:
+    # Milestone auf einem Pull-Request (z. B. Release-PR) löst „issues: milestoned“ aus – PRs sind
+    # aber keine Issues im Project, die GraphQL-Abfrage schlägt dann fehl. Nur echte Issues.
+    if: github.event_name != 'issues' || !github.event.issue.pull_request
     runs-on: ubuntu-latest
     name: Sync labels
     steps:

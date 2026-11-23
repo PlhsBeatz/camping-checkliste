@@ -109,6 +109,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          # Basis-Commit des PRs zum Zeitpunkt des Ereignisses – nicht der aktuelle Stand von main
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_REF: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/release/check.mjs
