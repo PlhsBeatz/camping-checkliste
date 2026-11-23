@@ -28,6 +28,10 @@ export const queryKeys = {
     list: ['vacations', 'list'] as const,
     detail: (id: string) => ['vacations', 'detail', id] as const,
   },
+  weather: {
+    forecast: (lat: number, lng: number, start: string, end: string) =>
+      ['weather', 'forecast', { lat, lng, start, end }] as const,
+  },
   equipment: {
     list: ['equipment-items', 'list'] as const,
   },

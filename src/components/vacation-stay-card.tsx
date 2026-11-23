@@ -14,6 +14,7 @@ import { StayEmailsDialog, stayActionButtonClass } from '@/components/stay-email
 import { Button } from '@/components/ui/button'
 import { ListTile } from '@/components/list-tile'
 import { EntityThumb } from '@/components/entity-thumb'
+import { StayWeather } from '@/components/stay-weather'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -121,6 +122,14 @@ export function VacationStayCard({
             />
           )}
         </button>
+
+        <StayWeather
+          lat={cp.lat}
+          lng={cp.lng}
+          start={stay.start_datum}
+          end={stay.end_datum}
+          className="px-3 pb-2"
+        />
 
         {open && isExpandable && (
           <div className="border-t border-subtle px-3 py-3 space-y-3 bg-muted/15">
