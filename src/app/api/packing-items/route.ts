@@ -334,14 +334,10 @@ export async function PUT(request: NextRequest) {
                     ? (auth.userContext.mitreisenderId ?? null)
                     : null,
                 }
-              : {
-                  op: 'item-gepackt',
-                  id,
-                  gepackt,
-                  ...(gepackt === false
-                    ? { gepackt_vorgemerkt: false, gepackt_vorgemerkt_durch: null }
-                    : {}),
-                },
+              : // Ohne Vormerkungsfelder: `gepackt: false` + `gepackt_vorgemerkt` wäre für
+                // Clients eine reine Vormerkungs-Änderung. Entpacken löscht die Vormerkung
+                // clientseitig ohnehin mit (siehe applyPackingSyncPatches).
+                { op: 'item-gepackt', id, gepackt },
           ],
         })
         if (!useVorgemerkt) {
