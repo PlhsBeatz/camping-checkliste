@@ -12,7 +12,10 @@
 //   ✖ release/-Branch ohne Versionsänderung
 //   ⚠ weder PR noch verknüpftes Issue hat einen Milestone (= Version nicht geplant)
 //
-// Env: BASE_REF, HEAD_REF, PR_NUMBER (setzt ci.yml), GH_TOKEN für `gh`.
+// Env: BASE_REF, BASE_SHA, HEAD_REF, PR_NUMBER (setzt ci.yml), GH_TOKEN für `gh`.
+// Verglichen wird mit BASE_SHA (Basis-Commit des PR-Ereignisses), sonst mit origin/BASE_REF.
+// Grund: Startet die Prüfung erst nach dem Merge, steht die neue Version schon auf main –
+// der Vergleich mit origin/main meldete dann fälschlich „ändert die Version nicht“.
 
 import { existsSync, readFileSync } from 'node:fs'
 import {
@@ -110,7 +113,8 @@ function main() {
   const baseRef = process.env.BASE_REF || 'main'
   const headRef = process.env.HEAD_REF || ''
   const prNumber = process.env.PR_NUMBER
-  const base = `origin/${baseRef}`
+  const baseSha = process.env.BASE_SHA?.trim()
+  const base = baseSha && readAtRef(baseSha, 'package.json') ? baseSha : `origin/${baseRef}`
 
   const basePkgSrc = readAtRef(base, 'package.json')
   const baseAppSrc = readAtRef(base, 'src/lib/app-version.ts')
