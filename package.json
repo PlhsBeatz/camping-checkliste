@@ -65,6 +65,7 @@
     "date-fns": "^3.6.0",
     "dexie": "^4.3.0",
     "embla-carousel-react": "^8.5.2",
+    "exceljs": "4.4.0",
     "fflate": "^0.8.3",
     "input-otp": "^1.4.2",
     "jose": "^5.9.6",

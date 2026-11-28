@@ -74,7 +74,7 @@ import {
 import { EquipmentAlternativeEditor, type EquipmentAlternativeEditorHandle } from '@/components/equipment-alternative-editor'
 import { EquipmentFaelligkeitDispositionDialog } from '@/components/equipment/equipment-faelligkeit-disposition-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
-import { EquipmentCsvImportDialog } from '@/components/equipment/equipment-csv-import-dialog'
+import { EquipmentImportWizard } from '@/components/equipment/import/equipment-import-wizard'
 import { Label } from '@/components/ui/label'
 
 function AusruestungPageContent() {
@@ -162,7 +162,7 @@ function AusruestungPageContent() {
   const [alternativeGroups, setAlternativeGroups] = useState<AlternativeGroup[]>([])
   const alternativeEditorRef = useRef<EquipmentAlternativeEditorHandle>(null)
   const [showAlternativeGroupsDialog, setShowAlternativeGroupsDialog] = useState(false)
-  const [showCsvImport, setShowCsvImport] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [alternativeGroupsLoading, setAlternativeGroupsLoading] = useState(false)
   const alternativeGroupsLoadedRef = useRef(false)
   
@@ -626,8 +626,8 @@ function AusruestungPageContent() {
           Entweder-oder-Gruppen
         </DropdownMenuItem>
         {canEditEquipment && (
-          <DropdownMenuItem className="cursor-pointer" onSelect={() => setShowCsvImport(true)}>
-            CSV importieren
+          <DropdownMenuItem className="cursor-pointer" onSelect={() => setShowImport(true)}>
+            Aus Excel importieren
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -689,11 +689,9 @@ function AusruestungPageContent() {
       )}
 
       {canEditEquipment && (
-        <EquipmentCsvImportDialog
-          open={showCsvImport}
-          onOpenChange={setShowCsvImport}
-          categories={categories}
-          equipmentItems={equipmentItems}
+        <EquipmentImportWizard
+          open={showImport}
+          onOpenChange={setShowImport}
           onImported={() => void equipmentQuery.refetch()}
         />
       )}

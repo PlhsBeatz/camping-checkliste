@@ -1,30 +1,83 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { withAuth, zCount, zId, zText, zWeight } from '@/lib/api-handler'
-import { importEquipmentItems } from '@/lib/db/equipment'
-import { CSV_IMPORT_MAX_ROWS, EQUIPMENT_STATUS_VALUES } from '@/lib/equipment-csv'
+import { ApiError, withAuth, zCount, zId, zIdList, zRequiredText, zText, zWeight } from '@/lib/api-handler'
+import {
+  ImportValidationError,
+  importEquipment,
+  listImports,
+} from '@/lib/db/equipment-import'
+import {
+  EQUIPMENT_STATUS_VALUES,
+  IMPORT_MAX_ROWS,
+  MITREISENDEN_TYPEN,
+} from '@/lib/equipment-import'
+import { FAHRZEUGTYPEN } from '@/lib/transport-types'
 
-const importSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        was: zText(300).min(1, 'Pflichtfeld'),
-        kategorie_id: zId,
-        einzelgewicht: zWeight.optional(),
-        standard_anzahl: zCount.optional(),
-        details: zText(5000).optional(),
-        status: z.enum(EQUIPMENT_STATUS_VALUES).optional(),
-      })
-    )
-    .min(1)
-    .max(CSV_IMPORT_MAX_ROWS),
+const zRef = z.union([z.object({ id: zId }), z.object({ ref: z.number().int().min(0).max(5000) })])
+
+const zItem = z.object({
+  was: zRequiredText(300),
+  kategorie: zRef,
+  transport: zRef.nullable().optional(),
+  einzelgewicht: zWeight.optional(),
+  standard_anzahl: zCount.int().optional(),
+  status: z.enum(EQUIPMENT_STATUS_VALUES).optional(),
+  details: zText(5000).optional(),
+  is_standard: z.boolean().optional(),
+  erst_abreisetag_gepackt: z.boolean().optional(),
+  mitreisenden_typ: z.enum(MITREISENDEN_TYPEN).optional(),
+  standard_mitreisende: zIdList(200).optional(),
+  tags: z.array(zRef).max(50).optional(),
+  links: z.array(z.string().trim().url().max(2000)).max(20).optional(),
+  anschaffungsdatum: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum im Format JJJJ-MM-TT')
+    .nullable()
+    .optional(),
 })
 
-/** POST /api/equipment-items/import – CSV-Import der Ausrüstung (#257), nur Admins */
+const importSchema = z
+  .object({
+    quelle: zText(200).default(''),
+    newHauptkategorien: z.array(z.object({ titel: zRequiredText(200) })).max(200),
+    newKategorien: z
+      .array(z.object({ titel: zRequiredText(200), hauptkategorie: zRef }))
+      .max(IMPORT_MAX_ROWS),
+    newTransportmittel: z
+      .array(z.object({ name: zRequiredText(200), fahrzeugtyp: z.enum(FAHRZEUGTYPEN) }))
+      .max(50),
+    newTags: z.array(z.object({ titel: zRequiredText(100) })).max(IMPORT_MAX_ROWS),
+    create: z.array(zItem).max(IMPORT_MAX_ROWS),
+    update: z.array(zItem.extend({ id: zId })).max(IMPORT_MAX_ROWS),
+  })
+  .refine((b) => b.create.length + b.update.length > 0, 'Keine Zeilen zum Importieren')
+  .refine(
+    (b) => b.create.length + b.update.length <= IMPORT_MAX_ROWS,
+    `Höchstens ${IMPORT_MAX_ROWS} Zeilen je Import`
+  )
+
+/** GET /api/equipment-items/import – letzte Importe (für „Rückgängig“), nur Admins */
+export const GET = withAuth(
+  async ({ db }) => {
+    const data = await listImports(db)
+    return NextResponse.json({ success: true, data })
+  },
+  { route: 'GET /api/equipment-items/import', role: 'admin' }
+)
+
+/**
+ * POST /api/equipment-items/import – Ausrüstungsimport (#324), nur Admins.
+ * Legt fehlende Stammdaten und alle Gegenstände in einem D1-Batch an.
+ */
 export const POST = withAuth(
-  async ({ db, body }) => {
-    const result = await importEquipmentItems(db, body.items)
-    return NextResponse.json({ success: true, data: result }, { status: 201 })
+  async ({ db, body, userContext }) => {
+    try {
+      const result = await importEquipment(db, body, userContext.userId)
+      return NextResponse.json({ success: true, data: result }, { status: 201 })
+    } catch (err) {
+      if (err instanceof ImportValidationError) throw new ApiError(400, err.message)
+      throw err
+    }
   },
   { route: 'POST /api/equipment-items/import', schema: importSchema, role: 'admin' }
 )

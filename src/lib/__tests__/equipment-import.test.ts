@@ -1,79 +1,134 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildImportPreview,
+  EMPTY_VALUE_MAPS,
+  completeValueMaps,
+  decodeCsvBytes,
   detectDelimiter,
-  guessMapping,
-  parseCsv,
-} from '@/lib/equipment-csv'
+  guessColumnTargets,
+  guessTransport,
+  mappedFields,
+  parseDelimited,
+  parseImportDate,
+  resolveImport,
+  toDraftRows,
+  type ResolveContext,
+} from '@/lib/equipment-import'
 
-describe('equipment-csv', () => {
-  it('erkennt Semikolon, Komma und Tab', () => {
-    expect(detectDelimiter('a;b;c\n1;2;3')).toBe(';')
-    expect(detectDelimiter('a,b,c')).toBe(',')
-    expect(detectDelimiter('a\tb')).toBe('\t')
+const stamm = {
+  kategorien: [
+    { id: 'k-kueche', titel: 'Küche', hauptkategorie_id: 'hk-ww', hauptkategorie_titel: 'Wohnwagen' },
+    { id: 'k-kleid', titel: 'Kleidung', hauptkategorie_id: 'hk-pers', hauptkategorie_titel: 'Persönlich' },
+  ],
+  hauptkategorien: [
+    { id: 'hk-ww', name: 'Wohnwagen' },
+    { id: 'hk-pers', name: 'Persönlich' },
+  ],
+  transports: [
+    { id: 't-ww', name: 'Hobby 495', fahrzeugtyp: 'wohnwagen' },
+    { id: 't-auto', name: 'Passat', fahrzeugtyp: 'auto' },
+  ],
+  tags: [{ id: 'tag-sommer', name: 'Sommer' }],
+  mitreisende: [
+    { id: 'p-anna', name: 'Anna' },
+    { id: 'p-ben', name: 'Ben' },
+  ],
+  existing: [{ id: 'e-topf', was: 'Topf', kategorie_id: 'k-kueche' }],
+}
+
+describe('equipment-import: Einlesen', () => {
+  it('erkennt Tab (Zwischenablage) und Semikolon', () => {
+    expect(detectDelimiter('a\tb\tc\n1\t2\t3')).toBe('\t')
+    expect(detectDelimiter('a;b;c')).toBe(';')
+    const t = parseDelimited('Was;Gewicht\n"Topf; groß";1,5\n\n')
+    expect(t.headers).toEqual(['Was', 'Gewicht'])
+    expect(t.rows).toEqual([['Topf; groß', '1,5']])
   })
 
-  it('parst Anführungszeichen, Escapes, Zeilenumbrüche und BOM', () => {
-    const csv = parseCsv('﻿Was;Details\r\n"Zelt; groß";"sagt ""hallo""\nzweite Zeile"\n\nStuhl;\n')
-    expect(csv.headers).toEqual(['Was', 'Details'])
-    expect(csv.rows).toEqual([
-      ['Zelt; groß', 'sagt "hallo"\nzweite Zeile'],
-      ['Stuhl', ''],
+  it('dekodiert CSV als UTF-8, sonst windows-1252', () => {
+    const utf8 = new TextEncoder().encode('Küche').buffer
+    expect(decodeCsvBytes(utf8)).toBe('Küche')
+    const cp1252 = new Uint8Array([0x4b, 0xfc, 0x63, 0x68, 0x65]).buffer // „Küche“ in windows-1252
+    expect(decodeCsvBytes(cp1252)).toBe('Küche')
+  })
+
+  it('ordnet Spalten per Überschrift und Personen per Name zu', () => {
+    const t = guessColumnTargets(['Gegenstand', 'Kategorie', 'Wo', 'Anna', 'Egal'], stamm.mitreisende)
+    expect(t).toEqual([
+      { kind: 'field', field: 'was' },
+      { kind: 'field', field: 'kategorie' },
+      { kind: 'field', field: 'transport' },
+      { kind: 'person', mitreisenderId: 'p-anna' },
+      { kind: 'ignore' },
     ])
   })
 
-  it('ordnet Spalten anhand der Überschriften zu', () => {
-    expect(guessMapping(['Gegenstand', 'Kategorie', 'Gewicht (kg)', 'Menge', 'Foo'])).toEqual({
-      was: 0,
-      kategorie: 1,
-      einzelgewicht: 2,
-      standard_anzahl: 3,
-      details: null,
-      status: null,
-    })
+  it('liest Datumsformate', () => {
+    expect(parseImportDate('01.05.2024')).toBe('2024-05-01')
+    expect(parseImportDate('5/2023')).toBe('2023-05-01')
+    expect(parseImportDate('2022')).toBe('2022-01-01')
+    expect(parseImportDate('irgendwann')).toBeNull()
   })
 
-  it('prüft Zeilen, Kategorien, Zahlen und Dubletten', () => {
-    const csv = parseCsv(
-      [
-        'Was;Kategorie;Gewicht;Anzahl;Status',
-        'Zelt;Schlafen;3,5 kg;1;normal',
-        'Stuhl;;1.200;2;',
-        'Tisch;Unbekannt;;;',
-        ';Schlafen;;;',
-        'Lampe;Schlafen;abc;;',
-        'Zelt;schlafen;;;',
-        'Kocher;Küche;;;',
-      ].join('\n')
+  it('ordnet eigene Transportbegriffe zu (WW → Wohnwagen)', () => {
+    expect(guessTransport('WW', stamm.transports)).toEqual({ kind: 'existing', id: 't-ww' })
+    expect(guessTransport('passat', stamm.transports)).toEqual({ kind: 'existing', id: 't-auto' })
+    expect(guessTransport('Dachbox', stamm.transports)).toEqual({ kind: 'new', name: 'Dachbox' })
+  })
+})
+
+describe('equipment-import: Prüfung und Request', () => {
+  const table = parseDelimited(
+    [
+      'Gegenstand\tBereich\tKategorie\tWo\tGewicht\tAnna\tBen\tImmer dabei\tTags',
+      'Topf\tWohnwagen\tKüche\tWW\t0,8\t\t\tja\tSommer',
+      'Badeschuhe\tPersönlich\tSchuhe\tAuto\t0,3\tx\tx\t\tSommer, Strand',
+      '\tWohnwagen\tKüche\t\t\t\t\t\t',
+      'Grill\tDraußen\tGrillen\tWW\tschwer\t\t\t\t',
+    ].join('\n')
+  )
+  const targets = guessColumnTargets(table.headers, stamm.mitreisende)
+  const rows = toDraftRows(table, targets)
+  const maps = completeValueMaps(rows, EMPTY_VALUE_MAPS, stamm)
+  const ctx = (o: Partial<ResolveContext> = {}): ResolveContext => ({
+    ...stamm,
+    fields: mappedFields(targets),
+    createMissingTags: true,
+    duplicateMode: 'skip',
+    ...o,
+  })
+
+  it('prüft Zeilen und legt fehlende Struktur an statt Fehler', () => {
+    const { preview, payload } = resolveImport(rows, maps, ctx(), 'test.xlsx')
+    expect(preview.map((p) => p.state)).toEqual(['skip', 'new', 'error', 'error'])
+    expect(preview[2]!.messages).toContain('Gegenstand fehlt')
+    expect(preview[3]!.messages[0]).toMatch(/Gewicht/)
+    // „Schuhe“ in vorhandener HK „Persönlich“, „Grillen“ in neuer HK „Draußen“
+    expect(payload.newKategorien.map((k) => k.titel)).toEqual(['Schuhe', 'Grillen'])
+    expect(payload.newHauptkategorien).toEqual([{ titel: 'Draußen' }])
+    expect(payload.newTags).toEqual([{ titel: 'Strand' }])
+    const schuhe = payload.create[0]!
+    expect(schuhe.mitreisenden_typ).toBe('ausgewaehlte')
+    expect(schuhe.standard_mitreisende).toEqual(['p-anna', 'p-ben'])
+    expect(schuhe.transport).toEqual({ id: 't-auto' })
+    expect(schuhe.tags).toEqual([{ id: 'tag-sommer' }, { ref: 0 }])
+  })
+
+  it('aktualisiert Dubletten nur mit gelieferten Feldern', () => {
+    const { payload } = resolveImport(rows, maps, ctx({ duplicateMode: 'update' }), 'x')
+    expect(payload.update).toHaveLength(1)
+    expect(payload.update[0]).toMatchObject({ id: 'e-topf', is_standard: true, einzelgewicht: 0.8 })
+    expect(payload.update[0]!.details).toBeUndefined()
+  })
+
+  it('zeilenweise Abweichung und unbekannte Tags ohne Anlegen', () => {
+    const { preview, payload } = resolveImport(
+      rows,
+      maps,
+      ctx({ rowModes: { 2: 'create' }, createMissingTags: false }),
+      'x'
     )
-    const preview = buildImportPreview(
-      csv,
-      guessMapping(csv.headers),
-      [
-        { id: 'k1', titel: 'Schlafen' },
-        { id: 'k2', titel: 'Küche' },
-      ],
-      [{ was: 'kocher', kategorie_id: 'k2' }],
-      'k2'
-    )
-    expect(preview.map((p) => p.state)).toEqual([
-      'ok',
-      'ok',
-      'error',
-      'error',
-      'error',
-      'duplicate',
-      'duplicate',
-    ])
-    expect(preview[0]!.row).toEqual({
-      was: 'Zelt',
-      kategorie_id: 'k1',
-      einzelgewicht: 3.5,
-      standard_anzahl: 1,
-      status: 'Normal',
-    })
-    expect(preview[1]!.row).toMatchObject({ kategorie_id: 'k2', einzelgewicht: 1.2 })
-    expect(preview[2]!.messages[0]).toContain('Unbekannt')
-    expect(preview[0]!.line).toBe(2)
+    expect(preview[0]!.state).toBe('new')
+    expect(payload.newTags).toEqual([])
+    expect(preview[1]!.warnings.join()).toMatch(/Strand/)
   })
 })
