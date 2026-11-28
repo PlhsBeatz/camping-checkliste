@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   DndContext,
@@ -57,6 +58,7 @@ import {
   EyeOff,
   GripVertical,
   MoreVertical,
+  Printer,
   Pencil,
   Plus,
   Trash2,
@@ -1014,6 +1016,12 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                   Abgehakte Einträge ausblenden
                 </>
               )}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer gap-2" asChild>
+              <Link href={`/tools/checklisten/druck?id=${encodeURIComponent(detailId)}`}>
+                <Printer className="h-4 w-4 shrink-0" aria-hidden />
+                Drucken / PDF
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => setResetListId(detailId)}>
