@@ -547,7 +547,7 @@ export default function CampingplatzDetailPage() {
                     ) : (
                       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                         {fotos.map((f) => (
-                          <button
+                          <button aria-label="Foto vergrößern"
                             key={f.id}
                             type="button"
                             className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border bg-muted text-left outline-none ring-offset-2 transition hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary"

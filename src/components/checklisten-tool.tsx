@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -17,9 +18,11 @@ import {
 import {
   arrayMove,
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { DND_ACCESSIBILITY_DE } from '@/lib/dnd-a11y'
 import { CSS } from '@dnd-kit/utilities'
 import type { ChecklisteEintrag, ChecklisteMitStruktur } from '@/lib/db/types'
 import { useAuth } from '@/components/auth-provider'
@@ -352,7 +355,7 @@ function SortableEditorCategoryBlock({
         <p className="font-semibold text-brand-heading flex-1 min-w-0 truncate">{titel}</p>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -421,7 +424,7 @@ function SortableEntryRow({
       <p className="text-sm flex-1 min-w-0">{entry.text}</p>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -542,7 +545,8 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   const sensors = useSensors(
     useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 8 } }),
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   useEffect(() => {
@@ -1094,6 +1098,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               </Select>
             </div>
             <DndContext
+              accessibility={DND_ACCESSIBILITY_DE}
               sensors={sensors}
               collisionDetection={closestCenter}
               onDragEnd={handleDragEndEditor}
@@ -1323,6 +1328,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     <div className="space-y-4 pt-4 md:pt-6">
       {canAccessConfig ? (
         <DndContext
+          accessibility={DND_ACCESSIBILITY_DE}
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEndOverview}

@@ -716,7 +716,7 @@ export default function IntegrationenPage() {
           <div className="space-y-4">
             <div className="rounded-lg border bg-amber-50 p-3 flex gap-2">
               <code className="flex-1 break-all text-sm">{createdToken}</code>
-              <Button variant="outline" size="icon" onClick={() => copyText(createdToken)}>
+              <Button aria-label="Token kopieren" variant="outline" size="icon" onClick={() => copyText(createdToken)}>
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
@@ -767,7 +767,7 @@ export default function IntegrationenPage() {
           <div className="space-y-4">
             <div className="rounded-lg border bg-amber-50 p-3 flex gap-2">
               <code className="flex-1 break-all text-sm">{createdWebhookSecret}</code>
-              <Button variant="outline" size="icon" onClick={() => copyText(createdWebhookSecret)}>
+              <Button aria-label="Secret kopieren" variant="outline" size="icon" onClick={() => copyText(createdWebhookSecret)}>
                 <Copy className="h-4 w-4" />
               </Button>
             </div>

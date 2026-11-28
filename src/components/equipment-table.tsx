@@ -659,7 +659,7 @@ export const EquipmentTable = React.memo(({
               className="pl-10"
             />
           </div>
-          <Button
+          <Button aria-label="Filter ein-/ausblenden"
             variant={showFilters ? "default" : "outline"}
             size="icon"
             onClick={() => setShowFilters(!showFilters)}
@@ -859,10 +859,16 @@ export const EquipmentTable = React.memo(({
       </div>
 
       {/* Tabelle - virtualisiert, weißer Hintergrund. overflow-x-auto für horizontales Scrollen auf Mobile */}
-      <div className={cn(
-        "border rounded-lg min-w-0 bg-card overflow-x-auto overflow-y-hidden",
-        dynamicHeight && "flex-1 min-h-0 flex flex-col"
-      )}>
+      {/* tabIndex + region: horizontal per Tastatur scrollbar (axe scrollable-region-focusable, #259) */}
+      <div
+        role="region"
+        aria-label="Ausrüstungstabelle"
+        tabIndex={0}
+        className={cn(
+          "border rounded-lg min-w-0 bg-card overflow-x-auto overflow-y-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          dynamicHeight && "flex-1 min-h-0 flex flex-col"
+        )}
+      >
         <div className="flex-1 min-h-0 min-w-0 flex flex-col min-w-[1450px]">
           <div className="min-w-[1450px] flex flex-col flex-1 min-h-0">
             {/* Scrollbarer Bereich für Datenzeilen */}
@@ -1120,7 +1126,7 @@ export const EquipmentTable = React.memo(({
                           {!readOnly && (
                           <DropdownMenu open={openMenuId === item.id} onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
+                              <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
                                 <MoreVertical className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>

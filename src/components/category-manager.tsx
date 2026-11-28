@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   useSensor,
@@ -12,9 +13,11 @@ import {
 import {
   arrayMove,
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { DND_ACCESSIBILITY_DE } from '@/lib/dnd-a11y'
 import { CSS } from '@dnd-kit/utilities'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -82,7 +85,7 @@ function SortableSubcategoryRow({
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-7 w-7 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -147,7 +150,7 @@ function SortableMainCategoryRow({
         </div>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -210,7 +213,8 @@ export function CategoryManager({
   // touch-action: none am Handle verhindert, dass Scroll das Drag-Gesteure übernimmt
   const sensors = useSensors(
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const [mainCategoryForm, setMainCategoryForm] = useState({
@@ -612,6 +616,7 @@ export function CategoryManager({
   return (
     <>
     <DndContext
+      accessibility={DND_ACCESSIBILITY_DE}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}

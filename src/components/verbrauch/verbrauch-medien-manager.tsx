@@ -152,7 +152,7 @@ function MediumRow({
         onOpenChange={(o) => setMenuOpenId(o ? medium.id : null)}
       >
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
+          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

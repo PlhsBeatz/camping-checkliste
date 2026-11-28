@@ -1494,7 +1494,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       onChange={(_, parsed) => updateManuellEntry(idx, 'gewicht', parsed ?? 0)}
                       className="w-28"
                     />
-                    <Button
+                    <Button aria-label="Eintrag entfernen"
                       type="button"
                       variant="ghost"
                       size="icon"

@@ -31,25 +31,27 @@
     --secondary-foreground: 103 45% 21%;
     
     --muted: 103 20% 92%;
-    --muted-foreground: 103 10% 45%;
+    --muted-foreground: 103 10% 39%; /* AA: ≥4,5:1 auf Card/Background (#259) */
     
     /* Accent = Green accent */
-    --accent: 160 84% 39%;
+    --accent: 160 84% 28%; /* AA: weiße Schrift ≥4,5:1 (#259) */
     --accent-foreground: 0 0% 100%;
     
     /* Orange accent for special highlights */
     --accent-orange: 28 80% 52%;
     --accent-orange-foreground: 0 0% 100%;
+    /* Orange als Schrift – dunkler als die Fläche, AA ≥4,5:1 (#259) */
+    --accent-orange-text: 28 80% 36%;
 
     /* Markenfarben – in Light und Dark identisch */
     --brand-green: 103 45% 21%;
     --brand-orange: 28 80% 52%;
     --brand-green-heading: 103 45% 21%;
     
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 50%; /* AA: weiße Schrift ≥4,5:1 (#259) */
     --destructive-foreground: 0 0% 100%;
     /* Text/Icons (Löschen, Fehler) – Light wie destructive */
-    --destructive-text: 0 84.2% 60.2%;
+    --destructive-text: 0 84.2% 45%;
     
     --border: 103 15% 85%;
     --input: 103 15% 85%;
@@ -99,6 +101,7 @@
     
     --accent-orange: 28 80% 52%;
     --accent-orange-foreground: 0 0% 100%;
+    --accent-orange-text: 28 80% 52%;
 
     --brand-green: 103 45% 21%;
     --brand-orange: 28 80% 52%;
@@ -216,7 +219,7 @@ gmp-place-autocomplete::part(prediction-item) {
 /* Custom utility classes for the new design */
 @layer utilities {
   .text-accent-orange {
-    color: hsl(var(--accent-orange));
+    color: hsl(var(--accent-orange-text));
   }
   .bg-accent-orange {
     background-color: hsl(var(--accent-orange));
@@ -467,4 +470,25 @@ gmp-place-autocomplete::part(prediction-item) {
 .sonnen-stellplatz-pin {
   background: transparent !important;
   border: none !important;
+}
+
+/*
+ * Touch-Ziele (#259): Auf Touch-Geräten wird die Trefferfläche kleiner Buttons unsichtbar
+ * auf mindestens 44×44 px erweitert – Optik und Layout bleiben unverändert.
+ */
+@layer utilities {
+  @media (pointer: coarse) {
+    .touch-target {
+      position: relative;
+    }
+    .touch-target::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
 }
