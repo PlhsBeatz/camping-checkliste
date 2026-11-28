@@ -74,6 +74,7 @@ import {
 import { EquipmentAlternativeEditor, type EquipmentAlternativeEditorHandle } from '@/components/equipment-alternative-editor'
 import { EquipmentFaelligkeitDispositionDialog } from '@/components/equipment/equipment-faelligkeit-disposition-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
+import { EquipmentImportWizard } from '@/components/equipment/import/equipment-import-wizard'
 import { Label } from '@/components/ui/label'
 
 function AusruestungPageContent() {
@@ -161,6 +162,7 @@ function AusruestungPageContent() {
   const [alternativeGroups, setAlternativeGroups] = useState<AlternativeGroup[]>([])
   const alternativeEditorRef = useRef<EquipmentAlternativeEditorHandle>(null)
   const [showAlternativeGroupsDialog, setShowAlternativeGroupsDialog] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [alternativeGroupsLoading, setAlternativeGroupsLoading] = useState(false)
   const alternativeGroupsLoadedRef = useRef(false)
   
@@ -623,6 +625,11 @@ function AusruestungPageContent() {
         >
           Entweder-oder-Gruppen
         </DropdownMenuItem>
+        {canEditEquipment && (
+          <DropdownMenuItem className="cursor-pointer" onSelect={() => setShowImport(true)}>
+            Aus Excel importieren
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -678,6 +685,14 @@ function AusruestungPageContent() {
         <BrandFab
           onClick={handleAddEquipment}
           aria-label="Gegenstand hinzufügen"
+        />
+      )}
+
+      {canEditEquipment && (
+        <EquipmentImportWizard
+          open={showImport}
+          onOpenChange={setShowImport}
+          onImported={() => void equipmentQuery.refetch()}
         />
       )}
 
