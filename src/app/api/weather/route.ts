@@ -4,6 +4,7 @@ import { ApiError, withAuth } from '@/lib/api-handler'
 import { getEdgeCache } from '@/lib/edge-cache'
 import { logger } from '@/lib/logger'
 import {
+  CLIMATE_YEARS,
   WEATHER_FORECAST_DAYS,
   buildOpenMeteoArchiveUrl,
   buildOpenMeteoForecastUrl,
@@ -91,7 +92,7 @@ async function loadClimate(
   const windows = climateWindows(start, end, currentYear)
   const edgeCache = getEdgeCache()
   const key = new Request(
-    `https://camping-checkliste.weather-cache/climate/${roundWeatherCoord(lat)}/${roundWeatherCoord(lng)}/${start.slice(5)}/${tripDays}/${currentYear}`,
+    `https://camping-checkliste.weather-cache/climate/y${CLIMATE_YEARS}/${roundWeatherCoord(lat)}/${roundWeatherCoord(lng)}/${start.slice(5)}/${tripDays}/${currentYear}`,
     { method: 'GET' }
   )
   if (edgeCache) {
@@ -141,7 +142,7 @@ function forecastHorizon(): string {
 /**
  * GET /api/weather?lat=&lng=&start=&end=
  * Tagesvorhersage (Open-Meteo) für einen Campingplatz im Reisezeitraum (#258).
- * Liegt der Reisebeginn hinter dem 16-Tage-Horizont: Klimamittel der letzten 5 Jahre
+ * Liegt der Reisebeginn hinter dem 16-Tage-Horizont: Klimamittel der letzten 10 Jahre
  * für dieselben Kalendertage (Open-Meteo-Archiv).
  * Antworten werden im Edge-Cache gehalten (Free-Tier, keine D1-Abfrage).
  */

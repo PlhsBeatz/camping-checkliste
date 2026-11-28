@@ -17,6 +17,7 @@ import { de } from 'date-fns/locale'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
+import { useWeatherHintsPref } from '@/hooks/use-weather-hints-pref'
 import {
   climatePackingHints,
   describeWeatherCode,
@@ -88,7 +89,15 @@ function Attribution() {
 const fmtDeg = (n: number | null) => (n == null ? '–' : `${Math.round(n)}°`)
 
 /** Klimamittel der Vorjahre für Reisen außerhalb der 16-Tage-Vorhersage. */
-function ClimateSummary({ climate, availableFrom }: { climate: WeatherClimate; availableFrom: string }) {
+function ClimateSummary({
+  climate,
+  availableFrom,
+  showHints,
+}: {
+  climate: WeatherClimate
+  availableFrom: string
+  showHints: boolean
+}) {
   const rainDays =
     climate.rainDayShare != null ? Math.round(climate.rainDayShare * climate.tripDays) : null
   return (
@@ -139,7 +148,7 @@ function ClimateSummary({ climate, availableFrom }: { climate: WeatherClimate; a
           {format(parseISO(availableFrom), 'd. MMMM', { locale: de })}.
         </p>
       </div>
-      <HintChips hints={climatePackingHints(climate)} />
+      {showHints && <HintChips hints={climatePackingHints(climate)} />}
       <Attribution />
     </section>
   )
@@ -151,6 +160,7 @@ function ClimateSummary({ climate, availableFrom }: { climate: WeatherClimate; a
  */
 export function StayWeather({ lat, lng, start, end, className }: Props) {
   const today = useAppCalendarDay()
+  const [showHints] = useWeatherHintsPref()
   const hasInput = lat != null && lng != null && Boolean(start) && Boolean(end)
   const isPast = hasInput && end! < today
   const availableFrom = hasInput ? forecastAvailableFrom(start!) : null
@@ -203,14 +213,18 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
     if (!query.data.climate) return null
     return (
       <div className={className}>
-        <ClimateSummary climate={query.data.climate} availableFrom={availableFrom!} />
+        <ClimateSummary
+          climate={query.data.climate}
+          availableFrom={availableFrom!}
+          showHints={showHints}
+        />
       </div>
     )
   }
 
   const days: WeatherDay[] = query.data.days
   if (days.length === 0) return null
-  const hints = weatherPackingHints(days)
+  const hints = showHints ? weatherPackingHints(days) : []
 
   return (
     <section className={cn('space-y-2', className)} aria-label="Wettervorhersage">

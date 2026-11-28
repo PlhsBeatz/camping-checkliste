@@ -172,7 +172,7 @@ export function weatherPackingHints(days: WeatherDay[]): string[] {
 // ---------------------------------------------------------------------------
 
 /** Anzahl zurückliegender, abgeschlossener Jahre für das Klimamittel. */
-export const CLIMATE_YEARS = 5
+export const CLIMATE_YEARS = 10
 
 /** Ab dieser Tagesmenge zählt ein Tag als Regentag. */
 const RAIN_DAY_MM = 1
