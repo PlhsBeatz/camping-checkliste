@@ -14,9 +14,7 @@ const PUBLIC_PATHS = [
   '/einladung',
   '/bootstrap', // Ersteinrichtung (nur bei 0 Usern)
   '/api/auth', // Alle Auth-Routen (login, me, invite, etc.) – geschützte Routen prüfen selbst
-  '/api/health', // Erreichbarkeit / externer Uptime-Check – liefert keine Daten
-  '/api/public', // Nur-Lese-Freigaben (#257) – Route prüft den Token selbst
-  '/geteilt' // Öffentliche Nur-Lese-Packliste per Link (#257)
+  '/api/health' // Erreichbarkeit / externer Uptime-Check – liefert keine Daten
 ]
 
 function isIntegrationApiPath(pathname: string): boolean {

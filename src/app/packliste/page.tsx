@@ -2992,7 +2992,6 @@ function HomeContent() {
               <PacklisteHeader
                 vacation={currentVacation}
                 showProfileButton={packingItems.length > 0}
-                canShare={canAccessConfig}
                 onOpenSettings={() => setShowPackSettings(true)}
                 selectedPackProfile={selectedPackProfile}
                 selectedProfileMitreisender={selectedProfileMitreisender}

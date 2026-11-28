@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Nur-Lese-Packliste (#257) – Druckansicht und geteilter Link.
+ * Nur-Lese-Packliste (#257) für die Druckansicht.
  * Druckfreundlich: keine Schatten, Kategorien brechen nicht mitten im Block um.
  */
 import { CheckSquare, Square } from 'lucide-react'
