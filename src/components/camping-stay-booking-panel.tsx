@@ -26,6 +26,7 @@ import { GmailOpenLink } from '@/components/gmail-open-link'
 import { buildPlatzplanUrl } from '@/lib/platzplan-url'
 import { useBottomToast } from '@/components/undo-toast'
 import { CurrencyInput } from '@/components/currency-input'
+import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
@@ -97,7 +98,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
   const field = (
     key: keyof StayBookingFields,
     label: string,
-    opts: { placeholder?: string; type?: 'text' | 'date' } = {}
+    opts: { placeholder?: string } = {}
   ) => (
     <div>
       <Label className="text-xs" htmlFor={`booking-${stay.id}-${key}`}>
@@ -105,17 +106,41 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
       </Label>
       <Input
         id={`booking-${stay.id}-${key}`}
-        type={opts.type ?? 'text'}
-        value={
-          opts.type === 'date'
-            ? String(form[key] ?? '').slice(0, 10)
-            : ((form[key] as string | null) ?? '')
-        }
+        value={(form[key] as string | null) ?? ''}
         placeholder={opts.placeholder}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
       />
     </div>
   )
+
+  type DateKey = 'restzahlung_faellig_am' | 'buchungsdatum' | 'stornierungsfrist'
+
+  // Datumsfelder über den Standard-Picker (Popover/Dialog) statt nativem Date-Input
+  const dateField = (key: DateKey, label: string) => {
+    const value = String(form[key] ?? '').slice(0, 10)
+    return (
+      <div className="col-span-2 sm:col-span-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <Label className="text-xs">{label}</Label>
+          {value ? (
+            <button
+              type="button"
+              className="text-[11px] text-muted-foreground hover:text-foreground"
+              onClick={() => setForm((f) => ({ ...f, [key]: '' }))}
+            >
+              Entfernen
+            </button>
+          ) : null}
+        </div>
+        <CalendarDatePicker
+          value={value}
+          onChange={(ymd) => setForm((f) => ({ ...f, [key]: ymd }))}
+          placeholder="Optional"
+          dialogTitle={label}
+        />
+      </div>
+    )
+  }
 
   // Seltener gebrauchte Felder – eingeklappt; Zähler zeigt, wie viele davon ausgefüllt sind
   const moreFilled = [
@@ -205,9 +230,9 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
                   onChange={(anzahlung_betrag) => setForm((f) => ({ ...f, anzahlung_betrag }))}
                 />
               </div>
-              {field('restzahlung_faellig_am', 'Restzahlung fällig am', { type: 'date' })}
-              {field('buchungsdatum', 'Gebucht am', { type: 'date' })}
-              {field('stornierungsfrist', 'Stornierungsfrist', { type: 'date' })}
+              {dateField('restzahlung_faellig_am', 'Restzahlung fällig am')}
+              {dateField('buchungsdatum', 'Gebucht am')}
+              {dateField('stornierungsfrist', 'Stornierungsfrist')}
             </div>
             <div>
               <Label className="text-xs" htmlFor={`booking-${stay.id}-notizen_buchung`}>
