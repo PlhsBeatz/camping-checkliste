@@ -29,6 +29,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useIsLgUp } from '@/hooks/use-media-query'
+import { useAdaptiveStickyTop } from '@/hooks/use-adaptive-sticky-top'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
 import {
   EMPTY_VACATION_DETAIL,
@@ -51,6 +52,8 @@ import {
 
 const STATION_PREFIX = 'station:'
 const LEG_PREFIX = 'abschnitt:'
+/** Abstand der Detailspalte unter der Sticky-Kopfzeile (px) */
+const ASIDE_STICKY_TOP = 112
 
 type LegItem = Extract<TimelineItem, { kind: 'leg' }>
 
@@ -116,6 +119,9 @@ export default function UrlaubDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [bookingImportOpen, setBookingImportOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
+  // Desktop-Detailspalte: mitlaufend, aber ohne eigene Scrollleiste (siehe useAdaptiveStickyTop)
+  const [asideEl, setAsideEl] = useState<HTMLElement | null>(null)
+  const asideTop = useAdaptiveStickyTop(asideEl, ASIDE_STICKY_TOP)
   const bookingImportCount = useBookingImportBadge()
 
   const refetchDetail = detailQuery.refetch
@@ -527,7 +533,9 @@ export default function UrlaubDetailPage() {
         <div className="grid grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] items-start gap-6">
           <div className="min-w-0 space-y-4">{planColumn}</div>
           <aside
-            className="sticky top-28 min-w-0 max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto overscroll-contain pb-2"
+            ref={setAsideEl}
+            className="sticky min-w-0 space-y-4"
+            style={{ top: asideTop }}
             aria-label="Details zur Auswahl"
           >
             {renderMap({ frameClassName: 'aspect-[16/9] rounded-xl', highlight: true })}
