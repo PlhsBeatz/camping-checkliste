@@ -11,6 +11,9 @@ const Progress = React.forwardRef<
 >(({ className, value, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
+    // Barrierefreiheit (#259): Wert an Radix weitergeben (aria-valuenow) und immer einen Namen
+    value={value}
+    aria-label={props['aria-labelledby'] ? undefined : 'Fortschritt'}
     className={cn(
       "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",
       className

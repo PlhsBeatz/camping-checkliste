@@ -727,7 +727,11 @@ function ProgressByMainCategory({ items }: { items: PackStatusProgressHauptkateg
               {item.gepackt} / {item.gesamt} ({item.prozent}%)
             </span>
           </div>
-          <Progress value={item.prozent} className="h-2" />
+          <Progress
+            value={item.prozent}
+            className="h-2"
+            aria-label={`Packfortschritt ${item.hauptkategorie}`}
+          />
         </div>
       ))}
     </div>

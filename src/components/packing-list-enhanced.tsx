@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCheck, Clock, ChevronRight, Search, X } from "lucide-react";
-import { useMemo, useState, useEffect, useRef, useCallback, type MutableRefObject } from "react";
+import { useId, useMemo, useState, useEffect, useRef, useCallback, type MutableRefObject } from "react";
 import {
   PackingItem as DBPackingItem,
   type Mitreisender,
@@ -239,6 +239,14 @@ export function PackingList({
   );
   const [firstVisibleCategory, setFirstVisibleCategory] = useState<string>('');
   const [tabsScrollbarVisible, setTabsScrollbarVisible] = useState(false);
+  // Radix baut Tab-IDs aus dem Wert (Hauptkategorie-Titel) – Leerzeichen ergäben ungültige
+  // ARIA-Verweise (aria-controls/aria-labelledby). Deshalb eigene, ID-sichere Kennungen.
+  const tabIdBase = useId();
+  const tabIdFor = useCallback(
+    (kind: 'trigger' | 'content', value: string) =>
+      `${tabIdBase}-${kind}-${value.replace(/[^A-Za-z0-9_-]/g, (c) => `_${c.charCodeAt(0).toString(36)}`)}`,
+    [tabIdBase]
+  );
   const [tabSwipeDirection, setTabSwipeDirection] = useState<'left' | 'right' | null>(null);
   /** Im Packprofil einer Person mit Berechtigung Pauschal: Umschaltung Fortschritt „alle berechtigten“ vs. „nur eigene“. Kein Button – Klick auf Balken. */
   const [progressBarMode, setProgressBarMode] = useState<'all' | 'own'>('all');
@@ -1125,6 +1133,8 @@ export function PackingList({
               <TabsTrigger
                 key={mainCat}
                 value={mainCat}
+                id={tabIdFor('trigger', mainCat)}
+                aria-controls={tabIdFor('content', mainCat)}
                 className="flex-shrink-0 uppercase text-xs font-semibold tracking-wide px-6 py-3 rounded-none border-b-4 border-transparent data-[state=active]:border-[#e67e22] data-[state=active]:text-brand-heading data-[state=inactive]:text-[rgb(168,162,158)] dark:data-[state=inactive]:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors relative data-[state=active]:bg-transparent data-[state=inactive]:bg-transparent data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-1/2 data-[state=active]:after:-translate-x-1/2 data-[state=active]:after:w-[50px] data-[state=active]:after:h-1 data-[state=active]:after:bg-[#e67e22] data-[state=active]:after:rounded-full data-[state=active]:border-b-transparent data-[state=active]:shadow-none"
               >
                 {mainCat}
@@ -1311,7 +1321,13 @@ export function PackingList({
         ) : (
         <>
         {tabsForSwipe.map(mainCat => (
-            <TabsContent key={mainCat} value={mainCat} className="space-y-6 mt-14 m-0">
+            <TabsContent
+              key={mainCat}
+              value={mainCat}
+              id={tabIdFor('content', mainCat)}
+              aria-labelledby={tabIdFor('trigger', mainCat)}
+              className="space-y-6 mt-14 m-0"
+            >
               {Object.entries(itemsByMainCategory[mainCat] ?? {}).map(([category, categoryItems]) => {
                 if (!shouldShowCategory(categoryItems)) return null;
                 
