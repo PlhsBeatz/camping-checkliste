@@ -2,41 +2,21 @@
 
 import { useAuth } from '@/components/auth-provider'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BackLink } from '@/components/back-link'
+import { ListSkeleton } from '@/components/list-skeleton'
 import {
   LazyBookingImportDialog as BookingImportDialog,
   LazyVacationEditModal as VacationEditModal,
 } from '@/components/lazy-dialogs'
 import { UrlaubOverviewMap } from '@/components/urlaub-overview-map'
-import {
-  ListChecks,
-  Map as MapIcon,
-  ChevronRight,
-  MoreVertical,
-  Pencil,
-  Route,
-  Trash2,
-  Users,
-  MailPlus,
-} from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { ArrowLeft, ChevronLeft, ChevronRight, MailPlus, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
-import {
-  Vacation,
-  Mitreisender,
-  Campingplatz,
-  VacationCampingStay,
-  Rastplatz,
-} from '@/lib/db/types'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Card, CardContent } from '@/components/ui/card'
-import { VacationStayCard } from '@/components/vacation-stay-card'
-import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,378 +24,49 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { format, isSameMonth, isSameYear } from 'date-fns'
-import { de } from 'date-fns/locale'
-import {
-  getCachedVacations,
-  getCachedVacationMitreisende,
-  getCachedRoute,
-  getCachedSegmentRoute,
-} from '@/lib/offline-sync'
-import { cacheRoute, cacheSegmentRoute } from '@/lib/offline-db'
-import {
-  type CampingplatzRouteInfo,
-  cacheEntryToRouteInfo,
-  isDetailHomeRouteComplete,
-  isSegmentRouteComplete,
-  mergeCampingplatzRouteInfo,
-  parseCampingplatzRouteApiData,
-  recordRouteFetchAttempt,
-  routeFetchKey,
-  routeInfoToCacheEntry,
-  routeInfoToSegmentCacheEntry,
-  segmentCacheEntryToRouteInfo,
-  shouldFetchRoute,
-} from '@/lib/client-route-info'
-import { isUsableRoutePolyline } from '@/lib/route-polyline'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
-import { getVacationCountdown } from '@/lib/vacation-helpers'
-import { groupAllMitreisendeByGruppe } from '@/lib/pack-profile-groups'
 import {
-  buildReturnHomeSegment,
-  buildVacationSegments,
-  findHomeToFirstStaySegment,
-  findSegmentForStayPair,
-  getTravelLegPhases,
-  type TravelLegPhase,
-  type TravelSegment,
-} from '@/lib/travel-segment'
+  EMPTY_VACATION_DETAIL,
+  useVacationDetail,
+  type VacationDetail,
+} from '@/hooks/use-vacation-detail'
+import { useVacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
+import { buildTravelTimeline } from '@/lib/travel-timeline'
+import { formatVacationDateRange } from '@/lib/stay-format'
+import { TravelTimeline } from '@/components/travel-timeline'
+import { TripSummaryCard } from '@/components/trip-summary-card'
 import {
-  getRastplaetzeAlongSegment,
-  openSegmentInAdacMaps,
-  openSegmentInGoogleMaps,
-  type SegmentRouteMatchOptions,
-} from '@/lib/maps-export'
-import {
-  getRastplaetzeBySegmentDeduped,
-  resolveSegmentRastOpen,
-  SegmentRastSuggestions,
-} from '@/components/segment-rast-suggestions'
+  StayDetailView,
+  resolveStayTab,
+  stayHasWeather,
+  type StayTab,
+} from '@/components/stay-detail-view'
 
-function sanitizeRoutePolyline(encoded: string | null | undefined): string | null {
-  return isUsableRoutePolyline(encoded) ? encoded!.trim() : null
-}
-
-function stayLegKey(fromStayId: string, toStayId: string) {
-  return `${fromStayId}|${toStayId}`
-}
-
-function formatStayDateRange(start: string | null, end: string | null) {
-  if (!start) return 'Kein Datum'
-  const startDate = new Date(start)
-  if (!end || end === start) {
-    return format(startDate, 'd. MMM yyyy', { locale: de })
-  }
-  const endDate = new Date(end)
-  const sameYear = isSameYear(startDate, endDate)
-  const sameMonth = isSameMonth(startDate, endDate)
-  if (sameYear && sameMonth) {
-    return `${format(startDate, 'd.', { locale: de })}–${format(endDate, 'd. MMM yyyy', { locale: de })}`
-  }
-  if (sameYear) {
-    return `${format(startDate, 'd. MMM', { locale: de })} – ${format(endDate, 'd. MMM yyyy', { locale: de })}`
-  }
-  return `${format(startDate, 'd. MMM yyyy', { locale: de })} – ${format(endDate, 'd. MMM yyyy', { locale: de })}`
-}
-
-function stayNights(start: string | null, end: string | null) {
-  if (!start || !end) return 0
-  const diff = Math.round(
-    (new Date(end).getTime() - new Date(start).getTime()) / (1000 * 60 * 60 * 24)
-  )
-  return diff > 0 ? diff : 0
-}
-
-function formatVacationDateRange(start: string, end: string) {
-  const startDate = new Date(start)
-  const endDate = new Date(end)
-  const sameYear = isSameYear(startDate, endDate)
-  const sameMonth = isSameMonth(startDate, endDate)
-
-  const dayStart = format(startDate, 'd.', { locale: de })
-  const dayEnd = format(endDate, 'd.', { locale: de })
-
-  if (sameYear && sameMonth) {
-    const monthYear = format(endDate, 'LLLL yyyy', { locale: de })
-    return `${dayStart} bis ${dayEnd} ${monthYear}`
-  }
-
-  if (sameYear && !sameMonth) {
-    const partStart = format(startDate, 'd. LLLL', { locale: de })
-    const partEnd = format(endDate, 'd. LLLL yyyy', { locale: de })
-    return `${partStart} bis ${partEnd}`
-  }
-
-  const fullStart = format(startDate, 'd. LLLL yyyy', { locale: de })
-  const fullEnd = format(endDate, 'd. LLLL yyyy', { locale: de })
-  return `${fullStart} bis ${fullEnd}`
-}
-
-function formatDurationMinutes(durationMinutes: number) {
-  const hours = Math.floor(durationMinutes / 60)
-  const minutes = Math.round(durationMinutes % 60)
-  const parts: string[] = []
-  if (hours > 0) parts.push(`${hours} h`)
-  if (minutes > 0 || hours === 0) parts.push(`${minutes} min`)
-  return parts.join(' ')
-}
-
-function CountdownHeader({ vacation }: { vacation: Vacation }) {
-  // Kalendertag-Tick: Countdown neu berechnen ohne API (PWA über Mitternacht).
-  const calendarDay = useAppCalendarDay()
-  const countdown = getVacationCountdown(vacation)
-  const isPast = countdown.tone === 'past'
-
-  return (
-    <div
-      data-calendar-day={calendarDay}
-      className={cn(
-        'rounded-t-lg px-4 py-2.5 text-center md:py-4',
-        isPast
-          ? 'bg-[hsl(103,32%,88%)] text-brand-heading dark:bg-green-950/50 dark:text-brand-heading'
-          : 'bg-primary text-white'
-      )}
-    >
-      <p className="text-lg font-bold tracking-tight md:text-2xl">{countdown.primary}</p>
-      {countdown.secondary && (
-        <p
-          className={cn(
-            'mt-0.5 text-xs md:text-sm',
-            isPast ? 'opacity-80' : 'text-white/85'
-          )}
-        >
-          {countdown.secondary}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** Routen-Abschnitt direkt auf dem Hintergrund (ohne Box) – zwischen zwei Stationen. */
-function RouteLeg({
-  label,
-  route,
-  segment,
-  rastplaetze,
-  segmentRastplaetze,
-  routeMatch,
-  rastOpen,
-  onRastOpenToggle,
-}: {
-  label: string
-  route: CampingplatzRouteInfo | undefined
-  segment: TravelSegment | null
-  rastplaetze: Rastplatz[]
-  /** Deduplizierte Rastplätze für diesen Abschnitt (falls gesetzt). */
-  segmentRastplaetze?: Rastplatz[]
-  routeMatch?: SegmentRouteMatchOptions
-  rastOpen: boolean
-  onRastOpenToggle: () => void
-}) {
-  const alongRoute = useMemo(() => {
-    if (segmentRastplaetze) return segmentRastplaetze
-    if (!segment) return []
-    return getRastplaetzeAlongSegment(segment, rastplaetze, routeMatch)
-  }, [segmentRastplaetze, routeMatch, segment, rastplaetze])
-
-  const rastCount = alongRoute.length
-
-  const empfehlungsCount = useMemo(() => {
-    return alongRoute.filter((r) => r.bewertung === 'empfehlung').length
-  }, [alongRoute])
-
-  const hasRast = rastCount > 0
-  const showRastPanel = hasRast && rastOpen
-
-  const waypointHint =
-    empfehlungsCount > 0
-      ? ` (${empfehlungsCount} Empfehlung${empfehlungsCount === 1 ? '' : 'en'})`
-      : ''
-
-  return (
-    <>
-      <div className="flex items-center gap-2 py-1.5 pl-4 pr-1 text-xs text-muted-foreground">
-        <div className="flex flex-col items-center self-stretch">
-          <span className="w-px flex-1 bg-border" />
-          <Route className="my-0.5 h-3.5 w-3.5 shrink-0 text-brand-heading" />
-          <span className="w-px flex-1 bg-border" />
-        </div>
-        <button
-          type="button"
-          disabled={!hasRast}
-          onClick={hasRast ? onRastOpenToggle : undefined}
-          className={cn(
-            'min-w-0 flex-1 text-left',
-            hasRast && 'cursor-pointer hover:text-foreground/80'
-          )}
-          aria-expanded={hasRast ? rastOpen : undefined}
-          aria-label={
-            hasRast ? (rastOpen ? 'Rastplätze ausblenden' : 'Rastplätze anzeigen') : undefined
-          }
-        >
-          <span className="font-medium text-foreground/70">{label}</span>
-          {route ? (
-            <span className="ml-1.5">
-              {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
-            </span>
-          ) : (
-            <span className="ml-1.5 italic opacity-70">Route wird berechnet…</span>
-          )}
-          {hasRast && (
-            <ChevronRight
-              className={cn(
-                'ml-1 inline h-3 w-3 shrink-0 align-middle opacity-60 transition-transform',
-                rastOpen && 'rotate-90'
-              )}
-              aria-hidden
-            />
-          )}
-        </button>
-        {segment && (
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 shrink-0 p-0 text-muted-foreground"
-                aria-label="Routenoptionen"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="z-30">
-              <DropdownMenuItem
-                onSelect={() =>
-                  openSegmentInGoogleMaps(
-                    segment,
-                    rastplaetze,
-                    undefined,
-                    routeMatch?.encodedPolyline,
-                    routeMatch?.routeProvider
-                  )
-                }
-              >
-                <MapIcon className="h-4 w-4 mr-2" />
-                Google Maps{waypointHint}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  openSegmentInAdacMaps(
-                    segment,
-                    rastplaetze,
-                    undefined,
-                    routeMatch?.encodedPolyline,
-                    routeMatch?.routeProvider
-                  )
-                }
-              >
-                <Route className="h-4 w-4 mr-2" />
-                ADAC Routenplanung{waypointHint}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-      {showRastPanel && segment ? (
-        <SegmentRastSuggestions
-          segment={segment}
-          rastplaetze={rastplaetze}
-          routeMatch={routeMatch}
-          rastplaetzeAlongRoute={alongRoute}
-        />
-      ) : null}
-    </>
-  )
-}
-
-type VacationDetail = {
-  vacation: Vacation | null
-  mitreisende: Mitreisender[]
-  campingplaetze: Campingplatz[]
-  stays: VacationCampingStay[]
-  stayEmails: Record<string, UrlaubCampingplatzEmail[]>
-  error: string | null
-}
-
-const EMPTY_DETAIL: VacationDetail = {
-  vacation: null,
-  mitreisende: [],
-  campingplaetze: [],
-  stays: [],
-  stayEmails: {},
-  error: null,
-}
-
-/** Urlaub mit Mitreisenden und Aufenthalten laden; offline Grunddaten aus IndexedDB. */
-async function loadVacationDetail(id: string): Promise<VacationDetail> {
-  const fromCache = async (): Promise<VacationDetail | null> => {
-    if (typeof navigator === 'undefined' || navigator.onLine) return null
-    const v = (await getCachedVacations()).find((c) => c.id === id)
-    if (!v) return null
-    return { ...EMPTY_DETAIL, vacation: v, mitreisende: await getCachedVacationMitreisende(id) }
-  }
-  try {
-    const res = await fetch(`/api/vacations/${id}`)
-    const data = (await res.json()) as ApiResponse<{
-      vacation: Vacation
-      mitreisende: Mitreisender[]
-      campingplaetze: Campingplatz[]
-      stays?: VacationCampingStay[]
-      stayEmails?: Record<string, UrlaubCampingplatzEmail[]>
-    }>
-    if (!data.success || !data.data) {
-      return (await fromCache()) ?? { ...EMPTY_DETAIL, error: data.error ?? 'Nicht gefunden' }
-    }
-    return {
-      vacation: data.data.vacation,
-      mitreisende: data.data.mitreisende,
-      campingplaetze: data.data.campingplaetze,
-      stays: data.data.stays ?? [],
-      stayEmails: data.data.stayEmails ?? {},
-      error: null,
-    }
-  } catch {
-    return (await fromCache()) ?? { ...EMPTY_DETAIL, error: 'Laden fehlgeschlagen' }
-  }
-}
+const STATION_PREFIX = 'station:'
 
 export default function UrlaubDetailPage() {
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { user, loading, canAccessConfig } = useAuth()
   const queryClient = useQueryClient()
-  const detailQuery = useQuery({
-    queryKey: queryKeys.vacations.detail(id),
-    enabled: !!id,
-    queryFn: () => loadVacationDetail(id),
-  })
-  const detail = detailQuery.data ?? EMPTY_DETAIL
+  const today = useAppCalendarDay()
+
+  const detailQuery = useVacationDetail(id)
+  const detail = detailQuery.data ?? EMPTY_VACATION_DETAIL
   const { vacation, mitreisende, campingplaetze, stays, stayEmails } = detail
   const loadError = detail.error
+
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [bookingImportOpen, setBookingImportOpen] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
   const bookingImportCount = useBookingImportBadge()
-  const [routeInfo, setRouteInfo] = useState<Record<string, CampingplatzRouteInfo>>({})
-  const [segmentRouteInfo, setSegmentRouteInfo] = useState<
-    Record<string, CampingplatzRouteInfo>
-  >({})
-  const segmentRouteInfoRef = useRef(segmentRouteInfo)
-  segmentRouteInfoRef.current = segmentRouteInfo
-  const [homeCoords, setHomeCoords] = useState<{
-    lat: number
-    lng: number
-    label?: string
-  } | null>(null)
-  const [rastplaetze, setRastplaetze] = useState<Rastplatz[]>([])
-  const routeInfoRef = useRef(routeInfo)
-  routeInfoRef.current = routeInfo
 
   const refetchDetail = detailQuery.refetch
   const load = useCallback(async () => {
@@ -427,435 +78,90 @@ export default function UrlaubDetailPage() {
     if (!loading && !user) router.replace('/login')
   }, [loading, user, router])
 
+  const plan = useVacationTravelPlan({ userId: user?.id, vacation, stays, campingplaetze })
+  const { sortedStays, homeCoords, routeForSegment } = plan
 
-  useEffect(() => {
-    let aborted = false
-    void (async () => {
-      try {
-        const res = await fetch('/api/profile/home-location')
-        const data = (await res.json()) as ApiResponse<{
-          heimat_adresse: string | null
-          heimat_lat: number | null
-          heimat_lng: number | null
-        }>
-        if (aborted) return
-        if (
-          data.success &&
-          data.data?.heimat_lat != null &&
-          data.data.heimat_lng != null
-        ) {
-          setHomeCoords({
-            lat: data.data.heimat_lat,
-            lng: data.data.heimat_lng,
-            label: data.data.heimat_adresse ?? 'Heimatadresse',
-          })
-        } else {
-          setHomeCoords(null)
-        }
-      } catch {
-        if (!aborted) setHomeCoords(null)
-      }
-    })()
-    return () => {
-      aborted = true
-    }
-  }, [])
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const r = await fetch('/api/rastplaetze')
-        const j = (await r.json()) as ApiResponse<Rastplatz[]>
-        if (j.success && j.data) setRastplaetze(j.data)
-      } catch {
-        /* ignore */
-      }
-    })()
-  }, [])
-
-  const sortedStays = useMemo(
-    () => [...stays].sort((a, b) => (a.sort_index ?? 0) - (b.sort_index ?? 0)),
-    [stays]
-  )
-
-  const travelSegments = useMemo(
-    () => buildVacationSegments(sortedStays, homeCoords),
-    [sortedStays, homeCoords]
-  )
-
-  const returnHomeSegment = useMemo(() => {
-    const lastStay = sortedStays[sortedStays.length - 1]
-    if (!homeCoords || !lastStay) return null
-    return buildReturnHomeSegment(lastStay, homeCoords)
-  }, [sortedStays, homeCoords])
-
-  const travelLegPhases = useMemo(() => {
-    if (!vacation) return new Map<string, TravelLegPhase>()
-    return getTravelLegPhases(vacation, sortedStays, travelSegments, returnHomeSegment)
-  }, [vacation, sortedStays, travelSegments, returnHomeSegment])
-
-  const [segmentRastExpanded, setSegmentRastExpanded] = useState<Record<string, boolean>>({})
-
-  const toggleSegmentRast = useCallback((segmentId: string, phase: TravelLegPhase) => {
-    setSegmentRastExpanded((prev) => ({
-      ...prev,
-      [segmentId]: !resolveSegmentRastOpen(segmentId, phase, prev),
-    }))
-  }, [])
-
-  const allTravelSegments = useMemo(() => {
-    const list = [...travelSegments]
-    if (returnHomeSegment) list.push(returnHomeSegment)
-    return list
-  }, [travelSegments, returnHomeSegment])
-
-  const segmentRouteMatchBySegmentId = useMemo(() => {
-    const map = new Map<string, SegmentRouteMatchOptions>()
-    const firstStay = sortedStays[0]
-    const lastStay = sortedStays[sortedStays.length - 1]
-
-    if (firstStay) {
-      const homeSeg = findHomeToFirstStaySegment(travelSegments, firstStay.id)
-      const homeRoute = routeInfo[firstStay.campingplatz.id]
-      if (homeSeg && homeRoute) {
-        map.set(homeSeg.id, {
-          encodedPolyline: sanitizeRoutePolyline(homeRoute.encodedPolyline),
-          routeProvider: homeRoute.provider ?? null,
-        })
-      }
-    }
-
-    for (let i = 0; i < sortedStays.length - 1; i++) {
-      const fromStay = sortedStays[i]
-      const toStay = sortedStays[i + 1]
-      if (!fromStay || !toStay || fromStay.campingplatz.id === toStay.campingplatz.id) continue
-      const seg = findSegmentForStayPair(travelSegments, fromStay.id, toStay.id)
-      const legRoute = segmentRouteInfo[stayLegKey(fromStay.id, toStay.id)]
-      if (seg && legRoute) {
-        map.set(seg.id, {
-          encodedPolyline: sanitizeRoutePolyline(legRoute.encodedPolyline),
-          routeProvider: legRoute.provider ?? null,
-        })
-      }
-    }
-
-    if (returnHomeSegment && lastStay) {
-      const returnRoute = routeInfo[lastStay.campingplatz.id]
-      if (returnRoute) {
-        const forwardPolyline = sanitizeRoutePolyline(returnRoute.encodedPolyline)
-        const returnPolyline = sanitizeRoutePolyline(returnRoute.returnEncodedPolyline)
-        const roundTripSameCamp =
-          !!firstStay && firstStay.campingplatz.id === lastStay.campingplatz.id
-        const polylines = roundTripSameCamp
-          ? [returnPolyline, forwardPolyline]
-          : [returnPolyline]
-        const usable = polylines.filter((p): p is string => !!p)
-        if (usable.length > 0) {
-          map.set(returnHomeSegment.id, {
-            encodedPolyline: usable[0],
-            alternateEncodedPolylines: usable.slice(1),
-            routeProvider: returnRoute.provider ?? null,
-          })
-        } else if (returnRoute.provider === 'haversine') {
-          map.set(returnHomeSegment.id, {
-            routeProvider: 'haversine',
-          })
-        }
-      }
-    }
-
-    return map
-  }, [sortedStays, travelSegments, returnHomeSegment, routeInfo, segmentRouteInfo])
-
-  const rastplaetzeBySegmentId = useMemo(
+  const timeline = useMemo(
     () =>
-      getRastplaetzeBySegmentDeduped(
-        allTravelSegments,
-        rastplaetze,
-        travelLegPhases,
-        segmentRastExpanded,
-        segmentRouteMatchBySegmentId
-      ),
-    [
-      allTravelSegments,
-      rastplaetze,
-      travelLegPhases,
-      segmentRastExpanded,
-      segmentRouteMatchBySegmentId,
-    ]
+      vacation
+        ? buildTravelTimeline({
+            vacation,
+            stays: sortedStays,
+            travelSegments: plan.travelSegments,
+            returnSegment: plan.returnHomeSegment,
+            phases: plan.travelLegPhases,
+            today,
+          })
+        : [],
+    [vacation, sortedStays, plan.travelSegments, plan.returnHomeSegment, plan.travelLegPhases, today]
   )
 
-  const mapVisibleRastplaetze = useMemo(
-    () => [...rastplaetzeBySegmentId.values()].flat(),
-    [rastplaetzeBySegmentId]
-  )
+  const totalKm = useMemo(() => {
+    let sum = 0
+    let known = false
+    for (const item of timeline) {
+      if (item.kind !== 'leg') continue
+      const route = routeForSegment(item.segment)
+      if (route) {
+        sum += route.distanceKm
+        known = true
+      }
+    }
+    return known ? sum : null
+  }, [timeline, routeForSegment])
 
-  const vacationCampingplatzIds = useMemo(
-    () => new Set(sortedStays.map((s) => s.campingplatz.id)),
+  const placesCount = useMemo(
+    () => new Set(sortedStays.map((s) => s.campingplatz.id)).size,
     [sortedStays]
   )
 
-  const vacationCampingplatzIdsKey = useMemo(
-    () => [...vacationCampingplatzIds].sort().join(','),
-    [vacationCampingplatzIds]
+  // ── Auswahl über die URL: ?auswahl=station:<stayId>&tab=wetter|buchung|emails ──
+  const basePath = `/urlaube/${id}`
+  const auswahl = searchParams.get('auswahl')
+  const selectedStayId = auswahl?.startsWith(STATION_PREFIX) ? auswahl.slice(STATION_PREFIX.length) : null
+  const selectedIndex = selectedStayId ? sortedStays.findIndex((s) => s.id === selectedStayId) : -1
+  const selectedStay = selectedIndex >= 0 ? sortedStays[selectedIndex]! : null
+  const selectedTab: StayTab | null = selectedStay
+    ? resolveStayTab(searchParams.get('tab'), stayHasWeather(selectedStay, today))
+    : null
+
+  const stationHref = useCallback(
+    (stayId: string, tab?: StayTab) =>
+      `${basePath}?auswahl=${STATION_PREFIX}${encodeURIComponent(stayId)}${tab ? `&tab=${tab}` : ''}`,
+    [basePath]
   )
 
-  const campingRouteIdsNeedingFetch = useMemo(() => {
-    const ids: string[] = []
-    for (const cpId of vacationCampingplatzIds) {
-      const fetchKey = routeFetchKey('camping', cpId)
-      if (!isDetailHomeRouteComplete(routeInfo[cpId], fetchKey)) ids.push(cpId)
+  /** Station aus dem Reiseplan geöffnet → Zurück per Browser-History (Scrollposition bleibt). */
+  const openedFromPlanRef = useRef(false)
+  const planScrollYRef = useRef<number | null>(null)
+
+  const handleStationOpen = useCallback(() => {
+    openedFromPlanRef.current = true
+    planScrollYRef.current = window.scrollY
+  }, [])
+
+  const backToPlan = useCallback(() => {
+    if (openedFromPlanRef.current) {
+      openedFromPlanRef.current = false
+      router.back()
+    } else {
+      router.replace(basePath)
     }
-    return ids
-  }, [vacationCampingplatzIds, routeInfo])
-
-  const campingRouteIdsNeedingFetchKey = useMemo(
-    () => campingRouteIdsNeedingFetch.join(','),
-    [campingRouteIdsNeedingFetch]
-  )
-
-  const stayLegPairs = useMemo(() => {
-    const pairs: Array<{
-      key: string
-      fromId: string
-      toId: string
-    }> = []
-    for (let i = 0; i < sortedStays.length - 1; i++) {
-      const fromStay = sortedStays[i]
-      const toStay = sortedStays[i + 1]
-      if (!fromStay || !toStay) continue
-      const from = fromStay.campingplatz
-      const to = toStay.campingplatz
-      if (from.id === to.id) continue
-      if (!from.lat || !from.lng || !to.lat || !to.lng) continue
-      pairs.push({
-        key: stayLegKey(fromStay.id, toStay.id),
-        fromId: from.id,
-        toId: to.id,
-      })
-    }
-    return pairs
-  }, [sortedStays])
-
-  const stayLegPairsKey = useMemo(() => stayLegPairs.map((p) => p.key).join(','), [stayLegPairs])
-
-  const segmentLegKeysNeedingFetch = useMemo(() => {
-    const keys: string[] = []
-    for (const pair of stayLegPairs) {
-      const fetchKey = routeFetchKey('segment', pair.key)
-      if (!isSegmentRouteComplete(segmentRouteInfo[pair.key], fetchKey)) keys.push(pair.key)
-    }
-    return keys
-  }, [stayLegPairs, segmentRouteInfo])
-
-  const segmentLegKeysNeedingFetchKey = useMemo(
-    () => segmentLegKeysNeedingFetch.join(','),
-    [segmentLegKeysNeedingFetch]
-  )
-
-  // Heimat↔Campingplatz: zuerst Offline-Cache, dann begrenzte API-Calls
-  useEffect(() => {
-    if (!user?.id || !vacationCampingplatzIdsKey) return
-    let aborted = false
-    const userId = user.id
-
-    void (async () => {
-      for (const cpId of vacationCampingplatzIdsKey.split(',')) {
-        if (aborted || !cpId) return
-        const fetchKey = routeFetchKey('camping', cpId)
-        if (isDetailHomeRouteComplete(routeInfoRef.current[cpId], fetchKey)) continue
-        const cached = await getCachedRoute(userId, cpId)
-        if (!cached || aborted) continue
-        setRouteInfo((prev) => ({
-          ...prev,
-          [cpId]: mergeCampingplatzRouteInfo(prev[cpId], cacheEntryToRouteInfo(cached)),
-        }))
-      }
-    })()
-
-    return () => {
-      aborted = true
-    }
-  }, [user?.id, vacationCampingplatzIdsKey])
+  }, [router, basePath])
 
   useEffect(() => {
-    if (!user?.id || !campingRouteIdsNeedingFetchKey || campingplaetze.length === 0) return
-    let aborted = false
-    const controller = new AbortController()
-    const userId = user.id
+    if (selectedStay || planScrollYRef.current == null) return
+    const y = planScrollYRef.current
+    planScrollYRef.current = null
+    requestAnimationFrame(() => window.scrollTo(0, y))
+  }, [selectedStay])
 
-    const loadRoutes = async () => {
-      for (const cpId of campingRouteIdsNeedingFetchKey.split(',')) {
-        if (aborted || !cpId) return
-        const fetchKey = routeFetchKey('camping', cpId)
-        if (!shouldFetchRoute(fetchKey)) continue
-        const cp = campingplaetze.find((c) => c.id === cpId)
-        if (!cp?.lat || !cp.lng) continue
-        recordRouteFetchAttempt(fetchKey)
-        try {
-          const res = await fetch('/api/routes/campingplatz', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ campingplatzId: cp.id }),
-            signal: controller.signal,
-          })
-          if (!res.ok || aborted) continue
-          const data = (await res.json()) as {
-            success?: boolean
-            data?: CampingplatzRouteInfo & {
-              provider?: 'google' | 'haversine'
-              encodedPolyline?: string | null
-              returnEncodedPolyline?: string | null
-            }
-          }
-          const incoming = parseCampingplatzRouteApiData(data.data)
-          if (!data.success || !incoming || aborted) continue
-          setRouteInfo((prev) => ({
-            ...prev,
-            [cp.id]: mergeCampingplatzRouteInfo(prev[cp.id], incoming),
-          }))
-          try {
-            await cacheRoute(userId, routeInfoToCacheEntry(userId, cp.id, incoming))
-          } catch (cacheErr) {
-            console.warn('cacheRoute failed:', cacheErr)
-          }
-        } catch {
-          if (aborted) return
-        }
-      }
-    }
-
-    void loadRoutes()
-    return () => {
-      aborted = true
-      controller.abort()
-    }
-  }, [user?.id, campingplaetze, campingRouteIdsNeedingFetchKey])
-
-  // Segment-Routen: Offline-Cache, dann begrenzte API-Calls
-  useEffect(() => {
-    if (!stayLegPairsKey) return
-    let aborted = false
-
-    void (async () => {
-      for (const pair of stayLegPairs) {
-        if (aborted) return
-        const fetchKey = routeFetchKey('segment', pair.key)
-        if (isSegmentRouteComplete(segmentRouteInfoRef.current[pair.key], fetchKey)) continue
-        const cached = await getCachedSegmentRoute(pair.fromId, pair.toId)
-        if (!cached || aborted) continue
-        setSegmentRouteInfo((prev) => ({
-          ...prev,
-          [pair.key]: mergeCampingplatzRouteInfo(
-            prev[pair.key],
-            segmentCacheEntryToRouteInfo(cached)
-          ),
-        }))
-      }
-    })()
-
-    return () => {
-      aborted = true
-    }
-  }, [stayLegPairs, stayLegPairsKey])
-
-  useEffect(() => {
-    if (!segmentLegKeysNeedingFetchKey) return
-    let aborted = false
-    const controller = new AbortController()
-
-    const loadSegments = async () => {
-      for (const pair of stayLegPairs) {
-        if (aborted) return
-        if (!segmentLegKeysNeedingFetch.includes(pair.key)) continue
-        const fetchKey = routeFetchKey('segment', pair.key)
-        if (!shouldFetchRoute(fetchKey)) continue
-        recordRouteFetchAttempt(fetchKey)
-        try {
-          const res = await fetch('/api/routes/segment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fromId: pair.fromId, toId: pair.toId }),
-            signal: controller.signal,
-          })
-          if (!res.ok || aborted) continue
-          const data = (await res.json()) as {
-            success?: boolean
-            data?: CampingplatzRouteInfo & {
-              provider?: 'google' | 'haversine'
-              encodedPolyline?: string | null
-            }
-          }
-          const incoming = parseCampingplatzRouteApiData(data.data)
-          if (!data.success || !incoming || aborted) continue
-          setSegmentRouteInfo((prev) => ({
-            ...prev,
-            [pair.key]: mergeCampingplatzRouteInfo(prev[pair.key], incoming),
-          }))
-          try {
-            await cacheSegmentRoute(routeInfoToSegmentCacheEntry(pair.fromId, pair.toId, incoming))
-          } catch (cacheErr) {
-            console.warn('cacheSegmentRoute failed:', cacheErr)
-          }
-        } catch {
-          if (aborted) return
-        }
-      }
-    }
-
-    void loadSegments()
-    return () => {
-      aborted = true
-      controller.abort()
-    }
-  }, [stayLegPairs, segmentLegKeysNeedingFetch, segmentLegKeysNeedingFetchKey])
-
-  const mitreisendeByGruppe = useMemo(
-    () => groupAllMitreisendeByGruppe(mitreisende),
-    [mitreisende]
-  )
-
-  const mapCampingplaetze = useMemo(
-    () =>
-      campingplaetze
-        .filter((cp) => cp.lat != null && cp.lng != null)
-        .map((cp) => ({
-          id: cp.id,
-          lat: cp.lat!,
-          lng: cp.lng!,
-          name: cp.name,
-        })),
-    [campingplaetze]
-  )
-
-  /** Hin-, Etappen- und Rück-Polylines für die Urlaubs-Übersichtskarte. */
-  const mapRoutePolylines = useMemo(() => {
-    const out: string[] = []
-    const firstStay = sortedStays[0]
-    const lastStay = sortedStays[sortedStays.length - 1]
-
-    if (firstStay) {
-      const forward = sanitizeRoutePolyline(routeInfo[firstStay.campingplatz.id]?.encodedPolyline)
-      if (forward) out.push(forward)
-    }
-
-    for (let i = 0; i < sortedStays.length - 1; i++) {
-      const fromStay = sortedStays[i]
-      const toStay = sortedStays[i + 1]
-      if (!fromStay || !toStay || fromStay.campingplatz.id === toStay.campingplatz.id) continue
-      const leg = sanitizeRoutePolyline(
-        segmentRouteInfo[stayLegKey(fromStay.id, toStay.id)]?.encodedPolyline
-      )
-      if (leg) out.push(leg)
-    }
-
-    if (lastStay) {
-      const ret = sanitizeRoutePolyline(routeInfo[lastStay.campingplatz.id]?.returnEncodedPolyline)
-      if (ret) out.push(ret)
-    }
-
-    return out
-  }, [sortedStays, routeInfo, segmentRouteInfo])
+  const openPackliste = useCallback(() => {
+    if (!vacation) return
+    sessionStorage.setItem('packlistVacationId', vacation.id)
+    router.push(`/packliste?vacation=${vacation.id}`)
+    notifyVacationSearchParamChanged()
+  }, [router, vacation])
 
   const executeDelete = async () => {
     if (!vacation) return
@@ -876,17 +182,118 @@ export default function UrlaubDetailPage() {
     }
   }
 
-  const subtitle = vacation
-    ? formatVacationDateRange(vacation.startdatum, vacation.enddatum)
-    : '—'
-
   if (!id) return null
 
+  const mapAvailable = plan.mapCampingplaetze.length > 0 || homeCoords != null
+
+  const dialogs = (
+    <>
+      {vacation && (
+        <VacationEditModal
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          vacationId={vacation.id}
+          onSaved={({ vacation: saved, campingplaetze: savedCamping }) => {
+            // Sofort anzeigen, danach vollständig (Aufenthalte, E-Mails) nachladen
+            queryClient.setQueryData<VacationDetail>(queryKeys.vacations.detail(id), (prev) => ({
+              ...(prev ?? EMPTY_VACATION_DETAIL),
+              vacation: saved,
+              campingplaetze: savedCamping,
+              error: null,
+            }))
+            void load()
+          }}
+        />
+      )}
+      {vacation && canAccessConfig && (
+        <BookingImportDialog
+          open={bookingImportOpen}
+          onOpenChange={setBookingImportOpen}
+          initialUrlaubId={vacation.id}
+          pendingCount={bookingImportCount}
+          onConfirmed={() => void load()}
+        />
+      )}
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Urlaub löschen"
+        description="Möchten Sie diesen Urlaub wirklich löschen? Die zugehörige Packliste wird ebenfalls entfernt."
+        onConfirm={executeDelete}
+        isLoading={deleteBusy}
+      />
+    </>
+  )
+
+  // ── Station ──
+  if (vacation && selectedStay && selectedTab) {
+    const prev = sortedStays[selectedIndex - 1]
+    const next = sortedStays[selectedIndex + 1]
+    return (
+      <PageShell containerClassName="space-y-4">
+        <PageHeader
+          title={selectedStay.campingplatz.name}
+          subtitle={`Station ${selectedIndex + 1} von ${sortedStays.length} · ${vacation.titel}`}
+          leading={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              onClick={backToPlan}
+              aria-label="Zurück zum Reiseplan"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          }
+          actions={
+            sortedStays.length > 1 ? (
+              <div className="flex items-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={!prev}
+                  onClick={() => prev && router.replace(stationHref(prev.id, selectedTab))}
+                  aria-label="Vorherige Station"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={!next}
+                  onClick={() => next && router.replace(stationHref(next.id, selectedTab))}
+                  aria-label="Nächste Station"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </div>
+            ) : null
+          }
+        />
+        <StayDetailView
+          key={selectedStay.id}
+          stay={selectedStay}
+          emails={stayEmails[selectedStay.id] ?? []}
+          canEdit={canAccessConfig}
+          today={today}
+          tab={selectedTab}
+          onTabChange={(tab) => router.replace(stationHref(selectedStay.id, tab), { scroll: false })}
+          onSaved={() => void load()}
+        />
+        {dialogs}
+      </PageShell>
+    )
+  }
+
+  // ── Reiseplan ──
   return (
-    <PageShell containerClassName="space-y-6">
+    <PageShell containerClassName="space-y-4">
       <PageHeader
         title={vacation?.titel ?? 'Urlaub'}
-        subtitle={subtitle}
+        subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}
         actions={
           canAccessConfig && vacation ? (
             <DropdownMenu modal={false}>
@@ -895,24 +302,18 @@ export default function UrlaubDetailPage() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
+                  className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/30"
                   aria-label="Weitere Aktionen"
                 >
                   <MoreVertical className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="z-30 min-w-[10rem]">
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2"
-                  onClick={() => setEditOpen(true)}
-                >
+                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setEditOpen(true)}>
                   <Pencil className="h-4 w-4" />
                   Bearbeiten
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2"
-                  onClick={() => setBookingImportOpen(true)}
-                >
+                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
                   <MailPlus className="h-4 w-4" />
                   Buchung importieren
                   {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
@@ -931,335 +332,72 @@ export default function UrlaubDetailPage() {
         }
       />
 
-          {loadError && (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">
-              {loadError}
+      {loadError && (
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">{loadError}</div>
+      )}
+
+      {!vacation && !loadError && <ListSkeleton rows={4} thumb label="Reiseplan wird geladen" />}
+
+      {vacation && (
+        <>
+          <div>
+            <BackLink href="/urlaube" visible="always" variant="labeled" label="Zur Liste" />
+          </div>
+
+          <TripSummaryCard
+            vacation={vacation}
+            today={today}
+            placesCount={placesCount}
+            totalKm={totalKm}
+            mitreisende={mitreisende}
+            onOpenPackliste={openPackliste}
+            mapOpen={mapOpen}
+            onToggleMap={() => setMapOpen((o) => !o)}
+            mapAvailable={mapAvailable}
+          />
+
+          {mapOpen && mapAvailable && (
+            <div id="urlaub-karte">
+              <UrlaubOverviewMap
+                home={homeCoords}
+                campingplaetze={plan.mapCampingplaetze}
+                rastplaetze={plan.mapVisibleRastplaetze.map((r) => ({
+                  id: r.id,
+                  lat: r.lat!,
+                  lng: r.lng!,
+                  name: r.name,
+                  bewertung: r.bewertung,
+                }))}
+                routePolylines={plan.mapRoutePolylines}
+                title={vacation.titel}
+              />
             </div>
           )}
 
-          {!vacation && !loadError && (
-            <div className="flex justify-center py-16 text-muted-foreground">Laden…</div>
-          )}
-
-          {vacation && (
-            <>
-              <div>
-                <BackLink href="/urlaube" visible="always" variant="labeled" label="Zur Liste" />
-              </div>
-
-              <Card className="overflow-hidden rounded-lg border shadow-sm bg-card">
-                <CountdownHeader vacation={vacation} />
-                <CardContent className="space-y-6 p-4 pt-4 md:p-6 md:pt-6">
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">Reisedaten</h2>
-                    <dl className="space-y-2 text-sm">
-                      <div className="flex flex-wrap gap-x-2">
-                        <dt className="text-muted-foreground shrink-0">Reisezeitraum:</dt>
-                        <dd>{formatVacationDateRange(vacation.startdatum, vacation.enddatum)}</dd>
-                      </div>
-                      {vacation.abfahrtdatum && (
-                        <div className="flex flex-wrap gap-x-2">
-                          <dt className="text-muted-foreground shrink-0">Reisebeginn (Abfahrt):</dt>
-                          <dd>
-                            {format(new Date(vacation.abfahrtdatum), 'd. LLLL yyyy', {
-                              locale: de,
-                            })}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
-                  </section>
-
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading flex items-center gap-2">
-                      <Users className="h-4 w-4 shrink-0" aria-hidden />
-                      Mitreisende
-                    </h2>
-                    {mitreisende.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Keine Mitreisenden zugeordnet.</p>
-                    ) : (
-                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-x-8 sm:gap-y-4">
-                        {mitreisendeByGruppe.map((group) => (
-                          <div key={group.id} className="flex flex-col gap-2 min-w-0">
-                            {mitreisendeByGruppe.length > 1 && (
-                              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                {group.name}
-                              </p>
-                            )}
-                            <ul className="flex flex-wrap gap-2">
-                              {group.members.map((m) => (
-                                <li
-                                  key={m.id}
-                                  className="inline-flex items-center gap-2 rounded-full border border-subtle bg-card px-3 py-1 text-sm shadow-sm"
-                                >
-                                  {m.farbe && (
-                                    <span
-                                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                      style={{ backgroundColor: m.farbe }}
-                                      aria-hidden
-                                    />
-                                  )}
-                                  {m.name}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">Campingplätze</h2>
-                    {sortedStays.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        Noch keine Campingplätze zugeordnet.
-                      </p>
-                    ) : (
-                      <div>
-                        {(() => {
-                          const firstStay = sortedStays[0]
-                          const homeSegment =
-                            firstStay &&
-                            findHomeToFirstStaySegment(travelSegments, firstStay.id)
-                          return homeCoords && firstStay && firstStay.campingplatz.lat != null ? (
-                            <>
-                              <RouteLeg
-                                label="Von zu Hause"
-                                route={routeInfo[firstStay.campingplatz.id]}
-                                segment={homeSegment ?? null}
-                                rastplaetze={rastplaetze}
-                                segmentRastplaetze={
-                                  homeSegment
-                                    ? rastplaetzeBySegmentId.get(homeSegment.id)
-                                    : undefined
-                                }
-                                routeMatch={
-                                  homeSegment
-                                    ? segmentRouteMatchBySegmentId.get(homeSegment.id)
-                                    : undefined
-                                }
-                                rastOpen={
-                                  homeSegment
-                                    ? resolveSegmentRastOpen(
-                                        homeSegment.id,
-                                        travelLegPhases.get(homeSegment.id) ?? 'future',
-                                        segmentRastExpanded
-                                      )
-                                    : false
-                                }
-                                onRastOpenToggle={() => {
-                                  if (!homeSegment) return
-                                  toggleSegmentRast(
-                                    homeSegment.id,
-                                    travelLegPhases.get(homeSegment.id) ?? 'future'
-                                  )
-                                }}
-                              />
-                            </>
-                          ) : null
-                        })()}
-                        {sortedStays.map((stay, index) => {
-                          const cp = stay.campingplatz
-                          const nights = stayNights(stay.start_datum, stay.end_datum)
-                          const next = sortedStays[index + 1]
-                          const showLeg =
-                            next &&
-                            next.campingplatz.id !== cp.id &&
-                            cp.lat != null &&
-                            next.campingplatz.lat != null
-                          return (
-                            <div key={stay.id}>
-                              <VacationStayCard
-                                stay={stay}
-                                emails={stayEmails[stay.id] ?? []}
-                                canEdit={canAccessConfig}
-                                onSaved={() => void load()}
-                                formatDateRange={formatStayDateRange}
-                                nights={nights}
-                              />
-                              {showLeg && next && (
-                                <>
-                                  {(() => {
-                                    const legSegment = findSegmentForStayPair(
-                                      travelSegments,
-                                      stay.id,
-                                      next.id
-                                    )
-                                    const legPhase = legSegment
-                                      ? travelLegPhases.get(legSegment.id) ?? 'future'
-                                      : 'future'
-                                    return (
-                                      <>
-                                        <RouteLeg
-                                          label="Weiterfahrt"
-                                          route={
-                                            segmentRouteInfo[stayLegKey(stay.id, next.id)]
-                                          }
-                                          segment={legSegment}
-                                          rastplaetze={rastplaetze}
-                                          segmentRastplaetze={
-                                            legSegment
-                                              ? rastplaetzeBySegmentId.get(legSegment.id)
-                                              : undefined
-                                          }
-                                          routeMatch={
-                                            legSegment
-                                              ? segmentRouteMatchBySegmentId.get(legSegment.id)
-                                              : undefined
-                                          }
-                                          rastOpen={
-                                            legSegment
-                                              ? resolveSegmentRastOpen(
-                                                  legSegment.id,
-                                                  legPhase,
-                                                  segmentRastExpanded
-                                                )
-                                              : false
-                                          }
-                                          onRastOpenToggle={() => {
-                                            if (!legSegment) return
-                                            toggleSegmentRast(legSegment.id, legPhase)
-                                          }}
-                                        />
-                                      </>
-                                    )
-                                  })()}
-                                </>
-                              )}
-                              {next && next.campingplatz.id === cp.id && (
-                                <div className="py-1.5 pl-4 text-xs italic text-muted-foreground">
-                                  Aufenthalt am selben Platz
-                                </div>
-                              )}
-                            </div>
-                          )
-                        })}
-                        {(() => {
-                          const lastStay = sortedStays[sortedStays.length - 1]
-                          return homeCoords && lastStay && lastStay.campingplatz.lat != null ? (
-                            <>
-                              <RouteLeg
-                                label="Zurück nach Hause"
-                                route={routeInfo[lastStay.campingplatz.id]}
-                                segment={returnHomeSegment}
-                                rastplaetze={rastplaetze}
-                                segmentRastplaetze={
-                                  returnHomeSegment
-                                    ? rastplaetzeBySegmentId.get(returnHomeSegment.id)
-                                    : undefined
-                                }
-                                routeMatch={
-                                  returnHomeSegment
-                                    ? segmentRouteMatchBySegmentId.get(returnHomeSegment.id)
-                                    : undefined
-                                }
-                                rastOpen={
-                                  returnHomeSegment
-                                    ? resolveSegmentRastOpen(
-                                        returnHomeSegment.id,
-                                        travelLegPhases.get(returnHomeSegment.id) ?? 'future',
-                                        segmentRastExpanded
-                                      )
-                                    : false
-                                }
-                                onRastOpenToggle={() => {
-                                  if (!returnHomeSegment) return
-                                  toggleSegmentRast(
-                                    returnHomeSegment.id,
-                                    travelLegPhases.get(returnHomeSegment.id) ?? 'future'
-                                  )
-                                }}
-                              />
-                            </>
-                          ) : null
-                        })()}
-                      </div>
-                    )}
-                    {(mapCampingplaetze.length > 0 || homeCoords) && (
-                      <UrlaubOverviewMap
-                        home={homeCoords}
-                        campingplaetze={mapCampingplaetze}
-                        rastplaetze={mapVisibleRastplaetze.map((r) => ({
-                          id: r.id,
-                          lat: r.lat!,
-                          lng: r.lng!,
-                          name: r.name,
-                          bewertung: r.bewertung,
-                        }))}
-                        routePolylines={mapRoutePolylines}
-                        title={vacation.titel}
-                      />
-                    )}
-                  </section>
-
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading flex items-center gap-2">
-                      <ListChecks className="h-4 w-4 shrink-0" aria-hidden />
-                      Packliste
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      Standardansicht:{' '}
-                      {vacation.packliste_default_ansicht === 'alles'
-                        ? 'Mit Dauerausstattung'
-                        : 'Ohne Dauerausstattung'}
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="bg-card hover:bg-muted"
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          sessionStorage.setItem('packlistVacationId', vacation.id)
-                        }
-                        router.push(`/packliste?vacation=${vacation.id}`)
-                        notifyVacationSearchParamChanged()
-                      }}
-                    >
-                      Packliste öffnen
-                    </Button>
-                  </section>
-                </CardContent>
-              </Card>
-            </>
-          )}
-
-      {vacation && (
-        <VacationEditModal
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          vacationId={vacation.id}
-          onSaved={({ vacation: saved, campingplaetze: savedCamping }) => {
-            // Sofort anzeigen, danach vollständig (Aufenthalte, E-Mails) nachladen
-            queryClient.setQueryData<VacationDetail>(queryKeys.vacations.detail(id), (prev) => ({
-              ...(prev ?? EMPTY_DETAIL),
-              vacation: saved,
-              campingplaetze: savedCamping,
-              error: null,
-            }))
-            void load()
-          }}
-        />
+          <section aria-labelledby="reiseplan-heading" className="space-y-3">
+            <h2 id="reiseplan-heading" className="text-sm font-semibold text-brand-heading">
+              Reiseplan
+            </h2>
+            {timeline.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Noch keine Campingplätze zugeordnet.
+                {canAccessConfig && ' Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.'}
+              </p>
+            ) : (
+              <TravelTimeline
+                items={timeline}
+                hasHome={homeCoords != null}
+                plan={plan}
+                today={today}
+                stationHref={(stayId) => stationHref(stayId)}
+                onStationOpen={handleStationOpen}
+              />
+            )}
+          </section>
+        </>
       )}
 
-      {vacation && canAccessConfig && (
-        <BookingImportDialog
-          open={bookingImportOpen}
-          onOpenChange={setBookingImportOpen}
-          initialUrlaubId={vacation.id}
-          pendingCount={bookingImportCount}
-          onConfirmed={() => void load()}
-        />
-      )}
-
-      <ConfirmDialog
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-        title="Urlaub löschen"
-        description="Möchten Sie diesen Urlaub wirklich löschen? Die zugehörige Packliste wird ebenfalls entfernt."
-        onConfirm={executeDelete}
-        isLoading={deleteBusy}
-      />
+      {dialogs}
     </PageShell>
   )
 }

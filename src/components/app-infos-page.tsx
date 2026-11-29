@@ -20,6 +20,7 @@ import {
   FeedbackTypeLabel,
 } from '@/components/feedback-status-badge'
 import { ReleaseMarkdown } from '@/components/release-markdown'
+import { DataSourcesCard } from '@/components/data-sources-card'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -381,6 +382,8 @@ export function AppInfosPage() {
           </CardContent>
         </Card>
       )}
+
+      <DataSourcesCard />
 
       <ResponsiveModal
         open={releasesOpen}

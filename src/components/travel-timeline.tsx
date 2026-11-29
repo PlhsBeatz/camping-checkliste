@@ -1,0 +1,445 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo, type ReactNode } from 'react'
+import { format, parseISO, differenceInCalendarDays } from 'date-fns'
+import { de } from 'date-fns/locale'
+import { Car, CheckCircle2, ChevronRight, Map as MapIcon, MoreVertical, Route } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ListTile } from '@/components/list-tile'
+import { EntityThumb } from '@/components/entity-thumb'
+import { StayWeather } from '@/components/stay-weather'
+import { BookingStatusBadge } from '@/components/booking-status-badge'
+import { SegmentRastSuggestions } from '@/components/segment-rast-suggestions'
+import type { LegType, TimelineItem } from '@/lib/travel-timeline'
+import type { VacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
+import type { VacationCampingStay } from '@/lib/db/types'
+import { campingplatzListThumbnailSrc } from '@/lib/campingplatz-photo-url'
+import {
+  getRastplaetzeAlongSegment,
+  openSegmentInAdacMaps,
+  openSegmentInGoogleMaps,
+} from '@/lib/maps-export'
+import { formatDurationMinutes, formatNights, formatStayDateRange, stayNights } from '@/lib/stay-format'
+import { cn } from '@/lib/utils'
+
+type PlanParts = Pick<
+  VacationTravelPlan,
+  | 'rastplaetze'
+  | 'rastplaetzeBySegmentId'
+  | 'segmentRouteMatchBySegmentId'
+  | 'isRastOpen'
+  | 'toggleSegmentRast'
+  | 'routeForSegment'
+>
+
+type Props = {
+  items: TimelineItem[]
+  /** Heimatadresse hinterlegt → „zu Hause“-Beschriftungen */
+  hasHome: boolean
+  plan: PlanParts
+  today: string
+  /** Link auf die Stationsansicht */
+  stationHref: (stayId: string) => string
+  onStationOpen?: (stayId: string) => void
+}
+
+const LEG_LABEL: Record<LegType, string> = {
+  arrival: 'Anreise',
+  transfer: 'Weiterfahrt',
+  return: 'Heimfahrt',
+}
+
+function DateCell({ date }: { date: string | null }) {
+  if (!date) return null
+  const d = parseISO(date)
+  return (
+    <div className="text-right leading-tight">
+      <span className="block text-sm font-bold text-brand-heading tabular-nums">
+        {format(d, 'd.', { locale: de })}
+      </span>
+      <span className="block text-[11px] text-muted-foreground">{format(d, 'EEE', { locale: de })}</span>
+    </div>
+  )
+}
+
+/** Eine Zeile der Zeitleiste: Datum | Punkt auf der Linie | Inhalt */
+function Row({
+  date,
+  dot,
+  children,
+}: {
+  date: string | null
+  dot: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <li className="relative grid grid-cols-[2.25rem_1.25rem_minmax(0,1fr)] gap-x-2">
+      <div className="pt-1">
+        <DateCell date={date} />
+      </div>
+      <div className="relative flex justify-center pt-1.5">{dot}</div>
+      <div className="min-w-0 pb-3">{children}</div>
+    </li>
+  )
+}
+
+const dotBase = 'relative z-10 block shrink-0 rounded-full'
+
+function LegRow({
+  item,
+  plan,
+}: {
+  item: Extract<TimelineItem, { kind: 'leg' }>
+  plan: PlanParts
+}) {
+  const { segment, phase, legType } = item
+  const past = phase === 'past'
+  const routeMatch = plan.segmentRouteMatchBySegmentId.get(segment.id)
+  const route = plan.routeForSegment(segment)
+  const deduped = plan.rastplaetzeBySegmentId.get(segment.id)
+  const alongRoute = useMemo(
+    () => deduped ?? getRastplaetzeAlongSegment(segment, plan.rastplaetze, routeMatch),
+    [deduped, segment, plan.rastplaetze, routeMatch]
+  )
+  const rastCount = alongRoute.length
+  const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung').length
+  const open = rastCount > 0 && plan.isRastOpen(segment.id)
+  const waypointHint =
+    empfehlungen > 0 ? ` (${empfehlungen} Empfehlung${empfehlungen === 1 ? '' : 'en'})` : ''
+  const Icon = past ? CheckCircle2 : Car
+
+  return (
+    <div>
+      <div className="flex min-h-8 items-center gap-1.5 text-xs text-muted-foreground">
+        <Icon className={cn('h-4 w-4 shrink-0', !past && 'text-brand-heading')} aria-hidden />
+        <button
+          type="button"
+          disabled={rastCount === 0}
+          onClick={() => plan.toggleSegmentRast(segment.id)}
+          aria-expanded={rastCount > 0 ? open : undefined}
+          className={cn(
+            'flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md py-1 text-left',
+            rastCount > 0 && 'cursor-pointer hover:text-foreground'
+          )}
+        >
+          <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
+          {route ? (
+            <span className="whitespace-nowrap tabular-nums">
+              {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
+            </span>
+          ) : (
+            <span className="italic">Route wird berechnet…</span>
+          )}
+          {rastCount > 0 && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-muted px-1.5 py-0.5 text-[11px] font-medium text-brand-heading">
+              <span aria-hidden>P</span>
+              <span className="sr-only">Rastplätze:</span> {rastCount}
+              <ChevronRight
+                className={cn('h-3 w-3 transition-transform', open && 'rotate-90')}
+                aria-hidden
+              />
+            </span>
+          )}
+        </button>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 shrink-0 p-0 text-muted-foreground"
+              aria-label={`Routenoptionen ${LEG_LABEL[legType]}`}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="z-30">
+            <DropdownMenuItem
+              onSelect={() =>
+                openSegmentInGoogleMaps(
+                  segment,
+                  plan.rastplaetze,
+                  undefined,
+                  routeMatch?.encodedPolyline,
+                  routeMatch?.routeProvider
+                )
+              }
+            >
+              <MapIcon className="h-4 w-4 mr-2" />
+              Google Maps{waypointHint}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                openSegmentInAdacMaps(
+                  segment,
+                  plan.rastplaetze,
+                  undefined,
+                  routeMatch?.encodedPolyline,
+                  routeMatch?.routeProvider
+                )
+              }
+            >
+              <Route className="h-4 w-4 mr-2" />
+              ADAC Routenplanung{waypointHint}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {open && (
+        <SegmentRastSuggestions
+          segment={segment}
+          rastplaetze={plan.rastplaetze}
+          routeMatch={routeMatch}
+          rastplaetzeAlongRoute={alongRoute}
+        />
+      )}
+    </div>
+  )
+}
+
+function StayRow({
+  item,
+  today,
+  href,
+  onOpen,
+}: {
+  item: Extract<TimelineItem, { kind: 'stay' }>
+  today: string
+  href: string
+  onOpen?: () => void
+}) {
+  const { stay, state } = item
+  const cp = stay.campingplatz
+  const nights = stayNights(stay.start_datum, stay.end_datum)
+  const past = state === 'past'
+  const showWeather = !past && hasUpcomingWeather(stay, today)
+  const remaining =
+    state === 'current' && stay.end_datum
+      ? Math.max(0, differenceInCalendarDays(parseISO(stay.end_datum.slice(0, 10)), parseISO(today)))
+      : null
+
+  if (past) {
+    return (
+      <ListTile className="p-0 overflow-hidden">
+        <Link
+          href={href}
+          onClick={onOpen}
+          className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60"
+        >
+          <EntityThumb src={campingplatzListThumbnailSrc(cp)} className="h-8 w-8" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-muted-foreground">{cp.name}</span>
+            <span className="block text-xs text-muted-foreground">
+              {formatStayDateRange(stay.start_datum, stay.end_datum)}
+              {nights > 0 && ` · ${formatNights(nights)}`}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      </ListTile>
+    )
+  }
+
+  return (
+    <ListTile className={cn('relative p-0 overflow-hidden', cp.is_archived && 'bg-muted/60')}>
+      {/* Ganze Kachel inkl. Wetter ist der Link – flex-col, damit der Wetter-Abstand nicht aus dem Link herauskollabiert */}
+      <Link href={href} onClick={onOpen} className="flex flex-col transition-colors hover:bg-muted/60">
+        <div className="flex items-start gap-3 px-3 py-2.5">
+        <EntityThumb src={campingplatzListThumbnailSrc(cp)} />
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span className="block truncate text-sm font-semibold">{cp.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {[cp.ort, cp.land].filter(Boolean).join(', ')}
+          </span>
+          <span className="block text-xs font-medium text-brand-heading">
+            {formatStayDateRange(stay.start_datum, stay.end_datum)}
+            {nights > 0 && ` · ${formatNights(nights)}`}
+          </span>
+          <span className="flex flex-wrap gap-1.5 pt-1">
+            <BookingStatusBadge status={stay.buchungsstatus} />
+            {stay.platznummer && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                Platz {stay.platznummer}
+              </span>
+            )}
+            {remaining != null && (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+                {remaining === 0 ? 'Abreisetag' : `noch ${formatNights(remaining)}`}
+              </span>
+            )}
+            {Boolean(stay.buchung_abreise_extra_tag) && (
+              <span className="inline-flex items-center rounded-full bg-brand-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium">
+                +1 Tag
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </div>
+        {showWeather && (
+          <StayWeather
+            lat={cp.lat}
+            lng={cp.lng}
+            start={stay.start_datum}
+            end={stay.end_datum}
+            variant="compact"
+            className="mx-3 mb-5"
+          />
+        )}
+      </Link>
+      {showWeather && (
+        // Quellenhinweis (CC BY 4.0) direkt bei den Daten – außerhalb des Links, kein verschachteltes <a>
+        <a
+          href="https://open-meteo.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="absolute bottom-1 right-3 text-[10px] leading-none text-muted-foreground hover:underline"
+        >
+          Wetter: Open-Meteo
+        </a>
+      )}
+    </ListTile>
+  )
+}
+
+function hasUpcomingWeather(stay: VacationCampingStay, today: string) {
+  const cp = stay.campingplatz
+  return cp.lat != null && cp.lng != null && Boolean(stay.start_datum) && !!stay.end_datum && stay.end_datum.slice(0, 10) >= today
+}
+
+/**
+ * Reiseplan als Zeitleiste (Datum links, Linie mit Punkten, Inhalt rechts).
+ * Erledigtes ist kompakt und gedämpft, „Heute“ orange markiert.
+ */
+export function TravelTimeline({ items, hasHome, plan, today, stationHref, onStationOpen }: Props) {
+  // Datum nur anzeigen, wenn es sich vom vorherigen unterscheidet
+  let lastDate: string | null = null
+  const withDates = items.map((item) => {
+    const date = 'date' in item && item.kind !== 'today' ? item.date : null
+    const shown = date && date !== lastDate ? date : null
+    if (date) lastDate = date
+    return { item, shown }
+  })
+
+  return (
+    <div>
+      <ol className="relative before:absolute before:bottom-4 before:left-[calc(2.25rem+0.5rem+0.625rem-1px)] before:top-3 before:w-0.5 before:bg-border">
+        {withDates.map(({ item, shown }) => {
+          switch (item.kind) {
+            case 'departure':
+            case 'home-arrival': {
+              const label =
+                item.kind === 'departure'
+                  ? hasHome
+                    ? 'Abfahrt zu Hause'
+                    : 'Abfahrt'
+                  : hasHome
+                    ? 'Ankunft zu Hause'
+                    : 'Reiseende'
+              return (
+                <Row
+                  key={item.key}
+                  date={shown}
+                  dot={
+                    <span
+                      className={cn(
+                        dotBase,
+                        'h-3.5 w-3.5 border-[3px] bg-card',
+                        item.past ? 'border-border' : 'border-primary'
+                      )}
+                    />
+                  }
+                >
+                  <p
+                    className={cn(
+                      'flex items-center gap-1.5 pt-0.5 text-sm font-semibold',
+                      item.past ? 'text-muted-foreground' : 'text-foreground'
+                    )}
+                  >
+                    {item.past && <CheckCircle2 className="h-4 w-4" aria-hidden />}
+                    {label}
+                  </p>
+                </Row>
+              )
+            }
+            case 'today':
+              return (
+                <Row
+                  key={item.key}
+                  date={null}
+                  dot={
+                    <span
+                      className={cn(dotBase, 'h-3 w-3 bg-brand-orange ring-4 ring-brand-orange/25')}
+                    />
+                  }
+                >
+                  <p className="flex items-center gap-2 pt-px text-[11px] font-bold uppercase tracking-wide text-accent-orange">
+                    Heute · {format(parseISO(item.date), 'EEE, d. MMM', { locale: de })}
+                    <span className="h-0.5 flex-1 rounded bg-brand-orange/40" aria-hidden />
+                  </p>
+                </Row>
+              )
+            case 'same-place':
+              return (
+                <Row
+                  key={item.key}
+                  date={null}
+                  dot={<span className={cn(dotBase, 'mt-1 h-2 w-2 bg-border')} />}
+                >
+                  <p className="pt-0.5 text-xs italic text-muted-foreground">Aufenthalt am selben Platz</p>
+                </Row>
+              )
+            case 'leg':
+              return (
+                <Row
+                  key={item.key}
+                  date={shown}
+                  dot={
+                    <span
+                      className={cn(
+                        dotBase,
+                        'mt-1 h-2.5 w-2.5 border-2 bg-card',
+                        item.phase === 'past' ? 'border-border' : 'border-primary'
+                      )}
+                    />
+                  }
+                >
+                  <LegRow item={item} plan={plan} />
+                </Row>
+              )
+            case 'stay':
+              return (
+                <Row
+                  key={item.key}
+                  date={shown}
+                  dot={
+                    <span
+                      className={cn(
+                        dotBase,
+                        'mt-0.5 h-3.5 w-3.5',
+                        item.state === 'past' ? 'bg-border' : 'bg-primary'
+                      )}
+                    />
+                  }
+                >
+                  <StayRow
+                    item={item}
+                    today={today}
+                    href={stationHref(item.stay.id)}
+                    onOpen={onStationOpen ? () => onStationOpen(item.stay.id) : undefined}
+                  />
+                </Row>
+              )
+          }
+        })}
+      </ol>
+    </div>
+  )
+}
