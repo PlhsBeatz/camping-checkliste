@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -26,6 +27,7 @@ import { buildPlatzplanUrl } from '@/lib/platzplan-url'
 import { useBottomToast } from '@/components/undo-toast'
 import { CurrencyInput } from '@/components/currency-input'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
 type FormProps = {
   stay: VacationCampingStay
@@ -38,6 +40,7 @@ type FormProps = {
 /** Formular für die Buchungsdaten eines Aufenthalts (PATCH /api/vacations/stays/:id/booking). */
 export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
   const [saving, setSaving] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [form, setForm] = useState<StayBookingFields>({
     platznummer: stay.platznummer ?? '',
     buchungsnummer: stay.buchungsnummer ?? '',
@@ -91,25 +94,44 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
     }
   }
 
-  const field = (key: keyof StayBookingFields, label: string, placeholder?: string) => (
+  const field = (
+    key: keyof StayBookingFields,
+    label: string,
+    opts: { placeholder?: string; type?: 'text' | 'date' } = {}
+  ) => (
     <div>
       <Label className="text-xs" htmlFor={`booking-${stay.id}-${key}`}>
         {label}
       </Label>
       <Input
         id={`booking-${stay.id}-${key}`}
-        value={(form[key] as string | null) ?? ''}
-        placeholder={placeholder}
+        type={opts.type ?? 'text'}
+        value={
+          opts.type === 'date'
+            ? String(form[key] ?? '').slice(0, 10)
+            : ((form[key] as string | null) ?? '')
+        }
+        placeholder={opts.placeholder}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
       />
     </div>
   )
 
+  // Seltener gebrauchte Felder – eingeklappt; Zähler zeigt, wie viele davon ausgefüllt sind
+  const moreFilled = [
+    form.zugangscode,
+    form.unterkunftstyp,
+    form.kontakt_platz,
+    form.anzahlung_betrag,
+    form.restzahlung_faellig_am,
+    form.buchungsdatum,
+    form.stornierungsfrist,
+    form.notizen_buchung,
+  ].filter((v) => v != null && v !== '').length
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        {field('platznummer', 'Platznummer')}
-        {field('buchungsnummer', 'Buchungsnummer')}
         <div>
           <Label className="text-xs">Status</Label>
           <Select
@@ -134,11 +156,8 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
             </SelectContent>
           </Select>
         </div>
-        {field('unterkunftstyp', 'Unterkunftstyp')}
-        {field('checkin_zeit', 'Check-in')}
-        {field('checkout_zeit', 'Check-out')}
-        {field('zugangscode', 'Zugangscode')}
-        {field('kontakt_platz', 'Kontakt Platz', 'Telefon, E-Mail am Platz')}
+        {field('platznummer', 'Platznummer')}
+        {field('buchungsnummer', 'Buchungsnummer')}
         <div>
           <Label className="text-xs">Preis gesamt</Label>
           <CurrencyInput
@@ -147,16 +166,64 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
             onChange={(preis_gesamt) => setForm((f) => ({ ...f, preis_gesamt }))}
           />
         </div>
-        <div>
-          <Label className="text-xs">Anzahlung</Label>
-          <CurrencyInput
-            value={form.anzahlung_betrag}
-            currency={form.waehrung}
-            onChange={(anzahlung_betrag) => setForm((f) => ({ ...f, anzahlung_betrag }))}
-          />
-        </div>
+        {field('checkin_zeit', 'Check-in', { placeholder: 'z. B. ab 14:00' })}
+        {field('checkout_zeit', 'Check-out', { placeholder: 'z. B. bis 11:00' })}
       </div>
-      {field('notizen_buchung', 'Notizen Buchung')}
+
+      <div className="border-t border-subtle pt-2">
+        <button
+          type="button"
+          onClick={() => setMoreOpen((o) => !o)}
+          aria-expanded={moreOpen}
+          aria-controls={`booking-${stay.id}-more`}
+          className="flex w-full items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm font-medium text-brand-heading hover:text-foreground"
+        >
+          <span>
+            Weitere Felder
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              {moreFilled > 0 ? `${moreFilled} ausgefüllt` : 'Zugangscode, Fristen, Notizen …'}
+            </span>
+          </span>
+          <ChevronDown
+            className={cn('h-4 w-4 shrink-0 transition-transform', moreOpen && 'rotate-180')}
+            aria-hidden
+          />
+        </button>
+        {moreOpen && (
+          <div id={`booking-${stay.id}-more`} className="mt-2 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              {field('zugangscode', 'Zugangscode')}
+              {field('unterkunftstyp', 'Unterkunftstyp', { placeholder: 'z. B. Stellplatz' })}
+              <div className="col-span-2">
+                {field('kontakt_platz', 'Kontakt Platz', { placeholder: 'Telefon, E-Mail am Platz' })}
+              </div>
+              <div>
+                <Label className="text-xs">Anzahlung</Label>
+                <CurrencyInput
+                  value={form.anzahlung_betrag}
+                  currency={form.waehrung}
+                  onChange={(anzahlung_betrag) => setForm((f) => ({ ...f, anzahlung_betrag }))}
+                />
+              </div>
+              {field('restzahlung_faellig_am', 'Restzahlung fällig am', { type: 'date' })}
+              {field('buchungsdatum', 'Gebucht am', { type: 'date' })}
+              {field('stornierungsfrist', 'Stornierungsfrist', { type: 'date' })}
+            </div>
+            <div>
+              <Label className="text-xs" htmlFor={`booking-${stay.id}-notizen_buchung`}>
+                Notizen Buchung
+              </Label>
+              <Textarea
+                id={`booking-${stay.id}-notizen_buchung`}
+                rows={3}
+                value={form.notizen_buchung ?? ''}
+                onChange={(e) => setForm((f) => ({ ...f, notizen_buchung: e.target.value }))}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="flex gap-2">
         {onCancel && (
           <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>

@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { format, parseISO, differenceInCalendarDays } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { Car, CheckCircle2, ChevronRight, Map as MapIcon, MoreVertical, Route } from 'lucide-react'
+import { Car, CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, MoreVertical, Route } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -83,7 +83,7 @@ function Row({
   children: ReactNode
 }) {
   return (
-    <li className="relative grid grid-cols-[2.25rem_1.25rem_minmax(0,1fr)] gap-x-2">
+    <li className="relative grid grid-cols-[1.75rem_1.25rem_minmax(0,1fr)] gap-x-1.5">
       <div className="pt-1">
         <DateCell date={date} />
       </div>
@@ -94,6 +94,9 @@ function Row({
 }
 
 const dotBase = 'relative z-10 block shrink-0 rounded-full'
+
+/** Ab so vielen erledigten Einträgen vor „Heute“ werden sie eingeklappt. */
+const COLLAPSE_PAST_MIN = 3
 
 function LegRow({
   item,
@@ -249,6 +252,7 @@ function StayRow({
   onOpen,
   selected,
   linkScroll = true,
+  focus = false,
 }: {
   item: Extract<TimelineItem, { kind: 'stay' }>
   today: string
@@ -256,6 +260,8 @@ function StayRow({
   onOpen?: () => void
   selected?: boolean
   linkScroll?: boolean
+  /** Laufende bzw. nächste Station: volle Wetterleiste, sonst eine Zeile */
+  focus?: boolean
 }) {
   const { stay, state } = item
   const cp = stay.campingplatz
@@ -345,7 +351,7 @@ function StayRow({
             lng={cp.lng}
             start={stay.start_datum}
             end={stay.end_datum}
-            variant="compact"
+            variant={focus ? 'compact' : 'line'}
             className="mx-3 mb-5"
           />
         )}
@@ -385,9 +391,27 @@ export function TravelTimeline({
   selectedKey = null,
   linkScroll = true,
 }: Props) {
-  // Datum nur anzeigen, wenn es sich vom vorherigen unterscheidet
+  const focusStayId =
+    items.find((i): i is Extract<TimelineItem, { kind: 'stay' }> => i.kind === 'stay' && i.state !== 'past')
+      ?.stay.id ?? null
+
+  // Lange laufende Reise: Erledigtes vor „Heute“ einklappbar (ausgewählte Einträge bleiben sichtbar)
+  const [showPast, setShowPast] = useState(false)
+  const todayIdx = items.findIndex((i) => i.kind === 'today')
+  const selectedIsPast =
+    selectedKey != null &&
+    items.slice(0, Math.max(todayIdx, 0)).some(
+      (i) =>
+        (i.kind === 'stay' && selectedKey === `station:${i.stay.id}`) ||
+        (i.kind === 'leg' && selectedKey === `abschnitt:${i.segment.id}`)
+    )
+  const canCollapsePast = todayIdx > COLLAPSE_PAST_MIN
+  const pastHidden = canCollapsePast && !showPast && !selectedIsPast
+  const pastCount = Math.max(todayIdx, 0)
+
+  // Datum nur anzeigen, wenn es sich vom vorherigen (sichtbaren) Eintrag unterscheidet
   let lastDate: string | null = null
-  const withDates = items.map((item) => {
+  const visible = (pastHidden ? items.slice(todayIdx) : items).map((item) => {
     const date = 'date' in item && item.kind !== 'today' ? item.date : null
     const shown = date && date !== lastDate ? date : null
     if (date) lastDate = date
@@ -396,8 +420,25 @@ export function TravelTimeline({
 
   return (
     <div>
-      <ol className="relative before:absolute before:bottom-4 before:left-[calc(2.25rem+0.5rem+0.625rem-1px)] before:top-3 before:w-0.5 before:bg-border">
-        {withDates.map(({ item, shown }) => {
+      <ol className="relative before:absolute before:bottom-4 before:left-[calc(1.75rem+0.375rem+0.625rem-1px)] before:top-3 before:w-0.5 before:bg-border">
+        {canCollapsePast && !selectedIsPast && (
+          <Row date={null} dot={<span className={cn(dotBase, 'mt-1 h-2.5 w-2.5 bg-border')} />}>
+            <button
+              type="button"
+              onClick={() => setShowPast((v) => !v)}
+              aria-expanded={!pastHidden}
+              className="flex items-center gap-1.5 rounded-md py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden />
+              {pastHidden ? `${pastCount} erledigte Einträge anzeigen` : 'Erledigtes ausblenden'}
+              <ChevronDown
+                className={cn('h-3.5 w-3.5 transition-transform', !pastHidden && 'rotate-180')}
+                aria-hidden
+              />
+            </button>
+          </Row>
+        )}
+        {visible.map(({ item, shown }) => {
           switch (item.kind) {
             case 'departure':
             case 'home-arrival': {
@@ -507,6 +548,7 @@ export function TravelTimeline({
                     onOpen={onStationOpen ? () => onStationOpen(item.stay.id) : undefined}
                     selected={selectedKey === `station:${item.stay.id}`}
                     linkScroll={linkScroll}
+                    focus={item.stay.id === focusStayId}
                   />
                 </Row>
               )

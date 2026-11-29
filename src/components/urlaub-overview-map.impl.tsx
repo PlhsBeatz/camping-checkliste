@@ -28,7 +28,7 @@ type MapPoint = {
   label: string
   kind: 'home' | 'camping' | 'rast'
   bewertung?: 'empfehlung' | 'no_go'
-  /** Ausgewählter Campingplatz – orange hervorgehoben */
+  /** Ausgewählter Campingplatz – größer, mit orangem Rand */
   highlight?: boolean
 }
 
@@ -55,7 +55,7 @@ function normalizeCoords(lat: number, lng: number): { lat: number; lng: number }
 
 function pinStyleForPoint(p: MapPoint): { color: MapPinColor; symbol: MapPinSymbol } {
   if (p.kind === 'home') return { color: 'brand-orange', symbol: 'home' }
-  if (p.kind === 'camping') return { color: p.highlight ? 'brand-orange' : 'primary', symbol: 'camping' }
+  if (p.kind === 'camping') return { color: 'primary', symbol: 'camping' }
   if (p.bewertung === 'no_go') return { color: 'destructive', symbol: 'thumbsDown' }
   return { color: 'accent', symbol: 'thumbsUp' }
 }
@@ -276,7 +276,7 @@ function UrlaubLeafletMap({
 
       for (const p of points) {
         L.marker([p.lat, p.lng], {
-          icon: createMapPinIcon(pinStyleForPoint(p)),
+          icon: createMapPinIcon({ ...pinStyleForPoint(p), highlight: p.highlight }),
           title: p.label,
           zIndexOffset: p.highlight ? 300 : p.kind === 'rast' ? 100 : p.kind === 'home' ? 200 : 150,
         }).addTo(map)
