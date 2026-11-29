@@ -32,5 +32,6 @@ Ausführlich: [`docs/DESIGN.md`](../../docs/DESIGN.md). Tokens: `src/app/globals
 - Gleiche Darstellung → Shared Component, keine dritte Variante.
 - Entity-Zeilen: `ListTile` (volle Content-Breite). Single-FAB: `BrandFab`. Multi-FAB: `FabMenuM3`. Loading: `BrandSpinner`.
 - Leerzustand: `BrandEmptyState`. Modals: `ResponsiveModal`.
+- **Datumsauswahl:** immer `CalendarDatePicker` (`ui/calendar-date-picker.tsx`), Zeiträume eines Aufenthalts `StayDateRangePicker` – kein natives `<input type="date">`. Optionales Datum: „Entfernen“-Button daneben bzw. in der Label-Zeile.
 - Cards: `CardTitle` ist `text-lg` (Default); bei Bedarf `text-base`.
 - Modal-Formulare: kein nested `overflow-y-auto` um Inputs – schneidet Focus-Ringe (`ring`/`ring-offset`) ab. Scroll dem `ResponsiveModal` überlassen; ggf. `p-2 -m-2` als Ring-Puffer.

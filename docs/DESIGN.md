@@ -23,6 +23,8 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
 | **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Auth-Gates, Suspense-Fallbacks) – **nicht** für Listen |
 | **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
+| **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
+| **StayDateRangePicker** | [`stay-date-range-picker.tsx`](../src/components/stay-date-range-picker.tsx) | Zeitraum eines Aufenthalts (An-/Abreise) |
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
@@ -177,6 +179,7 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 - Listen-Vorschaubilder: `EntityThumb`; Icon-Einstiege: `BrandIconWell`
 - Ladezustand von Listen: `ListSkeleton` (Dashboards: `CardGridSkeleton`), kein Spinner und kein „Wird geladen…“-Text
 - Fotos nur bei Ort/Reise mit vorhandenem Cover
+- Datumsfelder: `CalendarDatePicker` (optionales Datum mit „Entfernen“-Button)
 
 **Don’t**
 
@@ -186,6 +189,7 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 - `BrandSpinner` oder „Wird geladen…“-Text als Ladezustand von Listen
 - Deko-Illustrationen oder Fake-Media (z. B. grüner Ersatzstreifen) auf Datenflächen ohne Foto
 - Cover-Banner am Urlaubs-Detail-Countdown erneut einführen ohne neue Produktentscheidung
+- Natives `<input type="date">` (bzw. `type="datetime-local"`) in Formularen und Dialogen
 
 ---
 
