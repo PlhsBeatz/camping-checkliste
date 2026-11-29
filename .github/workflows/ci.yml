@@ -68,8 +68,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Paketquellen des Runners sind gelegentlich kurz unvollständig (apt findet die Font-Pakete nicht) –
+      # daher Quellen explizit aktualisieren und bis zu drei Versuche.
       - name: Playwright-Browser installieren
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update -q && pnpm exec playwright install --with-deps chromium && exit 0
+            echo "::warning::Playwright-Installation fehlgeschlagen (Versuch $attempt/3) – neuer Versuch in 20 s"
+            sleep 20
+          done
+          exit 1
 
       - name: Smoke-Tests (Playwright)
         run: pnpm test:e2e
