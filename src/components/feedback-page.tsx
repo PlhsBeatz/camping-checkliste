@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -115,13 +116,13 @@ export function FeedbackPage() {
     await refetchMine()
   }, [refetchMine])
 
-  const openDetail = async (item: MineItem) => {
+  const openDetail = async (submissionId: string) => {
     setDetailOpen(true)
     setDetail(null)
     setDetailError(null)
     setDetailLoading(true)
     try {
-      const res = await fetch(`/api/feedback/mine/${encodeURIComponent(item.id)}`, {
+      const res = await fetch(`/api/feedback/mine/${encodeURIComponent(submissionId)}`, {
         credentials: 'include',
       })
       const json = (await res.json()) as ApiResponse<DetailItem>
@@ -134,6 +135,27 @@ export function FeedbackPage() {
       setDetailError('Meldung konnte nicht geladen werden.')
     } finally {
       setDetailLoading(false)
+    }
+  }
+
+  // Deep-Link aus der Push-Benachrichtigung: ?meldung=<id> öffnet die Meldung direkt im Modal
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const deepLinkId = searchParams.get('meldung')?.trim() || null
+  const handledDeepLink = useRef<string | null>(null)
+  useEffect(() => {
+    if (!deepLinkId || handledDeepLink.current === deepLinkId) return
+    handledDeepLink.current = deepLinkId
+    void openDetail(deepLinkId)
+    // openDetail setzt nur State – bewusst nur bei neuer ID ausführen
+  }, [deepLinkId])
+
+  const handleDetailOpenChange = (open: boolean) => {
+    setDetailOpen(open)
+    if (!open && deepLinkId) {
+      handledDeepLink.current = null
+      router.replace(pathname, { scroll: false })
     }
   }
 
@@ -323,7 +345,7 @@ export function FeedbackPage() {
               <li key={item.id}>
                 <button
                   type="button"
-                  onClick={() => void openDetail(item)}
+                  onClick={() => void openDetail(item.id)}
                   className="w-full text-left flex items-start gap-2 rounded-md border border-transparent px-1 py-2.5 -mx-1 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
@@ -346,7 +368,7 @@ export function FeedbackPage() {
 
       <ResponsiveModal
         open={detailOpen}
-        onOpenChange={setDetailOpen}
+        onOpenChange={handleDetailOpenChange}
         title={detail?.title ?? 'Meldung'}
         description={
           detail

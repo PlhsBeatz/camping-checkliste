@@ -4,6 +4,7 @@
  */
 
 import { formatEndstandMediaList } from '@/lib/verbrauch-endstand'
+import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
 
 export const PUSH_SCHEMA_VERSION = 1 as const
 
@@ -73,8 +74,10 @@ export function resolvePushUrl(payload: PushNotificationPayload): string {
     }
     case 'verbrauch_endstand':
       return payload.url?.trim() || '/tools/verbrauch'
-    case 'feedback_status':
-      return '/einstellungen/feedback'
+    case 'feedback_status': {
+      const submissionId = payload.data?.submission_id
+      return feedbackDetailHref(typeof submissionId === 'string' ? submissionId : null)
+    }
     default:
       return '/'
   }
@@ -275,29 +278,55 @@ export function buildVerbrauchEndstandPush(params: {
 }
 
 /** Push bei Statusänderung einer selbst eingereichten Feedback-Meldung. */
+/** Deep-Link auf „Meine Meldungen“ – mit ID öffnet die Seite die Meldung direkt im Modal. */
+export function feedbackDetailHref(submissionId: string | null | undefined): string {
+  const id = submissionId?.trim()
+  return id ? `/einstellungen/feedback?meldung=${encodeURIComponent(id)}` : '/einstellungen/feedback'
+}
+
+/** Push-Titel je nach Meldungstyp und neuem Status (z. B. „Fehler behoben“). */
+export function feedbackStatusPushTitle(type: FeedbackType | null, status: FeedbackStatus): string {
+  const bug = type === 'bug'
+  const enhancement = type === 'enhancement'
+  switch (status) {
+    case 'erledigt':
+      return bug ? 'Fehler behoben' : enhancement ? 'Verbesserung umgesetzt' : 'Meldung erledigt'
+    case 'in_test':
+      return bug ? 'Fehlerbehebung im Test' : enhancement ? 'Verbesserung im Test' : 'Meldung im Test'
+    case 'in_progress':
+      return bug ? 'Fehler wird behoben' : enhancement ? 'Verbesserung in Arbeit' : 'Meldung in Arbeit'
+    case 'todo':
+      return bug ? 'Fehler eingeplant' : enhancement ? 'Verbesserung eingeplant' : 'Meldung eingeplant'
+    default:
+      return 'Status deiner Meldung'
+  }
+}
+
 export function buildFeedbackStatusPush(params: {
   submissionId: string
   issueNumber: number
   title: string
+  type: FeedbackType | null
+  status: FeedbackStatus
   statusLabel: string
-  /** true = Fertigstellung, false = sonstiger Statuswechsel */
-  completed: boolean
 }): PushNotificationPayload {
   const titleShort = truncateTitel(params.title, 42)
+  const completed = params.status === 'erledigt'
+  const subject = params.type === 'bug' ? 'Deine Fehlermeldung' : params.type === 'enhancement' ? 'Dein Vorschlag' : 'Deine Meldung'
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'feedback_status',
-    title: params.completed ? 'Meldung erledigt' : 'Status deiner Meldung',
-    body: params.completed
-      ? `„${titleShort}“ ist fertig (#${params.issueNumber}).`
-      : `„${titleShort}“: ${params.statusLabel} (#${params.issueNumber}).`,
+    title: feedbackStatusPushTitle(params.type, params.status),
+    body: completed
+      ? `${subject} „${titleShort}“ ist erledigt (#${params.issueNumber}).`
+      : `${subject} „${titleShort}“: ${params.statusLabel} (#${params.issueNumber}).`,
     tag: `feedback_status:${params.submissionId}:${params.statusLabel}`,
-    url: '/einstellungen/feedback',
+    url: feedbackDetailHref(params.submissionId),
     data: {
       submission_id: params.submissionId,
       issue_number: params.issueNumber,
       status_label: params.statusLabel,
-      completed: params.completed,
+      completed,
     },
   }
 }
