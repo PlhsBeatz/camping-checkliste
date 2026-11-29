@@ -1,0 +1,153 @@
+'use client'
+
+import { format, parseISO } from 'date-fns'
+import { de } from 'date-fns/locale'
+import { ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { BrandIconWell } from '@/components/brand-icon-well'
+import type { Rastplatz } from '@/lib/db/types'
+import type { CampingplatzRouteInfo } from '@/lib/client-route-info'
+import type { TravelSegment } from '@/lib/travel-segment'
+import { LEG_LABEL, type LegType } from '@/lib/travel-timeline'
+import {
+  googleMapsWaypointLimit,
+  openSegmentInAdacMaps,
+  openSegmentInGoogleMaps,
+  type SegmentRouteMatchOptions,
+} from '@/lib/maps-export'
+import { merkmalLabel } from '@/lib/rastplatz-merkmale'
+import { formatDurationMinutes } from '@/lib/stay-format'
+
+type Props = {
+  segment: TravelSegment
+  legType: LegType
+  date: string | null
+  route: CampingplatzRouteInfo | undefined
+  /** Alle Rastplätze (für den Export als Zwischenziele) */
+  rastplaetze: Rastplatz[]
+  /** Rastplätze entlang dieses Abschnitts */
+  alongRoute: Rastplatz[]
+  routeMatch?: SegmentRouteMatchOptions
+}
+
+const LEG_ICON: Record<LegType, string> = {
+  arrival: 'directions_car',
+  transfer: 'swap_horiz',
+  return: 'home',
+}
+
+/** Fahrtabschnitt im Detail: Strecke, Fahrzeit, Rastplätze, Export nach Google Maps / ADAC. */
+export function LegDetailView({ segment, legType, date, route, rastplaetze, alongRoute, routeMatch }: Props) {
+  const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung')
+  const noGos = alongRoute.filter((r) => r.bewertung === 'no_go')
+  const fromLabel = segment.from.kind === 'home' ? 'Zuhause' : segment.from.label
+  const toLabel = segment.to.kind === 'home' ? 'Zuhause' : segment.to.label
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <BrandIconWell icon={LEG_ICON[legType]} className="h-11 w-11" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-brand-heading">{LEG_LABEL[legType]}</h2>
+          <p className="text-sm text-muted-foreground">
+            {fromLabel} → {toLabel}
+            {date && ` · ${format(parseISO(date), 'EEE, d. MMM yyyy', { locale: de })}`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 bg-card hover:bg-muted"
+            onClick={() =>
+              openSegmentInGoogleMaps(
+                segment,
+                rastplaetze,
+                googleMapsWaypointLimit(),
+                routeMatch?.encodedPolyline,
+                routeMatch?.routeProvider
+              )
+            }
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            Google Maps
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5 bg-card hover:bg-muted"
+            onClick={() =>
+              openSegmentInAdacMaps(
+                segment,
+                rastplaetze,
+                undefined,
+                routeMatch?.encodedPolyline,
+                routeMatch?.routeProvider
+              )
+            }
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            ADAC
+          </Button>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-3">
+        <div>
+          <dt className="text-xs text-muted-foreground">Strecke</dt>
+          <dd className="text-lg font-bold tabular-nums text-brand-heading">
+            {route ? `${Math.round(route.distanceKm).toLocaleString('de-DE')} km` : '–'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Fahrzeit (ohne Pausen)</dt>
+          <dd className="text-lg font-bold tabular-nums text-brand-heading">
+            {route ? formatDurationMinutes(route.durationMinutes) : '–'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Rast-Empfehlungen</dt>
+          <dd className="text-lg font-bold tabular-nums text-brand-heading">{empfehlungen.length}</dd>
+        </div>
+      </dl>
+      {!route && <p className="text-xs italic text-muted-foreground">Route wird berechnet…</p>}
+
+      <section className="space-y-2 border-t border-subtle pt-4" aria-labelledby={`rast-${segment.id}`}>
+        <h3 id={`rast-${segment.id}`} className="text-sm font-semibold text-brand-heading">
+          Rastplätze an der Strecke
+        </h3>
+        {alongRoute.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Keine gespeicherten Rastplätze entlang dieser Strecke.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {empfehlungen.map((r) => (
+              <li key={r.id} className="flex items-start gap-2 text-sm text-green-800 dark:text-green-400">
+                <ThumbsUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  {r.name}
+                  {r.merkmale.length > 0 && (
+                    <span className="text-xs opacity-80"> · {r.merkmale.slice(0, 3).map(merkmalLabel).join(' · ')}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+            {noGos.map((r) => (
+              <li key={r.id} className="flex items-start gap-2 text-sm text-destructive">
+                <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span className="line-through">{r.name}</span>
+                <span className="sr-only">(No-Go)</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {empfehlungen.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Google Maps und ADAC übernehmen die Empfehlungen als Zwischenziele.
+          </p>
+        )}
+      </section>
+    </div>
+  )
+}

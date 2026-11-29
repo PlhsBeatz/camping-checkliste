@@ -16,6 +16,7 @@ import {
 import { UrlaubOverviewMap } from '@/components/urlaub-overview-map'
 import { ArrowLeft, ChevronLeft, ChevronRight, MailPlus, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
+import type { Rastplatz, VacationCampingStay } from '@/lib/db/types'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
+import { useIsLgUp } from '@/hooks/use-media-query'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
 import {
   EMPTY_VACATION_DETAIL,
@@ -34,10 +36,12 @@ import {
   type VacationDetail,
 } from '@/hooks/use-vacation-detail'
 import { useVacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
-import { buildTravelTimeline } from '@/lib/travel-timeline'
+import { buildTravelTimeline, findFocusStayId, LEG_LABEL, type TimelineItem } from '@/lib/travel-timeline'
+import { getRastplaetzeAlongSegment } from '@/lib/maps-export'
 import { formatVacationDateRange } from '@/lib/stay-format'
 import { TravelTimeline } from '@/components/travel-timeline'
 import { TripSummaryCard } from '@/components/trip-summary-card'
+import { LegDetailView } from '@/components/leg-detail-view'
 import {
   StayDetailView,
   resolveStayTab,
@@ -46,6 +50,51 @@ import {
 } from '@/components/stay-detail-view'
 
 const STATION_PREFIX = 'station:'
+const LEG_PREFIX = 'abschnitt:'
+
+type LegItem = Extract<TimelineItem, { kind: 'leg' }>
+
+function toMapRast(list: Rastplatz[]) {
+  return list
+    .filter((r) => r.lat != null && r.lng != null)
+    .map((r) => ({ id: r.id, lat: r.lat!, lng: r.lng!, name: r.name, bewertung: r.bewertung }))
+}
+
+/** ‹ › zwischen den Stationen */
+function StationPager({
+  prev,
+  next,
+  onSelect,
+}: {
+  prev: VacationCampingStay | undefined
+  next: VacationCampingStay | undefined
+  onSelect: (stayId: string) => void
+}) {
+  return (
+    <div className="flex items-center">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={!prev}
+        onClick={() => prev && onSelect(prev.id)}
+        aria-label="Vorherige Station"
+      >
+        <ChevronLeft className="h-5 w-5" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={!next}
+        onClick={() => next && onSelect(next.id)}
+        aria-label="Nächste Station"
+      >
+        <ChevronRight className="h-5 w-5" />
+      </Button>
+    </div>
+  )
+}
 
 export default function UrlaubDetailPage() {
   const params = useParams()
@@ -55,6 +104,7 @@ export default function UrlaubDetailPage() {
   const { user, loading, canAccessConfig } = useAuth()
   const queryClient = useQueryClient()
   const today = useAppCalendarDay()
+  const isDesktop = useIsLgUp()
 
   const detailQuery = useVacationDetail(id)
   const detail = detailQuery.data ?? EMPTY_VACATION_DETAIL
@@ -115,30 +165,53 @@ export default function UrlaubDetailPage() {
     [sortedStays]
   )
 
-  // ── Auswahl über die URL: ?auswahl=station:<stayId>&tab=wetter|buchung|emails ──
+  // ── Auswahl über die URL: ?auswahl=station:<stayId>&tab=… bzw. ?auswahl=abschnitt:<segmentId> ──
   const basePath = `/urlaube/${id}`
   const auswahl = searchParams.get('auswahl')
-  const selectedStayId = auswahl?.startsWith(STATION_PREFIX) ? auswahl.slice(STATION_PREFIX.length) : null
-  const selectedIndex = selectedStayId ? sortedStays.findIndex((s) => s.id === selectedStayId) : -1
-  const selectedStay = selectedIndex >= 0 ? sortedStays[selectedIndex]! : null
+  const requestedStayId = auswahl?.startsWith(STATION_PREFIX) ? auswahl.slice(STATION_PREFIX.length) : null
+  const requestedLegId = auswahl?.startsWith(LEG_PREFIX) ? auswahl.slice(LEG_PREFIX.length) : null
+
+  const selectedLeg: LegItem | null = requestedLegId
+    ? ((timeline.find((i) => i.kind === 'leg' && i.segment.id === requestedLegId) as LegItem | undefined) ??
+      null)
+    : null
+
+  // Desktop zeigt immer etwas im Detailbereich: ohne Auswahl die laufende/nächste Station
+  const fallbackStayId =
+    isDesktop && !selectedLeg && sortedStays.length > 0
+      ? (findFocusStayId(sortedStays, today) ?? sortedStays[0]!.id)
+      : null
+  const stayIdForView = requestedStayId ?? fallbackStayId
+  const selectedIndex = stayIdForView ? sortedStays.findIndex((s) => s.id === stayIdForView) : -1
+  const selectedStay = !selectedLeg && selectedIndex >= 0 ? sortedStays[selectedIndex]! : null
   const selectedTab: StayTab | null = selectedStay
     ? resolveStayTab(searchParams.get('tab'), stayHasWeather(selectedStay, today))
     : null
+  const selectedKey = selectedLeg
+    ? `${LEG_PREFIX}${selectedLeg.segment.id}`
+    : selectedStay
+      ? `${STATION_PREFIX}${selectedStay.id}`
+      : null
 
   const stationHref = useCallback(
     (stayId: string, tab?: StayTab) =>
       `${basePath}?auswahl=${STATION_PREFIX}${encodeURIComponent(stayId)}${tab ? `&tab=${tab}` : ''}`,
     [basePath]
   )
+  const legHref = useCallback(
+    (segmentId: string) => `${basePath}?auswahl=${LEG_PREFIX}${encodeURIComponent(segmentId)}`,
+    [basePath]
+  )
 
-  /** Station aus dem Reiseplan geöffnet → Zurück per Browser-History (Scrollposition bleibt). */
+  /** Mobil: Station aus dem Reiseplan geöffnet → Zurück per Browser-History (Scrollposition bleibt). */
   const openedFromPlanRef = useRef(false)
   const planScrollYRef = useRef<number | null>(null)
 
   const handleStationOpen = useCallback(() => {
+    if (isDesktop) return
     openedFromPlanRef.current = true
     planScrollYRef.current = window.scrollY
-  }, [])
+  }, [isDesktop])
 
   const backToPlan = useCallback(() => {
     if (openedFromPlanRef.current) {
@@ -149,12 +222,13 @@ export default function UrlaubDetailPage() {
     }
   }, [router, basePath])
 
+  const mobileDetailOpen = !isDesktop && (requestedStayId != null || requestedLegId != null)
   useEffect(() => {
-    if (selectedStay || planScrollYRef.current == null) return
+    if (mobileDetailOpen || planScrollYRef.current == null) return
     const y = planScrollYRef.current
     planScrollYRef.current = null
     requestAnimationFrame(() => window.scrollTo(0, y))
-  }, [selectedStay])
+  }, [mobileDetailOpen])
 
   const openPackliste = useCallback(() => {
     if (!vacation) return
@@ -162,6 +236,35 @@ export default function UrlaubDetailPage() {
     router.push(`/packliste?vacation=${vacation.id}`)
     notifyVacationSearchParamChanged()
   }, [router, vacation])
+
+  // Rastplätze und Hervorhebung des gewählten Abschnitts
+  const selectedLegAlong = useMemo(() => {
+    if (!selectedLeg) return []
+    const seg = selectedLeg.segment
+    return (
+      plan.rastplaetzeBySegmentId.get(seg.id) ??
+      getRastplaetzeAlongSegment(seg, plan.rastplaetze, plan.segmentRouteMatchBySegmentId.get(seg.id))
+    )
+  }, [selectedLeg, plan.rastplaetzeBySegmentId, plan.rastplaetze, plan.segmentRouteMatchBySegmentId])
+
+  const mapRast = useMemo(() => {
+    const byId = new Map<string, Rastplatz>()
+    for (const r of [...plan.mapVisibleRastplaetze, ...selectedLegAlong]) byId.set(r.id, r)
+    return toMapRast([...byId.values()])
+  }, [plan.mapVisibleRastplaetze, selectedLegAlong])
+
+  const legHighlight = useMemo(() => {
+    if (!selectedLeg) return { polylines: undefined, focus: undefined }
+    const seg = selectedLeg.segment
+    const match = plan.segmentRouteMatchBySegmentId.get(seg.id)
+    return {
+      polylines: match?.encodedPolyline ? [match.encodedPolyline] : undefined,
+      focus: [
+        { lat: seg.from.lat, lng: seg.from.lng },
+        { lat: seg.to.lat, lng: seg.to.lng },
+      ],
+    }
+  }, [selectedLeg, plan.segmentRouteMatchBySegmentId])
 
   const executeDelete = async () => {
     if (!vacation) return
@@ -185,6 +288,52 @@ export default function UrlaubDetailPage() {
   if (!id) return null
 
   const mapAvailable = plan.mapCampingplaetze.length > 0 || homeCoords != null
+  const prevStay = selectedIndex > 0 ? sortedStays[selectedIndex - 1] : undefined
+  const nextStay = selectedIndex >= 0 ? sortedStays[selectedIndex + 1] : undefined
+
+  const renderMap = (opts: { frameClassName?: string; highlight: boolean }) =>
+    vacation && mapAvailable ? (
+      <UrlaubOverviewMap
+        home={homeCoords}
+        campingplaetze={plan.mapCampingplaetze}
+        rastplaetze={opts.highlight ? mapRast : toMapRast(plan.mapVisibleRastplaetze)}
+        routePolylines={plan.mapRoutePolylines}
+        title={vacation.titel}
+        highlightCampingplatzId={opts.highlight ? (selectedStay?.campingplatz.id ?? null) : null}
+        highlightRoutePolylines={opts.highlight ? legHighlight.polylines : undefined}
+        focusPoints={opts.highlight ? legHighlight.focus : undefined}
+        frameClassName={opts.frameClassName}
+      />
+    ) : null
+
+  const renderStayDetail = (stay: VacationCampingStay, tab: StayTab, replaceOnTab: boolean) => (
+    <StayDetailView
+      key={stay.id}
+      stay={stay}
+      emails={stayEmails[stay.id] ?? []}
+      canEdit={canAccessConfig}
+      today={today}
+      tab={tab}
+      onTabChange={(t) =>
+        replaceOnTab
+          ? router.replace(stationHref(stay.id, t), { scroll: false })
+          : router.push(stationHref(stay.id, t), { scroll: false })
+      }
+      onSaved={() => void load()}
+    />
+  )
+
+  const renderLegDetail = (leg: LegItem) => (
+    <LegDetailView
+      segment={leg.segment}
+      legType={leg.legType}
+      date={leg.date}
+      route={routeForSegment(leg.segment)}
+      rastplaetze={plan.rastplaetze}
+      alongRoute={selectedLegAlong}
+      routeMatch={plan.segmentRouteMatchBySegmentId.get(leg.segment.id)}
+    />
+  )
 
   const dialogs = (
     <>
@@ -225,112 +374,201 @@ export default function UrlaubDetailPage() {
     </>
   )
 
-  // ── Station ──
-  if (vacation && selectedStay && selectedTab) {
-    const prev = sortedStays[selectedIndex - 1]
-    const next = sortedStays[selectedIndex + 1]
+  const backButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="shrink-0"
+      onClick={backToPlan}
+      aria-label="Zurück zum Reiseplan"
+    >
+      <ArrowLeft className="h-5 w-5" />
+    </Button>
+  )
+
+  // ── Mobil: Station als eigene Seite ──
+  if (!isDesktop && vacation && selectedStay && selectedTab && requestedStayId) {
     return (
       <PageShell containerClassName="space-y-4">
         <PageHeader
           title={selectedStay.campingplatz.name}
           subtitle={`Station ${selectedIndex + 1} von ${sortedStays.length} · ${vacation.titel}`}
-          leading={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0"
-              onClick={backToPlan}
-              aria-label="Zurück zum Reiseplan"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          }
+          leading={backButton}
           actions={
             sortedStays.length > 1 ? (
-              <div className="flex items-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={!prev}
-                  onClick={() => prev && router.replace(stationHref(prev.id, selectedTab))}
-                  aria-label="Vorherige Station"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={!next}
-                  onClick={() => next && router.replace(stationHref(next.id, selectedTab))}
-                  aria-label="Nächste Station"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
-              </div>
+              <StationPager
+                prev={prevStay}
+                next={nextStay}
+                onSelect={(sid) => router.replace(stationHref(sid, selectedTab))}
+              />
             ) : null
           }
         />
-        <StayDetailView
-          key={selectedStay.id}
-          stay={selectedStay}
-          emails={stayEmails[selectedStay.id] ?? []}
-          canEdit={canAccessConfig}
-          today={today}
-          tab={selectedTab}
-          onTabChange={(tab) => router.replace(stationHref(selectedStay.id, tab), { scroll: false })}
-          onSaved={() => void load()}
-        />
+        {renderStayDetail(selectedStay, selectedTab, true)}
         {dialogs}
       </PageShell>
     )
   }
 
-  // ── Reiseplan ──
+  // ── Mobil: Fahrtabschnitt als eigene Seite (z. B. aus einem Desktop-Link) ──
+  if (!isDesktop && vacation && selectedLeg) {
+    return (
+      <PageShell containerClassName="space-y-4">
+        <PageHeader
+          title={LEG_LABEL[selectedLeg.legType]}
+          subtitle={vacation.titel}
+          leading={backButton}
+        />
+        {renderMap({ highlight: true })}
+        {renderLegDetail(selectedLeg)}
+        {dialogs}
+      </PageShell>
+    )
+  }
+
+  const header = (
+    <PageHeader
+      title={vacation?.titel ?? 'Urlaub'}
+      subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}
+      actions={
+        canAccessConfig && vacation ? (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/30"
+                aria-label="Weitere Aktionen"
+              >
+                <MoreVertical className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="z-30 min-w-[10rem]">
+              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setEditOpen(true)}>
+                <Pencil className="h-4 w-4" />
+                Bearbeiten
+              </DropdownMenuItem>
+              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
+                <MailPlus className="h-4 w-4" />
+                Buchung importieren
+                {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Löschen
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null
+      }
+    />
+  )
+
+  const planColumn = vacation ? (
+    <>
+      <div>
+        <BackLink href="/urlaube" visible="always" variant="labeled" label="Zur Liste" />
+      </div>
+
+      <TripSummaryCard
+        vacation={vacation}
+        today={today}
+        placesCount={placesCount}
+        totalKm={totalKm}
+        mitreisende={mitreisende}
+        onOpenPackliste={openPackliste}
+        mapOpen={mapOpen}
+        onToggleMap={() => setMapOpen((o) => !o)}
+        // Desktop: Karte steht dauerhaft im Detailbereich
+        mapAvailable={mapAvailable && !isDesktop}
+      />
+
+      {!isDesktop && mapOpen && mapAvailable && (
+        <div id="urlaub-karte">{renderMap({ highlight: false })}</div>
+      )}
+
+      <section aria-labelledby="reiseplan-heading" className="space-y-3">
+        <h2 id="reiseplan-heading" className="text-sm font-semibold text-brand-heading">
+          Reiseplan
+        </h2>
+        {timeline.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Noch keine Campingplätze zugeordnet.
+            {canAccessConfig && ' Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.'}
+          </p>
+        ) : (
+          <TravelTimeline
+            items={timeline}
+            hasHome={homeCoords != null}
+            plan={plan}
+            today={today}
+            stationHref={(stayId) => stationHref(stayId)}
+            onStationOpen={handleStationOpen}
+            legHref={isDesktop ? legHref : undefined}
+            selectedKey={isDesktop ? selectedKey : null}
+            linkScroll={!isDesktop}
+          />
+        )}
+      </section>
+    </>
+  ) : null
+
+  // ── Desktop: Liste links, Karte + Detail rechts ──
+  if (isDesktop && vacation && (selectedStay || selectedLeg || mapAvailable)) {
+    return (
+      <PageShell containerClassName="space-y-4">
+        {header}
+        <div className="grid grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] items-start gap-6">
+          <div className="min-w-0 space-y-4">{planColumn}</div>
+          <aside
+            className="sticky top-28 min-w-0 max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto overscroll-contain pb-2"
+            aria-label="Details zur Auswahl"
+          >
+            {renderMap({ frameClassName: 'aspect-[16/9] rounded-xl', highlight: true })}
+            {selectedStay && selectedTab && (
+              <div className="rounded-xl border border-subtle bg-card p-5 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-semibold text-brand-heading">
+                      {selectedStay.campingplatz.name}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      Station {selectedIndex + 1} von {sortedStays.length}
+                    </p>
+                  </div>
+                  {sortedStays.length > 1 && (
+                    <StationPager
+                      prev={prevStay}
+                      next={nextStay}
+                      onSelect={(sid) => router.push(stationHref(sid, selectedTab), { scroll: false })}
+                    />
+                  )}
+                </div>
+                {renderStayDetail(selectedStay, selectedTab, true)}
+              </div>
+            )}
+            {selectedLeg && (
+              <div className="rounded-xl border border-subtle bg-card p-5 shadow-sm">
+                {renderLegDetail(selectedLeg)}
+              </div>
+            )}
+          </aside>
+        </div>
+        {dialogs}
+      </PageShell>
+    )
+  }
+
+  // ── Reiseplan (mobil bzw. ohne Detailbereich) ──
   return (
     <PageShell containerClassName="space-y-4">
-      <PageHeader
-        title={vacation?.titel ?? 'Urlaub'}
-        subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}
-        actions={
-          canAccessConfig && vacation ? (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/30"
-                  aria-label="Weitere Aktionen"
-                >
-                  <MoreVertical className="h-5 w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="z-30 min-w-[10rem]">
-                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setEditOpen(true)}>
-                  <Pencil className="h-4 w-4" />
-                  Bearbeiten
-                </DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
-                  <MailPlus className="h-4 w-4" />
-                  Buchung importieren
-                  {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                  onClick={() => setShowDeleteConfirm(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Löschen
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null
-        }
-      />
+      {header}
 
       {loadError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">{loadError}</div>
@@ -338,64 +576,7 @@ export default function UrlaubDetailPage() {
 
       {!vacation && !loadError && <ListSkeleton rows={4} thumb label="Reiseplan wird geladen" />}
 
-      {vacation && (
-        <>
-          <div>
-            <BackLink href="/urlaube" visible="always" variant="labeled" label="Zur Liste" />
-          </div>
-
-          <TripSummaryCard
-            vacation={vacation}
-            today={today}
-            placesCount={placesCount}
-            totalKm={totalKm}
-            mitreisende={mitreisende}
-            onOpenPackliste={openPackliste}
-            mapOpen={mapOpen}
-            onToggleMap={() => setMapOpen((o) => !o)}
-            mapAvailable={mapAvailable}
-          />
-
-          {mapOpen && mapAvailable && (
-            <div id="urlaub-karte">
-              <UrlaubOverviewMap
-                home={homeCoords}
-                campingplaetze={plan.mapCampingplaetze}
-                rastplaetze={plan.mapVisibleRastplaetze.map((r) => ({
-                  id: r.id,
-                  lat: r.lat!,
-                  lng: r.lng!,
-                  name: r.name,
-                  bewertung: r.bewertung,
-                }))}
-                routePolylines={plan.mapRoutePolylines}
-                title={vacation.titel}
-              />
-            </div>
-          )}
-
-          <section aria-labelledby="reiseplan-heading" className="space-y-3">
-            <h2 id="reiseplan-heading" className="text-sm font-semibold text-brand-heading">
-              Reiseplan
-            </h2>
-            {timeline.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Noch keine Campingplätze zugeordnet.
-                {canAccessConfig && ' Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.'}
-              </p>
-            ) : (
-              <TravelTimeline
-                items={timeline}
-                hasHome={homeCoords != null}
-                plan={plan}
-                today={today}
-                stationHref={(stayId) => stationHref(stayId)}
-                onStationOpen={handleStationOpen}
-              />
-            )}
-          </section>
-        </>
-      )}
+      {planColumn}
 
       {dialogs}
     </PageShell>
