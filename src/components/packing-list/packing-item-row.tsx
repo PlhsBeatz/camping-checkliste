@@ -1183,6 +1183,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                 <span
                   className="flex-shrink-0 text-muted-foreground"
                   title="Nur für diese Packliste"
+                  role="img"
                   aria-label="Nur für diese Packliste"
                 >
                   <Clock className="h-3.5 w-3.5" aria-hidden />

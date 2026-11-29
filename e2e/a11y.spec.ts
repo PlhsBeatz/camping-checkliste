@@ -6,15 +6,34 @@ import { apiJson, gotoHydrated, unique } from './helpers'
  * #259: axe-Prüfung (WCAG 2.1 A/AA) der Hauptseiten. Schlägt bei Verstößen der Stufe
  * „serious“/„critical“ fehl; leichtere werden nur ausgegeben.
  */
-const PAGES = ['/', '/urlaube', '/packliste', '/ausruestung', '/einstellungen/darstellung']
+const PAGES = ['/', '/urlaube', '/packliste', '/pack-status', '/ausruestung', '/einstellungen/darstellung']
+
+const ymd = (offsetDays: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return d.toISOString().slice(0, 10)
+}
 
 test.describe.configure({ timeout: 600_000 })
 
 test('Hauptseiten ohne schwere Barrierefreiheits-Verstöße', async ({ page, request }) => {
+  // Laufender Urlaub mit Packliste – sonst fehlen Heute-Kachel und Fortschrittsbalken
+  // (in CI hingen sie davon ab, ob andere Tests vorher Daten angelegt hatten)
   const vac = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
     titel: unique('A11y'),
-    startdatum: '2027-08-01',
-    enddatum: '2027-08-05',
+    startdatum: ymd(-1),
+    enddatum: ymd(3),
+  })
+  const hk = await apiJson<{ id: string }>(request, 'POST', '/api/main-categories', { titel: unique('A11y-HK') })
+  const kat = await apiJson<{ id: string }>(request, 'POST', '/api/categories', {
+    titel: unique('A11y-Kategorie'),
+    hauptkategorieId: hk.id,
+  })
+  await apiJson(request, 'POST', '/api/packing-items', {
+    vacationId: vac.data.id,
+    temporary: true,
+    was: unique('Laterne'),
+    kategorieId: kat.id,
   })
   const pages = [...PAGES, `/urlaube/${vac.data.id}`]
   const schwer: string[] = []

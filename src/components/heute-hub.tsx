@@ -434,7 +434,11 @@ function HeuteHubContent() {
                           {feed.packing.packed}/{feed.packing.total}
                           <span className="text-muted-foreground font-normal"> gepackt</span>
                         </p>
-                        <Progress value={feed.packing.percent} className="h-1.5 mt-auto" />
+                        <Progress
+                          value={feed.packing.percent}
+                          className="h-1.5 mt-auto"
+                          aria-label="Packfortschritt"
+                        />
                         <p className="text-xs text-muted-foreground tabular-nums">
                           {feed.packing.percent} %
                         </p>
