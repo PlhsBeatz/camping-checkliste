@@ -12,7 +12,7 @@ import {
   type SegmentRouteMatchOptions,
 } from '@/lib/maps-export'
 import { Button } from '@/components/ui/button'
-import { ThumbsUp, ThumbsDown, ExternalLink } from 'lucide-react'
+import { ThumbsUp, ThumbsDown, ExternalLink, Route } from 'lucide-react'
 import { merkmalLabel } from '@/lib/rastplatz-merkmale'
 
 export type { SegmentRouteMatchOptions }
@@ -126,10 +126,14 @@ export function SegmentRastSuggestions({
     )
   }
 
-  // Kompakte Karte im Stil der Stations-Kacheln, bündig unter der Abschnittszeile (kein Extra-Einzug)
+  // Bündig unter der Abschnittszeile. Bewusst anders als die Stations-Kacheln (weiß, Schatten, Thumb):
+  // gestrichelter Rand wie eine Fahrbahnmarkierung, gedämpfte Fläche, kein Schatten → „unterwegs“
   return (
-    <div className="mt-1 space-y-2 rounded-xl border border-subtle bg-card px-3 py-2.5 shadow-sm">
-      <p className="text-xs font-semibold text-brand-heading">Rastplätze an der Strecke</p>
+    <div className="mt-1 space-y-2 rounded-xl border border-dashed border-muted-foreground/40 bg-muted/50 px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-heading">
+        <Route className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        Rastplätze an der Strecke
+      </p>
       <ul className="space-y-1.5">
         {empfehlungen.map((r) => (
           <li
