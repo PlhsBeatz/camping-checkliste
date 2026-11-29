@@ -8,6 +8,7 @@ import {
   feedbackStatusLabel,
   isFeedbackStatus,
   type FeedbackStatus,
+  type FeedbackType,
 } from '@/lib/github-feedback'
 import { buildFeedbackStatusPush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
@@ -17,6 +18,7 @@ type SubmissionRow = {
   user_id: string
   github_issue_number: number
   title: string
+  type: string | null
   known_status: string | null
   push_feedback_mode: string
   can_notify: number
@@ -36,7 +38,7 @@ async function listOpenFeedbackSubmissions(
     const res = userId
       ? await db
           .prepare(
-            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.type, fs.known_status,
                     COALESCE(u.push_feedback_mode, 'done') AS push_feedback_mode,
                     CASE
                       WHEN u.push_notifications_enabled = 1
@@ -57,7 +59,7 @@ async function listOpenFeedbackSubmissions(
           .all<SubmissionRow>()
       : await db
           .prepare(
-            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+            `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.type, fs.known_status,
                     COALESCE(u.push_feedback_mode, 'done') AS push_feedback_mode,
                     CASE
                       WHEN u.push_notifications_enabled = 1
@@ -81,7 +83,7 @@ async function listOpenFeedbackSubmissions(
       const res = userId
         ? await db
             .prepare(
-              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.type, fs.known_status,
                       'done' AS push_feedback_mode,
                       0 AS can_notify
                FROM feedback_submissions fs
@@ -94,7 +96,7 @@ async function listOpenFeedbackSubmissions(
             .all<SubmissionRow>()
         : await db
             .prepare(
-              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.known_status,
+              `SELECT fs.id, fs.user_id, fs.github_issue_number, fs.title, fs.type, fs.known_status,
                       'done' AS push_feedback_mode,
                       0 AS can_notify
                FROM feedback_submissions fs
@@ -162,13 +164,13 @@ export async function processFeedbackStatusPush(
   result.checked = rows.length
   const numbers = [...new Set(rows.map((r) => r.github_issue_number))]
 
-  let statusMap: Map<number, { status: FeedbackStatus; title: string }>
+  let statusMap: Map<number, { status: FeedbackStatus; title: string; type: FeedbackType | null }>
   try {
     const live = await fetchIssuesByNumbers(numbers)
     statusMap = new Map(
       [...live.entries()].map(([num, item]) => [
         num,
-        { status: item.status, title: item.title },
+        { status: item.status, title: item.title, type: item.type },
       ])
     )
   } catch (err) {
@@ -208,8 +210,10 @@ export async function processFeedbackStatusPush(
         submissionId: row.id,
         issueNumber: row.github_issue_number,
         title: live.title || row.title,
+        // GitHub-Label hat Vorrang, sonst der beim Einreichen gespeicherte Typ
+        type: live.type ?? (row.type === 'bug' || row.type === 'enhancement' ? row.type : null),
+        status: live.status,
         statusLabel: feedbackStatusLabel(live.status),
-        completed,
       })
       const sent = await sendPushToUser(db, row.user_id, payload)
       if (sent.sent > 0) result.notified++
