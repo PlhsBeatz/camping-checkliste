@@ -17,7 +17,7 @@ import { EntityThumb } from '@/components/entity-thumb'
 import { StayWeather } from '@/components/stay-weather'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
 import { SegmentRastSuggestions } from '@/components/segment-rast-suggestions'
-import type { LegType, TimelineItem } from '@/lib/travel-timeline'
+import { LEG_LABEL, type TimelineItem } from '@/lib/travel-timeline'
 import type { VacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
 import type { VacationCampingStay } from '@/lib/db/types'
 import { campingplatzListThumbnailSrc } from '@/lib/campingplatz-photo-url'
@@ -48,12 +48,15 @@ type Props = {
   /** Link auf die Stationsansicht */
   stationHref: (stayId: string) => string
   onStationOpen?: (stayId: string) => void
-}
-
-const LEG_LABEL: Record<LegType, string> = {
-  arrival: 'Anreise',
-  transfer: 'Weiterfahrt',
-  return: 'Heimfahrt',
+  /**
+   * Desktop (Liste/Detail): Fahrtabschnitte werden ausgewählt statt aufgeklappt –
+   * Rastplätze und Export stehen dann im Detailbereich.
+   */
+  legHref?: (segmentId: string) => string
+  /** Aktuelle Auswahl `station:<id>` bzw. `abschnitt:<segmentId>` (hervorgehoben) */
+  selectedKey?: string | null
+  /** false = Auswahl ohne Sprung an den Seitenanfang (Desktop) */
+  linkScroll?: boolean
 }
 
 function DateCell({ date }: { date: string | null }) {
@@ -95,9 +98,14 @@ const dotBase = 'relative z-10 block shrink-0 rounded-full'
 function LegRow({
   item,
   plan,
+  href,
+  selected,
 }: {
   item: Extract<TimelineItem, { kind: 'leg' }>
   plan: PlanParts
+  /** Auswahlmodus (Desktop): Zeile ist ein Link auf den Abschnitt */
+  href?: string
+  selected?: boolean
 }) {
   const { segment, phase, legType } = item
   const past = phase === 'past'
@@ -110,44 +118,74 @@ function LegRow({
   )
   const rastCount = alongRoute.length
   const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung').length
-  const open = rastCount > 0 && plan.isRastOpen(segment.id)
+  const open = !href && rastCount > 0 && plan.isRastOpen(segment.id)
   const waypointHint =
     empfehlungen > 0 ? ` (${empfehlungen} Empfehlung${empfehlungen === 1 ? '' : 'en'})` : ''
   const Icon = past ? CheckCircle2 : Car
 
   return (
-    <div>
+    <div className={cn(selected && '-mx-2 rounded-lg bg-brand-muted px-2')}>
       <div className="flex min-h-8 items-center gap-1.5 text-xs text-muted-foreground">
         <Icon className={cn('h-4 w-4 shrink-0', !past && 'text-brand-heading')} aria-hidden />
-        <button
-          type="button"
-          disabled={rastCount === 0}
-          onClick={() => plan.toggleSegmentRast(segment.id)}
-          aria-expanded={rastCount > 0 ? open : undefined}
-          className={cn(
-            'flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md py-1 text-left',
-            rastCount > 0 && 'cursor-pointer hover:text-foreground'
-          )}
-        >
-          <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
-          {route ? (
-            <span className="whitespace-nowrap tabular-nums">
-              {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
-            </span>
-          ) : (
-            <span className="italic">Route wird berechnet…</span>
-          )}
-          {rastCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-muted px-1.5 py-0.5 text-[11px] font-medium text-brand-heading">
-              <span aria-hidden>P</span>
-              <span className="sr-only">Rastplätze:</span> {rastCount}
-              <ChevronRight
-                className={cn('h-3 w-3 transition-transform', open && 'rotate-90')}
-                aria-hidden
-              />
-            </span>
-          )}
-        </button>
+        {href ? (
+          <Link
+            href={href}
+            scroll={false}
+            aria-current={selected ? 'true' : undefined}
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md py-1 text-left hover:text-foreground"
+          >
+            <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
+            {route ? (
+              <span className="whitespace-nowrap tabular-nums">
+                {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
+              </span>
+            ) : (
+              <span className="italic">Route wird berechnet…</span>
+            )}
+            {rastCount > 0 && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-brand-heading',
+                  selected ? 'bg-card' : 'bg-brand-muted'
+                )}
+              >
+                <span aria-hidden>P</span>
+                <span className="sr-only">Rastplätze:</span> {rastCount}
+              </span>
+            )}
+            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled={rastCount === 0}
+            onClick={() => plan.toggleSegmentRast(segment.id)}
+            aria-expanded={rastCount > 0 ? open : undefined}
+            className={cn(
+              'flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md py-1 text-left',
+              rastCount > 0 && 'cursor-pointer hover:text-foreground'
+            )}
+          >
+            <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
+            {route ? (
+              <span className="whitespace-nowrap tabular-nums">
+                {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
+              </span>
+            ) : (
+              <span className="italic">Route wird berechnet…</span>
+            )}
+            {rastCount > 0 && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-muted px-1.5 py-0.5 text-[11px] font-medium text-brand-heading">
+                <span aria-hidden>P</span>
+                <span className="sr-only">Rastplätze:</span> {rastCount}
+                <ChevronRight
+                  className={cn('h-3 w-3 transition-transform', open && 'rotate-90')}
+                  aria-hidden
+                />
+              </span>
+            )}
+          </button>
+        )}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
@@ -209,11 +247,15 @@ function StayRow({
   today,
   href,
   onOpen,
+  selected,
+  linkScroll = true,
 }: {
   item: Extract<TimelineItem, { kind: 'stay' }>
   today: string
   href: string
   onOpen?: () => void
+  selected?: boolean
+  linkScroll?: boolean
 }) {
   const { stay, state } = item
   const cp = stay.campingplatz
@@ -227,10 +269,12 @@ function StayRow({
 
   if (past) {
     return (
-      <ListTile className="p-0 overflow-hidden">
+      <ListTile className={cn('p-0 overflow-hidden', selected && 'ring-2 ring-primary')}>
         <Link
           href={href}
           onClick={onOpen}
+          scroll={linkScroll}
+          aria-current={selected ? 'true' : undefined}
           className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/60"
         >
           <EntityThumb src={campingplatzListThumbnailSrc(cp)} className="h-8 w-8" />
@@ -248,9 +292,21 @@ function StayRow({
   }
 
   return (
-    <ListTile className={cn('relative p-0 overflow-hidden', cp.is_archived && 'bg-muted/60')}>
+    <ListTile
+      className={cn(
+        'relative p-0 overflow-hidden',
+        cp.is_archived && 'bg-muted/60',
+        selected && 'ring-2 ring-primary'
+      )}
+    >
       {/* Ganze Kachel inkl. Wetter ist der Link – flex-col, damit der Wetter-Abstand nicht aus dem Link herauskollabiert */}
-      <Link href={href} onClick={onOpen} className="flex flex-col transition-colors hover:bg-muted/60">
+      <Link
+        href={href}
+        onClick={onOpen}
+        scroll={linkScroll}
+        aria-current={selected ? 'true' : undefined}
+        className="flex flex-col transition-colors hover:bg-muted/60"
+      >
         <div className="flex items-start gap-3 px-3 py-2.5">
         <EntityThumb src={campingplatzListThumbnailSrc(cp)} />
         <span className="min-w-0 flex-1 space-y-0.5">
@@ -318,7 +374,17 @@ function hasUpcomingWeather(stay: VacationCampingStay, today: string) {
  * Reiseplan als Zeitleiste (Datum links, Linie mit Punkten, Inhalt rechts).
  * Erledigtes ist kompakt und gedämpft, „Heute“ orange markiert.
  */
-export function TravelTimeline({ items, hasHome, plan, today, stationHref, onStationOpen }: Props) {
+export function TravelTimeline({
+  items,
+  hasHome,
+  plan,
+  today,
+  stationHref,
+  onStationOpen,
+  legHref,
+  selectedKey = null,
+  linkScroll = true,
+}: Props) {
   // Datum nur anzeigen, wenn es sich vom vorherigen unterscheidet
   let lastDate: string | null = null
   const withDates = items.map((item) => {
@@ -411,7 +477,12 @@ export function TravelTimeline({ items, hasHome, plan, today, stationHref, onSta
                     />
                   }
                 >
-                  <LegRow item={item} plan={plan} />
+                  <LegRow
+                    item={item}
+                    plan={plan}
+                    href={legHref?.(item.segment.id)}
+                    selected={selectedKey === `abschnitt:${item.segment.id}`}
+                  />
                 </Row>
               )
             case 'stay':
@@ -434,6 +505,8 @@ export function TravelTimeline({ items, hasHome, plan, today, stationHref, onSta
                     today={today}
                     href={stationHref(item.stay.id)}
                     onOpen={onStationOpen ? () => onStationOpen(item.stay.id) : undefined}
+                    selected={selectedKey === `station:${item.stay.id}`}
+                    linkScroll={linkScroll}
                   />
                 </Row>
               )

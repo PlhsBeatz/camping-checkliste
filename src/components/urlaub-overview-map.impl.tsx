@@ -10,7 +10,7 @@ import {
   type MapPinColor,
   type MapPinSymbol,
 } from '@/lib/map-pin-icon'
-import { BRAND_GREEN_RGB } from '@/lib/brand-colors'
+import { BRAND_GREEN_RGB, BRAND_ORANGE_RGB } from '@/lib/brand-colors'
 import { decodeGooglePolyline } from '@/lib/route-polyline'
 import { useIsMobile } from '@/hooks/use-mobile'
 import L from 'leaflet'
@@ -28,6 +28,8 @@ type MapPoint = {
   label: string
   kind: 'home' | 'camping' | 'rast'
   bewertung?: 'empfehlung' | 'no_go'
+  /** Ausgewählter Campingplatz – orange hervorgehoben */
+  highlight?: boolean
 }
 
 type FitOptions = {
@@ -37,6 +39,8 @@ type FitOptions = {
 }
 
 type RouteLatLng = [number, number]
+
+const EMPTY_PATHS: RouteLatLng[][] = []
 
 /** Zusätzlicher Kontext unterhalb des untersten Pins (Anker = Spitze unten). */
 const PIN_BOTTOM_CONTEXT = 24
@@ -51,7 +55,7 @@ function normalizeCoords(lat: number, lng: number): { lat: number; lng: number }
 
 function pinStyleForPoint(p: MapPoint): { color: MapPinColor; symbol: MapPinSymbol } {
   if (p.kind === 'home') return { color: 'brand-orange', symbol: 'home' }
-  if (p.kind === 'camping') return { color: 'primary', symbol: 'camping' }
+  if (p.kind === 'camping') return { color: p.highlight ? 'brand-orange' : 'primary', symbol: 'camping' }
   if (p.bewertung === 'no_go') return { color: 'destructive', symbol: 'thumbsDown' }
   return { color: 'accent', symbol: 'thumbsUp' }
 }
@@ -93,6 +97,28 @@ function addRoutePolylines(map: L.Map, paths: RouteLatLng[][]) {
       color: BRAND_GREEN_RGB,
       weight: 3.5,
       opacity: 0.92,
+      interactive: false,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(map)
+  }
+}
+
+/** Ausgewählter Fahrtabschnitt: breiter, orange über der normalen Route. */
+function addHighlightPolylines(map: L.Map, paths: RouteLatLng[][]) {
+  for (const latlngs of paths) {
+    L.polyline(latlngs, {
+      color: 'rgba(255,255,255,.95)',
+      weight: 9,
+      opacity: 0.9,
+      interactive: false,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(map)
+    L.polyline(latlngs, {
+      color: BRAND_ORANGE_RGB,
+      weight: 5,
+      opacity: 0.95,
       interactive: false,
       lineCap: 'round',
       lineJoin: 'round',
@@ -163,12 +189,17 @@ function whenContainerReady(el: HTMLElement, onReady: () => void) {
 function UrlaubLeafletMap({
   points,
   routePaths,
+  highlightPaths = EMPTY_PATHS,
+  focusCoords,
   interactive,
   className,
   mapKey,
 }: {
   points: MapPoint[]
   routePaths: RouteLatLng[][]
+  highlightPaths?: RouteLatLng[][]
+  /** Ausschnitt auf diese Koordinaten (+ Hervorhebung) statt auf alles */
+  focusCoords?: RouteLatLng[]
   interactive: boolean
   className?: string
   mapKey: string
@@ -192,7 +223,18 @@ function UrlaubLeafletMap({
       refitTimers?.()
       const refit = () => {
         if (!mapRef.current || disposed) return
-        fitMapToContent(mapRef.current, points, routePaths, fitOptions)
+        if (focusCoords && focusCoords.length > 0) {
+          const focusPoints: MapPoint[] = focusCoords.map(([lat, lng], i) => ({
+            id: `focus-${i}`,
+            lat,
+            lng,
+            label: '',
+            kind: 'camping',
+          }))
+          fitMapToContent(mapRef.current, focusPoints, highlightPaths, fitOptions)
+        } else {
+          fitMapToContent(mapRef.current, points, routePaths, fitOptions)
+        }
       }
       refit()
       const t1 = requestAnimationFrame(refit)
@@ -230,12 +272,13 @@ function UrlaubLeafletMap({
 
       addGermanTileLayer(map)
       addRoutePolylines(map, routePaths)
+      addHighlightPolylines(map, highlightPaths)
 
       for (const p of points) {
         L.marker([p.lat, p.lng], {
           icon: createMapPinIcon(pinStyleForPoint(p)),
           title: p.label,
-          zIndexOffset: p.kind === 'rast' ? 100 : p.kind === 'home' ? 200 : 150,
+          zIndexOffset: p.highlight ? 300 : p.kind === 'rast' ? 100 : p.kind === 'home' ? 200 : 150,
         }).addTo(map)
       }
 
@@ -264,6 +307,8 @@ function UrlaubLeafletMap({
         mapRef.current = null
       }
     }
+    // highlightPaths/focusCoords stecken im mapKey (Neuaufbau bei Änderung)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points, routePaths, interactive, mapKey])
 
   return (
@@ -278,26 +323,39 @@ function MapPreviewFrame({
   points,
   routePaths,
   routesKey,
+  highlightPaths,
+  focusCoords,
+  highlightKey,
   onOpenInteractive,
   previewLabel,
   hidden,
+  frameClassName,
 }: {
   points: MapPoint[]
   routePaths: RouteLatLng[][]
   routesKey: string
+  highlightPaths: RouteLatLng[][]
+  focusCoords?: RouteLatLng[]
+  highlightKey: string
   onOpenInteractive: () => void
   previewLabel: string
   hidden?: boolean
+  frameClassName?: string
 }) {
-  const pointsKey = points.map((p) => p.id).join('-')
-  const mapKey = `preview-${pointsKey}-${routesKey}`
+  const pointsKey = points.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')
+  const mapKey = `preview-${pointsKey}-${routesKey}-${highlightKey}`
 
   return (
-    <div className="urlaub-map-root w-full max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full">
+    <div
+      className={cn(
+        'urlaub-map-root w-full',
+        frameClassName ? 'mx-0' : 'max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full'
+      )}
+    >
       <div
         className={cn(
           'map-embed relative z-0 block w-full overflow-hidden border border-subtle bg-muted shadow-sm',
-          'aspect-[2/1] max-md:rounded-none md:aspect-[3/1] md:rounded-xl',
+          frameClassName ?? 'aspect-[2/1] max-md:rounded-none md:aspect-[3/1] md:rounded-xl',
           hidden && 'invisible'
         )}
       >
@@ -306,6 +364,8 @@ function MapPreviewFrame({
           mapKey={mapKey}
           points={points}
           routePaths={routePaths}
+          highlightPaths={highlightPaths}
+          focusCoords={focusCoords}
           interactive={false}
           className="absolute inset-0"
         />
@@ -345,6 +405,14 @@ export type UrlaubOverviewMapProps = {
   /** Google-encoded Polylines (Hin, Etappen, Rück) für die Fahrstrecke. */
   routePolylines?: string[]
   title?: string
+  /** Ausgewählter Campingplatz (orange Pin) */
+  highlightCampingplatzId?: string | null
+  /** Ausgewählter Fahrtabschnitt (orange Linie) */
+  highlightRoutePolylines?: string[]
+  /** Kartenausschnitt auf diese Punkte (z. B. Start/Ziel des gewählten Abschnitts) */
+  focusPoints?: { lat: number; lng: number }[]
+  /** Eigene Größe/Rundung der Vorschau statt des Standard-Seitenverhältnisses */
+  frameClassName?: string
 }
 
 export function UrlaubOverviewMap({
@@ -353,6 +421,10 @@ export function UrlaubOverviewMap({
   rastplaetze = [],
   routePolylines = [],
   title,
+  highlightCampingplatzId = null,
+  highlightRoutePolylines,
+  focusPoints,
+  frameClassName,
 }: UrlaubOverviewMapProps) {
   const [interactiveOpen, setInteractiveOpen] = useState(false)
   const isMobile = useIsMobile()
@@ -377,10 +449,11 @@ export function UrlaubOverviewMap({
         lng,
         label: cp.name,
         kind: 'camping',
+        highlight: cp.id === highlightCampingplatzId,
       })
     }
     return list
-  }, [home, campingplaetze])
+  }, [home, campingplaetze, highlightCampingplatzId])
 
   const rastPoints: MapPoint[] = useMemo(() => {
     return rastplaetze.map((r) => {
@@ -411,6 +484,28 @@ export function UrlaubOverviewMap({
     () => routePolylines.map((p) => `${p.length}:${p.slice(0, 24)}`).join('|'),
     [routePolylines]
   )
+  const highlightPaths = useMemo(
+    () => decodeRoutePaths(highlightRoutePolylines ?? []),
+    [highlightRoutePolylines]
+  )
+  const focusCoords = useMemo(
+    () =>
+      focusPoints && focusPoints.length > 0
+        ? focusPoints.map((p) => {
+            const n = normalizeCoords(p.lat, p.lng)
+            return [n.lat, n.lng] as RouteLatLng
+          })
+        : undefined,
+    [focusPoints]
+  )
+  const highlightKey = useMemo(
+    () =>
+      [
+        (highlightRoutePolylines ?? []).map((p) => `${p.length}:${p.slice(0, 16)}`).join('|'),
+        (focusCoords ?? []).map((c) => c.join(',')).join(';'),
+      ].join('#'),
+    [highlightRoutePolylines, focusCoords]
+  )
 
   if (basePoints.length === 0 && routePaths.length === 0) {
     return null
@@ -421,7 +516,7 @@ export function UrlaubOverviewMap({
     : 'Interaktive Karte öffnen'
   const modalTitle = title ? `Route: ${title}` : 'Interaktive Karte'
 
-  const interactiveKey = `${interactivePoints.map((p) => p.id).join('-')}-${routesKey}`
+  const interactiveKey = `${interactivePoints.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')}-${routesKey}-${highlightKey}`
 
   return (
     <>
@@ -429,9 +524,13 @@ export function UrlaubOverviewMap({
         points={previewPoints}
         routePaths={routePaths}
         routesKey={routesKey}
+        highlightPaths={highlightPaths}
+        focusCoords={focusCoords}
+        highlightKey={highlightKey}
         onOpenInteractive={() => setInteractiveOpen(true)}
         previewLabel={previewLabel}
         hidden={interactiveOpen}
+        frameClassName={frameClassName}
       />
 
       <ResponsiveModal
@@ -459,6 +558,7 @@ export function UrlaubOverviewMap({
               mapKey={`dialog-${interactiveKey}`}
               points={interactivePoints}
               routePaths={routePaths}
+              highlightPaths={highlightPaths}
               interactive
               className="absolute inset-0 z-0"
             />
