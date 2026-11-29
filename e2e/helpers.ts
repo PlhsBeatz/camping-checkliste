@@ -1,10 +1,24 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
-/**
- * Seite öffnen und warten, bis React hydratisiert hat. Im Dev-Server kommt die Hydration spät –
- * ohne Warten verpuffen Klicks bzw. Formulare werden nativ abgeschickt.
- */
-export async function gotoHydrated(page: Page, url: string): Promise<void> {
+/** Fehler, nach denen der Dev-Server gerade neu startet (Speichergrenze von `next dev`). */
+const RESTART_ERROR = /ERR_CONNECTION_(RESET|REFUSED|CLOSED)|ERR_EMPTY_RESPONSE|ECONNRESET|ECONNREFUSED|Target page.*closed/
+
+/** Warten, bis der Dev-Server wieder antwortet (nach einem Neustart wegen Speichergrenze). */
+async function waitForServer(page: Page, timeoutMs = 120_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const res = await page.request.get('/api/health', { timeout: 10_000 })
+      if (res.ok()) return
+    } catch {
+      // Server noch nicht da
+    }
+    await page.waitForTimeout(2_000)
+  }
+  throw new Error('Dev-Server nach Neustart nicht wieder erreichbar')
+}
+
+async function gotoAndHydrate(page: Page, url: string): Promise<void> {
   await page.goto(url)
   await page.waitForFunction(
     () => {
@@ -15,6 +29,29 @@ export async function gotoHydrated(page: Page, url: string): Promise<void> {
     { timeout: 90_000 }
   )
   await page.waitForLoadState('networkidle')
+}
+
+/**
+ * Seite öffnen und warten, bis React hydratisiert hat. Im Dev-Server kommt die Hydration spät –
+ * ohne Warten verpuffen Klicks bzw. Formulare werden nativ abgeschickt.
+ *
+ * `next dev` startet sich in CI bei Erreichen der Speichergrenze selbst neu („approaching the
+ * used memory threshold, restarting…“). Bricht die Verbindung deshalb ab, wird nach dem
+ * Neustart ein weiteres Mal geladen statt den Test scheitern zu lassen.
+ */
+export async function gotoHydrated(page: Page, url: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await gotoAndHydrate(page, url)
+      return
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const restarted = RESTART_ERROR.test(msg) || /Timeout \d+ms exceeded/.test(msg)
+      if (!restarted || attempt >= 3) throw err
+      console.log(`[e2e] ${url}: Dev-Server nicht erreichbar (Versuch ${attempt}) – warte auf Neustart`)
+      await waitForServer(page)
+    }
+  }
 }
 
 /** Seiten und API-Routen, die die Smoke-Tests nutzen – einmal vorab kompilieren lassen. */
