@@ -48,6 +48,8 @@ type Props = {
   start: string | null
   end: string | null
   className?: string
+  /** compact: nur Tagesleiste (max. 5 Tage ab heute) bzw. Klima-Einzeiler – für die Reiseplan-Zeitleiste */
+  variant?: 'full' | 'compact'
 }
 
 function formatDay(date: string): string {
@@ -61,7 +63,7 @@ function HintChips({ hints }: { hints: string[] }) {
       {hints.map((h) => (
         <li
           key={h}
-          className="rounded-full bg-accent-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-full bg-brand-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium"
         >
           {h}
         </li>
@@ -72,15 +74,14 @@ function HintChips({ hints }: { hints: string[] }) {
 
 function Attribution() {
   return (
-    <p className="text-[10px] text-muted-foreground">
-      Wetterdaten:{' '}
+    <p className="text-right text-[10px] leading-none text-muted-foreground">
       <a
         href="https://open-meteo.com/"
         target="_blank"
         rel="noopener noreferrer"
-        className="underline underline-offset-2"
+        className="hover:underline"
       >
-        Open-Meteo
+        Wetter: Open-Meteo
       </a>
     </p>
   )
@@ -154,11 +155,70 @@ function ClimateSummary({
   )
 }
 
+function CompactClimate({ climate, className }: { climate: WeatherClimate; className?: string }) {
+  const rainDays =
+    climate.rainDayShare != null ? Math.round(climate.rainDayShare * climate.tripDays) : null
+  const parts = [`Ø ${fmtDeg(climate.avgTempMax)} / ${fmtDeg(climate.avgTempMin)}`]
+  if (rainDays != null) parts.push(`ca. ${rainDays} Regentage`)
+  if (climate.avgSunshineHours != null) parts.push(`Ø ${Math.round(climate.avgSunshineHours)} h Sonne`)
+  return (
+    <p className={cn('flex items-start gap-1.5 text-xs text-muted-foreground', className)}>
+      <CloudSun className="mt-px h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
+      <span>
+        <span className="font-medium text-foreground">Typisch:</span> {parts.join(' · ')}
+        <span className="sr-only"> (Klimamittel der Vorjahre, Wetterdaten Open-Meteo)</span>
+      </span>
+    </p>
+  )
+}
+
+/** Bis zu 5 Tage ab heute als schmale Leiste; Details im Stations-Tab „Wetter“. */
+function CompactForecast({
+  days,
+  today,
+  className,
+}: {
+  days: WeatherDay[]
+  today: string
+  className?: string
+}) {
+  const upcoming = days.filter((d) => d.date >= today).slice(0, 5)
+  if (upcoming.length === 0) return null
+  return (
+    <ul className={cn('flex gap-1.5', className)} aria-label="Wettervorhersage (Open-Meteo)">
+      {upcoming.map((d) => {
+        const { kind, label } = describeWeatherCode(d.code)
+        const Icon = KIND_ICONS[kind]
+        return (
+          <li
+            key={d.date}
+            className="min-w-0 max-w-[5.5rem] flex-1 rounded-lg border border-subtle bg-card px-1 py-1 text-center"
+          >
+            <div className="truncate text-[11px] text-muted-foreground capitalize">
+              {format(parseISO(d.date), 'EEE d.', { locale: de })}
+            </div>
+            <Icon className="mx-auto my-0.5 h-4 w-4 text-brand-heading" aria-hidden />
+            <span className="sr-only">{label}</span>
+            <div className="text-xs font-medium leading-tight tabular-nums">
+              {d.tempMax != null ? `${Math.round(d.tempMax)}°` : '–'}
+            </div>
+            <div className="text-[11px] leading-tight text-muted-foreground tabular-nums">
+              <span className="sr-only">Nachts </span>
+              {d.tempMin != null ? `${Math.round(d.tempMin)}°` : '–'}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /**
  * Wetter (Open-Meteo) für einen Aufenthalt (#258): Tagesvorhersage innerhalb von 16 Tagen,
  * sonst Klimamittel der Vorjahre. Vergangene Aufenthalte ohne Anzeige.
  */
-export function StayWeather({ lat, lng, start, end, className }: Props) {
+export function StayWeather({ lat, lng, start, end, className, variant = 'full' }: Props) {
+  const compact = variant === 'compact'
   const today = useAppCalendarDay()
   const [showHints] = useWeatherHintsPref()
   const hasInput = lat != null && lng != null && Boolean(start) && Boolean(end)
@@ -194,7 +254,11 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
   if (query.isPending) {
     return (
       <div
-        className={cn('h-[68px] rounded-lg bg-muted/50 animate-pulse', className)}
+        className={cn(
+          compact ? 'h-[60px]' : 'h-[68px]',
+          'rounded-lg bg-muted/50 animate-pulse',
+          className
+        )}
         role="status"
         aria-label="Wettervorhersage wird geladen"
       />
@@ -202,6 +266,7 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
   }
 
   if (query.isError) {
+    if (compact) return null
     return (
       <p className={cn('text-xs text-muted-foreground', className)}>
         Wetterdaten gerade nicht verfügbar.
@@ -211,6 +276,7 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
 
   if (query.data.kind === 'climate') {
     if (!query.data.climate) return null
+    if (compact) return <CompactClimate climate={query.data.climate} className={className} />
     return (
       <div className={className}>
         <ClimateSummary
@@ -224,6 +290,7 @@ export function StayWeather({ lat, lng, start, end, className }: Props) {
 
   const days: WeatherDay[] = query.data.days
   if (days.length === 0) return null
+  if (compact) return <CompactForecast days={days} today={today} className={className} />
   const hints = showHints ? weatherPackingHints(days) : []
 
   return (

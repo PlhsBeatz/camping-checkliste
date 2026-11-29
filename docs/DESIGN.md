@@ -26,6 +26,10 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
+| **TravelTimeline** | [`travel-timeline.tsx`](../src/components/travel-timeline.tsx) | Reiseplan der Urlaubs-Detailseite (Datum · Linie · Inhalt); Daten aus `buildTravelTimeline` (`lib/travel-timeline.ts`) |
+| **TripSummaryCard** | [`trip-summary-card.tsx`](../src/components/trip-summary-card.tsx) | Kopf des Reiseplans: Countdown/Reisestand, Eckdaten, Mitreisende, Packliste/Karte |
+| **StayDetailView** | [`stay-detail-view.tsx`](../src/components/stay-detail-view.tsx) | Station eines Urlaubs mit Tabs Wetter · Buchung · E-Mails (`?auswahl=station:<id>&tab=…`) |
+| **BookingStatusBadge** | [`booking-status-badge.tsx`](../src/components/booking-status-badge.tsx) | Buchungsstatus als Pille (Angefragt orange, Gebucht/Bezahlt grün, Storniert rot) |
 
 **Umgestellt auf PageShell/PageHeader:** Heute, Urlaube (+ Detail), Campingplätze (+ Detail), Rastplätze, Pack-Status, Packliste (`bare` + Flex-Header), Ausrüstung (`h-dvh` + Tabellen-Scroll), Tools (Wartung, Verbrauch, Sonnen-Ausrichtung, Checklisten, Vorschläge, Optimierungen + Detail).
 
@@ -143,7 +147,11 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 | **Urlaub-Liste** | Cover-Streifen oben auf der Karte, wenn ein zugeordneter Platz ein Cover hat. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. |
 | **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaub-Listen-Stays, `VacationStayCard`. |
 
-**Bewusst nicht:** Cover/Foto-Overlay am Countdown der Urlaubs-**Detail**seite (ausprobiert, verworfen – Detail bleibt text-/Banner-basiert wie zuvor).
+**Bewusst nicht:** Cover/Foto-Overlay am Countdown der Urlaubs-**Detail**seite (ausprobiert, verworfen – der Reiseplan-Kopf `TripSummaryCard` bleibt textbasiert mit `BrandIconWell`).
+
+### Urlaubs-Detail (Reiseplan)
+
+Chronologische Zeitleiste statt Abschnitts-Karte: Abfahrt → Anreise → Platz → Weiterfahrt → … → Heimfahrt → Ankunft. Erledigtes kompakt und gedämpft (ohne `opacity`, wegen Kontrast), „Heute“ orange markiert, nächster Fahrtabschnitt mit Rastplätzen aufgeklappt. Wetter kompakt direkt an laufenden/künftigen Plätzen (`StayWeather variant="compact"`). Buchung nur lesend; Bearbeiten im `ResponsiveModal`. Die Station ist über die URL adressierbar (`?auswahl=station:<stayId>&tab=wetter|buchung|emails`).
 
 ### Brand-Akzente (ohne Fotos)
 
