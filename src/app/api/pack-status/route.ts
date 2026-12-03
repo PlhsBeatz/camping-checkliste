@@ -1,28 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import { NextResponse } from 'next/server'
 import { getPackStatus } from '@/lib/db/pack-status'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { searchParams } = new URL(request.url)
-    const vacationId = searchParams.get('vacationId')
+const getQuery = z.object({ vacationId: zOptId.optional() })
 
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map(m => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
     const data = await getPackStatus(db, vacationId)
 
     if (!data) {
@@ -30,7 +21,6 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/pack-status')
-  }
-}
+  },
+  { route: 'GET /api/pack-status', query: getQuery }
+)

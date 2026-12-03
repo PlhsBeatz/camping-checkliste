@@ -174,3 +174,105 @@ test('Urlaubs-Routen nach Umstellung auf withAuth (#346)', async ({ request }) =
   const leer = await request.post('/api/booking-import', { data: { action: 'unbekannt' } })
   expect(leer.status()).toBe(400)
 })
+
+test('Packlisten-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  const urlaub = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+    titel: unique('withAuth-Packliste'),
+    startdatum: '2027-08-01',
+    enddatum: '2027-08-10',
+  })
+  const vacationId = urlaub.data.id
+  const kat = await kategorie(request)
+  const gegenstand = await apiJson<{ data: { id: string } }>(
+    request,
+    'POST',
+    '/api/equipment-items',
+    equipmentPayload(kat, unique('Laterne'))
+  )
+
+  // Eintrag anlegen, laden, abhaken, ändern
+  await status(
+    await request.post('/api/packing-items', { data: { vacationId, gegenstandId: gegenstand.data.id } }),
+    201,
+    'POST packing-items'
+  )
+  const liste = await status(await request.get(`/api/packing-items?vacationId=${vacationId}`), 200, 'GET packing-items')
+  const items = liste.data as { id: string; gegenstand_id: string | null }[]
+  const eintrag = items.find((i) => i.gegenstand_id === gegenstand.data.id)
+  expect(eintrag).toBeTruthy()
+  const itemId = eintrag!.id
+
+  await status(await request.put('/api/packing-items', { data: { id: itemId, gepackt: true } }), 200, 'PUT gepackt')
+  const batch = await status(
+    await request.patch('/api/packing-items/batch-update', {
+      data: { vacationId, itemIds: [itemId], patch: { bemerkung: 'Akku laden' } },
+    }),
+    200,
+    'PATCH batch-update'
+  )
+  expect(batch.success).toBe(true)
+
+  // Lesende Routen
+  await status(await request.get(`/api/pack-status?vacationId=${vacationId}`), 200, 'GET pack-status')
+  await status(await request.get(`/api/packing-alternatives?vacationId=${vacationId}`), 200, 'GET alternatives')
+  await status(await request.get('/api/packing-alternatives'), 200, 'GET alternatives ohne Urlaub')
+  await status(
+    await request.get(`/api/packing-alternatives/xor-ignore?vacationId=${vacationId}`),
+    200,
+    'GET xor-ignore'
+  )
+
+  // Pflichtfelder und Grenzen → 400
+  await status(await request.get('/api/packing-items'), 400, 'GET packing-items ohne vacationId')
+  await status(await request.get('/api/pack-status'), 400, 'GET pack-status ohne vacationId')
+  await status(await request.delete('/api/packing-items'), 400, 'DELETE packing-items ohne id')
+  await status(
+    await request.post('/api/packing-alternatives/xor-ignore', { data: { vacationId } }),
+    400,
+    'POST xor-ignore ohne gruppeId'
+  )
+  await status(
+    await request.put('/api/packing-items/toggle-mitreisender', { data: { packingItemId: itemId } }),
+    400,
+    'PUT toggle-mitreisender unvollständig'
+  )
+  await status(
+    await request.delete('/api/packing-items/remove-mitreisender'),
+    400,
+    'DELETE remove-mitreisender ohne Parameter'
+  )
+  await status(
+    await request.post('/api/packing-items/batch-delete', {
+      data: { vacationId, itemIds: Array.from({ length: 41 }, (_, i) => `x${i}`) },
+    }),
+    400,
+    'POST batch-delete über Limit'
+  )
+  await status(
+    await request.patch('/api/pack-status/entry-weight', { data: { packEntryId: itemId, weight: 'schwer' } }),
+    400,
+    'PATCH entry-weight falscher Typ'
+  )
+
+  // Unbekannter Eintrag → 404
+  await status(
+    await request.patch('/api/pack-status/entry-weight', { data: { packEntryId: 'gibt-es-nicht', weight: 1 } }),
+    404,
+    'PATCH entry-weight unbekannt'
+  )
+
+  // Löschen und aus Snapshot wiederherstellen
+  await status(await request.delete(`/api/packing-items?id=${itemId}`), 200, 'DELETE packing-items')
+  const restored = await status(
+    await request.post('/api/packing-items/restore', { data: { vacationId, item: eintrag } }),
+    200,
+    'POST restore'
+  )
+  expect(restored.data).toEqual({ id: itemId })
+})

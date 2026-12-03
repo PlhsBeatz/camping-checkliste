@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   getVacationIdsFromPackingItems,
   filterPackingItemIdsForVacation,
@@ -9,10 +8,8 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const batchUpdateSchema = z.object({
@@ -24,7 +21,8 @@ const batchUpdateSchema = z.object({
       bemerkung: zText(2000).nullish(),
       anzahl: zCount.nullish().transform(legacyNull),
     })
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40
@@ -35,17 +33,8 @@ type BulkPatch = {
   anzahl?: number
 }
 
-export async function PATCH(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, batchUpdateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const PATCH = withAuth(
+  async ({ db, body, userContext }) => {
     const { vacationId, itemIds, patch } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0 || !patch) {
       return NextResponse.json(
@@ -65,10 +54,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'patch must contain at least one field' }, { status: 400 })
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const updates: BulkPatch = {}
     if ('transport_id' in patch) updates.transport_id = patch.transport_id ?? null
@@ -98,8 +84,6 @@ export async function PATCH(request: NextRequest) {
         total: itemIds.length,
       },
     })
-  } catch (error) {
-    logger.error('Error batch updating packing items', error, { route: '/api/packing-items/batch-update' })
-    return serverError(error, 'PATCH /api/packing-items/batch-update')
-  }
-}
+  },
+  { route: 'PATCH /api/packing-items/batch-update', schema: batchUpdateSchema }
+)

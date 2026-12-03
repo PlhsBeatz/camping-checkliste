@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   getPackStatus,
   setPackEntryWeight,
@@ -9,12 +8,11 @@ import {
   clearPackEntryWeightOverride,
 } from '@/lib/db/pack-status'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zOptId, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zWeight } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const weightSchema = z.object({
@@ -24,7 +22,6 @@ const weightSchema = z.object({
   reset: z.boolean().nullish().transform(legacyNull),
   mitreisenderId: zOptId.nullish().transform(legacyNull),
 })
-
 
 async function broadcastWeightChange(
   vacationId: string,
@@ -41,32 +38,20 @@ async function broadcastWeightChange(
   }
 }
 
-export async function PATCH(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const parsedBody = await parseJsonBody(request, weightSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PATCH = withAuth(
+  async ({ db, body, userContext }) => {
     const { packEntryId, weight, scope, reset, mitreisenderId } = body
 
     if (!packEntryId) {
       return NextResponse.json({ error: 'packEntryId ist erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
     const vacationId = await getVacationIdFromPackingItem(db, packEntryId)
     if (!vacationId) {
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     if (reset) {
       const ok = await clearPackEntryWeightOverride(db, packEntryId, mitreisenderId)
@@ -110,7 +95,6 @@ export async function PATCH(request: NextRequest) {
 
     await broadcastWeightChange(vacationId, { equipmentChanged: scope === 'equipment' })
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'PATCH /api/pack-status/entry-weight')
-  }
-}
+  },
+  { route: 'PATCH /api/pack-status/entry-weight', schema: weightSchema }
+)

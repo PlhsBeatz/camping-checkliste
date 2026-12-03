@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import {
   togglePackingItemForMitreisender,
@@ -9,18 +8,24 @@ import {
 } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange, type PackingSyncPatchOp } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { gepacktRequiresParentApproval } from '@/lib/permissions'
+import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const toggleBatchSchema = z.object({
   packingItemId: zOptId.nullish().transform(legacyNull),
   updates: z
-    .array(z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull), gepackt: z.boolean().nullish().transform(legacyNull), anzahl: zCount.nullish() }))
+    .array(
+      z.object({
+        mitreisenderId: zOptId.nullish().transform(legacyNull),
+        gepackt: z.boolean().nullish().transform(legacyNull),
+        anzahl: zCount.nullish(),
+      })
+    )
     .max(200)
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
 const MAX_BATCH = 20
@@ -29,16 +34,8 @@ const MAX_BATCH = 20
  * Mehrere Mitreisende eines Packlisten-Eintrags in einem Request abhaken.
  * Ein Sync-Broadcast + ein Integrations-Update statt N× Full-Scan.
  */
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, toggleBatchSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
     const { packingItemId, updates } = body
 
     if (!packingItemId || !Array.isArray(updates) || updates.length === 0) {
@@ -57,14 +54,11 @@ export async function PUT(request: NextRequest) {
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     let mitreisendeNames = new Map<string, string>()
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      const mitreisende = await requireVacationAccess(db, userContext, vacationId)
       mitreisendeNames = new Map(mitreisende.map((m) => [m.id, m.name]))
     }
 
-    const useVorgemerkt = gepacktRequiresParentApproval(auth.userContext)
+    const useVorgemerkt = gepacktRequiresParentApproval(userContext)
     const patches: PackingSyncPatchOp[] = []
     let packedDelta = 0
     let failed = 0
@@ -128,8 +122,6 @@ export async function PUT(request: NextRequest) {
       success: failed === 0,
       data: { updated: patches.length, failed, total: updates.length },
     })
-  } catch (error) {
-    logger.error('Error batch toggling mitreisender status', error, { route: '/api/packing-items/toggle-mitreisender-batch' })
-    return serverError(error, 'PUT /api/packing-items/toggle-mitreisender-batch')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items/toggle-mitreisender-batch', schema: toggleBatchSchema }
+)

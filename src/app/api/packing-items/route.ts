@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   getPackingItems,
   updatePackingItem,
@@ -15,10 +14,10 @@ import {
 import { isTemporaryPackingEintrag } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
+import { gepacktRequiresParentApproval } from '@/lib/permissions'
 import { z } from 'zod'
-import { parseJsonBody, serverError, zId, zText } from '@/lib/api-handler'
+import { withAuth, zId, zOptId, zText } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 
 const zAnzahl = z.number().min(0).max(100_000)
 const zOptionalId = z.string().trim().max(100)
@@ -59,41 +58,30 @@ const putSchema = z.object({
   kategorieId: zOptionalId.optional(),
 })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { searchParams } = new URL(request.url)
-    const vacationId = searchParams.get('vacationId')
+const getQuery = z.object({ vacationId: zOptId.optional() })
+const deleteQuery = z.object({ id: zOptId.optional() })
 
+async function cloudflareEnv(): Promise<CloudflareEnv> {
+  return (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
+}
+
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    const ids = mitreisende.map(m => m.id)
-    if (!canAccessVacation(auth.userContext, ids)) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
     const items = await getPackingItems(db, vacationId)
 
     return NextResponse.json({ success: true, data: items })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/packing-items')
-  }
-}
+  },
+  { route: 'GET /api/packing-items', query: getQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsed = await parseJsonBody(request, postSchema)
-    if (parsed instanceof NextResponse) return parsed
-    const body = parsed.data
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const {
       vacationId,
       gegenstandId,
@@ -107,14 +95,7 @@ export async function POST(request: NextRequest) {
       pauschalGruppenModus,
     } = body
 
-    if (!vacationId) {
-      return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
-    }
-
-    const vacationMitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, vacationMitreisende.map(m => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
@@ -157,37 +138,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to add packing item' }, { status: 400 })
     }
 
-    const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
+    const cfEnv = await cloudflareEnv()
     await notifyPackingSyncChange(cfEnv, vacationId)
     await notifyIntegrationChange(cfEnv, vacationId)
 
     return NextResponse.json({ success: true }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/packing-items')
-  }
-}
+  },
+  { route: 'POST /api/packing-items', schema: postSchema }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsed = await parseJsonBody(request, putSchema)
-    if (parsed instanceof NextResponse) return parsed
-    const body = parsed.data
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
     const { id, gepackt, anzahl, bemerkung, transport_id, gegenstandId, was, kategorieId } = body
-
-    if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
-    }
 
     const vacationId = await getVacationIdFromPackingItem(db, id)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map(m => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
 
     const updates: {
@@ -213,7 +179,7 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         )
       }
-      const nextId = typeof gegenstandId === 'string' ? gegenstandId.trim() : ''
+      const nextId = gegenstandId.trim()
       if (!nextId) {
         return NextResponse.json({ error: 'gegenstandId ist erforderlich' }, { status: 400 })
       }
@@ -253,7 +219,7 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         )
       }
-      const kid = typeof kategorieId === 'string' ? kategorieId.trim() : ''
+      const kid = kategorieId.trim()
       if (!kid) {
         return NextResponse.json({ error: 'Kategorie ist erforderlich' }, { status: 400 })
       }
@@ -271,17 +237,17 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         )
       }
-      const trimmed = typeof was === 'string' ? was.trim() : ''
+      const trimmed = was.trim()
       if (!trimmed) {
         return NextResponse.json({ error: 'Bezeichnung darf nicht leer sein' }, { status: 400 })
       }
       updates.was = trimmed
     }
     if (gepackt !== undefined) {
-      if (gepacktRequiresParentApproval(auth.userContext)) {
+      if (gepacktRequiresParentApproval(userContext)) {
         if (!gepackt) {
           const current = await getPackingItemPauschalVorgemerkt(db, id)
-          if (current?.gepackt_vorgemerkt && current.gepackt_vorgemerkt_durch !== auth.userContext.mitreisenderId) {
+          if (current?.gepackt_vorgemerkt && current.gepackt_vorgemerkt_durch !== userContext.mitreisenderId) {
             return NextResponse.json(
               { error: 'Nur die eigene Vormerkung kann entfernt werden' },
               { status: 403 }
@@ -289,7 +255,7 @@ export async function PUT(request: NextRequest) {
           }
         }
         updates.gepackt_vorgemerkt = gepackt
-        updates.gepackt_vorgemerkt_durch = gepackt ? (auth.userContext.mitreisenderId ?? null) : null
+        updates.gepackt_vorgemerkt_durch = gepackt ? (userContext.mitreisenderId ?? null) : null
       } else {
         updates.gepackt = gepackt
         // Admin: Beim Abhaken auch Vormerkung zurücksetzen
@@ -309,7 +275,7 @@ export async function PUT(request: NextRequest) {
     }
 
     if (success && vacationId) {
-      const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
+      const cfEnv = await cloudflareEnv()
       const onlyGepacktToggle =
         gepackt !== undefined &&
         anzahl === undefined &&
@@ -320,7 +286,7 @@ export async function PUT(request: NextRequest) {
         kategorieId === undefined
 
       if (onlyGepacktToggle) {
-        const useVorgemerkt = gepacktRequiresParentApproval(auth.userContext)
+        const useVorgemerkt = gepacktRequiresParentApproval(userContext)
         await notifyPackingSyncChange(cfEnv, vacationId, {
           type: 'packing-patch',
           patches: [
@@ -330,9 +296,7 @@ export async function PUT(request: NextRequest) {
                   id,
                   gepackt: false,
                   gepackt_vorgemerkt: gepackt,
-                  gepackt_vorgemerkt_durch: gepackt
-                    ? (auth.userContext.mitreisenderId ?? null)
-                    : null,
+                  gepackt_vorgemerkt_durch: gepackt ? (userContext.mitreisenderId ?? null) : null,
                 }
               : // Ohne Vormerkungsfelder: `gepackt: false` + `gepackt_vorgemerkt` wäre für
                 // Clients eine reine Vormerkungs-Änderung. Entpacken löscht die Vormerkung
@@ -352,30 +316,20 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: success })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/packing-items')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items', schema: putSchema }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-
+export const DELETE = withAuth(
+  async ({ db, query, userContext }) => {
+    const id = query.id
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, id)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map(m => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
     const success = await deletePackingItem(db, id)
 
@@ -384,13 +338,12 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (vacationId) {
-      const env = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
-      await notifyPackingSyncChange(env, vacationId)
-      await notifyIntegrationChange(env, vacationId)
+      const cfEnv = await cloudflareEnv()
+      await notifyPackingSyncChange(cfEnv, vacationId)
+      await notifyIntegrationChange(cfEnv, vacationId)
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/packing-items')
-  }
-}
+  },
+  { route: 'DELETE /api/packing-items', query: deleteQuery }
+)

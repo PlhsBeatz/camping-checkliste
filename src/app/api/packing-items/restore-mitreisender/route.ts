@@ -1,14 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { restoreMitreisenderOnPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { legacyNull, parseJsonBody, serverError, zCount, zOptId, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId, zWeight } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const restoreMitSchema = z.object({
@@ -22,20 +20,12 @@ const restoreMitSchema = z.object({
       transport_id: zOptId.nullish(),
       einzelgewicht_override: zWeight.nullish(),
     })
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, restoreMitSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { packingItemId, mitreisender } = body
     const mitreisenderId = mitreisender?.mitreisender_id
     if (!packingItemId || !mitreisenderId) {
@@ -50,10 +40,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
 
-    const vacationMitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, vacationMitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const success = await restoreMitreisenderOnPackingItem(db, packingItemId, {
       ...mitreisender,
@@ -68,7 +55,6 @@ export async function POST(request: NextRequest) {
     await notifyIntegrationChange(cfEnv, vacationId)
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/packing-items/restore-mitreisender')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/restore-mitreisender', schema: restoreMitSchema }
+)

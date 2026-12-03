@@ -1,10 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { getPackingItems, getPacklisteId } from '@/lib/db/packing'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import {
   clearXorIgnoreForPackliste,
@@ -12,29 +8,16 @@ import {
   listAlternativeGroups,
   pruneXorIgnoresForPackliste,
 } from '@/lib/packing-alternatives'
-import { serverError } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
+import { z } from 'zod'
 
-async function assertVacationAccess(
-  request: NextRequest,
-  vacationId: string
-): Promise<
-  | { ok: true; db: D1Database; env: CloudflareEnv }
-  | { ok: false; response: NextResponse }
-> {
-  const auth = await requireAuth(request)
-  if (auth instanceof NextResponse) return { ok: false, response: auth }
+const getQuery = z.object({ vacationId: zOptId.optional() })
 
-  const env = process.env as unknown as CloudflareEnv
-  const db = await getDB(env)
-  const mitreisende = await getMitreisendeForVacation(db, vacationId)
-  if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 }),
-    }
-  }
-  return { ok: true, db, env }
-}
+const ignoreSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  gruppeId: zOptId.nullish().transform(legacyNull),
+})
 
 async function ignoredIdsForVacation(db: D1Database, vacationId: string): Promise<string[]> {
   const packlisteId = await getPacklisteId(db, vacationId)
@@ -48,34 +31,24 @@ async function ignoredIdsForVacation(db: D1Database, vacationId: string): Promis
   return pruneXorIgnoresForPackliste(db, packlisteId, groups, packedIds)
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const vacationId = new URL(request.url).searchParams.get('vacationId')
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ error: 'vacationId ist erforderlich' }, { status: 400 })
     }
 
-    const access = await assertVacationAccess(request, vacationId)
-    if (!access.ok) return access.response
+    await requireVacationAccess(db, userContext, vacationId)
 
-    const ignoredGroupIds = await ignoredIdsForVacation(access.db, vacationId)
+    const ignoredGroupIds = await ignoredIdsForVacation(db, vacationId)
     return NextResponse.json({ success: true, data: { ignoredGroupIds } })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/packing-alternatives/xor-ignore')
-  }
-}
+  },
+  { route: 'GET /api/packing-alternatives/xor-ignore', query: getQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
-    const o = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
-    const vacationId = typeof o.vacationId === 'string' ? o.vacationId.trim() : ''
-    const gruppeId = typeof o.gruppeId === 'string' ? o.gruppeId.trim() : ''
+export const POST = withAuth(
+  async ({ db, env, body, userContext }) => {
+    const { vacationId, gruppeId } = body
     if (!vacationId || !gruppeId) {
       return NextResponse.json(
         { error: 'vacationId und gruppeId sind erforderlich' },
@@ -83,37 +56,27 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const access = await assertVacationAccess(request, vacationId)
-    if (!access.ok) return access.response
+    await requireVacationAccess(db, userContext, vacationId)
 
-    const packlisteId = await getPacklisteId(access.db, vacationId)
+    const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
       return NextResponse.json({ error: 'Keine Packliste für diesen Urlaub' }, { status: 404 })
     }
 
-    const ok = await ignoreXorGroupForPackliste(access.db, packlisteId, gruppeId)
+    const ok = await ignoreXorGroupForPackliste(db, packlisteId, gruppeId)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Ignorieren fehlgeschlagen' }, { status: 500 })
     }
 
-    await notifyPackingSyncChange(access.env, vacationId)
+    await notifyPackingSyncChange(env, vacationId)
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/packing-alternatives/xor-ignore')
-  }
-}
+  },
+  { route: 'POST /api/packing-alternatives/xor-ignore', schema: ignoreSchema }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
-    const o = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
-    const vacationId = typeof o.vacationId === 'string' ? o.vacationId.trim() : ''
-    const gruppeId = typeof o.gruppeId === 'string' ? o.gruppeId.trim() : ''
+export const DELETE = withAuth(
+  async ({ db, env, body, userContext }) => {
+    const { vacationId, gruppeId } = body
     if (!vacationId || !gruppeId) {
       return NextResponse.json(
         { error: 'vacationId und gruppeId sind erforderlich' },
@@ -121,22 +84,20 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const access = await assertVacationAccess(request, vacationId)
-    if (!access.ok) return access.response
+    await requireVacationAccess(db, userContext, vacationId)
 
-    const packlisteId = await getPacklisteId(access.db, vacationId)
+    const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
       return NextResponse.json({ error: 'Keine Packliste für diesen Urlaub' }, { status: 404 })
     }
 
-    const ok = await clearXorIgnoreForPackliste(access.db, packlisteId, gruppeId)
+    const ok = await clearXorIgnoreForPackliste(db, packlisteId, gruppeId)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Löschen fehlgeschlagen' }, { status: 500 })
     }
 
-    await notifyPackingSyncChange(access.env, vacationId)
+    await notifyPackingSyncChange(env, vacationId)
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/packing-alternatives/xor-ignore')
-  }
-}
+  },
+  { route: 'DELETE /api/packing-alternatives/xor-ignore', schema: ignoreSchema }
+)

@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   setPauschalGruppenAssignment,
   getVacationIdFromPackingItem,
@@ -9,11 +8,10 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
+import { canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const gruppenSchema = z.object({
@@ -23,19 +21,11 @@ const gruppenSchema = z.object({
   gruppeIds: zIdList(100).nullish().transform(legacyNull),
 })
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    if (!canEditPauschalEntries(auth.userContext)) {
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
+    if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, gruppenSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
 
     const { packingItemId, pauschalGruppenModus, verantwortlicheGruppeId, gruppeIds } = body
     if (!packingItemId || !pauschalGruppenModus) {
@@ -47,10 +37,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Eintrag nicht gefunden' }, { status: 404 })
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    const mitreisende = await requireVacationAccess(db, userContext, vacationId)
 
     const vacationGruppeIds = getVacationGruppeIds(mitreisende)
     const input: SetPauschalGruppenInput = {
@@ -69,8 +56,6 @@ export async function PUT(request: NextRequest) {
     await notifyIntegrationChange(cfEnv, vacationId)
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error setting pauschal gruppen', error, { route: '/api/packing-items/pauschal-gruppen' })
-    return serverError(error, 'PUT /api/packing-items/pauschal-gruppen')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items/pauschal-gruppen', schema: gruppenSchema }
+)

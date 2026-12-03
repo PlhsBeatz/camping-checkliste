@@ -1,23 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { removeMitreisenderFromPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
+import { z } from 'zod'
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { searchParams } = new URL(request.url)
-    const packingItemId = searchParams.get('packingItemId')
-    const mitreisenderId = searchParams.get('mitreisenderId')
+const deleteQuery = z.object({
+  packingItemId: zOptId.optional(),
+  mitreisenderId: zOptId.optional(),
+})
+
+export const DELETE = withAuth(
+  async ({ db, query, userContext }) => {
+    const { packingItemId, mitreisenderId } = query
 
     if (!packingItemId || !mitreisenderId) {
       return NextResponse.json(
@@ -26,15 +25,9 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map(m => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
 
     const success = await removeMitreisenderFromPackingItem(db, packingItemId, mitreisenderId)
@@ -52,8 +45,6 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error removing mitreisender from packing item', error, { route: '/api/packing-items/remove-mitreisender' })
-    return serverError(error, 'DELETE /api/packing-items/remove-mitreisender')
-  }
-}
+  },
+  { route: 'DELETE /api/packing-items/remove-mitreisender', query: deleteQuery }
+)
