@@ -1126,7 +1126,7 @@ export const EquipmentTable = React.memo(({
                           {!readOnly && (
                           <DropdownMenu open={openMenuId === item.id} onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}>
                             <DropdownMenuTrigger asChild>
-                              <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
+                              <Button aria-label={`Weitere Aktionen für ${item.was}`} variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
                                 <MoreVertical className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>

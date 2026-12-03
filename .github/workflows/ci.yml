@@ -46,7 +46,8 @@ jobs:
       - name: Unit-Tests (Vitest)
         run: pnpm test
 
-  # Smoke-Tests im Browser gegen `pnpm dev` mit eigener lokaler D1 (Wrangler-Umgebung „e2e“).
+  # Smoke-Tests im Browser gegen den gebauten Worker (`wrangler dev`, wie Produktion inkl. Durable
+  # Object) mit eigener lokaler D1 (Wrangler-Umgebung „e2e“).
   # Für den Branch-Schutz optional „CI / E2E-Smoke“ als erforderlich eintragen.
   e2e:
     # Nur bei neuem Code: „edited“/„milestoned“/„demilestoned“ ändern nichts am Code und sind nur
@@ -56,8 +57,8 @@ jobs:
       contains(fromJSON('["opened", "synchronize", "reopened"]'), github.event.action)
     runs-on: ubuntu-latest
     name: E2E-Smoke
-    # Suite läuft in CI ~19 min (seiten-durchlauf allein ~6 min) – Puffer gegen Abbruch
-    timeout-minutes: 35
+    # Job ~6–7 min (Build ~2 min, Suite ~2 min) – Puffer für langsame Runner
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +86,24 @@ jobs:
           done
           exit 1
 
+      # Gleicher Cache wie im Deploy: beschleunigt `next build` bei unverändertem Code
+      - name: Next.js-Build-Cache
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextjs-e2e-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-e2e-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      # Lint/Typprüfung übernimmt der Job „Checks“ (E2E_BUILD=1, siehe next.config.mjs)
+      - name: Worker bauen
+        env:
+          E2E_BUILD: '1'
+        run: pnpm build:worker
+
       - name: Smoke-Tests (Playwright)
+        env:
+          E2E_SERVER: build
         run: pnpm test:e2e
 
       - name: Report hochladen

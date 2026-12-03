@@ -95,7 +95,7 @@ test('Import-API: Stammdaten anlegen, aktualisieren, rückgängig machen', async
 test('Import-Assistent: Einfügen aus Tabelle, Vorlage herunterladen und wieder einlesen', async ({ page }, testInfo) => {
   const suffix = unique('').trim()
   await gotoHydrated(page, '/ausruestung')
-  await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+  await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Aus Excel importieren' }).click()
   await expect(page.getByRole('heading', { name: 'Ausrüstung importieren' })).toBeVisible()
 

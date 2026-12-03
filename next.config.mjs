@@ -71,9 +71,17 @@ const appBuildId = (
   .trim()
   .slice(0, 7);
 
+/**
+ * E2E-Build (`pnpm test:e2e:build`, CI-Job „E2E-Smoke“): Lint und Typprüfung übernimmt der
+ * CI-Job „Checks“ bzw. `pnpm lint` / `tsc` – hier nicht doppelt laufen lassen.
+ */
+const skipBuildChecks = process.env.E2E_BUILD === '1';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  eslint: { ignoreDuringBuilds: skipBuildChecks },
+  typescript: { ignoreBuildErrors: skipBuildChecks },
   env: {
     ...devVars,
     ...(appBuildId ? { NEXT_PUBLIC_APP_BUILD_ID: appBuildId } : {}),
