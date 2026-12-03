@@ -1,22 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { getEmailsForStay } from '@/lib/booking-db'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
-type RouteParams = { params: Promise<{ id: string }> }
-
-export async function GET(request: NextRequest, { params }: RouteParams) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const { id: stayId } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const emails = await getEmailsForStay(db, stayId)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const emails = await getEmailsForStay(db, params.id)
     return NextResponse.json({ success: true, data: emails })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/vacations/stays/[id]/emails')
-  }
-}
+  },
+  { route: 'GET /api/vacations/stays/[id]/emails' }
+)

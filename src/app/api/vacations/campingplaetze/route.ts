@@ -1,18 +1,21 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import {
   getCampingplaetzeForVacation,
   getCampingplaetzeForVacationsBatch,
   setCampingplaetzeForVacation,
   type CampingStayInput,
 } from '@/lib/db/campingplaetze'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
 import { getVacations, getVacation } from '@/lib/db/vacations'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
-import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
+
+const listQuery = z.object({
+  urlaubId: zOptId.optional(),
+  vacationId: zOptId.optional(),
+})
 
 const staysSchema = z.object({
   urlaubId: zOptId.nullish().transform(legacyNull),
@@ -36,17 +39,9 @@ const staysSchema = z.object({
     .nullish().transform(legacyNull),
 })
 
-
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-    const { searchParams } = new URL(request.url)
-    const vacationId = searchParams.get('urlaubId') || searchParams.get('vacationId')
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    const vacationId = query.urlaubId || query.vacationId
 
     if (!vacationId) {
       const mitreisenderFilter =
@@ -61,25 +56,12 @@ export async function GET(request: NextRequest) {
 
     const campingplaetze = await getCampingplaetzeForVacation(db, vacationId)
     return NextResponse.json({ success: true, data: campingplaetze })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/vacations/campingplaetze')
-  }
-}
+  },
+  { route: 'GET /api/vacations/campingplaetze', query: listQuery }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, staysSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const vacationId = body.urlaubId || body.vacationId
 
     if (!vacationId) {
@@ -116,8 +98,6 @@ export async function PUT(request: NextRequest) {
     const vacation = await getVacation(db, vacationId)
     await refreshAllIcalCachesSafe(db, 'ical after camping stays update')
     return NextResponse.json({ success: true, data: { vacation } })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/vacations/campingplaetze')
-  }
-}
-
+  },
+  { route: 'PUT /api/vacations/campingplaetze', schema: staysSchema, role: 'admin' }
+)

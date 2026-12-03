@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCampingStaysForVacation } from '@/lib/db/campingplaetze'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getVacations } from '@/lib/db/vacations'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   confirmBookingImport,
   countPendingBookingImports,
@@ -18,7 +17,7 @@ import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { ParsedBookingFields } from '@/lib/booking-types'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zCampingStayEmailTyp, zNullableDate, zStayBookingFields } from '@/lib/api-schemas'
 
@@ -38,17 +37,15 @@ const actionSchema = z.object({
   buchung_end_datum: zNullableDate,
 })
 
+const getQuery = z.object({
+  id: zOptId.optional(),
+  count: z.string().max(10).optional(),
+})
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    const countOnly = searchParams.get('count') === '1'
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
+    const countOnly = query.count === '1'
 
     if (countOnly) {
       const count = await countPendingBookingImports(db)
@@ -86,23 +83,12 @@ export async function GET(request: NextRequest) {
     const count = await countPendingBookingImports(db)
     const list = await listPendingBookingImports(db)
     return NextResponse.json({ success: true, data: { count, list } })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/booking-import')
-  }
-}
+  },
+  { route: 'GET /api/booking-import', query: getQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, actionSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, env, body }) => {
 
     if (body.action === 'dismiss' && body.pending_id) {
       const ok = await dismissBookingImport(db, body.pending_id)
@@ -249,7 +235,6 @@ export async function POST(request: NextRequest) {
       { success: false, error: 'Ungültige Anfrage' },
       { status: 400 }
     )
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/booking-import')
-  }
-}
+  },
+  { route: 'POST /api/booking-import', schema: actionSchema, role: 'admin' }
+)
