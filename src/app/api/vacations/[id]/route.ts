@@ -1,29 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCampingplaetzeForVacation, getCampingStaysForVacation } from '@/lib/db/campingplaetze'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { getVacation } from '@/lib/db/vacations'
-import { requireAuth } from '@/lib/api-auth'
 import { canAccessVacation } from '@/lib/permissions'
 import { getEmailsForStays } from '@/lib/booking-db'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-
-    const { id } = await context.params
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params, userContext }) => {
+    const { id } = params
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
 
     const vacation = await getVacation(db, id)
     if (!vacation) {
@@ -49,7 +37,6 @@ export async function GET(
       success: true,
       data: { vacation, mitreisende, campingplaetze, stays, stayEmails },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/vacations/[id]')
-  }
-}
+  },
+  { route: 'GET /api/vacations/[id]' }
+)

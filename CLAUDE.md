@@ -30,6 +30,8 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
   `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
+  Ältere Routen werden bereichsweise auf `withAuth` umgestellt (#346); der Test
+  `src/lib/__tests__/api-routes-withauth.test.ts` führt Ausnahmen und Restbestand – umgestellte Routen dort austragen.
 - Datenabruf im Client: TanStack Query (`src/lib/query-client.ts`, Keys in `src/lib/query-keys.ts`).
   Listen mit Offline-Cache über `useOfflineApiQuery` (Dexie-Fallback, `setData` nach Mutationen),
   sonst `useQuery` + `fetchApiData`. Reconnect-Refetch macht Query; `refetchOnWindowFocus` bleibt aus.

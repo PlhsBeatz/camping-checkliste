@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { legacyNull, parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
 import { setMitreisendeForVacation, getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import {
   getVacationTransports,
@@ -11,7 +10,6 @@ import {
 } from '@/lib/db/transport'
 import { getVacation } from '@/lib/db/vacations'
 import { filterVehiclesByGruppeIds } from '@/lib/pauschal-gruppen'
-import { requireAuth } from '@/lib/api-auth'
 import { defaultTransportIdsForDate, vacationActivityDate } from '@/lib/transport-types'
 import { z } from 'zod'
 import { zSitzTransportMap } from '@/lib/api-schemas'
@@ -23,6 +21,7 @@ const transportsSchema = z.object({
   ensureDefaults: z.boolean().nullish().transform(legacyNull),
 })
 
+const getQuery = z.object({ vacationId: zOptId.optional() })
 
 /**
  * GET /api/vacations/transports?vacationId=
@@ -30,16 +29,12 @@ const transportsSchema = z.object({
  *
  * PUT body: { vacationId, transportIds?, sitzTransportByMitreisender?, ensureDefaults? }
  */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const vacationId = new URL(request.url).searchParams.get('vacationId')
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const vacation = await getVacation(db, vacationId)
     if (!vacation) {
       return NextResponse.json({ success: false, error: 'Urlaub nicht gefunden' }, { status: 404 })
@@ -73,20 +68,12 @@ export async function GET(request: NextRequest) {
         needsPrune: filteredTransports.length !== transports.length,
       },
     })
-  } catch (error) {
-    return serverError(error, 'GET /api/vacations/transports')
-  }
-}
+  },
+  { route: 'GET /api/vacations/transports', query: getQuery }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, transportsSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const vacationId = body.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
@@ -145,7 +132,6 @@ export async function PUT(request: NextRequest) {
       success: true,
       data: { transportIds: filteredIds },
     })
-  } catch (error) {
-    return serverError(error, 'PUT /api/vacations/transports')
-  }
-}
+  },
+  { route: 'PUT /api/vacations/transports', schema: transportsSchema }
+)
