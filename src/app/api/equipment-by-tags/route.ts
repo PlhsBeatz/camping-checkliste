@@ -33,12 +33,7 @@ export async function GET(request: NextRequest) {
       item.standard_mitreisende = smMap.get(id) || []
     }
 
-    const res = NextResponse.json({ success: true, data: items })
-    res.headers.set(
-      'Cache-Control',
-      'public, max-age=300, s-maxage=300, stale-while-revalidate=600'
-    )
-    return res
+    return NextResponse.json({ success: true, data: items })
   } catch (error: unknown) {
     return serverError(error, 'GET /api/equipment-by-tags')
   }
