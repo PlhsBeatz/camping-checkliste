@@ -3,8 +3,8 @@
  * Setzt die lokale E2E-D1 (Wrangler-Umgebung `e2e`, eigene database_id) vor dem Server-Start zurück.
  * Die Dev-DB (`camping-db`) wird nicht angefasst.
  *
- * Die Migrationskette in `migrations/` baut keine leere DB auf (doppelte 0002, unnummerierte
- * add_tags_system.sql – siehe docs/staging.md). Deshalb: Schema-Snapshot + Liste der darin
+ * Die Migrationskette in `migrations/` baut keine leere DB auf (siehe migrations/README.md).
+ * Deshalb: Schema-Snapshot + Liste der darin
  * enthaltenen Migrationen einspielen, danach nur neuere Migrationen per `migrations apply`.
  *
  * Snapshot erneuern (z. B. wenn er sehr alt wird), aus einer lokalen DB ohne offene Migrationen:
