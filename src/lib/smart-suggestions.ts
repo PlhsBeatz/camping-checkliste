@@ -249,7 +249,7 @@ export async function countOpenSmartSuggestions(db: D1Database): Promise<number>
         .bind(today),
       db
         .prepare(
-          `SELECT payload, titel FROM smart_vorschlaege
+          `SELECT payload_json, titel FROM smart_vorschlaege
            WHERE ${openSql} AND kind = 'xor_candidate'`
         )
         .bind(today),
@@ -257,10 +257,10 @@ export async function countOpenSmartSuggestions(db: D1Database): Promise<number>
     const n = Number((countRes?.results?.[0] as { n?: number } | undefined)?.n ?? 0)
     let xorOk = 0
     for (const row of xorRes?.results ?? []) {
-      const raw = row as { payload?: string; titel?: string }
+      const raw = row as { payload_json?: string | null; titel?: string }
       let payload: Record<string, unknown> = {}
       try {
-        payload = JSON.parse(String(raw.payload ?? '{}')) as Record<string, unknown>
+        payload = JSON.parse(String(raw.payload_json || '{}')) as Record<string, unknown>
       } catch {
         payload = {}
       }
