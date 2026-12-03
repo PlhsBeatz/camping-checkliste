@@ -49,6 +49,11 @@ jobs:
   # Smoke-Tests im Browser gegen `pnpm dev` mit eigener lokaler D1 (Wrangler-Umgebung „e2e“).
   # Für den Branch-Schutz optional „CI / E2E-Smoke“ als erforderlich eintragen.
   e2e:
+    # Nur bei neuem Code: „edited“/„milestoned“/„demilestoned“ ändern nichts am Code und sind nur
+    # für die Release-Prüfung da – sonst läuft die volle Suite beim Anlegen mit Milestone doppelt.
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(fromJSON('["opened", "synchronize", "reopened"]'), github.event.action)
     runs-on: ubuntu-latest
     name: E2E-Smoke
     # Suite läuft in CI ~19 min (seiten-durchlauf allein ~6 min) – Puffer gegen Abbruch
