@@ -1,8 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { updateCampingStayStellplatz, type StayStellplatzFields } from '@/lib/db/campingplaetze'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
 
@@ -13,23 +11,9 @@ const stellplatzSchema = z.object({
   clear: z.boolean().nullish().transform(legacyNull),
 })
 
-
-type RouteParams = { params: Promise<{ id: string }> }
-
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id: stayId } = await params
-    const parsedBody = await parseJsonBody(request, stellplatzSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
+  async ({ db, params, body }) => {
+    const stayId = params.id
 
     const fields: StayStellplatzFields = body.clear
       ? { stellplatz_lat: null, stellplatz_lng: null, wohnwagen_heading_deg: null }
@@ -82,7 +66,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       )
     }
     return NextResponse.json({ success: true, data: fields })
-  } catch (error: unknown) {
-    return serverError(error, 'PATCH /api/vacations/stays/[id]/stellplatz')
-  }
-}
+  },
+  { route: 'PATCH /api/vacations/stays/[id]/stellplatz', schema: stellplatzSchema, role: 'admin' }
+)
