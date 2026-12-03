@@ -52,8 +52,8 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     name: E2E-Smoke
-    # Build ~2 min + Suite; Puffer gegen Abbruch
-    timeout-minutes: 35
+    # Job ~6–7 min (Build ~2 min, Suite ~2 min) – Puffer für langsame Runner
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
