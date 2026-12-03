@@ -82,13 +82,7 @@ export async function GET(request: NextRequest) {
       for (const item of items) {
         item.tags = tagsMap.get(item.id) || []
       }
-      const res = NextResponse.json({ success: true, data: items })
-      // Cache am Edge (Worker) – reduziert CPU/Memory, vermeidet Error 1102
-      res.headers.set(
-        'Cache-Control',
-        'public, max-age=300, s-maxage=300, stale-while-revalidate=600'
-      )
-      return res
+      return NextResponse.json({ success: true, data: items })
     }
   } catch (error: unknown) {
     return serverError(error, 'GET /api/equipment-items')
