@@ -12,3 +12,4 @@ alwaysApply: true
 - Nutzer kennt PHP/HTML/CSS (älter), moderne Frameworks neu – komplexe React-Konzepte kurz erklären.
 - D1-Migrationen: `npx wrangler d1 migrations apply camping-db --local` (Prod: `--remote`). Nie `wrangler d1 execute --file=…` für Migrationsdateien. Details: `d1-migrations.mdc`.
 - API-Routen: neue Routen nur mit `withAuth(handler, { route, schema, query, role })` aus `src/lib/api-handler.ts` und einem zod-Schema für Body/Query (Längenlimits!). Öffentliche Routen: `parseJsonBody`. Bei 500 nie `error.message` an den Client – `serverError(error, route)` bzw. `throw new ApiError(status, msg)` für bewusste Fehler.
+- Tests: Neue oder geänderte Logik in `src/lib` nur mit Vitest-Test (`src/lib/**/*.test.ts` bzw. `src/lib/__tests__/`). Vor dem Commit `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`. Smoke-Tests für Seiten: `pnpm test:e2e` (Playwright, `e2e/`).
