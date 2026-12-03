@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   setPauschalGruppenAssignment,
   getVacationIdsFromPackingItems,
@@ -9,11 +8,10 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, canEditPauschalEntries } from '@/lib/permissions'
+import { canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const assignSchema = z.object({
@@ -28,24 +26,17 @@ const assignSchema = z.object({
       })
     )
     .max(2000)
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    if (!canEditPauschalEntries(auth.userContext)) {
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
+    if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, assignSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
 
     const { vacationId, assignments } = body
     if (!vacationId || !Array.isArray(assignments) || assignments.length === 0) {
@@ -58,10 +49,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    const mitreisende = await requireVacationAccess(db, userContext, vacationId)
 
     const packingItemIds = assignments
       .map((a) => a.packingItemId)
@@ -107,8 +95,6 @@ export async function POST(request: NextRequest) {
       success: failed === 0,
       data: { updated, failed, total: assignments.length },
     })
-  } catch (error) {
-    logger.error('Error batch setting pauschal gruppen', error, { route: '/api/packing-items/pauschal-gruppen/batch' })
-    return serverError(error, 'POST /api/packing-items/pauschal-gruppen/batch')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/pauschal-gruppen/batch', schema: assignSchema }
+)

@@ -1,15 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdsFromPackingItems } from '@/lib/db/packing'
 import { setMitreisenderAnzahl } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zId, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const anzahlSchema = z.object({
@@ -24,22 +21,14 @@ const anzahlSchema = z.object({
       })
     )
     .max(2000)
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
 const MAX_BATCH_SIZE = 40
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, anzahlSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { vacationId, updates } = body
     if (!vacationId || !Array.isArray(updates) || updates.length === 0) {
       return NextResponse.json(
@@ -54,10 +43,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const packingItemIds = updates.map((u) => u.packingItemId).filter(Boolean)
     const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)
@@ -96,8 +82,6 @@ export async function POST(request: NextRequest) {
       success: failed === 0,
       data: { updated, failed, total: updates.length },
     })
-  } catch (error) {
-    logger.error('Error batch setting mitreisender anzahl', error, { route: '/api/packing-items/batch-set-mitreisender-anzahl' })
-    return serverError(error, 'POST /api/packing-items/batch-set-mitreisender-anzahl')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/batch-set-mitreisender-anzahl', schema: anzahlSchema }
+)

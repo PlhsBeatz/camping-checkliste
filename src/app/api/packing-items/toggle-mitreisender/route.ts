@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import {
   togglePackingItemForMitreisender,
@@ -9,10 +8,9 @@ import {
 } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, gepacktRequiresParentApproval } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { gepacktRequiresParentApproval } from '@/lib/permissions'
+import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const toggleMitSchema = z.object({
@@ -23,16 +21,8 @@ const toggleMitSchema = z.object({
   anzahl: zCount.nullish(),
 })
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, toggleMitSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
     const { packingItemId, mitreisenderId, gepackt, anzahl } = body
 
     if (!packingItemId || !mitreisenderId || gepackt === undefined) {
@@ -45,14 +35,11 @@ export async function PUT(request: NextRequest) {
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     let mitreisenderName: string | undefined
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      const mitreisende = await requireVacationAccess(db, userContext, vacationId)
       mitreisenderName = mitreisende.find((m) => m.id === mitreisenderId)?.name
     }
 
-    const useVorgemerkt = gepacktRequiresParentApproval(auth.userContext)
+    const useVorgemerkt = gepacktRequiresParentApproval(userContext)
     const success = useVorgemerkt
       ? await togglePackingItemVorgemerktForMitreisender(db, packingItemId, mitreisenderId, gepackt)
       : await togglePackingItemForMitreisender(db, packingItemId, mitreisenderId, gepackt, anzahl)
@@ -96,8 +83,6 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error toggling mitreisender status', error, { route: '/api/packing-items/toggle-mitreisender' })
-    return serverError(error, 'PUT /api/packing-items/toggle-mitreisender')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items/toggle-mitreisender', schema: toggleMitSchema }
+)

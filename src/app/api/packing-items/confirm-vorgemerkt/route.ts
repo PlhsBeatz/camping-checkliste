@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation, getMitreisenderStammdaten } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
+import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import {
   confirmVorgemerktPauschal,
@@ -10,25 +10,19 @@ import {
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/auth'
-import { canAccessVacation, canConfirmVorgemerktForChild } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { canConfirmVorgemerktForChild } from '@/lib/permissions'
+import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
-const confirmSchema = z.object({ packingItemId: zOptId.default(''), mitreisenderId: zOptId.nullish().transform(legacyNull) })
+const confirmSchema = z.object({
+  packingItemId: zOptId.default(''),
+  mitreisenderId: zOptId.nullish().transform(legacyNull),
+})
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, confirmSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { packingItemId, mitreisenderId } = body
 
     if (!packingItemId) {
@@ -40,10 +34,7 @@ export async function POST(request: NextRequest) {
 
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
 
     if (mitreisenderId) {
@@ -52,19 +43,16 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Mitreisender nicht gefunden' }, { status: 404 })
       }
       const childPerms = await getMitreisendeBerechtigungen(db, mitreisenderId)
-      if (!canConfirmVorgemerktForChild(auth.userContext, stamm, childPerms)) {
+      if (!canConfirmVorgemerktForChild(userContext, stamm, childPerms)) {
         return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
       }
-    } else if (!isAdminRole(auth.userContext.role)) {
+    } else if (!isAdminRole(userContext.role)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
 
-    let success: boolean
-    if (mitreisenderId) {
-      success = await confirmVorgemerktForMitreisender(db, packingItemId, mitreisenderId)
-    } else {
-      success = await confirmVorgemerktPauschal(db, packingItemId)
-    }
+    const success = mitreisenderId
+      ? await confirmVorgemerktForMitreisender(db, packingItemId, mitreisenderId)
+      : await confirmVorgemerktPauschal(db, packingItemId)
 
     if (!success) {
       return NextResponse.json(
@@ -107,8 +95,6 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error confirming vorgemerkt', error, { route: '/api/packing-items/confirm-vorgemerkt' })
-    return serverError(error, 'POST /api/packing-items/confirm-vorgemerkt')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/confirm-vorgemerkt', schema: confirmSchema }
+)

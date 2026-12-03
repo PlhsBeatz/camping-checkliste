@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   deletePackingItemsBatch,
   getVacationIdsFromPackingItems,
@@ -9,27 +8,19 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zIdList, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
-const batchDeleteSchema = z.object({ vacationId: zOptId.nullish().transform(legacyNull), itemIds: zIdList().nullish().transform(legacyNull) })
+const batchDeleteSchema = z.object({
+  vacationId: zOptId.nullish().transform(legacyNull),
+  itemIds: zIdList().nullish().transform(legacyNull),
+})
 
 const MAX_BATCH_SIZE = 40
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, batchDeleteSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { vacationId, itemIds } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0) {
       return NextResponse.json({ error: 'vacationId and itemIds required' }, { status: 400 })
@@ -41,10 +32,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const vacationById = await getVacationIdsFromPackingItems(db, itemIds)
     const validIds = filterPackingItemIdsForVacation(vacationById, itemIds, vacationId)
@@ -68,8 +56,6 @@ export async function POST(request: NextRequest) {
         total: itemIds.length,
       },
     })
-  } catch (error) {
-    logger.error('Error batch deleting packing items', error, { route: '/api/packing-items/batch-delete' })
-    return serverError(error, 'POST /api/packing-items/batch-delete')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/batch-delete', schema: batchDeleteSchema }
+)

@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   togglePackingItemForGruppe,
   togglePackingItemVorgemerktForGruppe,
@@ -9,12 +8,11 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation, canEditPauschalEntries, gepacktRequiresParentApproval } from '@/lib/permissions'
+import { canEditPauschalEntries, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const toggleGruppeSchema = z.object({
@@ -23,46 +21,35 @@ const toggleGruppeSchema = z.object({
   gepackt: z.boolean().nullish().transform(legacyNull),
 })
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    if (!canEditPauschalEntries(auth.userContext)) {
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
+    if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, toggleGruppeSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
     const { packingItemId, gruppeId, gepackt } = body
-
     if (!packingItemId || !gruppeId || gepackt === undefined) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
 
-    const isAdmin = isAdminRole(auth.userContext.role)
-    if (!canToggleGruppeCheckbox(gruppeId, auth.userContext.gruppeId, isAdmin)) {
+    const isAdmin = isAdminRole(userContext.role)
+    if (!canToggleGruppeCheckbox(gruppeId, userContext.gruppeId, isAdmin)) {
       return NextResponse.json({ error: 'Keine Berechtigung für diesen Haushalt' }, { status: 403 })
     }
 
-    const useVorgemerkt = gepacktRequiresParentApproval(auth.userContext)
+    const useVorgemerkt = gepacktRequiresParentApproval(userContext)
     const success = useVorgemerkt
       ? await togglePackingItemVorgemerktForGruppe(
           db,
           packingItemId,
           gruppeId,
           gepackt,
-          auth.userContext.mitreisenderId
+          userContext.mitreisenderId
         )
       : await togglePackingItemForGruppe(db, packingItemId, gruppeId, gepackt)
 
@@ -82,9 +69,7 @@ export async function PUT(request: NextRequest) {
                 gruppeId,
                 gepackt: false,
                 gepackt_vorgemerkt: gepackt,
-                gepackt_vorgemerkt_durch: gepackt
-                  ? (auth.userContext.mitreisenderId ?? null)
-                  : null,
+                gepackt_vorgemerkt_durch: gepackt ? (userContext.mitreisenderId ?? null) : null,
               }
             : {
                 op: 'gruppe-gepackt',
@@ -102,8 +87,6 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error toggling gruppe status', error, { route: '/api/packing-items/toggle-gruppe' })
-    return serverError(error, 'PUT /api/packing-items/toggle-gruppe')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items/toggle-gruppe', schema: toggleGruppeSchema }
+)

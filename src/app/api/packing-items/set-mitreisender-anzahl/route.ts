@@ -1,15 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { setMitreisenderAnzahl } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { logger } from '@/lib/logger'
-import { legacyNull, parseJsonBody, serverError, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const setAnzahlSchema = z.object({
@@ -19,16 +16,8 @@ const setAnzahlSchema = z.object({
   transportId: zOptId.nullish(),
 })
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, setAnzahlSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
     const { packingItemId, mitreisenderId, anzahl, transportId } = body
 
     if (!packingItemId || !mitreisenderId || anzahl === undefined || anzahl < 0) {
@@ -40,10 +29,7 @@ export async function PUT(request: NextRequest) {
 
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      if (!canAccessVacation(auth.userContext, mitreisende.map(m => m.id))) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-      }
+      await requireVacationAccess(db, userContext, vacationId)
     }
 
     const success = await setMitreisenderAnzahl(db, packingItemId, mitreisenderId, anzahl, transportId)
@@ -62,8 +48,6 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    logger.error('Error setting mitreisender anzahl', error, { route: '/api/packing-items/set-mitreisender-anzahl' })
-    return serverError(error, 'PUT /api/packing-items/set-mitreisender-anzahl')
-  }
-}
+  },
+  { route: 'PUT /api/packing-items/set-mitreisender-anzahl', schema: setAnzahlSchema }
+)

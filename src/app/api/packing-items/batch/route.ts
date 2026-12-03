@@ -1,13 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
+import type { CloudflareEnv } from '@/lib/db/client'
 import { addPackingItemsBatch, getPacklisteId } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { requireAuth } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
-import { legacyNull, parseJsonBody, serverError, zCount, zId, zOptId, zPauschalGruppenModus, zText } from '@/lib/api-handler'
+import {
+  legacyNull,
+  withAuth,
+  zCount,
+  zId,
+  zOptId,
+  zPauschalGruppenModus,
+  zText,
+} from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const batchSchema = z.object({
@@ -19,24 +25,22 @@ const batchSchema = z.object({
         anzahl: zCount.nullish().transform(legacyNull),
         bemerkung: zText(2000).nullish(),
         transportId: zOptId.nullish(),
-        mitreisende: z.array(z.union([zId, z.object({ id: zId, anzahl: zCount.nullish() })])).max(200).nullish().transform(legacyNull),
+        mitreisende: z
+          .array(z.union([zId, z.object({ id: zId, anzahl: zCount.nullish() })]))
+          .max(200)
+          .nullish()
+          .transform(legacyNull),
         pauschalGruppenModus: zPauschalGruppenModus.nullish().transform(legacyNull),
       })
     )
     .max(1000)
-    .nullish().transform(legacyNull),
+    .nullish()
+    .transform(legacyNull),
 })
 
 /** Batch: mehrere Packlisten-Einträge in einem Request – D1 batch statt N Einzel-INSERTs */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, batchSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     const { vacationId, items } = body
 
     if (!vacationId || !items || !Array.isArray(items) || items.length === 0) {
@@ -46,10 +50,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const mitreisende = await getMitreisendeForVacation(db, vacationId)
-    if (!canAccessVacation(auth.userContext, mitreisende.map((m) => m.id))) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
-    }
+    await requireVacationAccess(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
@@ -67,7 +68,6 @@ export async function POST(request: NextRequest) {
       success: true,
       data: { added: successCount, total: items.length, results },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/packing-items/batch')
-  }
-}
+  },
+  { route: 'POST /api/packing-items/batch', schema: batchSchema }
+)
