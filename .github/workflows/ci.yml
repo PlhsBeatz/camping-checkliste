@@ -51,7 +51,8 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     name: E2E-Smoke
-    timeout-minutes: 20
+    # Suite läuft in CI ~19 min (seiten-durchlauf allein ~6 min) – Puffer gegen Abbruch
+    timeout-minutes: 35
 
     steps:
       - uses: actions/checkout@v7
