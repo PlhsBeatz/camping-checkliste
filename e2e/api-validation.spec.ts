@@ -111,3 +111,66 @@ test('Übergroße oder falsch typisierte Eingaben → 400 mit Feldhinweis', asyn
   })
   expect(keinJson.status()).toBe(400)
 })
+
+test('Urlaubs-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const get = async (url: string, status = 200) => {
+    const res = await request.get(url)
+    const text = await res.text()
+    expect(res.status(), `GET ${url} → ${res.status()}: ${text}`).toBe(status)
+    return JSON.parse(text) as { success: boolean; data?: unknown; error?: string }
+  }
+
+  const urlaub = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+    titel: unique('withAuth-Urlaub'),
+    startdatum: '2027-07-10',
+    enddatum: '2027-07-20',
+  })
+  const id = urlaub.data.id
+
+  // vacations/[id]
+  const detail = await get(`/api/vacations/${id}`)
+  expect(detail.success).toBe(true)
+  await get('/api/vacations/gibt-es-nicht', 404)
+
+  // vacations/campingplaetze: Liste, je Urlaub, Speichern (leer)
+  await get('/api/vacations/campingplaetze')
+  await get(`/api/vacations/campingplaetze?urlaubId=${id}`)
+  await apiJson(request, 'PUT', '/api/vacations/campingplaetze', { urlaubId: id, stays: [] })
+  const ohneId = await request.put('/api/vacations/campingplaetze', { data: { stays: [] } })
+  expect(ohneId.status()).toBe(400)
+
+  // vacations/transports
+  await get(`/api/vacations/transports?vacationId=${id}`)
+  await get('/api/vacations/transports', 400)
+  await apiJson(request, 'PUT', '/api/vacations/transports', { vacationId: id, ensureDefaults: true })
+
+  // Stay-Routen mit unbekannter ID
+  await get('/api/vacations/stays/gibt-es-nicht/emails')
+  const stellplatz = await request.patch('/api/vacations/stays/gibt-es-nicht/stellplatz', {
+    data: { stellplatz_lat: 51.1 },
+  })
+  expect(stellplatz.status()).toBe(404)
+  const ungueltig = await request.patch('/api/vacations/stays/gibt-es-nicht/stellplatz', {
+    data: { stellplatz_lat: 'nord' },
+  })
+  expect(ungueltig.status()).toBe(400)
+
+  // routes
+  const gleich = await apiJson<{ data: { provider: string } }>(request, 'POST', '/api/routes/segment', {
+    fromId: 'a',
+    toId: 'a',
+  })
+  expect(gleich.data.provider).toBe('haversine')
+  const fehlt = await request.post('/api/routes/segment', { data: { fromId: 'a' } })
+  expect(fehlt.status()).toBe(400)
+  const ohnePlatz = await request.post('/api/routes/campingplatz', { data: {} })
+  expect(ohnePlatz.status()).toBe(400)
+
+  // booking-import
+  await get('/api/booking-import?count=1')
+  await get('/api/booking-import')
+  const kaputt = await request.post('/api/booking-import', { data: '{kein json', headers: { 'content-type': 'application/json' } })
+  expect(kaputt.status()).toBe(400)
+  const leer = await request.post('/api/booking-import', { data: { action: 'unbekannt' } })
+  expect(leer.status()).toBe(400)
+})
