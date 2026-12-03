@@ -53,8 +53,7 @@ Staging-Domain `camping-packliste-app-staging.<konto>.workers.dev` als erlaubten
 
 ### 3. Schema übernehmen
 
-Die Migrationskette in `migrations/` baut keine frische DB auf (doppelte `0002`, unnummerierte
-`add_tags_system.sql`). Deshalb das Schema aus Produktion übernehmen – inklusive des Stands der
+Die Migrationskette in `migrations/` baut keine frische DB auf (siehe [`migrations/README.md`](../migrations/README.md)). Deshalb das Schema aus Produktion übernehmen – inklusive des Stands der
 angewendeten Migrationen, damit danach nur neue Migrationen laufen:
 
 ```powershell
