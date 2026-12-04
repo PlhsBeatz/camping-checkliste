@@ -78,6 +78,19 @@ describe('withAuth', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('prüft das feinere Recht (permission) vor dem Body', async () => {
+    const handler = vi.fn(async () => NextResponse.json({ ok: true }))
+    const verboten = vi.fn(() => NextResponse.json({ error: 'Keine Berechtigung (Wartung)' }, { status: 403 }))
+    // Auch bei ungültigem Body zuerst 403 – kein Hinweis auf das Schema für Unberechtigte
+    const res = await withAuth(handler, { route: 'x', schema, permission: verboten })(req('{kaputt'), ctx)
+    expect(res.status).toBe(403)
+    expect(verboten).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u1' }))
+    expect(handler).not.toHaveBeenCalled()
+
+    const erlaubt = await withAuth(handler, { route: 'x', permission: () => null })(req(), ctx)
+    expect(erlaubt.status).toBe(200)
+  })
+
   it('400 bei kaputtem JSON und bei Schemafehlern – mit Feldhinweis', async () => {
     const route = withAuth(vi.fn(), { route: 'x', schema })
     const kaputt = await route(req('{nicht json'), ctx)

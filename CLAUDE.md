@@ -26,7 +26,7 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - Daten: D1 (`camping-db`), Fotos: R2 (`CAMPING_PHOTOS`), Echtzeit-Sync: Durable Object `PackingSyncDO`.
 - Offline: Dexie (IndexedDB) + Serwist-Service-Worker; Mutationen laufen über eine Queue.
 - API-Routen: `src/app/api/**/route.ts`. **Neue Routen nur mit `withAuth` + zod-Schema** aus
-  `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, Body/Query per `schema`/`query`,
+  `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, feinere Rechte wie Wartung per `permission`, Body/Query per `schema`/`query`,
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
   `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.

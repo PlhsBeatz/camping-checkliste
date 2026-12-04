@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getVerbrauchMessungen, createVerbrauchMessung } from '@/lib/db/verbrauch'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { verbrauchUebersichtCutoffYmd } from '@/lib/verbrauch-uebersicht'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -20,20 +19,21 @@ const createSchema = z.object({
   notizen: zText(5000).nullish(),
 })
 
+const listQuery = z.object({
+  typ: zText(100).optional(),
+  urlaubId: zOptId.optional(),
+  since: z.string().max(20).optional(),
+  all: z.string().max(5).optional(),
+  ereignisse: z.string().max(5).optional(),
+})
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-    const { searchParams } = new URL(request.url)
-    const typ = searchParams.get('typ')
-    const urlaubId = searchParams.get('urlaubId')
-    const sinceParam = searchParams.get('since')
-    const all = searchParams.get('all') === '1'
-    const ereignisseParam = searchParams.get('ereignisse')
-    const withEreignisse = ereignisseParam !== '0'
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const typ = query.typ
+    const urlaubId = query.urlaubId
+    const sinceParam = query.since
+    const all = query.all === '1'
+    const withEreignisse = query.ereignisse !== '0'
 
     const sinceYmd = all
       ? undefined
@@ -41,8 +41,6 @@ export async function GET(request: NextRequest) {
         ? sinceParam
         : verbrauchUebersichtCutoffYmd()
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const items = await getVerbrauchMessungen(db, {
       typ: typ ?? undefined,
       urlaubId: urlaubId ?? undefined,
@@ -50,27 +48,16 @@ export async function GET(request: NextRequest) {
       withEreignisse,
     })
     return NextResponse.json({ success: true, data: items })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/verbrauch-messungen')
-  }
-}
+  },
+  { route: 'GET /api/verbrauch-messungen', query: listQuery, permission: requireReadWartung }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     if (!body.typ) {
       return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const item = await createVerbrauchMessung(db, body)
     if (!item) {
       return NextResponse.json(
@@ -79,7 +66,6 @@ export async function POST(request: NextRequest) {
       )
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/verbrauch-messungen')
-  }
-}
+  },
+  { route: 'POST /api/verbrauch-messungen', schema: createSchema, permission: requireWriteWartung }
+)

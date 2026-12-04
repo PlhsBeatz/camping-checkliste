@@ -109,8 +109,13 @@ export interface WithAuthOptions<
   schema?: TBody
   /** Schema für Query-Parameter (Werte sind Strings – ggf. `z.coerce`) */
   query?: TQuery
-  /** Mindestrolle; feinere Rechte (Wartung, Optimierung …) im Handler über `userContext` */
+  /** Mindestrolle; feinere Rechte (Wartung, Optimierung …) über `permission` */
   role?: RequiredRole
+  /**
+   * Feineres Recht nach der Rolle, vor dem Body-Parsing – z. B. `requireWriteWartung`.
+   * Gibt eine Fehlerantwort (403) oder `null` zurück.
+   */
+  permission?: (userContext: UserContext) => NextResponse | null
 }
 
 type Infer<T> = T extends z.ZodType ? z.infer<T> : undefined
@@ -151,6 +156,10 @@ export function withAuth<
         if (err) return err
       } else if (options.role === 'system_admin') {
         const err = requireSystemAdmin(userContext)
+        if (err) return err
+      }
+      if (options.permission) {
+        const err = options.permission(userContext)
         if (err) return err
       }
 

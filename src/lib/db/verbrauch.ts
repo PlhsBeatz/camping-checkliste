@@ -920,7 +920,9 @@ export async function updateVerbrauchEreignis(
     menge: number
     datum: string | null
     notizen: string | null
-  }>
+  }>,
+  /** Nur ändern, wenn das Ereignis zu dieser Messung gehört (sonst null, nichts geändert) */
+  messungId?: string
 ): Promise<VerbrauchEreignisMutationResult | null> {
   try {
     const row = await db
@@ -931,6 +933,7 @@ export async function updateVerbrauchEreignis(
       .bind(id)
       .first<Record<string, unknown>>()
     if (!row) return null
+    if (messungId !== undefined && row.messung_id !== messungId) return null
     const existing = mapEreignisRow(row)
 
     const fields: string[] = []
@@ -985,7 +988,9 @@ export async function updateVerbrauchEreignis(
 
 export async function deleteVerbrauchEreignis(
   db: D1Database,
-  id: string
+  id: string,
+  /** Nur löschen, wenn das Ereignis zu dieser Messung gehört */
+  messungId?: string
 ): Promise<{ ok: true; messung: VerbrauchMessung | null } | { ok: false }> {
   try {
     const row = await db
@@ -993,6 +998,7 @@ export async function deleteVerbrauchEreignis(
       .bind(id)
       .first<{ messung_id: string }>()
     if (!row) return { ok: false }
+    if (messungId !== undefined && row.messung_id !== messungId) return { ok: false }
     const r = await db.prepare('DELETE FROM verbrauch_ereignisse WHERE id = ?').bind(id).run()
     const deleted = r.success && (r.meta?.changes ?? 0) > 0
     if (!deleted) return { ok: false }

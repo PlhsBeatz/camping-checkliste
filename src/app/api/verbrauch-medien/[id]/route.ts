@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getVerbrauchMedium,
   updateVerbrauchMedium,
   deleteVerbrauchMedium,
 } from '@/lib/db/verbrauch'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zText, zWeight } from '@/lib/api-handler'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { legacyNull, withAuth, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zVerbrauchMessmodus } from '@/lib/api-schemas'
 
@@ -22,75 +21,35 @@ const updateSchema = z.object({
   ist_aktiv: z.boolean().nullish().transform(legacyNull),
 })
 
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const item = await getVerbrauchMedium(db, id)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const item = await getVerbrauchMedium(db, params.id)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/verbrauch-medien/[id]')
-  }
-}
+  },
+  { route: 'GET /api/verbrauch-medien/[id]', permission: requireReadWartung }
+)
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteWartung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id } = await params
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const item = await updateVerbrauchMedium(db, id, body)
+export const PUT = withAuth<{ id: string }, typeof updateSchema>(
+  async ({ db, body, params }) => {
+    const item = await updateVerbrauchMedium(db, params.id, body)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/verbrauch-medien/[id]')
-  }
-}
+  },
+  { route: 'PUT /api/verbrauch-medien/[id]', schema: updateSchema, permission: requireWriteWartung }
+)
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteWartung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const ok = await deleteVerbrauchMedium(db, id)
+export const DELETE = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const ok = await deleteVerbrauchMedium(db, params.id)
     if (!ok) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/verbrauch-medien/[id]')
-  }
-}
+  },
+  { route: 'DELETE /api/verbrauch-medien/[id]', permission: requireWriteWartung }
+)
