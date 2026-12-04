@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   getEquipmentItem,
   createEquipmentItem,
@@ -9,9 +9,8 @@ import {
   replaceEquipmentInFuturePacklisten,
 } from '@/lib/db/equipment'
 import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -41,25 +40,14 @@ const replaceSchema = z.object({
 })
 
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, replaceSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-    if (!body.source_id || !body.was || !body.kategorie_id) {
+export const POST = withAuth(
+  async ({ db, body }) => {    if (!body.source_id || !body.was || !body.kategorie_id) {
       return NextResponse.json(
         { error: 'source_id, was und kategorie_id sind erforderlich' },
         { status: 400 }
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const source = await getEquipmentItem(db, body.source_id)
     if (!source) {
       return NextResponse.json({ error: 'Quell-Gegenstand nicht gefunden' }, { status: 404 })
@@ -134,7 +122,6 @@ export async function POST(request: NextRequest) {
       success: true,
       data: { source: retired, successor: successor ?? created },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/equipment-items/replace')
-  }
-}
+  },
+  { route: 'POST /api/equipment-items/replace', schema: replaceSchema, role: 'admin' }
+)

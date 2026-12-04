@@ -1,5 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getMitreisendenGruppen,
   createMitreisendenGruppe,
@@ -7,8 +6,7 @@ import {
   deleteMitreisendenGruppe,
   countMitreisendeInGruppe,
 } from '@/lib/db/mitreisende'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const gruppeFields = {
@@ -23,34 +21,18 @@ const createSchema = z.object(gruppeFields)
 
 const updateSchema = z.object({ ...gruppeFields, id: zOptId.nullish().transform(legacyNull) })
 
+const idQuery = z.object({ id: zOptId.optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db }) => {
     const gruppen = await getMitreisendenGruppen(db)
     return NextResponse.json({ success: true, data: gruppen })
-  } catch (error) {
-    return serverError(error, 'GET /api/mitreisenden-gruppen')
-  }
-}
+  },
+  { route: 'GET /api/mitreisenden-gruppen', role: 'admin' }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     const name = body.name?.trim()
     if (!name) {
       return NextResponse.json({ success: false, error: 'Name ist erforderlich' }, { status: 400 })
@@ -64,23 +46,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Haushalt konnte nicht erstellt werden' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: { id } })
-  } catch (error) {
-    return serverError(error, 'POST /api/mitreisenden-gruppen')
-  }
-}
+  },
+  { route: 'POST /api/mitreisenden-gruppen', schema: createSchema, role: 'admin' }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
@@ -96,20 +67,13 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Haushalt konnte nicht aktualisiert werden' }, { status: 400 })
     }
     return NextResponse.json({ success: true })
-  } catch (error) {
-    return serverError(error, 'PUT /api/mitreisenden-gruppen')
-  }
-}
+  },
+  { route: 'PUT /api/mitreisenden-gruppen', schema: updateSchema, role: 'admin' }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const id = new URL(request.url).searchParams.get('id')
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
@@ -130,7 +94,6 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Haushalt konnte nicht gelöscht werden' }, { status: 400 })
     }
     return NextResponse.json({ success: true })
-  } catch (error) {
-    return serverError(error, 'DELETE /api/mitreisenden-gruppen')
-  }
-}
+  },
+  { route: 'DELETE /api/mitreisenden-gruppen', query: idQuery, role: 'admin' }
+)
