@@ -1,18 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import {
   getCampingplatzById,
   getCampingplatzFotos,
   createCampingplatzFoto,
   updateCampingplatzFotoR2,
 } from '@/lib/db/campingplaetze'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import {
   buildCampingplatzFotoObjectKey,
   fetchGooglePlacePhotoBytes,
 } from '@/lib/campingplatz-foto-import'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
-import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zTextList } from '@/lib/api-schemas'
 
@@ -23,26 +22,17 @@ const fotoPostSchema = z.object({
   setAsCover: z.boolean().nullish().transform(legacyNull),
 })
 
-
 /** Nach clientseitiger Kompression i. d. R. deutlich kleiner; großzügiges Limit für Roh-Uploads (z. B. Mobilfotos). */
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const { id } = await context.params
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const { id } = params
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const cp = await getCampingplatzById(db, id)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
@@ -50,28 +40,18 @@ export async function GET(
 
     const fotos = await getCampingplatzFotos(db, id)
     return NextResponse.json({ success: true, data: fotos })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/campingplaetze/[id]/fotos')
-  }
-}
+  },
+  { route: 'GET /api/campingplaetze/[id]/fotos' }
+)
 
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id: campingplatzId } = await context.params
+/** Body ist entweder multipart (Upload) oder JSON (Google-Foto) – daher kein `schema` in withAuth */
+export const POST = withAuth<{ id: string }>(
+  async ({ request, db, env, params }) => {
+    const { id: campingplatzId } = params
     if (!campingplatzId) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const cp = await getCampingplatzById(db, campingplatzId)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
@@ -165,7 +145,6 @@ export async function POST(
     }
 
     return NextResponse.json({ success: true, data: foto }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/campingplaetze/[id]/fotos')
-  }
-}
+  },
+  { route: 'POST /api/campingplaetze/[id]/fotos', role: 'admin' }
+)
