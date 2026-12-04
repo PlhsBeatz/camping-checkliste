@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { upsertPushSubscription } from '@/lib/db/push-subscriptions'
+import { deleteOwnPushSubscription, upsertPushSubscription } from '@/lib/db/push-subscriptions'
 import { getVapidConfigStatus } from '@/lib/web-push'
 import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
@@ -54,12 +54,13 @@ export const POST = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, body }) => {    if (!body.endpoint) {
+  async ({ db, body, userContext }) => {
+    if (!body.endpoint) {
       return NextResponse.json({ success: false, error: 'endpoint required' }, { status: 400 })
     }
 
-    const { deletePushSubscriptionByEndpoint } = await import('@/lib/db/push-subscriptions')
-    await deletePushSubscriptionByEndpoint(db, body.endpoint)
+    // Nur das eigene Abo – fremde Endpoints bleiben unberührt (Antwort trotzdem success, wie bisher idempotent)
+    await deleteOwnPushSubscription(db, userContext.userId, body.endpoint)
     return NextResponse.json({ success: true })
   },
   { route: 'DELETE /api/push/subscribe', schema: unsubscribeSchema }
