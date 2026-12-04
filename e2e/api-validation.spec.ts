@@ -1200,6 +1200,37 @@ test('Campingplatz-Routen nach Umstellung auf withAuth (#346)', async ({ request
   await status(await request.get(`/api/campingplaetze/${cp.id}`), 404, 'GET nach Löschen')
 })
 
+test('Feedback-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  // Lesend: Roadmap, eigene Meldungen, unbekannte Meldung
+  const roadmap = (await status(await request.get('/api/feedback/roadmap'), 200, 'GET Roadmap')).data as {
+    upcoming: unknown[]
+    unscheduled: unknown[]
+  }
+  expect(Array.isArray(roadmap.upcoming)).toBe(true)
+  const mine = (await status(await request.get('/api/feedback/mine'), 200, 'GET eigene Meldungen')).data
+  expect(Array.isArray(mine)).toBe(true)
+  await status(await request.get('/api/feedback/mine/gibt-es-nicht'), 404, 'GET unbekannte Meldung')
+
+  // Melden: nur Validierung – ein gültiger Aufruf legte mit Token ein echtes GitHub-Issue an
+  await status(
+    await request.post('/api/feedback', { data: '{kaputt', headers: { 'Content-Type': 'application/json' } }),
+    400,
+    'POST kaputtes JSON'
+  )
+  await status(
+    await request.post('/api/feedback', { data: { title: 'x'.repeat(201), description: 'd', type: 'bug' } }),
+    400,
+    'POST Titel zu lang'
+  )
+  await status(await request.post('/api/feedback', { data: { title: 42, type: 'bug' } }), 400, 'POST Titel keine Zeichenkette')
+})
+
 test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()

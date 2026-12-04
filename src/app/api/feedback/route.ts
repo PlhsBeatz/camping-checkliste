@@ -1,13 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   buildFeedbackIssueBody,
   createFeedbackIssue,
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { formatAppVersionDisplay } from '@/lib/app-version'
-import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const feedbackSchema = z.object({
@@ -15,7 +13,6 @@ const feedbackSchema = z.object({
   description: zText(10_000).nullish().transform(legacyNull),
   type: zText(50).nullish().transform(legacyNull),
 })
-
 
 const MAX_TITLE = 120
 const MAX_DESCRIPTION = 4000
@@ -25,13 +22,9 @@ function isFeedbackType(v: unknown): v is FeedbackType {
   return v === 'bug' || v === 'enhancement'
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-
-    if (!process.env.GITHUB_TOKEN?.trim()) {
+export const POST = withAuth(
+  async ({ request, db, env, body, userContext }) => {
+    if (!env.GITHUB_TOKEN?.trim()) {
       return NextResponse.json(
         {
           success: false,
@@ -40,10 +33,6 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       )
     }
-
-    const parsedBody = await parseJsonBody(request, feedbackSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
 
     const title = typeof body.title === 'string' ? body.title.trim() : ''
     const description =
@@ -71,9 +60,6 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
 
     const countRow = await db
       .prepare(
@@ -138,7 +124,6 @@ export async function POST(request: NextRequest) {
         type,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/feedback')
-  }
-}
+  },
+  { route: 'POST /api/feedback', schema: feedbackSchema }
+)
