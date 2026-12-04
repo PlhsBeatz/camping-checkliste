@@ -1273,6 +1273,31 @@ test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request 
   expect(prefill.sampleCount).toBe(0)
 })
 
+test('Hinweise-Routen (attention) nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string; badgeCount?: number }) : {}
+  }
+  const raw = (body: string) =>
+    request.post('/api/attention/snooze', { data: body, headers: { 'Content-Type': 'application/json' } })
+
+  // Feed: Zähler, voll, mit Position
+  const zaehler = await status(await request.get('/api/attention?count=1'), 200, 'GET Zähler')
+  expect(typeof zaehler.badgeCount).toBe('number')
+  const feed = (await status(await request.get('/api/attention?lat=51.3&lng=9.5'), 200, 'GET Feed')).data as { items: unknown[] }
+  expect(Array.isArray(feed.items)).toBe(true)
+
+  // Zurückstellen: Validierung und unbekannter Eintrag
+  await status(await raw('{kaputt'), 400, 'POST kaputtes JSON')
+  await status(await raw('[1]'), 400, 'POST kein Objekt')
+  await status(await request.post('/api/attention/snooze', { data: { days: 3 } }), 400, 'POST ohne item_key')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', days: 3, until: '2030-01-01' } }), 400, 'POST days und until')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', days: 5 } }), 400, 'POST days ungültig')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', until: 'morgen' } }), 400, 'POST until ungültig')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'gibt-es-nicht', days: '3' } }), 404, 'POST unbekannter Eintrag')
+})
+
 test('Auth-Routen (assign-me, logout-all) nach Umstellung auf withAuth (#346)', async ({ request, playwright, baseURL }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()
