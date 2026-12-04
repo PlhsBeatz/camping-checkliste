@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
-import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 // Das Bundle selbst prüft normalizeImportBundle (Struktur, Versionen, Warnungen)
@@ -12,13 +11,9 @@ const importSchema = z.object({
   bundle: z.unknown(),
 })
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
+/** Body ist multipart (ZIP/JSON-Datei) oder JSON – daher kein `schema` in withAuth */
+export const POST = withAuth(
+  async ({ request, db, env }) => {
     const contentType = request.headers.get('content-type') || ''
 
     let dryRun = false
@@ -88,8 +83,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const r2Bucket = await getCampingPhotosR2(env)
     const result = await importBackupBundle(db, bundle, {
       dryRun,
@@ -103,7 +96,6 @@ export async function POST(request: NextRequest) {
       success: result.errors.length === 0,
       data: result,
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/admin/data-import')
-  }
-}
+  },
+  { route: 'POST /api/admin/data-import', role: 'system_admin' }
+)

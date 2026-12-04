@@ -1,5 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { APP_VERSION } from '@/lib/app-version'
 import {
   APP_RELEASES_PAGE_SIZE,
@@ -8,14 +7,15 @@ import {
   findReleaseForAppVersion,
   normalizeVersionTag,
 } from '@/lib/github-feedback'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
+/** Ungültige Seite → 1 (wie bisher) */
+const releasesQuery = z.object({ page: z.string().max(20).optional() })
 
-    if (!process.env.GITHUB_TOKEN?.trim()) {
+export const GET = withAuth(
+  async ({ env, query }) => {
+    if (!env.GITHUB_TOKEN?.trim()) {
       return NextResponse.json(
         {
           success: false,
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const pageParam = Number(request.nextUrl.searchParams.get('page') || '1')
+    const pageParam = Number(query.page || '1')
     const page = Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1
     const perPage = APP_RELEASES_PAGE_SIZE
 
@@ -56,7 +56,6 @@ export async function GET(request: NextRequest) {
         },
       }
     )
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/app/releases')
-  }
-}
+  },
+  { route: 'GET /api/app/releases', query: releasesQuery }
+)

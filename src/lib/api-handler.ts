@@ -18,6 +18,10 @@
  * - 401/403 wie `requireAuth` / `requireAdmin` / `requireSystemAdmin`
  * - 500: generische Meldung an den Client, Details nur ins Log
  * - `throw new ApiError(404, 'Nicht gefunden')` im Handler für bewusste Fehlerantworten
+ *
+ * Ausnahmen (Routen ohne `withAuth`, z. B. Login, Token-Endpunkte, Cron) stehen mit Begründung in
+ * `API_ROUTES_OHNE_WITHAUTH` (unten re-exportiert); ein Wächter-Test meldet jede andere Route
+ * ohne `withAuth`.
  */
 
 import { NextResponse } from 'next/server'
@@ -29,6 +33,8 @@ import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
 import type { UserContext } from '@/lib/permissions'
 import type { AuthSession } from '@/lib/auth'
+
+export { API_ROUTES_OHNE_WITHAUTH } from '@/lib/api-routes-ohne-withauth'
 
 /** Meldung bei 500 – bewusst ohne Details (SQL, Schema, Stacktraces). */
 export const INTERNAL_ERROR_MESSAGE = 'Interner Serverfehler'

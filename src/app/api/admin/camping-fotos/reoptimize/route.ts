@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { listCampingplatzFotosWithR2Keys, updateCampingplatzFotoR2 } from '@/lib/db/campingplaetze'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
-import { formatZodError, legacyNull, serverError } from '@/lib/api-handler'
+import { formatZodError, legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const reoptimizeSchema = z.object({
@@ -67,13 +66,9 @@ function getReoptimizeMaxDecodeMegapixels(): number {
  *
  * Echter Lauf: mehrstufig mit `batchOffset` — Client ruft wiederholt auf, bis `complete: true`.
  */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
+/** Ohne `schema` in withAuth: leerer oder fehlender Body ist hier erlaubt (Standardwerte) */
+export const POST = withAuth(
+  async ({ request, db, env }) => {
     // Leerer oder fehlender Body ist erlaubt (Standardwerte)
     let raw: unknown = {}
     try {
@@ -90,8 +85,6 @@ export async function POST(request: NextRequest) {
     const dryRun = body.dryRun === true
     const batchOffset = Math.max(0, Math.floor(Number(body.batchOffset ?? 0)))
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) {
       return NextResponse.json({ success: false, error: 'R2-Speicher nicht konfiguriert' }, { status: 503 })
@@ -203,7 +196,6 @@ export async function POST(request: NextRequest) {
         errors,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/admin/camping-fotos/reoptimize')
-  }
-}
+  },
+  { route: 'POST /api/admin/camping-fotos/reoptimize', role: 'admin' }
+)
