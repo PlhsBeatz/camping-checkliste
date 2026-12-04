@@ -1,27 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getOptimierungFotoById } from '@/lib/db/optimierungen'
-import { requireAuth, requireReadOptimierung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { requireReadOptimierung } from '@/lib/api-auth'
+import { withAuth } from '@/lib/api-handler'
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ fotoId: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadOptimierung(auth.userContext)
-    if (readErr) return readErr
-
-    const { fotoId } = await context.params
-    if (!fotoId) {
-      return NextResponse.json({ error: 'Fehlende Foto-ID' }, { status: 400 })
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const foto = await getOptimierungFotoById(db, fotoId)
+export const GET = withAuth<{ fotoId: string }>(
+  async ({ db, env, params }) => {
+    const foto = await getOptimierungFotoById(db, params.fotoId)
     if (!foto?.r2_object_key) {
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }
@@ -46,7 +31,6 @@ export async function GET(
         'Cache-Control': 'private, max-age=604800',
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/optimierungen/fotos/[fotoId]/image')
-  }
-}
+  },
+  { route: 'GET /api/optimierungen/fotos/[fotoId]/image', permission: requireReadOptimierung }
+)
