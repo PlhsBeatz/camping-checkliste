@@ -75,18 +75,14 @@ const DIAG = `(() => {
   window.addEventListener('error', (e) => {
     log.push({ t: Math.round(performance.now() - t0), event: 'error', msg: String(e.message).slice(0, 80), rs: document.readyState })
   })
-  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
-    renderers: new Map(), supportsFiber: true, isDisabled: false,
-    inject() { log.push({ t: Math.round(performance.now() - t0), event: 'react-inject', rs: document.readyState }); return 1 },
-    onScheduleFiberRoot() {},
-    onCommitFiberRoot() { if (log.filter((l) => l.event === 'commit').length < 3) log.push({ t: Math.round(performance.now() - t0), event: 'commit', rs: document.readyState }) },
-    onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
-  }
 })()`
 
 test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) => {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(`${page.url()}: ${err.message}`))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /hydrat/i.test(m.text())) console.log(`[console] ${page.url()}: ${m.text().slice(0, 6000)}`)
+  })
   await page.addInitScript(DIAG)
   const docs = new Map<string, string>()
   page.on('response', async (res) => {
