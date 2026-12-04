@@ -1,34 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getPackingItems } from '@/lib/db/packing'
 import { getVacation, getVacations } from '@/lib/db/vacations'
 import { getWartungStatusForIntegration } from '@/lib/db/wartung'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import {
   buildTripStatusPayload,
   computePackingProgress,
   findRelevantVacation,
   getDepartureDate,
 } from '@/lib/trip-readiness'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
 
 const ENDPOINTS = ['trip-status', 'open-items', 'vacations', 'wartung-status'] as const
 type PreviewEndpoint = (typeof ENDPOINTS)[number]
+
+const previewQuery = z.object({ endpoint: zText(50).optional(), vacationId: zOptId.optional() })
 
 function isPreviewEndpoint(v: string | null): v is PreviewEndpoint {
   return v != null && (ENDPOINTS as readonly string[]).includes(v)
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { searchParams } = new URL(request.url)
-    const endpoint = searchParams.get('endpoint')
-    const vacationId = searchParams.get('vacationId')
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const endpoint = query.endpoint ?? null
+    const vacationId = query.vacationId ?? null
 
     if (!isPreviewEndpoint(endpoint)) {
       return NextResponse.json(
@@ -36,9 +31,6 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       )
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
 
     if (endpoint === 'wartung-status') {
       const data = await getWartungStatusForIntegration(db)
@@ -105,7 +97,6 @@ export async function GET(request: NextRequest) {
       success: true,
       data: buildTripStatusPayload(vacation, items),
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/integrations/preview')
-  }
-}
+  },
+  { route: 'GET /api/integrations/preview', role: 'system_admin', query: previewQuery }
+)

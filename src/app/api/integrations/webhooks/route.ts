@@ -1,8 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getPackingItems } from '@/lib/db/packing'
 import { getVacations } from '@/lib/db/vacations'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import {
   ALL_INTEGRATION_EVENT_TYPES,
   createIntegrationWebhook,
@@ -14,7 +12,7 @@ import {
 } from '@/lib/integration-db'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const createSchema = z.object({
@@ -33,6 +31,7 @@ const updateSchema = z.object({
 
 const actionSchema = z.object({ id: zOptId.nullish().transform(legacyNull), action: zText(50).nullish().transform(legacyNull) })
 
+const idQuery = z.object({ id: zOptId.optional() })
 
 function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {
   if (!Array.isArray(v)) return undefined
@@ -41,32 +40,16 @@ function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {
   )
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db }) => {
     const webhooks = await listIntegrationWebhooks(db)
     return NextResponse.json({ success: true, data: webhooks })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/integrations/webhooks')
-  }
-}
+  },
+  { route: 'GET /api/integrations/webhooks', role: 'system_admin' }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     const name = body.name?.trim()
     const url = body.url?.trim()
     if (!name || !url) {
@@ -74,8 +57,6 @@ export async function POST(request: NextRequest) {
     }
 
     const signing_secret = generateWebhookSecret()
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const created = await createIntegrationWebhook(db, {
       name,
       url,
@@ -99,27 +80,16 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     )
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/integrations/webhooks')
-  }
-}
+  },
+  { route: 'POST /api/integrations/webhooks', role: 'system_admin', schema: createSchema }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body }) => {
     if (!body.id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const ok = await updateIntegrationWebhook(db, body.id, {
       name: body.name,
       url: body.url,
@@ -131,53 +101,33 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/integrations/webhooks')
-  }
-}
+  },
+  { route: 'PUT /api/integrations/webhooks', role: 'system_admin', schema: updateSchema }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id ?? null
     if (!id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const ok = await deleteIntegrationWebhook(db, id)
     if (!ok) {
       return NextResponse.json({ error: 'Webhook nicht gefunden' }, { status: 404 })
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/integrations/webhooks')
-  }
-}
+  },
+  { route: 'DELETE /api/integrations/webhooks', role: 'system_admin', query: idQuery }
+)
 
-export async function PATCH(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, actionSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PATCH = withAuth(
+  async ({ db, body }) => {
     if (body.action !== 'test' || !body.id) {
       return NextResponse.json({ error: 'action=test und id erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const vacations = await getVacations(db)
     const vacation = findRelevantVacation(vacations)
     if (!vacation) {
@@ -188,7 +138,6 @@ export async function PATCH(request: NextRequest) {
     const result = await deliverTestWebhook(db, body.id, payload)
 
     return NextResponse.json({ success: result.success, data: result })
-  } catch (error: unknown) {
-    return serverError(error, 'PATCH /api/integrations/webhooks')
-  }
-}
+  },
+  { route: 'PATCH /api/integrations/webhooks', role: 'system_admin', schema: actionSchema }
+)
