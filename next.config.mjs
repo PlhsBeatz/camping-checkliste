@@ -95,22 +95,6 @@ const nextConfig = {
       'lucide-react',
     ],
   },
-  // DEBUG #418: im E2E-Build React-Development-Builds im Client, damit Hydration-Diffs lesbar sind
-  webpack(config, { isServer, webpack }) {
-    if (!isServer && skipBuildChecks) {
-      for (const name of ['react-dom-client', 'react-dom', 'react', 'react-jsx-runtime']) {
-        config.plugins.push(
-          new webpack.NormalModuleReplacementPlugin(
-            new RegExp(`[\\\\/]cjs[\\\\/]${name}\\.production\\.js$`),
-            (res) => {
-              res.request = res.request.replace(`${name}.production.js`, `${name}.development.js`)
-            }
-          )
-        )
-      }
-    }
-    return config
-  },
   async headers() {
     return [
       {

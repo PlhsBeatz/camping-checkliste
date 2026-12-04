@@ -75,6 +75,43 @@ const DIAG = `(() => {
   window.addEventListener('error', (e) => {
     log.push({ t: Math.round(performance.now() - t0), event: 'error', msg: String(e.message).slice(0, 80), rs: document.readyState })
   })
+  // Client-Baum (Host-Fibers) beim ersten Commit mitschneiden
+  const dump = (f, d, out) => {
+    for (let c = f; c; c = c.sibling) {
+      let next = d
+      if (c.tag === 5 || c.tag === 26 || c.tag === 27) {
+        const p = c.memoizedProps || {}
+        let s = c.type
+        for (const a of ['id', 'rel', 'href', 'src', 'name', 'hidden', 'role', 'precedence', 'async']) if (p[a] != null && p[a] !== false) s += '[' + a + '=' + String(p[a]).slice(-50) + ']'
+        if (p.className) s += '.' + String(p.className).slice(0, 40)
+        if (typeof p.children === 'string' || typeof p.children === 'number') s += ' "' + String(p.children).slice(0, 40) + '"'
+        out.push('  '.repeat(d) + (c.tag === 26 ? '(hoistable) ' : '') + s)
+        next = d + 1
+      } else if (c.tag === 6) {
+        out.push('  '.repeat(d) + '#text "' + String(c.memoizedProps).slice(0, 40) + '"')
+      } else if (c.tag === 13) {
+        out.push('  '.repeat(d) + '<Suspense' + (c.memoizedState ? ' state=' + (c.memoizedState.dehydrated ? 'dehydrated' : 'fallback') : '') + '>')
+        next = d + 1
+      }
+      if (out.length < 400 && c.child) dump(c.child, next, out)
+    }
+  }
+  let commits = 0
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    renderers: new Map(), supportsFiber: true, isDisabled: false,
+    inject() { log.push({ t: Math.round(performance.now() - t0), event: 'react-inject', rs: document.readyState }); return 1 },
+    onScheduleFiberRoot() {},
+    onCommitFiberRoot(id, root) {
+      commits++
+      if (commits <= 2) {
+        const out = []
+        try { dump(root.current.child, 0, out) } catch (err) { out.push('dump failed ' + err) }
+        log.push({ t: Math.round(performance.now() - t0), event: 'commit', n: commits, rs: document.readyState })
+        window['__tree' + commits] = out.join('\\n')
+      }
+    },
+    onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
+  }
 })()`
 
 test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) => {
@@ -108,11 +145,19 @@ test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) =
       await gotoHydrated(page, url)
       await expect(page.getByRole('status', { name: /geladen/i })).toHaveCount(0, { timeout: 60_000 })
       await expect(page.getByText(/Application error|Unhandled Runtime Error/i)).toHaveCount(0)
+      if (round === 0 && (url === '/einstellungen/kategorien' || url === '/urlaube') && errors.length === before) {
+        const ok = await page.evaluate(() => (window as unknown as { __tree1?: string }).__tree1 ?? null)
+        console.log(`[diag-ok] ${url}: tree1=\n${ok}`)
+      }
       if (errors.length > before) {
         const diag = await page.evaluate(() => ({
           log: (window as unknown as { __diag: unknown[] }).__diag,
           dclHtml: (window as unknown as { __dclHtml?: string }).__dclHtml ?? null,
+          tree1: (window as unknown as { __tree1?: string }).__tree1 ?? null,
+          tree2: (window as unknown as { __tree2?: string }).__tree2 ?? null,
         }))
+        console.log(`[diag] ${url}: tree1=\n${diag.tree1}`)
+        console.log(`[diag] ${url}: tree2=\n${diag.tree2}`)
         const served = docs.get(new URL(page.url()).pathname) ?? null
         // Parser-Einfügungen ausblenden: nur Einträge nach DOMContentLoaded oder Attribut-/Textänderungen
         const dclIdx = diag.log.findIndex((l) => (l as { event?: string }).event === 'DOMContentLoaded')
