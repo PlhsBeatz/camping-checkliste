@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { researchDraftGaps } from '@/lib/platzplan-research'
-import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const previewSchema = z.object({
@@ -13,18 +12,8 @@ const previewSchema = z.object({
   platzplan_url_vorlage: zText(2000).nullish(),
 })
 
-
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, previewSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ env, body }) => {
     const name = body.name?.trim() ?? ''
     if (!name && !body.webseite?.trim()) {
       return NextResponse.json(
@@ -42,11 +31,10 @@ export async function POST(request: NextRequest) {
         platzplan_url: body.platzplan_url ?? null,
         platzplan_url_vorlage: body.platzplan_url_vorlage ?? null,
       },
-      { apiKey: process.env.OPENROUTER_API_KEY?.trim() ?? null, maxPages: 8 }
+      { apiKey: env.OPENROUTER_API_KEY?.trim() ?? null, maxPages: 8 }
     )
 
     return NextResponse.json({ success: true, data: result })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/campingplaetze/research-preview')
-  }
-}
+  },
+  { route: 'POST /api/campingplaetze/research-preview', role: 'admin', schema: previewSchema }
+)

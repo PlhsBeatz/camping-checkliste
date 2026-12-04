@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import {
   getCampingplaetze,
   getUrlaubCountByCampingplatzIds,
@@ -15,14 +15,13 @@ import {
   deleteRoutesForCampingplatz,
   getRoutesForUserAndCampingplatzIds,
 } from '@/lib/db/campingplatz-routes'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { CampingplatzTyp } from '@/lib/db/types'
 import { getUserById } from '@/lib/db/users'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zTextList } from '@/lib/api-schemas'
 
@@ -76,26 +75,23 @@ const updateSchema = z.object({
   oeffnungszeiten: zText(2000).nullish(),
 })
 
+const listQuery = z.object({ includeArchived: z.string().optional() })
+const deleteQuery = z.object({ id: zOptId.optional(), forceArchive: z.string().optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { searchParams } = new URL(request.url)
-    const includeArchived = searchParams.get('includeArchived') === 'true'
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    const includeArchived = query.includeArchived === 'true'
 
     const campingplaetze = await getCampingplaetze(db, { includeArchived })
     const ids = campingplaetze.map((c) => c.id)
     const counts = await getUrlaubCountByCampingplatzIds(db, ids)
 
-    const user = await getUserById(db, auth.userContext.userId)
+    const user = await getUserById(db, userContext.userId)
     const routesByCp =
       user?.heimat_lat != null &&
       user?.heimat_lng != null &&
       ids.length > 0
-        ? await getRoutesForUserAndCampingplatzIds(db, auth.userContext.userId, ids)
+        ? await getRoutesForUserAndCampingplatzIds(db, userContext.userId, ids)
         : new Map()
 
     const data = campingplaetze.map((c) => {
@@ -115,25 +111,12 @@ export async function GET(request: NextRequest) {
       }
     })
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/campingplaetze')
-  }
-}
+  },
+  { route: 'GET /api/campingplaetze', query: listQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, env, body }) => {
     if (!body.name || !body.land || !body.ort || !body.platz_typ) {
       return NextResponse.json(
         { success: false, error: 'name, land, ort und platz_typ sind erforderlich' },
@@ -203,25 +186,12 @@ export async function POST(request: NextRequest) {
     }
     const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/campingplaetze')
-  }
-}
+  },
+  { route: 'POST /api/campingplaetze', role: 'admin', schema: createSchema }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const PUT = withAuth(
+  async ({ db, env, body }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
@@ -304,23 +274,14 @@ export async function PUT(request: NextRequest) {
     }
     const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/campingplaetze')
-  }
-}
+  },
+  { route: 'PUT /api/campingplaetze', role: 'admin', schema: updateSchema }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    const forceArchive = searchParams.get('forceArchive') === 'true'
+export const DELETE = withAuth(
+  async ({ db, env, query }) => {
+    const id = query.id
+    const forceArchive = query.forceArchive === 'true'
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
@@ -382,8 +343,7 @@ export async function DELETE(request: NextRequest) {
     await deleteRoutesForCampingplatz(db, id)
 
     return NextResponse.json({ success: true, archived: false })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/campingplaetze')
-  }
-}
+  },
+  { route: 'DELETE /api/campingplaetze', role: 'admin', query: deleteQuery }
+)
 

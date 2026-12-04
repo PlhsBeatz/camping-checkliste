@@ -1079,3 +1079,123 @@ test('Profil- und Push-Routen nach Umstellung auf withAuth (#346)', async ({ req
   await status(await raw('post', '/api/push/notify', '{kaputt'), 400, 'POST notify kaputtes JSON')
   await status(await request.post('/api/push/notify', { data: { type: 'x' } }), 400, 'POST notify ungültiges Payload')
 })
+
+test('Campingplatz-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string; archived?: boolean }) : {}
+  }
+  type Cp = { id: string; name: string; ort: string; lat: number | null; is_archived?: boolean; urlaube_zuordnungen: number }
+  type Foto = { id: string; is_cover?: boolean }
+
+  // Anlegen: Pflichtfelder, Typprüfung, Erfolg (ohne Webseite → keine Platzplan-Recherche)
+  await status(await request.post('/api/campingplaetze', { data: { name: 'Nur Name' } }), 400, 'POST ohne Pflichtfelder')
+  await status(
+    await request.post('/api/campingplaetze', { data: { name: 'x', land: 'DE', ort: 'y', platz_typ: 'Stellplatz', lat: 200 } }),
+    400,
+    'POST ungültige lat'
+  )
+  const name = unique('Platz')
+  const cp = (await status(
+    await request.post('/api/campingplaetze', {
+      data: { name, land: 'Deutschland', ort: 'Kassel', platz_typ: 'Stellplatz', pros: ['ruhig'], cons: null, webseite: null },
+    }),
+    201,
+    'POST Campingplatz'
+  )).data as Cp
+  expect(cp).toMatchObject({ name, ort: 'Kassel', urlaube_zuordnungen: 0 })
+
+  // Liste, Detail, Ändern
+  const liste = (await status(await request.get('/api/campingplaetze'), 200, 'GET Liste')).data as Cp[]
+  expect(liste.some((c) => c.id === cp.id)).toBe(true)
+  const detail = (await status(await request.get(`/api/campingplaetze/${cp.id}`), 200, 'GET Detail')).data as {
+    campingplatz: Cp
+    fotos: Foto[]
+  }
+  expect(detail.campingplatz.id).toBe(cp.id)
+  await status(await request.get('/api/campingplaetze/gibt-es-nicht'), 404, 'GET Detail unbekannt')
+  await status(await request.put('/api/campingplaetze', { data: { ort: 'Fulda' } }), 400, 'PUT ohne id')
+  const geaendert = (await status(
+    await request.put('/api/campingplaetze', { data: { id: cp.id, ort: 'Fulda', lat: 50.55, lng: 9.68 } }),
+    200,
+    'PUT Campingplatz'
+  )).data as Cp
+  expect(geaendert).toMatchObject({ ort: 'Fulda', lat: 50.55 })
+
+  // Archivieren per PUT, Liste mit includeArchived
+  await status(await request.put('/api/campingplaetze', { data: { id: cp.id, is_archived: true } }), 200, 'PUT archivieren')
+  const ohneArchiv = (await status(await request.get('/api/campingplaetze'), 200, 'GET ohne Archiv')).data as Cp[]
+  expect(ohneArchiv.some((c) => c.id === cp.id)).toBe(false)
+  const mitArchiv = (await status(await request.get('/api/campingplaetze?includeArchived=true'), 200, 'GET mit Archiv'))
+    .data as Cp[]
+  expect(mitArchiv.some((c) => c.id === cp.id)).toBe(true)
+  await status(await request.put('/api/campingplaetze', { data: { id: cp.id, is_archived: false } }), 200, 'PUT reaktivieren')
+
+  // Fotos: Validierung, Upload, Reihenfolge, Cover, Bild, Löschen
+  await status(
+    await request.post(`/api/campingplaetze/${cp.id}/fotos`, { data: { google_photo_name: 'kein-places' } }),
+    400,
+    'POST Foto ungültiger Google-Name'
+  )
+  await status(await request.post('/api/campingplaetze/gibt-es-nicht/fotos', { data: {} }), 404, 'POST Foto unbekannter Platz')
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  )
+  const hochladen = async (label: string) =>
+    (await status(
+      await request.post(`/api/campingplaetze/${cp.id}/fotos`, {
+        multipart: { file: { name: 'pixel.png', mimeType: 'image/png', buffer: png } },
+      }),
+      201,
+      label
+    )).data as Foto
+  const foto1 = await hochladen('POST Foto 1')
+  const foto2 = await hochladen('POST Foto 2')
+  const fotos = (await status(await request.get(`/api/campingplaetze/${cp.id}/fotos`), 200, 'GET Fotos')).data as Foto[]
+  expect(fotos.map((f) => f.id).sort()).toEqual([foto1.id, foto2.id].sort())
+
+  await status(await request.post(`/api/campingplaetze/${cp.id}/fotos/reorder`, { data: { orderedIds: [] } }), 400, 'Reorder leer')
+  await status(
+    await request.post(`/api/campingplaetze/${cp.id}/fotos/reorder`, { data: { orderedIds: 'x' } }),
+    400,
+    'Reorder kein Array'
+  )
+  await status(
+    await request.post(`/api/campingplaetze/${cp.id}/fotos/reorder`, { data: { orderedIds: [foto2.id, foto1.id] } }),
+    200,
+    'Reorder'
+  )
+  await status(await request.patch(`/api/campingplaetze/${cp.id}/fotos/${foto2.id}`, { data: {} }), 400, 'PATCH ohne setCover')
+  await status(await request.patch(`/api/campingplaetze/${cp.id}/fotos/${foto2.id}`, { data: { setCover: true } }), 200, 'PATCH Cover')
+  await status(
+    await request.patch(`/api/campingplaetze/${cp.id}/fotos/gibt-es-nicht`, { data: { setCover: true } }),
+    400,
+    'PATCH Cover unbekanntes Foto'
+  )
+
+  const bild = await request.get(`/api/campingplaetze/fotos/${foto1.id}/image?maxWidthPx=abc`)
+  expect(bild.status(), 'GET Bild').toBe(200)
+  expect(bild.headers()['content-type']).toMatch(/^image\//)
+  await status(await request.get('/api/campingplaetze/fotos/gibt-es-nicht/image'), 404, 'GET Bild unbekannt')
+
+  await status(await request.delete(`/api/campingplaetze/${cp.id}/fotos/${foto1.id}`), 200, 'DELETE Foto')
+  await status(await request.delete(`/api/campingplaetze/${cp.id}/fotos/${foto1.id}`), 404, 'DELETE Foto erneut')
+
+  // KI-/Recherche-Routen: nur Validierung bzw. 404 (keine externen Aufrufe)
+  await status(await request.post('/api/campingplaetze/research-preview', { data: {} }), 400, 'Research-Preview ohne Name')
+  await status(
+    await request.post('/api/campingplaetze/research-preview', { data: { name: 'x'.repeat(301) } }),
+    400,
+    'Research-Preview Name zu lang'
+  )
+  await status(await request.post('/api/campingplaetze/gibt-es-nicht/research-platzplan'), 404, 'Platzplan unbekannt')
+  await status(await request.post('/api/campingplaetze/gibt-es-nicht/check-updates'), 404, 'Check-Updates unbekannt')
+
+  // Löschen: ohne id 400, sonst direkt gelöscht (keine Urlaubs-Zuordnung)
+  await status(await request.delete('/api/campingplaetze'), 400, 'DELETE ohne id')
+  const geloescht = await status(await request.delete(`/api/campingplaetze?id=${cp.id}`), 200, 'DELETE Campingplatz')
+  expect(geloescht.archived).toBe(false)
+  await status(await request.get(`/api/campingplaetze/${cp.id}`), 404, 'GET nach Löschen')
+})
