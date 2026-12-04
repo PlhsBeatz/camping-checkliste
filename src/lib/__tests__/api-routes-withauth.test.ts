@@ -38,10 +38,6 @@ const NOCH_UMZUSTELLEN = new Set([
   'admin/data-export/route.ts',
   'admin/data-import/route.ts',
   'app/releases/route.ts',
-  'integrations/calendar-token/route.ts',
-  'integrations/preview/route.ts',
-  'integrations/tokens/route.ts',
-  'integrations/webhooks/route.ts',
 ])
 
 const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b([^\n]*)/g

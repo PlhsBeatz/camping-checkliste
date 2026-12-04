@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
 import {
   ensureCalendarIntegrationToken,
   rotateCalendarIntegrationToken,
 } from '@/lib/integration-db'
 import { ICAL_FEED_META } from '@/lib/ical-vacations'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
 function buildFeedUrls(origin: string, token: string) {
   return ICAL_FEED_META.map((meta) => {
@@ -32,15 +30,8 @@ function requestOrigin(request: NextRequest): string {
 }
 
 /** Aktiven Kalender-Token laden bzw. automatisch anlegen. */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ request, db }) => {
     const ensured = await ensureCalendarIntegrationToken(db)
     if (!ensured) {
       return NextResponse.json(
@@ -58,21 +49,13 @@ export async function GET(request: NextRequest) {
         feeds: buildFeedUrls(origin, ensured.token),
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/integrations/calendar-token')
-  }
-}
+  },
+  { route: 'GET /api/integrations/calendar-token', role: 'system_admin' }
+)
 
 /** Kalender-Token rotieren (widerruft den bisherigen). */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const POST = withAuth(
+  async ({ request, db }) => {
     const rotated = await rotateCalendarIntegrationToken(db)
     if (!rotated) {
       return NextResponse.json(
@@ -89,7 +72,6 @@ export async function POST(request: NextRequest) {
         feeds: buildFeedUrls(origin, rotated.token),
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/integrations/calendar-token')
-  }
-}
+  },
+  { route: 'POST /api/integrations/calendar-token', role: 'system_admin' }
+)
