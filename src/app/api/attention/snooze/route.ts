@@ -1,7 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db/attention'
-import { requireAuth } from '@/lib/api-auth'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'
 import { addCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
@@ -13,7 +11,10 @@ import {
   parseSnoozeUntilYmd,
 } from '@/lib/attention-snooze'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zJsonObject } from '@/lib/api-handler'
+
+/** Felder prüft der Handler einzeln (days auch als Zeichenkette, until als Datum) */
+const snoozeSchema = zJsonObject
 
 function snoozeErrorMessage(reason: 'too_close' | 'overdue' | 'invalid' | 'past_due'): string {
   if (reason === 'overdue') {
@@ -28,19 +29,8 @@ function snoozeErrorMessage(reason: 'too_close' | 'overdue' | 'invalid' | 'past_
   return 'Ungültiges Zurückstell-Datum.'
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
-    const o = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
+export const POST = withAuth(
+  async ({ db, body: o, userContext }) => {
     const itemKey = typeof o.item_key === 'string' ? o.item_key.trim() : ''
     const hasDays = o.days !== undefined && o.days !== null && o.days !== ''
     const hasUntil = o.until !== undefined && o.until !== null && o.until !== ''
@@ -64,8 +54,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'until muss ein Datum YYYY-MM-DD sein' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const includeAdminItems = canAccessConfig(userContext)
     const includeWartungItems = canReadWartung(userContext)
     const includeOptimierungItems = canReadOptimierung(userContext)
@@ -118,7 +106,6 @@ export async function POST(request: NextRequest) {
       },
       snoozed_until: cap.untilYmd,
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/attention/snooze')
-  }
-}
+  },
+  { route: 'POST /api/attention/snooze', schema: snoozeSchema }
+)

@@ -36,8 +36,6 @@ const NOCH_UMZUSTELLEN = new Set([
   'admin/data-export/route.ts',
   'admin/data-import/route.ts',
   'app/releases/route.ts',
-  'attention/route.ts',
-  'attention/snooze/route.ts',
   'auth/assign-me/route.ts',
   'auth/change-password/route.ts',
   'auth/logout-all/route.ts',
