@@ -1,22 +1,21 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getEquipmentByTags,
   getTagsForEquipmentBatch,
   getStandardMitreisendeForEquipmentBatch,
 } from '@/lib/db/tags'
-import { requireAuth } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { ApiError, formatZodError, withAuth, zId } from '@/lib/api-handler'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    
-    const tagIds = searchParams.getAll('tagIds')
+// `tagIds` kommt mehrfach (?tagIds=a&tagIds=b) – deshalb per getAll statt `query`-Schema
+const zTagIds = z.array(zId).max(500)
+
+export const GET = withAuth(
+  async ({ db, request }) => {
+    const { searchParams } = request.nextUrl
+    const parsedTagIds = zTagIds.safeParse(searchParams.getAll('tagIds'))
+    if (!parsedTagIds.success) throw new ApiError(400, formatZodError(parsedTagIds.error))
+    const tagIds = parsedTagIds.data
     const includeStandard = searchParams.get('includeStandard') === 'true'
 
     const items = await getEquipmentByTags(db, tagIds, includeStandard)
@@ -34,7 +33,6 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: items })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/equipment-by-tags')
-  }
-}
+  },
+  { route: 'GET /api/equipment-by-tags' }
+)

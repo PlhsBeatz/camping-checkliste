@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
+import type { CloudflareEnv } from '@/lib/db/client'
 import {
   getEquipmentItems,
   getEquipmentItem,
@@ -11,9 +11,8 @@ import {
 } from '@/lib/db/equipment'
 import { getTagsForEquipment, getAllTagsForEquipment } from '@/lib/db/tags'
 import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { legacyNull, parseJsonBody, serverError, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -53,15 +52,11 @@ const postSchema = z.object({
 
 const putSchema = z.object({ ...equipmentFields, id: zOptId.default('') })
 
+const idQuery = z.object({ id: zOptId.optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
 
     if (id) {
       // Get single equipment item with tags
@@ -84,23 +79,12 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.json({ success: true, data: items })
     }
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/equipment-items')
-  }
-}
+  },
+  { route: 'GET /api/equipment-items', query: idQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, postSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, body }) => {
     const {
       id: clientId,
       was,
@@ -182,23 +166,12 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: item }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/equipment-items')
-  }
-}
+  },
+  { route: 'POST /api/equipment-items', schema: postSchema, role: 'admin' }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, putSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const {
       id,
       was,
@@ -268,21 +241,13 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/equipment-items')
-  }
-}
+  },
+  { route: 'PUT /api/equipment-items', schema: putSchema, role: 'admin' }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
 
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
@@ -297,7 +262,6 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/equipment-items')
-  }
-}
+  },
+  { route: 'DELETE /api/equipment-items', query: idQuery, role: 'admin' }
+)

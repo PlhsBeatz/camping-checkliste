@@ -276,3 +276,114 @@ test('Packlisten-Routen nach Umstellung auf withAuth (#346)', async ({ request }
   )
   expect(restored.data).toEqual({ id: itemId })
 })
+
+test('Ausrüstung und Stammdaten nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; id?: string; data?: unknown; error?: string }) : {}
+  }
+
+  // Ausrüstung: anlegen, einzeln/als Liste lesen, ersetzen, löschen
+  const kat = await kategorie(request)
+  const created = await apiJson<{ data: { id: string } }>(
+    request,
+    'POST',
+    '/api/equipment-items',
+    equipmentPayload(kat, unique('Gaskocher'))
+  )
+  const itemId = created.data.id
+  const einzeln = await status(await request.get(`/api/equipment-items?id=${itemId}`), 200, 'GET equipment-items?id')
+  expect((einzeln.data as { id: string }).id).toBe(itemId)
+  const liste = await status(await request.get('/api/equipment-items'), 200, 'GET equipment-items')
+  expect((liste.data as { id: string }[]).some((e) => e.id === itemId)).toBe(true)
+  await status(await request.get('/api/equipment-items?id=gibt-es-nicht'), 404, 'GET equipment-items unbekannt')
+  await status(await request.post('/api/equipment-items', { data: { was: 'ohne Kategorie' } }), 400, 'POST ohne kategorie_id')
+  await status(await request.delete('/api/equipment-items'), 400, 'DELETE ohne id')
+
+  await status(
+    await request.post('/api/equipment-items/replace', {
+      data: { source_id: 'gibt-es-nicht', was: 'Nachfolger', kategorie_id: kat },
+    }),
+    404,
+    'POST replace unbekannte Quelle'
+  )
+  const ersetzt = await status(
+    await request.post('/api/equipment-items/replace', {
+      data: { source_id: itemId, was: unique('Gaskocher neu'), kategorie_id: kat },
+    }),
+    200,
+    'POST replace'
+  )
+  const successorId = (ersetzt.data as { successor: { id: string } }).successor.id
+  await status(await request.delete(`/api/equipment-items?id=${successorId}`), 200, 'DELETE equipment-items')
+
+  // Ausrüstung nach Tags (mehrfacher Parameter)
+  await status(await request.get('/api/equipment-by-tags?includeStandard=true'), 200, 'GET equipment-by-tags')
+  await status(await request.get('/api/equipment-by-tags?tagIds=a&tagIds=b'), 200, 'GET equipment-by-tags mehrere')
+  expect((await request.get('/api/equipment')).status(), 'alte Route /api/equipment entfernt').toBe(404)
+
+  // Tag-Kategorien und Tags
+  const tagKat = await status(
+    await request.post('/api/tag-kategorien', { data: { titel: unique('Jahreszeit') } }),
+    201,
+    'POST tag-kategorien'
+  )
+  const tag = await status(
+    await request.post('/api/tags', { data: { titel: unique('Winter'), tag_kategorie_id: tagKat.id } }),
+    201,
+    'POST tags'
+  )
+  await status(
+    await request.put('/api/tags', {
+      data: { id: tag.id, titel: unique('Winter neu'), tag_kategorie_id: tagKat.id, reihenfolge: 1 },
+    }),
+    200,
+    'PUT tags'
+  )
+  await status(await request.get('/api/tags'), 200, 'GET tags')
+  await status(await request.get('/api/tag-kategorien'), 200, 'GET tag-kategorien')
+  await status(await request.post('/api/tags', { data: { titel: 'ohne Kategorie' } }), 400, 'POST tags unvollständig')
+  await status(await request.delete(`/api/tags?id=${tag.id}`), 200, 'DELETE tags')
+  await status(await request.delete(`/api/tag-kategorien?id=${tagKat.id}`), 200, 'DELETE tag-kategorien')
+  await status(await request.delete('/api/tag-kategorien'), 400, 'DELETE tag-kategorien ohne id')
+
+  // Haushalte und Mitreisende
+  const gruppe = await status(
+    await request.post('/api/mitreisenden-gruppen', { data: { name: unique('Haushalt') } }),
+    200,
+    'POST mitreisenden-gruppen'
+  )
+  const gruppeId = (gruppe.data as { id: string }).id
+  const person = await status(
+    await request.post('/api/mitreisende', { data: { name: unique('Oma'), gruppeId } }),
+    200,
+    'POST mitreisende'
+  )
+  const personId = (person.data as { id: string }).id
+  await status(
+    await request.post('/api/mitreisende', { data: { name: unique('Opa'), gruppeId: 'gibt-es-nicht' } }),
+    400,
+    'POST mitreisende unbekannter Haushalt'
+  )
+  await status(
+    await request.put('/api/mitreisende', { data: { id: personId, name: unique('Oma neu'), gruppeId } }),
+    200,
+    'PUT mitreisende'
+  )
+  const mitGruppen = await status(await request.get('/api/mitreisende?includeGroups=1'), 200, 'GET mitreisende')
+  expect(Array.isArray((mitGruppen as { gruppen?: unknown[] }).gruppen)).toBe(true)
+  await status(await request.get(`/api/mitreisende/${personId}/berechtigungen`), 200, 'GET berechtigungen')
+  await status(
+    await request.put(`/api/mitreisende/${personId}/berechtigungen`, { data: { berechtigungen: [] } }),
+    200,
+    'PUT berechtigungen'
+  )
+  await status(
+    await request.delete(`/api/mitreisenden-gruppen?id=${gruppeId}`),
+    400,
+    'DELETE Haushalt mit Mitgliedern'
+  )
+  await status(await request.delete(`/api/mitreisende?id=${personId}`), 200, 'DELETE mitreisende')
+  await status(await request.delete(`/api/mitreisenden-gruppen?id=${gruppeId}`), 200, 'DELETE mitreisenden-gruppen')
+})

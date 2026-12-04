@@ -1,8 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getTags, createTag, updateTag, deleteTag } from '@/lib/db/tags'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const createSchema = z.object({
@@ -24,32 +22,19 @@ const updateSchema = z.object({
   beschreibung: zText(2000).nullish(),
 })
 
+const idQuery = z.object({ id: zOptId.optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db }) => {
     const tags = await getTags(db)
 
     return NextResponse.json({ success: true, data: tags })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/tags')
-  }
-}
+  },
+  { route: 'GET /api/tags' }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     const { titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!titel || !tagKategorieId) {
@@ -64,22 +49,12 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, id }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/tags')
-  }
-}
+  },
+  { route: 'POST /api/tags', schema: createSchema, role: 'admin' }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const { id, titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!id || !titel || !tagKategorieId || reihenfolge === undefined) {
@@ -93,21 +68,13 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/tags')
-  }
-}
+  },
+  { route: 'PUT /api/tags', schema: updateSchema, role: 'admin' }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
 
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
@@ -120,7 +87,6 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/tags')
-  }
-}
+  },
+  { route: 'DELETE /api/tags', query: idQuery, role: 'admin' }
+)
