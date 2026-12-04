@@ -4,6 +4,7 @@ import { getVacation } from '@/lib/db/vacations'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const reminderSchema = z.object({ urlaubId: zOptId.nullish().transform(legacyNull) })
@@ -28,6 +29,8 @@ export const POST = withAuth(
         { status: 404 }
       )
     }
+
+    await requireVacationAccess(db, userContext, vacation.id)
 
     const pushSettings = await getUserPushSettings(db, userContext.userId)
     if (!pushSettings?.enabled || !isPushTypeEnabled('verbrauch_endstand', pushSettings)) {

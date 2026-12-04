@@ -1427,3 +1427,18 @@ test('Admin- und Releases-Routen nach Umstellung auf withAuth (#346)', async ({ 
     'R2 PUT ohne Datensatz'
   )
 })
+
+test('Katalog-Bild-Proxy weist lokale und private Ziele ab', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+  }
+  const proxy = (url: string) =>
+    request.get(`/api/transport-vehicles/katalog-image-proxy?url=${encodeURIComponent(url)}`)
+
+  await status(await request.get('/api/transport-vehicles/katalog-image-proxy'), 400, 'ohne url')
+  await status(await proxy('ftp://example.org/a.png'), 400, 'ftp')
+  for (const ziel of ['http://localhost:3000/favicon.ico', 'http://127.0.0.1/a.png', 'http://169.254.169.254/latest', 'http://[::1]/a.png', 'http://192.168.1.1/a.png']) {
+    await status(await proxy(ziel), 400, ziel)
+  }
+})

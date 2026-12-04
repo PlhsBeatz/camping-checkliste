@@ -41,6 +41,19 @@ export async function upsertPushSubscription(
   }
 }
 
+/** Abmelden durch den Benutzer: nur das eigene Abo zu diesem Endpoint löschen */
+export async function deleteOwnPushSubscription(
+  db: D1Database,
+  userId: string,
+  endpoint: string
+): Promise<void> {
+  await db
+    .prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?')
+    .bind(endpoint, userId)
+    .run()
+}
+
+/** Systemweit, z. B. abgelaufene Abos (410) nach einem Versand aufräumen */
 export async function deletePushSubscriptionByEndpoint(
   db: D1Database,
   endpoint: string

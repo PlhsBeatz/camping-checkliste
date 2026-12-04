@@ -12,16 +12,18 @@ import {
   profileFromVacation,
 } from '@/lib/packing-trip-match'
 import { withAuth, zOptId } from '@/lib/api-handler'
+import { requireVacationAccess } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const hintsQuery = z.object({ vacationId: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, userContext }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
+    await requireVacationAccess(db, userContext, vacationId)
     const [tagIds, snapshot, suggestions, vacation] = await Promise.all([
       seasonTagIdsForVacation(db, vacationId),
       getPackingPatternSnapshot(db),
