@@ -387,3 +387,113 @@ test('Ausrüstung und Stammdaten nach Umstellung auf withAuth (#346)', async ({ 
   await status(await request.delete(`/api/mitreisende?id=${personId}`), 200, 'DELETE mitreisende')
   await status(await request.delete(`/api/mitreisenden-gruppen?id=${gruppeId}`), 200, 'DELETE mitreisenden-gruppen')
 })
+
+test('Transportmittel-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  // Haushalt für das Fahrzeug
+  const gruppe = await status(
+    await request.post('/api/mitreisenden-gruppen', { data: { name: unique('Haushalt Fahrzeug') } }),
+    200,
+    'POST mitreisenden-gruppen'
+  )
+  const gruppeId = (gruppe.data as { id: string }).id
+
+  // Transportmittel: anlegen, lesen, ändern, Nutzung prüfen
+  await status(await request.post('/api/transport-vehicles', { data: { eigengewicht: 100 } }), 400, 'POST ohne Name')
+  await status(
+    await request.post('/api/transport-vehicles', {
+      data: { name: 'Fremd', eigengewicht: 1000, zulGesamtgewicht: 1500, gruppeId: 'gibt-es-nicht' },
+    }),
+    400,
+    'POST unbekannter Haushalt'
+  )
+  const name = unique('Wohnwagen')
+  const created = await status(
+    await request.post('/api/transport-vehicles', {
+      data: { name, eigengewicht: 1100, zulGesamtgewicht: 1500, gruppeId },
+    }),
+    200,
+    'POST transport-vehicles'
+  )
+  const tvId = (created.data as { id: string }).id
+  const liste = await status(await request.get('/api/transport-vehicles'), 200, 'GET transport-vehicles')
+  expect((liste.data as { id: string }[]).some((v) => v.id === tvId)).toBe(true)
+  const usage = await status(await request.get(`/api/transport-vehicles?usageId=${tvId}`), 200, 'GET usageId')
+  expect((usage.data as { inUse: boolean }).inUse).toBe(false)
+  await status(
+    await request.put('/api/transport-vehicles', {
+      data: { id: tvId, name: `${name} 2`, eigengewicht: 1150, zulGesamtgewicht: 1500, gruppeId },
+    }),
+    200,
+    'PUT transport-vehicles'
+  )
+  await status(await request.put('/api/transport-vehicles', { data: { name: 'ohne id' } }), 400, 'PUT ohne id')
+
+  // Manuelles Festgewicht: anlegen, ändern, lesen, löschen
+  await status(
+    await request.post('/api/transport-vehicles/festgewicht-manuell', { data: { transportId: tvId, titel: 'Mover', gewicht: -1 } }),
+    400,
+    'POST festgewicht negativ'
+  )
+  await status(
+    await request.post('/api/transport-vehicles/festgewicht-manuell', { data: { transportId: tvId, gewicht: 5 } }),
+    400,
+    'POST festgewicht ohne titel'
+  )
+  const fg = await status(
+    await request.post('/api/transport-vehicles/festgewicht-manuell', {
+      data: { transportId: tvId, titel: '  Mover  ', gewicht: 30 },
+    }),
+    200,
+    'POST festgewicht-manuell'
+  )
+  const fgId = (fg.data as { id: string }).id
+  await status(
+    await request.put('/api/transport-vehicles/festgewicht-manuell', { data: { id: fgId, titel: 'Mover neu', gewicht: 32 } }),
+    200,
+    'PUT festgewicht-manuell'
+  )
+  await status(await request.get('/api/transport-vehicles/festgewicht'), 400, 'GET festgewicht ohne transportId')
+  const festgewicht = await status(
+    await request.get(`/api/transport-vehicles/festgewicht?transportId=${tvId}`),
+    200,
+    'GET festgewicht'
+  )
+  const manuell = (festgewicht.data as { manuell: { id: string; titel: string; gewicht: number }[] }).manuell
+  expect(manuell.find((m) => m.id === fgId)).toMatchObject({ titel: 'Mover neu', gewicht: 32 })
+  await status(await request.delete('/api/transport-vehicles/festgewicht-manuell'), 400, 'DELETE festgewicht ohne id')
+  await status(await request.delete(`/api/transport-vehicles/festgewicht-manuell?id=${fgId}`), 200, 'DELETE festgewicht-manuell')
+
+  // Katalog und Bilder: Validierung und Fälle ohne Bild/Treffer
+  await status(await request.get('/api/transport-vehicles/katalog-lookup?hersteller=X'), 400, 'GET katalog-lookup ohne modell')
+  const lookup = await status(
+    await request.get(`/api/transport-vehicles/katalog-lookup?hersteller=${unique('Hersteller')}&modell=Gibt-es-nicht&baujahr=2020`),
+    200,
+    'GET katalog-lookup ohne Treffer'
+  )
+  expect(lookup.data).toBeNull()
+  await status(await request.get(`/api/transport-vehicles/${tvId}/grundriss-image`), 404, 'GET grundriss-image ohne Bild')
+  await status(await request.get('/api/transport-vehicles/katalog/gibt-es-nicht/image'), 404, 'GET katalog-image unbekannt')
+  await status(await request.get('/api/transport-vehicles/katalog-image-proxy'), 400, 'GET image-proxy ohne url')
+  await status(await request.get('/api/transport-vehicles/katalog-image-proxy?url=ftp://example.com/a.png'), 400, 'GET image-proxy ftp')
+  await status(
+    await request.post('/api/transport-vehicles/katalog-apply-image', { data: { mode: 'skip' } }),
+    400,
+    'POST apply-image ohne katalogId'
+  )
+  await status(
+    await request.post('/api/transport-vehicles/katalog-apply-image', { data: { katalogId: 'k', mode: 'falsch' } }),
+    400,
+    'POST apply-image ungültiger mode'
+  )
+
+  // Aufräumen
+  await status(await request.delete('/api/transport-vehicles'), 400, 'DELETE ohne id')
+  await status(await request.delete(`/api/transport-vehicles?id=${tvId}`), 200, 'DELETE transport-vehicles')
+  await status(await request.delete(`/api/mitreisenden-gruppen?id=${gruppeId}`), 200, 'DELETE mitreisenden-gruppen')
+})

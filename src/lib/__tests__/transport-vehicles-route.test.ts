@@ -41,7 +41,8 @@ function post(body: Record<string, unknown>) {
     new NextRequest('https://x.test/api/transport-vehicles', {
       method: 'POST',
       body: JSON.stringify({ name: 'Wohnwagen', eigengewicht: 1200, zulGesamtgewicht: 1500, ...body }),
-    })
+    }),
+    { params: Promise.resolve({}) }
   )
 }
 
