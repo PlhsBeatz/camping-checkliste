@@ -46,10 +46,6 @@ const NOCH_UMZUSTELLEN = new Set([
   'integrations/preview/route.ts',
   'integrations/tokens/route.ts',
   'integrations/webhooks/route.ts',
-  'suggestions/category/route.ts',
-  'suggestions/packing-hints/route.ts',
-  'suggestions/route.ts',
-  'suggestions/temp-promote-prefill/route.ts',
 ])
 
 const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b([^\n]*)/g

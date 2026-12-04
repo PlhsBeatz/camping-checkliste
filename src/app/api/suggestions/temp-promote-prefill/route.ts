@@ -1,20 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import {
   buildTempPromotePrefill,
   fetchTempPromoteSamples,
 } from '@/lib/temp-promote-prefill'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zOptId, zText } from '@/lib/api-handler'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
+const prefillQuery = z.object({ was: zText(300).optional(), kategorie_id: zOptId.optional() })
 
-    const { searchParams } = new URL(request.url)
-    const was = searchParams.get('was')?.trim() ?? ''
-    const kategorieId = searchParams.get('kategorie_id')?.trim() ?? ''
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const was = query.was ?? ''
+    const kategorieId = query.kategorie_id ?? ''
     if (!was || !kategorieId) {
       return NextResponse.json(
         { success: false, error: 'was und kategorie_id erforderlich' },
@@ -22,8 +19,6 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const samples = await fetchTempPromoteSamples(db, was, kategorieId)
     const prefill = buildTempPromotePrefill(was, samples)
 
@@ -41,7 +36,6 @@ export async function GET(request: NextRequest) {
         sampleCount: prefill.sampleCount,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/suggestions/temp-promote-prefill')
-  }
-}
+  },
+  { route: 'GET /api/suggestions/temp-promote-prefill', query: prefillQuery }
+)
