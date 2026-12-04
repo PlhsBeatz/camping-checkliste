@@ -1272,3 +1272,63 @@ test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request 
   expect(prefill.form.was).toBe('Zelt')
   expect(prefill.sampleCount).toBe(0)
 })
+
+test('Integrations-Verwaltung nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  // Kalender-Token (nur lesen – Rotieren würde bestehende Abos ungültig machen)
+  const kalender = (await status(await request.get('/api/integrations/calendar-token'), 200, 'GET Kalender-Token')).data as {
+    token: string
+    feeds: { url: string }[]
+  }
+  expect(kalender.token.length).toBeGreaterThan(10)
+  expect(kalender.feeds.length).toBeGreaterThan(0)
+
+  // Vorschau
+  await status(await request.get('/api/integrations/preview?endpoint=gibt-es-nicht'), 400, 'Vorschau ungültiger endpoint')
+  await status(await request.get('/api/integrations/preview?endpoint=wartung-status'), 200, 'Vorschau Wartung')
+  await status(await request.get('/api/integrations/preview?endpoint=vacations'), 200, 'Vorschau Urlaube')
+
+  // API-Tokens: anlegen, auflisten, widerrufen
+  await status(await request.post('/api/integrations/tokens', { data: { name: '  ' } }), 400, 'Token ohne Namen')
+  await status(await request.post('/api/integrations/tokens', { data: { name: 'x'.repeat(101) } }), 400, 'Token Name zu lang')
+  const token = (await status(
+    await request.post('/api/integrations/tokens', { data: { name: unique('E2E') } }),
+    201,
+    'Token anlegen'
+  )).data as { id: string; token: string }
+  const tokens = (await status(await request.get('/api/integrations/tokens'), 200, 'Tokens auflisten')).data as { id: string }[]
+  expect(tokens.some((t) => t.id === token.id)).toBe(true)
+  await status(await request.delete('/api/integrations/tokens'), 400, 'Token widerrufen ohne id')
+  await status(await request.delete(`/api/integrations/tokens?id=${token.id}`), 200, 'Token widerrufen')
+  await status(await request.delete(`/api/integrations/tokens?id=${token.id}`), 404, 'Token erneut widerrufen')
+
+  // Webhooks: anlegen, ändern, löschen (Test-Versand nur validiert – er schickte eine echte Anfrage)
+  await status(await request.post('/api/integrations/webhooks', { data: { name: 'x' } }), 400, 'Webhook ohne url')
+  await status(
+    await request.post('/api/integrations/webhooks', { data: { name: 'x', url: 'https://hook.example.test', enabled_events: 'alle' } }),
+    400,
+    'Webhook events kein Array'
+  )
+  const hook = (await status(
+    await request.post('/api/integrations/webhooks', {
+      data: { name: unique('Hook'), url: 'https://hook.example.test/e2e', enabled_events: ['gibt-es-nicht'] },
+    }),
+    201,
+    'Webhook anlegen'
+  )).data as { id: string; signing_secret: string; enabled_events: string[] }
+  expect(hook.signing_secret).toBeTruthy()
+  expect(hook.enabled_events).toEqual([])
+  const hooks = (await status(await request.get('/api/integrations/webhooks'), 200, 'Webhooks auflisten')).data as { id: string }[]
+  expect(hooks.some((h) => h.id === hook.id)).toBe(true)
+  await status(await request.put('/api/integrations/webhooks', { data: { enabled: false } }), 400, 'Webhook ändern ohne id')
+  await status(await request.put('/api/integrations/webhooks', { data: { id: hook.id, enabled: false } }), 200, 'Webhook ändern')
+  await status(await request.patch('/api/integrations/webhooks', { data: { id: hook.id, action: 'senden' } }), 400, 'Webhook unbekannte Aktion')
+  await status(await request.delete('/api/integrations/webhooks'), 400, 'Webhook löschen ohne id')
+  await status(await request.delete(`/api/integrations/webhooks?id=${hook.id}`), 200, 'Webhook löschen')
+  await status(await request.delete(`/api/integrations/webhooks?id=${hook.id}`), 404, 'Webhook erneut löschen')
+})

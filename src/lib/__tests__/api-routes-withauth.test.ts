@@ -42,10 +42,6 @@ const NOCH_UMZUSTELLEN = new Set([
   'auth/change-password/route.ts',
   'auth/logout-all/route.ts',
   'auth/me/route.ts',
-  'integrations/calendar-token/route.ts',
-  'integrations/preview/route.ts',
-  'integrations/tokens/route.ts',
-  'integrations/webhooks/route.ts',
 ])
 
 const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b([^\n]*)/g
