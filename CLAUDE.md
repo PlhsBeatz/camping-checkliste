@@ -28,10 +28,10 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - API-Routen: `src/app/api/**/route.ts`. **Neue Routen nur mit `withAuth` + zod-Schema** aus
   `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, feinere Rechte wie Wartung per `permission`, Body/Query per `schema`/`query`,
   500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
-  Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. Ältere Routen prüfen ihren Body per
-  `parseJsonBody`; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
-  Ältere Routen werden bereichsweise auf `withAuth` umgestellt (#346); der Test
-  `src/lib/__tests__/api-routes-withauth.test.ts` führt Ausnahmen und Restbestand – umgestellte Routen dort austragen.
+  Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. `parseJsonBody` nur noch für Routen ohne
+  `withAuth` und für multipart-/JSON-Mischformen; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
+  Alle Routen laufen über `withAuth` (#346); Ausnahmen (Login, Token-Endpunkte, Cron …) nur mit Begründung in
+  `src/lib/api-routes-ohne-withauth.ts` – der Test `src/lib/__tests__/api-routes-withauth.test.ts` meldet jede andere Route.
 - Datenabruf im Client: TanStack Query (`src/lib/query-client.ts`, Keys in `src/lib/query-keys.ts`).
   Listen mit Offline-Cache über `useOfflineApiQuery` (Dexie-Fallback, `setData` nach Mutationen),
   sonst `useQuery` + `fetchApiData`. Reconnect-Refetch macht Query; `refetchOnWindowFocus` bleibt aus.

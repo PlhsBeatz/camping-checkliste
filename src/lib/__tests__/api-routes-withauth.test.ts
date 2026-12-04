@@ -1,39 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { API_ROUTES_OHNE_WITHAUTH } from '@/lib/api-routes-ohne-withauth'
 
 /**
  * Wächter für #346: Jede API-Route läuft über `withAuth` aus `src/lib/api-handler.ts`, damit Auth,
  * Rollen, Body-/Query-Prüfung und Fehlerbehandlung an einer Stelle liegen (Voraussetzung für die
  * Mandantentrennung in 2.0.0).
  *
- * - AUSNAHMEN: Routen mit eigener Authentifizierung – bleiben dauerhaft ohne `withAuth`.
- * - NOCH_UMZUSTELLEN: Altbestand. Wird bereichsweise abgebaut; eine umgestellte Route muss hier
- *   entfernt werden (der Test meldet das), neue Routen dürfen nicht hinzukommen.
+ * Einzige Ausnahmen: `API_ROUTES_OHNE_WITHAUTH` (mit Begründung, in `src/lib/api-routes-ohne-withauth.ts`).
  */
 const API_DIR = join(process.cwd(), 'src', 'app', 'api')
-
-const AUSNAHMEN: Record<string, string> = {
-  'auth/login/route.ts': 'Anmeldung – noch keine Sitzung',
-  'auth/logout/route.ts': 'Abmeldung muss auch mit ungültiger Sitzung funktionieren',
-  'auth/bootstrap/route.ts': 'Ersteinrichtung – noch kein Benutzer',
-  'auth/accept-invite/route.ts': 'Einladung über Token, Konto entsteht erst',
-  'auth/me/route.ts': 'Sitzungsprüfung selbst: eigenes 401-Format { user: null }, liest den vollen User-Datensatz in einem D1-Zugriff',
-  'auth/change-password/route.ts': 'Braucht Passwort-Hash und must_change_password – withAuth läse den User doppelt',
-  'health/route.ts': 'Uptime-Check ohne Anmeldung, liefert keine Daten',
-  'integrations/booking-import/route.ts': 'Integrations-Token (requireIntegrationAuth)',
-  'integrations/calendar.ics/route.ts': 'Kalender-Token in der URL',
-  'integrations/trip-status/route.ts': 'Integrations-Token (requireIntegrationAuth)',
-  'integrations/trip-status/open-items/route.ts': 'Integrations-Token (requireIntegrationAuth)',
-  'integrations/vacations/route.ts': 'Integrations-Token (requireIntegrationAuth)',
-  'integrations/wartung-status/route.ts': 'Integrations-Token (requireIntegrationAuth)',
-  'integrations/cron/daily/route.ts': 'Cron-Aufruf mit INTEGRATION_CRON_SECRET',
-  'map-tiles/[source]/[z]/[x]/[y]/route.ts': 'Kachel-Proxy: nur JWT-Prüfung der Middleware, ohne D1 (Free-Tier)',
-  'pitch-orientation/route.ts': 'Overpass-Proxy: requireSession ohne D1 (Free-Tier)',
-}
-
-const NOCH_UMZUSTELLEN = new Set<string>([
-])
 
 const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b([^\n]*)/g
 
@@ -53,22 +30,19 @@ function usesWithAuthOnly(file: string): boolean {
 }
 
 const files = routeFiles(API_DIR)
+const ausnahmen = Object.keys(API_ROUTES_OHNE_WITHAUTH)
 
 describe('API-Routen nutzen withAuth (#346)', () => {
-  it('neue oder geänderte Routen laufen über withAuth', () => {
-    const offen = files.filter(
-      (f) => !(f in AUSNAHMEN) && !NOCH_UMZUSTELLEN.has(f) && !usesWithAuthOnly(f)
-    )
+  it('jede Route läuft über withAuth, außer den begründeten Ausnahmen', () => {
+    const offen = files.filter((f) => !ausnahmen.includes(f) && !usesWithAuthOnly(f))
     expect(offen).toEqual([])
   })
 
-  it('umgestellte Routen sind aus NOCH_UMZUSTELLEN entfernt', () => {
-    const erledigt = files.filter((f) => NOCH_UMZUSTELLEN.has(f) && usesWithAuthOnly(f))
-    expect(erledigt).toEqual([])
+  it('Ausnahmen, die inzwischen withAuth nutzen, werden aus der Liste entfernt', () => {
+    expect(ausnahmen.filter((f) => files.includes(f) && usesWithAuthOnly(f))).toEqual([])
   })
 
-  it('Listen verweisen nur auf vorhandene Routen', () => {
-    const fehlend = [...Object.keys(AUSNAHMEN), ...NOCH_UMZUSTELLEN].filter((f) => !files.includes(f))
-    expect(fehlend).toEqual([])
+  it('Ausnahmeliste verweist nur auf vorhandene Routen', () => {
+    expect(ausnahmen.filter((f) => !files.includes(f))).toEqual([])
   })
 })
