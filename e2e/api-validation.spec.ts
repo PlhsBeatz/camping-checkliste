@@ -497,3 +497,122 @@ test('Transportmittel-Routen nach Umstellung auf withAuth (#346)', async ({ requ
   await status(await request.delete(`/api/transport-vehicles?id=${tvId}`), 200, 'DELETE transport-vehicles')
   await status(await request.delete(`/api/mitreisenden-gruppen?id=${gruppeId}`), 200, 'DELETE mitreisenden-gruppen')
 })
+
+test('Checklisten-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; id?: string; data?: unknown; error?: string }) : {}
+  }
+  type Tree = {
+    id: string
+    titel: string
+    hub_anlass?: string
+    kategorien: { id: string; titel: string; eintraege: { id: string; text: string; erledigt: boolean | number }[] }[]
+  }
+  const liste = async () =>
+    ((await status(await request.get('/api/checklisten'), 200, 'GET checklisten')).data as Tree[])
+
+  // Checkliste anlegen (unbekannter Anlass → 'keine'), ändern, sortieren
+  await status(await request.post('/api/checklisten', { data: { titel: '   ' } }), 400, 'POST ohne titel')
+  await status(await request.post('/api/checklisten', { data: { titel: 123 } }), 400, 'POST titel falscher Typ')
+  const titel = unique('Abfahrt-Check')
+  const cl = await status(
+    await request.post('/api/checklisten', { data: { titel, hub_anlass: 'gibt-es-nicht' } }),
+    201,
+    'POST checklisten'
+  )
+  const clId = cl.id as string
+  expect((await liste()).find((c) => c.id === clId)?.hub_anlass).toBe('keine')
+  await status(await request.put(`/api/checklisten/${clId}`, { data: {} }), 400, 'PUT ohne Felder')
+  await status(await request.put(`/api/checklisten/${clId}`, { data: { titel: ' ' } }), 400, 'PUT leerer titel')
+  await status(
+    await request.put(`/api/checklisten/${clId}`, { data: { titel: `${titel} 2`, hub_anlass: 'abfahrt' } }),
+    200,
+    'PUT checklisten/[id]'
+  )
+  expect((await liste()).find((c) => c.id === clId)).toMatchObject({ titel: `${titel} 2`, hub_anlass: 'abfahrt' })
+  await status(await request.put('/api/checklisten', { data: { orderedIds: [] } }), 400, 'PUT Reihenfolge leer')
+  await status(await request.put('/api/checklisten', { data: { orderedIds: [clId] } }), 200, 'PUT Reihenfolge')
+
+  // Kategorien
+  await status(await request.post(`/api/checklisten/${clId}/kategorien`, { data: {} }), 400, 'POST Kategorie ohne titel')
+  const k1 = (await status(
+    await request.post(`/api/checklisten/${clId}/kategorien`, { data: { titel: 'Außen' } }),
+    201,
+    'POST Kategorie 1'
+  )).id as string
+  const k2 = (await status(
+    await request.post(`/api/checklisten/${clId}/kategorien`, { data: { titel: 'Innen' } }),
+    201,
+    'POST Kategorie 2'
+  )).id as string
+  await status(
+    await request.put(`/api/checklisten/${clId}/kategorien/${k2}`, { data: { titel: 'Innenraum' } }),
+    200,
+    'PUT Kategorie'
+  )
+  await status(
+    await request.put(`/api/checklisten/${clId}/kategorien/reorder`, { data: { orderedIds: [k2, k1] } }),
+    200,
+    'PUT Kategorien-Reihenfolge'
+  )
+
+  // Einträge: anlegen, ändern, verschieben, abhaken, zurücksetzen, löschen
+  await status(
+    await request.post(`/api/checklisten/${clId}/eintraege`, { data: { kategorieId: k1 } }),
+    400,
+    'POST Eintrag ohne text'
+  )
+  const e1 = (await status(
+    await request.post(`/api/checklisten/${clId}/eintraege`, { data: { kategorieId: k1, text: ' Stützen hoch ' } }),
+    201,
+    'POST Eintrag'
+  )).id as string
+  await status(
+    await request.put(`/api/checklisten/${clId}/eintraege/${e1}`, { data: { text: 'Stützen hochkurbeln' } }),
+    200,
+    'PUT Eintrag'
+  )
+  await status(
+    await request.put(`/api/checklisten/${clId}/eintraege/reorder`, {
+      data: { updates: [{ id: e1, kategorie_id: k2, reihenfolge: 0 }] },
+    }),
+    200,
+    'PUT Einträge-Reihenfolge'
+  )
+  await status(
+    await request.put(`/api/checklisten/${clId}/eintraege/reorder`, { data: { updates: [{ id: e1 }] } }),
+    400,
+    'PUT Einträge-Reihenfolge ungültig'
+  )
+  await status(
+    await request.patch(`/api/checklisten/${clId}/eintraege/${e1}`, { data: { erledigt: 'ja' } }),
+    400,
+    'PATCH erledigt falscher Typ'
+  )
+  await status(
+    await request.patch(`/api/checklisten/${clId}/eintraege/gibt-es-nicht`, { data: { erledigt: true } }),
+    404,
+    'PATCH unbekannter Eintrag'
+  )
+  await status(
+    await request.patch(`/api/checklisten/${clId}/eintraege/${e1}`, { data: { erledigt: true } }),
+    200,
+    'PATCH erledigt'
+  )
+  let eintrag = (await liste()).find((c) => c.id === clId)!.kategorien.flatMap((k) => k.eintraege).find((e) => e.id === e1)
+  expect(eintrag).toMatchObject({ text: 'Stützen hochkurbeln' })
+  expect(Boolean(eintrag?.erledigt)).toBe(true)
+  const k2Eintraege = (await liste()).find((c) => c.id === clId)!.kategorien.find((k) => k.id === k2)!.eintraege
+  expect(k2Eintraege.some((e) => e.id === e1)).toBe(true)
+
+  await status(await request.post(`/api/checklisten/${clId}/reset`), 200, 'POST reset')
+  eintrag = (await liste()).find((c) => c.id === clId)!.kategorien.flatMap((k) => k.eintraege).find((e) => e.id === e1)
+  expect(Boolean(eintrag?.erledigt)).toBe(false)
+
+  await status(await request.delete(`/api/checklisten/${clId}/eintraege/${e1}`), 200, 'DELETE Eintrag')
+  await status(await request.delete(`/api/checklisten/${clId}/kategorien/${k1}`), 200, 'DELETE Kategorie')
+  await status(await request.delete(`/api/checklisten/${clId}`), 200, 'DELETE Checkliste')
+  expect((await liste()).some((c) => c.id === clId)).toBe(false)
+})
