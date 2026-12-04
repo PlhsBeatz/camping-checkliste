@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import { parseQuery, serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 /** Ungültige Breite → Standard 800 (vorher wurde NaN an die Bildverarbeitung gereicht) */
@@ -27,29 +26,19 @@ async function getFotoRow(db: D1Database, fotoId: string) {
     }>()
 }
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ fotoId: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const { fotoId } = await context.params
+export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
+  async ({ db, env, params, query }) => {
+    const { fotoId } = params
     if (!fotoId) {
       return NextResponse.json({ error: 'Fehlende Foto-ID' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const row = await getFotoRow(db, fotoId)
     if (!row) {
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }
 
-    const query = parseQuery(request, imageQuery)
-    if (query instanceof NextResponse) return query
-    const { maxWidthPx } = query.data
+    const { maxWidthPx } = query
 
     const bucket = await getCampingPhotosR2(env)
     if (row.r2_object_key && bucket) {
@@ -92,7 +81,6 @@ export async function GET(
         'Cache-Control': 'public, max-age=86400, s-maxage=86400',
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/campingplaetze/fotos/[fotoId]/image')
-  }
-}
+  },
+  { route: 'GET /api/campingplaetze/fotos/[fotoId]/image', query: imageQuery }
+)
