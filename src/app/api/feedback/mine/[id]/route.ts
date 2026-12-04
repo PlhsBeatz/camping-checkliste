@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import type { D1Database } from '@cloudflare/workers-types'
 import { processFeedbackStatusPush } from '@/lib/feedback-status-push'
 import {
   extractFeedbackDescription,
@@ -11,7 +10,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
 type Row = {
   id: string
@@ -24,7 +23,7 @@ type Row = {
 }
 
 async function loadMineRow(
-  db: Awaited<ReturnType<typeof getDB>>,
+  db: D1Database,
   id: string,
   userId: string
 ): Promise<Row | null> {
@@ -53,22 +52,12 @@ async function loadMineRow(
   }
 }
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-
-    const { id } = await context.params
+export const GET = withAuth<{ id: string }>(
+  async ({ db, env, params, userContext }) => {
+    const { id } = params
     if (!id?.trim()) {
       return NextResponse.json({ success: false, error: 'ID fehlt.' }, { status: 400 })
     }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
 
     // Status live nachziehen (geschlossene Issues → erledigt + ggf. Push)
     try {
@@ -95,7 +84,7 @@ export async function GET(
 
     // Beschreibung einmalig von GitHub nachladen, falls lokal leer
     const needsBody =
-      Boolean(process.env.GITHUB_TOKEN?.trim()) && !description
+      Boolean(env.GITHUB_TOKEN?.trim()) && !description
 
     if (needsBody) {
       try {
@@ -147,7 +136,6 @@ export async function GET(
         createdAt: row.created_at,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/feedback/mine/[id]')
-  }
-}
+  },
+  { route: 'GET /api/feedback/mine/[id]' }
+)

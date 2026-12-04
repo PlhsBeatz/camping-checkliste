@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import type { D1Database } from '@cloudflare/workers-types'
 import { processFeedbackStatusPush } from '@/lib/feedback-status-push'
 import {
   feedbackStatusLabel,
@@ -9,7 +8,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { logger } from '@/lib/logger'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
 type Row = {
   id: string
@@ -21,7 +20,7 @@ type Row = {
 }
 
 async function loadMineRows(
-  db: Awaited<ReturnType<typeof getDB>>,
+  db: D1Database,
   userId: string
 ): Promise<Row[]> {
   try {
@@ -51,15 +50,8 @@ async function loadMineRows(
   }
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
+export const GET = withAuth(
+  async ({ db, userContext }) => {
     // Offene Meldungen live mit GitHub abgleichen (+ Push bei Statuswechsel).
     // Ohne das bliebe known_status auf dem Insert-Wert „eingegangen“ bis zum Tages-Cron.
     try {
@@ -87,7 +79,6 @@ export async function GET(request: NextRequest) {
     })
 
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/feedback/mine')
-  }
-}
+  },
+  { route: 'GET /api/feedback/mine' }
+)
