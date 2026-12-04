@@ -1,22 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getUserPushSettings } from '@/lib/db/users'
-import { requireAuth } from '@/lib/api-auth'
 import { sendPushToUser } from '@/lib/web-push'
 import { isPushNotificationPayload } from '@/lib/push-notifications'
 import { isPushTypeEnabled } from '@/lib/push-settings'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
+import { z } from 'zod'
+
+/** Form prüft isPushNotificationPayload; Schema nur für sauberes JSON-Parsing (400 statt 500) */
+const payloadSchema = z.unknown()
 
 /**
  * Client triggert Push (PWA hat GPS, SW nicht).
  * Akzeptiert typisierte Payloads – neue Typen in push-notifications.ts registrieren.
  */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const body: unknown = await request.json()
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     if (!isPushNotificationPayload(body)) {
       return NextResponse.json(
         { success: false, error: 'Ungültiges Push-Payload (schema_version, type, title, body, tag)' },
@@ -24,10 +22,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const pushSettings = await getUserPushSettings(db, auth.userContext.userId)
+    const pushSettings = await getUserPushSettings(db, userContext.userId)
     if (!pushSettings?.enabled) {
       return NextResponse.json({
         success: true,
@@ -49,7 +44,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    const result = await sendPushToUser(db, auth.userContext.userId, body)
+    const result = await sendPushToUser(db, userContext.userId, body)
 
     return NextResponse.json({
       success: true,
@@ -69,7 +64,6 @@ export async function POST(request: NextRequest) {
           : {}),
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/push/notify')
-  }
-}
+  },
+  { route: 'POST /api/push/notify', schema: payloadSchema }
+)

@@ -1008,3 +1008,74 @@ test('Rastplätze und Orts-Routen nach Umstellung auf withAuth (#346)', async ({
   await status(await request.get('/api/google-place-photos'), 400, 'GET google-place-photos ohne placeId')
   await status(await request.post('/api/google-place-from-link', { data: {} }), 400, 'POST from-link ohne url')
 })
+
+test('Profil- und Push-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+  const raw = (method: 'put' | 'post', url: string, body: string) =>
+    request[method](url, { data: body, headers: { 'Content-Type': 'application/json' } })
+
+  // Heimatort: ändern und zurücksetzen
+  type Heimat = { heimat_adresse: string | null; heimat_lat: number | null; heimat_lng: number | null }
+  const heimatAlt = (await status(await request.get('/api/profile/home-location'), 200, 'GET Heimat')).data as Heimat
+  await status(await request.put('/api/profile/home-location', { data: { lat: 200 } }), 400, 'PUT Heimat ungültige lat')
+  await status(
+    await request.put('/api/profile/home-location', { data: { heimatAdresse: ' Kassel ', lat: 51.31, lng: 9.48 } }),
+    200,
+    'PUT Heimat'
+  )
+  expect((await status(await request.get('/api/profile/home-location'), 200, 'GET Heimat neu')).data).toEqual({
+    heimat_adresse: 'Kassel',
+    heimat_lat: 51.31,
+    heimat_lng: 9.48,
+  })
+  await status(
+    await request.put('/api/profile/home-location', {
+      data: { heimat_adresse: heimatAlt.heimat_adresse, lat: heimatAlt.heimat_lat, lng: heimatAlt.heimat_lng },
+    }),
+    200,
+    'PUT Heimat zurücksetzen'
+  )
+
+  // Reise-GPS: ändern und zurücksetzen
+  const gpsAlt = ((await status(await request.get('/api/profile/reise-gps'), 200, 'GET Reise-GPS')).data as { mode: string }).mode
+  await status(await request.put('/api/profile/reise-gps', { data: { mode: 'immer' } }), 400, 'PUT Reise-GPS ungültig')
+  const gps = (await status(await request.put('/api/profile/reise-gps', { data: { mode: 'off' } }), 200, 'PUT Reise-GPS'))
+    .data as { mode: string }
+  expect(gps.mode).toBe('off')
+  await status(await request.put('/api/profile/reise-gps', { data: { mode: gpsAlt } }), 200, 'PUT Reise-GPS zurücksetzen')
+
+  // Push-Einstellungen: kaputtes JSON jetzt 400, Pflichtschalter, zurücksetzen
+  type PushSettings = Record<string, unknown> & { enabled: boolean; rastplatzNearby: boolean; optimierungFaelligkeit: boolean }
+  const pushAlt = (await status(await request.get('/api/profile/push-settings'), 200, 'GET Push-Einstellungen')).data as PushSettings
+  await status(await raw('put', '/api/profile/push-settings', '{kaputt'), 400, 'PUT Push kaputtes JSON')
+  await status(await request.put('/api/profile/push-settings', { data: { enabled: true } }), 400, 'PUT Push ohne Pflichtschalter')
+  const neu = (await status(
+    await request.put('/api/profile/push-settings', {
+      data: { ...pushAlt, verbrauchEndstand: false, feedbackNotifyMode: 'gibt-es-nicht' },
+    }),
+    200,
+    'PUT Push-Einstellungen'
+  )).data as PushSettings
+  expect(neu).toMatchObject({ verbrauchEndstand: false, feedbackNotifyMode: 'done' })
+  await status(await request.put('/api/profile/push-settings', { data: pushAlt }), 200, 'PUT Push zurücksetzen')
+
+  // Push-Abo: Status, ungültiges Abo, anlegen und entfernen
+  await status(await request.get('/api/push/subscribe'), 200, 'GET VAPID-Status')
+  await status(await request.post('/api/push/subscribe', { data: { endpoint: 'https://push.example/x' } }), 400, 'POST Abo ohne keys')
+  const endpoint = `https://push.example.test/${unique('abo')}`
+  await status(
+    await request.post('/api/push/subscribe', { data: { endpoint, keys: { p256dh: 'p256dh-test', auth: 'auth-test' } } }),
+    200,
+    'POST Abo'
+  )
+  await status(await request.delete('/api/push/subscribe', { data: {} }), 400, 'DELETE Abo ohne endpoint')
+  await status(await request.delete('/api/push/subscribe', { data: { endpoint } }), 200, 'DELETE Abo')
+
+  // Push auslösen: kaputtes JSON und ungültiges Payload → 400
+  await status(await raw('post', '/api/push/notify', '{kaputt'), 400, 'POST notify kaputtes JSON')
+  await status(await request.post('/api/push/notify', { data: { type: 'x' } }), 400, 'POST notify ungültiges Payload')
+})
