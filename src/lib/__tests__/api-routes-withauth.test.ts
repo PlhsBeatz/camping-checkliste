@@ -31,11 +31,6 @@ const AUSNAHMEN: Record<string, string> = {
 }
 
 const NOCH_UMZUSTELLEN = new Set([
-  'admin/camping-fotos/reoptimize/route.ts',
-  'admin/data-backup/r2/route.ts',
-  'admin/data-export/route.ts',
-  'admin/data-import/route.ts',
-  'app/releases/route.ts',
   'auth/assign-me/route.ts',
   'auth/change-password/route.ts',
   'auth/logout-all/route.ts',

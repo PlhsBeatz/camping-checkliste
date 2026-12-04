@@ -1297,3 +1297,51 @@ test('Hinweise-Routen (attention) nach Umstellung auf withAuth (#346)', async ({
   await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', until: 'morgen' } }), 400, 'POST until ungültig')
   await status(await request.post('/api/attention/snooze', { data: { item_key: 'gibt-es-nicht', days: '3' } }), 404, 'POST unbekannter Eintrag')
 })
+
+test('Admin- und Releases-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string; warnings?: unknown }) : {}
+  }
+
+  // Releases: ohne GITHUB_TOKEN 503, sonst 200 – beides ist ein korrekter Zustand
+  const releases = await request.get('/api/app/releases?page=abc')
+  expect([200, 503], `GET Releases → ${releases.status()}`).toContain(releases.status())
+
+  // Foto-Nachoptimierung: nur Probelauf (ein echter Lauf schriebe in R2)
+  await status(await request.post('/api/admin/camping-fotos/reoptimize', { data: { dryRun: true, batchOffset: -1 } }), 400, 'Reoptimize ungültiger Offset')
+  const probe = (await status(
+    await request.post('/api/admin/camping-fotos/reoptimize', { data: { dryRun: true } }),
+    200,
+    'Reoptimize Probelauf'
+  )).data as { dryRun: boolean; total: number }
+  expect(probe.dryRun).toBe(true)
+
+  // Export → Import als Probelauf (kein Schreiben)
+  await status(await request.post('/api/admin/data-export', { data: { autoClosure: 'ja' } }), 400, 'Export autoClosure kein boolean')
+  const exportiert = await status(
+    await request.post('/api/admin/data-export', { data: { presets: ['referenceCore'] } }),
+    200,
+    'Export Stammdaten'
+  )
+  expect(exportiert.data).toBeTruthy()
+  await status(await request.post('/api/admin/data-import', { data: { dryRun: true, bundle: 'kein Bundle' } }), 400, 'Import ungültiges Bundle')
+  await status(
+    await request.post('/api/admin/data-import', { data: { dryRun: true, bundle: exportiert.data } }),
+    200,
+    'Import Probelauf'
+  )
+
+  // R2-Einzeldateien
+  await status(await request.get('/api/admin/data-backup/r2?key=../geheim'), 400, 'R2 GET ungültiger key')
+  await status(await request.get(`/api/admin/data-backup/r2?key=${unique('e2e/fehlt')}.jpg`), 404, 'R2 GET unbekannte Datei')
+  await status(
+    await request.put(`/api/admin/data-backup/r2?key=${unique('e2e/ohne-bezug')}.jpg`, {
+      data: Buffer.from('x'),
+      headers: { 'Content-Type': 'image/jpeg' },
+    }),
+    409,
+    'R2 PUT ohne Datensatz'
+  )
+})

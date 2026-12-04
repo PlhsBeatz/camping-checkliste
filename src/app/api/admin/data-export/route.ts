@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { buildBackupBundle, type BackupPreset, type ExportOptions } from '@/lib/data-backup'
 import { buildBackupZipBuffer } from '@/lib/data-backup/backup-zip'
-import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 // Einzelwerte werden unten zusätzlich tolerant normalisiert (parsePresets & Co.)
@@ -59,17 +58,8 @@ function optionalR2BatchLimit(v: unknown): number | undefined {
   return undefined
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, exportSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, env, body }) => {
     const options: ExportOptions = {
       presets: parsePresets(body.presets),
       vacationIds: Array.isArray(body.vacationIds)
@@ -82,8 +72,6 @@ export async function POST(request: NextRequest) {
       r2PhotoBatchLimit: optionalR2BatchLimit(body.r2PhotoBatchLimit),
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const r2Bucket = await getCampingPhotosR2(env)
     const { bundle, warnings, r2PhotoFiles, deliverZipArchive, r2ZipBatch } = await buildBackupBundle(
       db,
@@ -112,7 +100,6 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: bundle, warnings })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/admin/data-export')
-  }
-}
+  },
+  { route: 'POST /api/admin/data-export', role: 'system_admin', schema: exportSchema }
+)

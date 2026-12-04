@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { R2_KEY_TABLES, isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
+import { z } from 'zod'
 
 /**
  * Einzeldatei-Transfer für die Datensicherung mit Bildern (#287).
@@ -18,24 +18,22 @@ import { serverError } from '@/lib/api-handler'
 /** Obergrenze pro Datei beim Hochladen (Fotos/Mails liegen deutlich darunter) */
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
-function keyFromRequest(request: NextRequest): string | null {
-  const key = new URL(request.url).searchParams.get('key')?.trim() ?? ''
+/** Den Key prüft isPlausibleR2Key; hier nur Typ und Länge */
+const keyQuery = z.object({ key: z.string().max(1000).optional() })
+
+function plausibleKey(raw: string | undefined): string | null {
+  const key = raw?.trim() ?? ''
   return isPlausibleR2Key(key) ? key : null
 }
 
-export async function GET(request: NextRequest) {
-  const auth = await requireAuth(request)
-  if (auth instanceof NextResponse) return auth
-  const adminErr = requireSystemAdmin(auth.userContext)
-  if (adminErr) return adminErr
+export const GET = withAuth(
+  async ({ env, query }) => {
+    const key = plausibleKey(query.key)
+    if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
 
-  const key = keyFromRequest(request)
-  if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
+    const bucket = await getCampingPhotosR2(env)
+    if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
 
-  const bucket = await getCampingPhotosR2(process.env as unknown as CloudflareEnv)
-  if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
-
-  try {
     const obj = await bucket.get(key)
     if (!obj) return NextResponse.json({ error: 'Datei fehlt in R2' }, { status: 404 })
     return new NextResponse(obj.body as unknown as ReadableStream, {
@@ -46,32 +44,25 @@ export async function GET(request: NextRequest) {
         'Cache-Control': 'no-store',
       },
     })
-  } catch (e) {
-    return serverError(e, 'GET /api/admin/data-backup/r2')
-  }
-}
+  },
+  { route: 'GET /api/admin/data-backup/r2', role: 'system_admin', query: keyQuery }
+)
 
-export async function PUT(request: NextRequest) {
-  const auth = await requireAuth(request)
-  if (auth instanceof NextResponse) return auth
-  const adminErr = requireSystemAdmin(auth.userContext)
-  if (adminErr) return adminErr
+/** Body ist die rohe Datei – daher kein `schema` in withAuth */
+export const PUT = withAuth(
+  async ({ request, db, env, query }) => {
+    const key = plausibleKey(query.key)
+    if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
 
-  const key = keyFromRequest(request)
-  if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
+    const declared = Number(request.headers.get('content-length') ?? '0')
+    if (declared > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: 'Datei zu groß' }, { status: 413 })
+    }
 
-  const declared = Number(request.headers.get('content-length') ?? '0')
-  if (declared > MAX_UPLOAD_BYTES) {
-    return NextResponse.json({ error: 'Datei zu groß' }, { status: 413 })
-  }
+    const bucket = await getCampingPhotosR2(env)
+    if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
 
-  const env = process.env as unknown as CloudflareEnv
-  const bucket = await getCampingPhotosR2(env)
-  if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
-
-  try {
     /* Nur Dateien annehmen, auf die importierte Daten verweisen – kein beliebiges Schreiben in den Bucket */
-    const db = await getDB(env)
     const sql = R2_KEY_TABLES.map((t) => `SELECT 1 AS ok FROM ${t} WHERE r2_object_key = ?1`).join(
       ' UNION ALL '
     )
@@ -91,7 +82,6 @@ export async function PUT(request: NextRequest) {
     const contentType = request.headers.get('content-type')?.trim() || 'application/octet-stream'
     await bucket.put(key, data, { httpMetadata: { contentType } })
     return NextResponse.json({ success: true })
-  } catch (e) {
-    return serverError(e, 'PUT /api/admin/data-backup/r2')
-  }
-}
+  },
+  { route: 'PUT /api/admin/data-backup/r2', role: 'system_admin', query: keyQuery }
+)
