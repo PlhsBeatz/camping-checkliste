@@ -1297,3 +1297,25 @@ test('Hinweise-Routen (attention) nach Umstellung auf withAuth (#346)', async ({
   await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', until: 'morgen' } }), 400, 'POST until ungültig')
   await status(await request.post('/api/attention/snooze', { data: { item_key: 'gibt-es-nicht', days: '3' } }), 404, 'POST unbekannter Eintrag')
 })
+
+test('Auth-Routen (assign-me, logout-all) nach Umstellung auf withAuth (#346)', async ({ request, playwright, baseURL }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; error?: string }) : {}
+  }
+
+  // Zuordnung: Pflichtfeld, Typprüfung, unbekannter Mitreisender
+  await status(await request.post('/api/auth/assign-me', { data: {} }), 400, 'assign-me ohne mitreisenderId')
+  await status(await request.post('/api/auth/assign-me', { data: { mitreisenderId: 42 } }), 400, 'assign-me keine Zeichenkette')
+  await status(await request.post('/api/auth/assign-me', { data: { mitreisenderId: 'gibt-es-nicht' } }), 404, 'assign-me unbekannt')
+
+  // Ohne Sitzung: 401 (mit Sitzung würde logout-all die geteilte Admin-Sitzung der übrigen Tests beenden)
+  const anonym = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+  try {
+    await status(await anonym.post('/api/auth/logout-all'), 401, 'logout-all ohne Sitzung')
+    await status(await anonym.post('/api/auth/assign-me', { data: { mitreisenderId: 'x' } }), 401, 'assign-me ohne Sitzung')
+  } finally {
+    await anonym.dispose()
+  }
+})
