@@ -740,3 +740,90 @@ test('Verbrauch-Routen nach Umstellung auf withAuth (#346)', async ({ request })
   await status(await request.delete(`/api/verbrauch-medien/${eigen.id}`), 200, 'DELETE Medium')
   await status(await request.delete(`/api/equipment-items?id=${ausr.data.id}`), 200, 'DELETE Ausrüstung')
 })
+
+test('Optimierungen-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    try {
+      return text ? (JSON.parse(text) as { success?: boolean; id?: string; data?: unknown; error?: string }) : {}
+    } catch {
+      return {}
+    }
+  }
+  type Optimierung = { id: string; titel: string; notiz: string | null; status: string; prioritaet: string | null; links?: string[] }
+  const lesen = async (id: string) =>
+    (await status(await request.get(`/api/optimierungen/${id}`), 200, 'GET Optimierung')).data as Optimierung
+
+  // Anlegen (auch mit Client-ID wie im Offline-Fall), Validierung
+  await status(await request.post('/api/optimierungen', { data: { titel: '  ' } }), 400, 'POST ohne titel')
+  await status(await request.post('/api/optimierungen', { data: { titel: 'X', status: 'fertig' } }), 400, 'POST ungültiger status')
+  await status(await request.post('/api/optimierungen', { data: { titel: 'X', links: 'https://a.de' } }), 400, 'POST links kein Array')
+  const clientId = `opt-${Date.now()}`
+  const titel = unique('Markise nachrüsten')
+  const created = await status(
+    await request.post('/api/optimierungen', {
+      data: { id: clientId, titel, notiz: 'Zeile 1\n', prioritaet: 'hoch', faelligkeit_modus: 'saisonstart', links: ['https://example.com/markise'] },
+    }),
+    201,
+    'POST Optimierung'
+  )
+  expect(created.id).toBe(clientId)
+  expect(await lesen(clientId)).toMatchObject({ titel, prioritaet: 'hoch', status: 'idee' })
+
+  // Liste mit Statusfilter
+  await status(await request.get('/api/optimierungen?status=kaputt'), 400, 'GET ungültiger Filter')
+  const ideen = (await status(await request.get('/api/optimierungen?status=idee'), 200, 'GET Filter idee')).data as Optimierung[]
+  expect(ideen.some((o) => o.id === clientId)).toBe(true)
+
+  // Ändern: leerer Body, leerer Titel, Felder leeren
+  await status(await request.put(`/api/optimierungen/${clientId}`, { data: {} }), 400, 'PUT ohne Felder')
+  await status(await request.put(`/api/optimierungen/${clientId}`, { data: { titel: ' ' } }), 400, 'PUT leerer titel')
+  await status(await request.put(`/api/optimierungen/${clientId}`, { data: { reihenfolge: 'eins' } }), 400, 'PUT reihenfolge kein number')
+  await status(
+    await request.put(`/api/optimierungen/${clientId}`, { data: { status: 'geplant', notiz: null, prioritaet: null } }),
+    200,
+    'PUT Optimierung'
+  )
+  expect(await lesen(clientId)).toMatchObject({ status: 'geplant', notiz: null, prioritaet: null })
+  await status(await request.put('/api/optimierungen', { data: { orderedIds: [clientId] } }), 200, 'PUT Reihenfolge')
+  await status(await request.put('/api/optimierungen', { data: {} }), 400, 'PUT Reihenfolge ohne IDs')
+
+  // Fotos: Upload (multipart), Bild lesen, löschen
+  await status(await request.get(`/api/optimierungen/${clientId}/fotos`), 200, 'GET Fotos')
+  await status(
+    await request.post(`/api/optimierungen/${clientId}/fotos`, { data: { file: 'kein multipart' } }),
+    400,
+    'POST Foto ohne multipart'
+  )
+  await status(
+    await request.post(`/api/optimierungen/${clientId}/fotos`, {
+      multipart: { file: { name: 'a.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') } },
+    }),
+    400,
+    'POST Foto falscher Typ'
+  )
+  // 1×1-PNG
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    'base64'
+  )
+  const foto = (await status(
+    await request.post(`/api/optimierungen/${clientId}/fotos`, {
+      multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: png } },
+    }),
+    201,
+    'POST Foto'
+  )).data as { id: string }
+  const bild = await request.get(`/api/optimierungen/fotos/${foto.id}/image`)
+  expect(bild.status()).toBe(200)
+  expect(bild.headers()['content-type']).toMatch(/^image\//)
+  await status(await request.get('/api/optimierungen/fotos/gibt-es-nicht/image'), 404, 'GET Bild unbekannt')
+  await status(await request.delete(`/api/optimierungen/${clientId}/fotos/gibt-es-nicht`), 404, 'DELETE Foto unbekannt')
+  await status(await request.delete(`/api/optimierungen/${clientId}/fotos/${foto.id}`), 200, 'DELETE Foto')
+
+  // Löschen
+  await status(await request.get('/api/optimierungen/gibt-es-nicht'), 404, 'GET unbekannt')
+  await status(await request.delete(`/api/optimierungen/${clientId}`), 200, 'DELETE Optimierung')
+  await status(await request.get(`/api/optimierungen/${clientId}`), 404, 'GET gelöschte Optimierung')
+})

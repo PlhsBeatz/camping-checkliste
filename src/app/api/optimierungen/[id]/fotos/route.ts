@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import {
   getOptimierungById,
   getOptimierungFotos,
@@ -7,30 +7,16 @@ import {
   updateOptimierungFotoR2,
   buildOptimierungFotoObjectKey,
 } from '@/lib/db/optimierungen'
-import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
+import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
 
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadOptimierung(auth.userContext)
-    if (readErr) return readErr
-
-    const { id } = await context.params
-    if (!id) {
-      return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const { id } = params
     const opt = await getOptimierungById(db, id)
     if (!opt) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
@@ -38,28 +24,14 @@ export async function GET(
 
     const fotos = await getOptimierungFotos(db, id)
     return NextResponse.json({ success: true, data: fotos })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/optimierungen/[id]/fotos')
-  }
-}
+  },
+  { route: 'GET /api/optimierungen/[id]/fotos', permission: requireReadOptimierung }
+)
 
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteOptimierung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id: optimierungId } = await context.params
-    if (!optimierungId) {
-      return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+/** Upload als multipart/form-data – daher ohne Body-Schema */
+export const POST = withAuth<{ id: string }>(
+  async ({ db, env, request, params }) => {
+    const { id: optimierungId } = params
     const opt = await getOptimierungById(db, optimierungId)
     if (!opt) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
@@ -120,7 +92,6 @@ export async function POST(
     await bucket.put(objectKey, outBytes, { httpMetadata: { contentType: outMime } })
     const updated = await updateOptimierungFotoR2(db, created.id, objectKey, outMime)
     return NextResponse.json({ success: true, data: updated }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/optimierungen/[id]/fotos')
-  }
-}
+  },
+  { route: 'POST /api/optimierungen/[id]/fotos', permission: requireWriteOptimierung }
+)

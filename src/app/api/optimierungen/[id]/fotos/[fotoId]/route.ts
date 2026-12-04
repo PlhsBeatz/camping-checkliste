@@ -1,26 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB, getCampingPhotosR2 } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getOptimierungById, deleteOptimierungFoto } from '@/lib/db/optimierungen'
-import { requireAuth, requireWriteOptimierung } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { requireWriteOptimierung } from '@/lib/api-auth'
+import { withAuth } from '@/lib/api-handler'
 
-export async function DELETE(
-  request: NextRequest,
-  context: { params: Promise<{ id: string; fotoId: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteOptimierung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id: optimierungId, fotoId } = await context.params
-    if (!optimierungId || !fotoId) {
-      return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const DELETE = withAuth<{ id: string; fotoId: string }>(
+  async ({ db, env, params }) => {
+    const { id: optimierungId, fotoId } = params
     const opt = await getOptimierungById(db, optimierungId)
     if (!opt) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
@@ -39,7 +25,6 @@ export async function DELETE(
     }
 
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/optimierungen/[id]/fotos/[fotoId]')
-  }
-}
+  },
+  { route: 'DELETE /api/optimierungen/[id]/fotos/[fotoId]', permission: requireWriteOptimierung }
+)
