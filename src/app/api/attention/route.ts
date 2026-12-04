@@ -1,20 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
 import { isAdminRole } from '@/lib/user-roles'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zText } from '@/lib/api-handler'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { userContext } = auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+const feedQuery = z.object({
+  count: zText(10).optional(),
+  lat: zText(50).optional(),
+  lng: zText(50).optional(),
+})
+
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
     const includeAdminItems = canAccessConfig(userContext)
     const includeWartungItems = canReadWartung(userContext)
     const includeOptimierungItems = canReadOptimierung(userContext)
@@ -24,8 +24,7 @@ export async function GET(request: NextRequest) {
         ? userContext.mitreisenderId
         : undefined
 
-    const { searchParams } = new URL(request.url)
-    const userPosition = parseGeoPoint(searchParams.get('lat'), searchParams.get('lng'))
+    const userPosition = parseGeoPoint(query.lat ?? null, query.lng ?? null)
 
     const input = await loadAttentionFeedInput(db, {
       includeAdminItems,
@@ -34,7 +33,7 @@ export async function GET(request: NextRequest) {
       mitreisenderFilter,
       userId: userContext.userId,
       userPosition,
-      mode: searchParams.get('count') === '1' ? 'count' : 'full',
+      mode: query.count === '1' ? 'count' : 'full',
     })
     const feed = buildAttentionFeed(input)
 
@@ -43,7 +42,7 @@ export async function GET(request: NextRequest) {
       items: feed.items.slice(0, MAX_ATTENTION_ITEMS),
     }
 
-    if (searchParams.get('count') === '1') {
+    if (query.count === '1') {
       const res = NextResponse.json({ success: true, badgeCount: feed.badgeCount })
       res.headers.set('Cache-Control', 'private, no-store')
       return res
@@ -52,7 +51,6 @@ export async function GET(request: NextRequest) {
     const res = NextResponse.json({ success: true, data: payload })
     res.headers.set('Cache-Control', 'private, no-store')
     return res
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/attention')
-  }
-}
+  },
+  { route: 'GET /api/attention', query: feedQuery }
+)
