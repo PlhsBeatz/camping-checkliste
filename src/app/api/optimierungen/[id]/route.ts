@@ -1,161 +1,48 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, getCampingPhotosR2, CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { updateOptimierung, deleteOptimierung, getOptimierungById } from '@/lib/db/optimierungen'
-import type { OptimierungStatus, OptimierungBereich, OptimierungPrioritaet } from '@/lib/db/types'
-import { requireAuth, requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
-import { isOptimierungFaelligkeitModus } from '@/lib/optimierung-faelligkeit'
-import { serverError } from '@/lib/api-handler'
+import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
+import { withAuth } from '@/lib/api-handler'
+import { optimierungFields } from '@/lib/optimierung-schemas'
+import { z } from 'zod'
 
-const STATUSES: OptimierungStatus[] = [
-  'idee',
-  'geplant',
-  'in_arbeit',
-  'erledigt',
-  'verworfen',
-]
-const BEREICHE: OptimierungBereich[] = ['ausstattung', 'sonstiges']
-const PRIOS: OptimierungPrioritaet[] = ['niedrig', 'mittel', 'hoch']
+const updateSchema = z.object({
+  ...optimierungFields,
+  reihenfolge: z.number().finite().optional(),
+})
 
-function isStatus(v: unknown): v is OptimierungStatus {
-  return typeof v === 'string' && (STATUSES as string[]).includes(v)
-}
-function isBereich(v: unknown): v is OptimierungBereich {
-  return typeof v === 'string' && (BEREICHE as string[]).includes(v)
-}
-function isPrio(v: unknown): v is OptimierungPrioritaet {
-  return typeof v === 'string' && (PRIOS as string[]).includes(v)
-}
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadOptimierung(auth.userContext)
-    if (readErr) return readErr
-
-    const { id } = await params
-    if (!id) {
-      return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const data = await getOptimierungById(db, id)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const data = await getOptimierungById(db, params.id)
     if (!data) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/optimierungen/[id]')
-  }
-}
+  },
+  { route: 'GET /api/optimierungen/[id]', permission: requireReadOptimierung }
+)
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteOptimierung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id } = await params
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return NextResponse.json({ error: 'Ungültiger JSON-Body' }, { status: 400 })
-    }
-
-    const o = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
-    const hasAny =
-      o.titel !== undefined ||
-      o.notiz !== undefined ||
-      o.bereich !== undefined ||
-      o.status !== undefined ||
-      o.prioritaet !== undefined ||
-      o.faelligkeit_modus !== undefined ||
-      o.reihenfolge !== undefined ||
-      o.links !== undefined
-    if (!hasAny) {
+export const PUT = withAuth<{ id: string }, typeof updateSchema>(
+  async ({ db, body, params }) => {
+    if (Object.values(body).every((v) => v === undefined)) {
       return NextResponse.json({ error: 'Keine Felder zum Aktualisieren' }, { status: 400 })
     }
-
-    if (o.titel !== undefined && (typeof o.titel !== 'string' || !o.titel.trim())) {
+    if (body.titel !== undefined && !body.titel) {
       return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
     }
-    if (o.bereich !== undefined && !isBereich(o.bereich)) {
-      return NextResponse.json({ error: 'Ungültiger bereich' }, { status: 400 })
-    }
-    if (o.status !== undefined && !isStatus(o.status)) {
-      return NextResponse.json({ error: 'Ungültiger status' }, { status: 400 })
-    }
-    if (o.prioritaet !== undefined && o.prioritaet !== null && !isPrio(o.prioritaet)) {
-      return NextResponse.json({ error: 'Ungültige prioritaet' }, { status: 400 })
-    }
-    if (
-      o.faelligkeit_modus !== undefined &&
-      o.faelligkeit_modus !== null &&
-      !isOptimierungFaelligkeitModus(o.faelligkeit_modus)
-    ) {
-      return NextResponse.json({ error: 'Ungültiger faelligkeit_modus' }, { status: 400 })
-    }
-    if (o.reihenfolge !== undefined && typeof o.reihenfolge !== 'number') {
-      return NextResponse.json({ error: 'reihenfolge muss eine Zahl sein' }, { status: 400 })
-    }
 
-    let links: string[] | undefined
-    if (o.links !== undefined) {
-      if (!Array.isArray(o.links)) {
-        return NextResponse.json({ error: 'links muss ein Array sein' }, { status: 400 })
-      }
-      links = o.links.filter((x): x is string => typeof x === 'string')
-    }
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const ok = await updateOptimierung(db, id, {
-      titel: typeof o.titel === 'string' ? o.titel : undefined,
-      notiz: o.notiz === null ? null : typeof o.notiz === 'string' ? o.notiz : undefined,
-      bereich: isBereich(o.bereich) ? o.bereich : undefined,
-      status: isStatus(o.status) ? o.status : undefined,
-      prioritaet: o.prioritaet === null ? null : isPrio(o.prioritaet) ? o.prioritaet : undefined,
-      faelligkeit_modus:
-        o.faelligkeit_modus === null
-          ? null
-          : isOptimierungFaelligkeitModus(o.faelligkeit_modus)
-            ? o.faelligkeit_modus
-            : undefined,
-      reihenfolge: typeof o.reihenfolge === 'number' ? o.reihenfolge : undefined,
-      links,
-    })
+    const ok = await updateOptimierung(db, params.id, body)
     if (!ok) {
       return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 500 })
     }
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/optimierungen/[id]')
-  }
-}
+  },
+  { route: 'PUT /api/optimierungen/[id]', schema: updateSchema, permission: requireWriteOptimierung }
+)
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteOptimierung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { deleted, r2Keys } = await deleteOptimierung(db, id)
+export const DELETE = withAuth<{ id: string }>(
+  async ({ db, env, params }) => {
+    const { deleted, r2Keys } = await deleteOptimierung(db, params.id)
     if (!deleted) {
       return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 500 })
     }
@@ -166,7 +53,6 @@ export async function DELETE(
       }
     }
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/optimierungen/[id]')
-  }
-}
+  },
+  { route: 'DELETE /api/optimierungen/[id]', permission: requireWriteOptimierung }
+)

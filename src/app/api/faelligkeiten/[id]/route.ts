@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getFaelligkeit, updateFaelligkeit, deleteFaelligkeit } from '@/lib/db/wartung'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
@@ -25,74 +24,35 @@ const updateSchema = z.object({
   is_archived: z.boolean().nullish().transform(legacyNull),
 })
 
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const item = await getFaelligkeit(db, id)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const item = await getFaelligkeit(db, params.id)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/faelligkeiten/[id]')
-  }
-}
+  },
+  { route: 'GET /api/faelligkeiten/[id]', permission: requireReadWartung }
+)
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id } = await params
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const item = await updateFaelligkeit(db, id, body)
+export const PUT = withAuth<{ id: string }, typeof updateSchema>(
+  async ({ db, body, params }) => {
+    const item = await updateFaelligkeit(db, params.id, body)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden oder Update fehlgeschlagen' }, { status: 404 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/faelligkeiten/[id]')
-  }
-}
+  },
+  { route: 'PUT /api/faelligkeiten/[id]', schema: updateSchema, permission: requireWriteWartung }
+)
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const ok = await deleteFaelligkeit(db, id)
+export const DELETE = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const ok = await deleteFaelligkeit(db, params.id)
     if (!ok) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/faelligkeiten/[id]')
-  }
-}
+  },
+  { route: 'DELETE /api/faelligkeiten/[id]', permission: requireWriteWartung }
+)

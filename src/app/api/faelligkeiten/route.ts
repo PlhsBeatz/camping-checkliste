@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getFaelligkeiten, createFaelligkeit } from '@/lib/db/wartung'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
@@ -24,19 +23,16 @@ const createSchema = z.object({
   notizen: zText(5000).nullish(),
 })
 
+const listQuery = z.object({
+  equipmentId: zOptId.optional(),
+  transportId: zOptId.optional(),
+  includeArchived: z.string().max(5).optional(),
+})
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const equipmentId = searchParams.get('equipmentId')
-    const transportId = searchParams.get('transportId')
-    const includeArchived = searchParams.get('includeArchived') === '1'
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const { equipmentId, transportId } = query
+    const includeArchived = query.includeArchived === '1'
 
     const items = await getFaelligkeiten(db, {
       includeArchived,
@@ -46,27 +42,16 @@ export async function GET(request: NextRequest) {
     const res = NextResponse.json({ success: true, data: items })
     res.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=120')
     return res
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/faelligkeiten')
-  }
-}
+  },
+  { route: 'GET /api/faelligkeiten', query: listQuery, permission: requireReadWartung }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     if (!body.name?.trim() || !body.typ) {
       return NextResponse.json({ error: 'Name und Typ erforderlich' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const item = await createFaelligkeit(db, {
       name: body.name.trim(),
       kategorie: body.kategorie,
@@ -88,7 +73,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Fälligkeit konnte nicht angelegt werden' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/faelligkeiten')
-  }
-}
+  },
+  { route: 'POST /api/faelligkeiten', schema: createSchema, permission: requireWriteWartung }
+)

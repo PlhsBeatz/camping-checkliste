@@ -1,13 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getFaelligkeit,
   getFaelligkeitHistorieEntry,
   updateFaelligkeitHistorie,
   deleteFaelligkeitHistorie,
 } from '@/lib/db/wartung'
-import { requireAuth, requireWriteWartung } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError, zDate, zText } from '@/lib/api-handler'
+import { requireWriteWartung } from '@/lib/api-auth'
+import { legacyNull, withAuth, zDate, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitEreignisTyp } from '@/lib/api-schemas'
 
@@ -17,24 +16,11 @@ const historieUpdateSchema = z.object({
   notiz: zText(5000).nullish(),
 })
 
+type Params = { id: string; historieId: string }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; historieId: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id, historieId } = await params
-    const parsedBody = await parseJsonBody(request, historieUpdateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const PUT = withAuth<Params, typeof historieUpdateSchema>(
+  async ({ db, body, params }) => {
+    const { id, historieId } = params
     const exists = await getFaelligkeit(db, id)
     if (!exists) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
@@ -50,24 +36,17 @@ export async function PUT(
       return NextResponse.json({ error: 'Historie konnte nicht aktualisiert werden' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: entry })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/faelligkeiten/[id]/historie/[historieId]')
+  },
+  {
+    route: 'PUT /api/faelligkeiten/[id]/historie/[historieId]',
+    schema: historieUpdateSchema,
+    permission: requireWriteWartung,
   }
-}
+)
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; historieId: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireWriteWartung(auth.userContext)
-    if (adminErr) return adminErr
-
-    const { id, historieId } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const DELETE = withAuth<Params>(
+  async ({ db, params }) => {
+    const { id, historieId } = params
     const exists = await getFaelligkeit(db, id)
     if (!exists) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
@@ -83,7 +62,6 @@ export async function DELETE(
       return NextResponse.json({ error: 'Historie konnte nicht gelöscht werden' }, { status: 500 })
     }
     return NextResponse.json({ success: true })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/faelligkeiten/[id]/historie/[historieId]')
-  }
-}
+  },
+  { route: 'DELETE /api/faelligkeiten/[id]/historie/[historieId]', permission: requireWriteWartung }
+)
