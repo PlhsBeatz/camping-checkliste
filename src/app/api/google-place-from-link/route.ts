@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
-import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const linkSchema = z.object({ url: zText(2000).nullish().transform(legacyNull) })
@@ -83,16 +82,8 @@ function rawGooglePlaceIdFromPlaceResource(name?: string): string | null {
   return null
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, linkSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ body }) => {
     const rawUrl = body.url?.trim()
     if (!rawUrl) {
       return NextResponse.json({ success: false, error: 'url is required' }, { status: 400 })
@@ -474,8 +465,7 @@ export async function POST(request: NextRequest) {
         photos,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/google-place-from-link')
-  }
-}
+  },
+  { route: 'POST /api/google-place-from-link', schema: linkSchema, role: 'admin' }
+)
 
