@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import type { CloudflareEnv } from '@/lib/db/client'
+import { requireAdmin } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/user-roles'
 import { isSnoozePresetDays } from '@/lib/attention-snooze'
 import { applySmartSuggestionAccept } from '@/lib/smart-suggestion-actions'
@@ -19,7 +19,7 @@ import {
   type SmartSuggestionKind,
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const actionSchema = z.object({
@@ -29,6 +29,13 @@ const actionSchema = z.object({
   url: zText(2000).nullish().transform(legacyNull),
 })
 
+const listQuery = z.object({
+  count: z.string().optional(),
+  id: zOptId.optional(),
+  kind: zText(50).optional(),
+  kontextId: zOptId.optional(),
+  status: zText(20).optional(),
+})
 
 function isKind(v: string): v is SmartSuggestionKind {
   return (SMART_SUGGESTION_KINDS as readonly string[]).includes(v)
@@ -66,49 +73,36 @@ async function attachVacationTitles(
   }
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    if (searchParams.get('count') === '1') {
+export const GET = withAuth(
+  async ({ db, query, userContext }) => {
+    if (query.count === '1') {
       const count = await countOpenSmartSuggestions(db)
       return NextResponse.json({ success: true, data: { count } })
     }
-    const id = searchParams.get('id')?.trim()
+    const id = query.id?.trim()
     if (id) {
       const one = await getSmartSuggestionById(db, id)
       const visible =
-        one && (isAdminRole(auth.userContext.role) || !suggestionAdminOnly(one.kind)) ? [one] : []
+        one && (isAdminRole(userContext.role) || !suggestionAdminOnly(one.kind)) ? [one] : []
       await attachVacationTitles(db, visible)
       return NextResponse.json({ success: true, data: visible })
     }
-    const kindRaw = searchParams.get('kind')
+    const kindRaw = query.kind
     const kind = kindRaw && isKind(kindRaw) ? kindRaw : undefined
-    const kontextId = searchParams.get('kontextId') ?? undefined
-    const status = searchParams.get('status') === 'all' ? undefined : 'open'
+    const kontextId = query.kontextId ?? undefined
+    const status = query.status === 'all' ? undefined : 'open'
     const items = await listSmartSuggestions(db, { status, kind, kontextId })
-    const visible = isAdminRole(auth.userContext.role)
+    const visible = isAdminRole(userContext.role)
       ? items
       : items.filter((s) => !suggestionAdminOnly(s.kind))
     await attachVacationTitles(db, visible)
     return NextResponse.json({ success: true, data: visible })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/suggestions')
-  }
-}
+  },
+  { route: 'GET /api/suggestions', query: listQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, actionSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
     if (!body.id || !body.action) {
       return NextResponse.json({ success: false, error: 'id und action erforderlich' }, { status: 400 })
     }
@@ -117,7 +111,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Vorschlag nicht gefunden' }, { status: 404 })
     }
     if (suggestionAdminOnly(suggestion.kind)) {
-      const adminErr = requireAdmin(auth.userContext)
+      const adminErr = requireAdmin(userContext)
       if (adminErr) return adminErr
     }
 
@@ -152,7 +146,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, data: updated })
     }
     return NextResponse.json({ success: false, error: 'Unbekannte action' }, { status: 400 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/suggestions')
-  }
-}
+  },
+  { route: 'POST /api/suggestions', schema: actionSchema }
+)
