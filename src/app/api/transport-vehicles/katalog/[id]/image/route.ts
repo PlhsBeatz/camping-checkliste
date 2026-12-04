@@ -1,24 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getWohnwagenKatalogById } from '@/lib/wohnwagen-katalog-db'
-import { serverError } from '@/lib/api-handler'
-
-type RouteParams = { params: Promise<{ id: string }> }
+import { withAuth } from '@/lib/api-handler'
 
 /** GET /api/transport-vehicles/katalog/[id]/image */
-export async function GET(request: NextRequest, { params }: RouteParams) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const { id } = await params
+export const GET = withAuth<{ id: string }>(
+  async ({ db, env, params }) => {
+    const { id } = params
     if (!id) {
       return NextResponse.json({ error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const entry = await getWohnwagenKatalogById(db, id)
     if (!entry?.r2_object_key) {
       return NextResponse.json({ error: 'Kein Grundriss-Bild' }, { status: 404 })
@@ -45,7 +37,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         'Cache-Control': 'private, no-store',
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/transport-vehicles/katalog/[id]/image')
-  }
-}
+  },
+  { route: 'GET /api/transport-vehicles/katalog/[id]/image' }
+)

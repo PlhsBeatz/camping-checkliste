@@ -1,26 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getTransportVehicleFestgewichtManuell,
   getEquipmentItemsFestInstalliertByTransport,
 } from '@/lib/db/transport'
-import type { CloudflareEnv } from '@/lib/db/client'
-import { requireAuth } from '@/lib/api-auth'
-import { logger } from '@/lib/logger'
+import { withAuth, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const festgewichtQuery = z.object({ transportId: zOptId.optional() })
 
 /**
  * GET /api/transport-vehicles/festgewicht?transportId=xxx
  * Liefert manuelle Festgewicht-Einträge und Ausrüstung "Fest Installiert" für ein Transportmittel
  */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const { searchParams } = new URL(request.url)
-    const transportId = searchParams.get('transportId')
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const transportId = query.transportId
 
     if (!transportId) {
       return NextResponse.json({ success: false, error: 'transportId erforderlich' }, { status: 400 })
@@ -41,11 +35,6 @@ export async function GET(request: NextRequest) {
         festInstalliertSum
       }
     })
-  } catch (error) {
-    logger.error('Error in GET /api/transport-vehicles/festgewicht', error, { route: '/api/transport-vehicles/festgewicht' })
-    return NextResponse.json(
-      { success: false, error: 'Festgewicht konnte nicht geladen werden' },
-      { status: 500 }
-    )
-  }
-}
+  },
+  { route: 'GET /api/transport-vehicles/festgewicht', query: festgewichtQuery }
+)

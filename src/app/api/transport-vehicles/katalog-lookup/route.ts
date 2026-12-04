@@ -1,21 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { lookupWohnwagenKatalog } from '@/lib/db/transport'
-import { requireAuth } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const lookupQuery = z.object({
+  hersteller: zText(200).optional(),
+  modell: zText(200).optional(),
+  baujahr: z.string().max(10).optional(),
+})
 
 /** GET /api/transport-vehicles/katalog-lookup?hersteller=&modell=&baujahr= */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const url = new URL(request.url)
-    const hersteller = url.searchParams.get('hersteller')?.trim() ?? ''
-    const modell = url.searchParams.get('modell')?.trim() ?? ''
-    const baujahrRaw = url.searchParams.get('baujahr')
-    const baujahr =
-      baujahrRaw != null && baujahrRaw !== '' ? Number(baujahrRaw) : null
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const hersteller = query.hersteller ?? ''
+    const modell = query.modell ?? ''
+    const baujahr = query.baujahr ? Number(query.baujahr) : null
 
     if (!hersteller || !modell) {
       return NextResponse.json(
@@ -24,8 +23,6 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const match = await lookupWohnwagenKatalog(db, hersteller, modell, baujahr)
     if (!match) {
       return NextResponse.json({ success: true, data: null })
@@ -39,7 +36,6 @@ export async function GET(request: NextRequest) {
           : null,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/transport-vehicles/katalog-lookup')
-  }
-}
+  },
+  { route: 'GET /api/transport-vehicles/katalog-lookup', query: lookupQuery }
+)

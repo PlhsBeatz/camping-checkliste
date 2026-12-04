@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getTransportVehicleById } from '@/lib/db/transport'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   clearKatalogGrundrissImage,
   clearTransportGrundrissImage,
@@ -15,7 +14,7 @@ import {
   fetchProcessAndStoreFloorplan,
 } from '@/lib/wohnwagen-katalog-research'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const applySchema = z.object({
@@ -38,7 +37,7 @@ function imageResponseUrl(opts: {
 }
 
 async function persistImageKeys(opts: {
-  db: Awaited<ReturnType<typeof getDB>>
+  db: D1Database
   katalogId: string
   transportId: string | null
   r2Key: string
@@ -70,17 +69,8 @@ async function persistImageKeys(opts: {
  * POST /api/transport-vehicles/katalog-apply-image
  * User-gewähltes Bild verarbeiten und speichern (überschreibt vorhandenes).
  */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const parsedBody = await parseJsonBody(request, applySchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, env, body }) => {
     const katalogId = typeof body.katalogId === 'string' ? body.katalogId.trim() : ''
     if (!katalogId) {
       return NextResponse.json({ success: false, error: 'katalogId erforderlich' }, { status: 400 })
@@ -88,8 +78,6 @@ export async function POST(request: NextRequest) {
     const mode = body.mode ?? 'url'
     const transportId = body.applyToTransportId?.trim() || null
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) {
       return NextResponse.json(
@@ -294,7 +282,6 @@ export async function POST(request: NextRequest) {
         cleared: false,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/transport-vehicles/katalog-apply-image')
-  }
-}
+  },
+  { route: 'POST /api/transport-vehicles/katalog-apply-image', schema: applySchema, role: 'admin' }
+)

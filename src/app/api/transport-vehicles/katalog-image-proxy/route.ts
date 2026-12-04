@@ -1,20 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
-import { serverError } from '@/lib/api-handler'
+import { NextResponse } from 'next/server'
+import { withAuth, zText } from '@/lib/api-handler'
+import { z } from 'zod'
 
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+
+const proxyQuery = z.object({ url: zText(2000).optional() })
 
 /**
  * GET /api/transport-vehicles/katalog-image-proxy?url=
  * Vorschau fremder Bild-URLs (Hersteller) – umgeht Hotlink-/CORS-Probleme in der UI.
  */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const raw = request.nextUrl.searchParams.get('url')?.trim()
+export const GET = withAuth(
+  async ({ query }) => {
+    const raw = query.url
     if (!raw) {
       return NextResponse.json({ error: 'url erforderlich' }, { status: 400 })
     }
@@ -57,7 +56,6 @@ export async function GET(request: NextRequest) {
         'Cache-Control': 'private, max-age=3600',
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/transport-vehicles/katalog-image-proxy')
-  }
-}
+  },
+  { route: 'GET /api/transport-vehicles/katalog-image-proxy', query: proxyQuery }
+)

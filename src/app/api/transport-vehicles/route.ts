@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { parseJsonBody, serverError, zJsonObject } from '@/lib/api-handler'
-import { getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { withAuth, zJsonObject, zOptId } from '@/lib/api-handler'
 import { hasAnyMitreisendenGruppe, mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
   getTransportVehiclesWithFestgewicht,
@@ -12,11 +11,12 @@ import {
   inactivateTransportVehicle,
 } from '@/lib/db/transport'
 import type { TransportVehicleInput } from '@/lib/db/types'
-import type { CloudflareEnv } from '@/lib/db/client'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { z } from 'zod'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
 
 const transportBodySchema = zJsonObject // Felder prüft parseTransportBody einzeln
+const getQuery = z.object({ usageId: zOptId.optional() })
+const idQuery = z.object({ id: zOptId.optional() })
 
 
 function parseTransportBody(body: Record<string, unknown>): TransportVehicleInput | { error: string } {
@@ -124,7 +124,7 @@ function parseTransportBody(body: Record<string, unknown>): TransportVehicleInpu
  * (Fremdschlüssel auf `mitreisenden_gruppe`) mit einem 500er fehl.
  */
 async function validateGruppeIdForWrite(
-  db: Awaited<ReturnType<typeof getDB>>,
+  db: D1Database,
   parsed: TransportVehicleInput
 ): Promise<{ error: string } | null> {
   if (!parsed.gruppeId) {
@@ -137,14 +137,9 @@ async function validateGruppeIdForWrite(
   return null
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const usageId = new URL(request.url).searchParams.get('usageId')
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const usageId = query.usageId
     if (usageId) {
       const inUse = await isTransportVehicleInUse(db, usageId)
       return NextResponse.json({ success: true, data: { inUse } })
@@ -156,27 +151,16 @@ export async function GET(request: NextRequest) {
       success: true,
       data: vehicles,
     })
-  } catch (error) {
-    return serverError(error, 'GET /api/transport-vehicles')
-  }
-}
+  },
+  { route: 'GET /api/transport-vehicles', query: getQuery }
+)
 
 /**
  * POST /api/transport-vehicles
  * Erstellen oder Ersetzen (body.replaceOfId + tauschdatum)
  */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, transportBodySchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ db, body }) => {
     const parsed = parseTransportBody(body)
     if ('error' in parsed) {
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
@@ -223,26 +207,15 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data: { id } })
-  } catch (error) {
-    return serverError(error, 'POST /api/transport-vehicles')
-  }
-}
+  },
+  { route: 'POST /api/transport-vehicles', schema: transportBodySchema, role: 'admin' }
+)
 
 /**
  * PUT /api/transport-vehicles
  */
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
-    const parsedBody = await parseJsonBody(request, transportBodySchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth(
+  async ({ db, body }) => {
     const id = typeof body.id === 'string' ? body.id : null
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
@@ -275,24 +248,16 @@ export async function PUT(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    return serverError(error, 'PUT /api/transport-vehicles')
-  }
-}
+  },
+  { route: 'PUT /api/transport-vehicles', schema: transportBodySchema, role: 'admin' }
+)
 
 /**
  * DELETE /api/transport-vehicles
  */
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
@@ -304,7 +269,6 @@ export async function DELETE(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    return serverError(error, 'DELETE /api/transport-vehicles')
-  }
-}
+  },
+  { route: 'DELETE /api/transport-vehicles', query: idQuery, role: 'admin' }
+)

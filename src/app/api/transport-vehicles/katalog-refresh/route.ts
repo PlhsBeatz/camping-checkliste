@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
 import type { WohnwagenKatalogEntry } from '@/lib/db/types'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import {
   researchAndUpsertWohnwagenKatalog,
   type FloorplanCandidate,
 } from '@/lib/wohnwagen-katalog-research'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const refreshSchema = z.object({
@@ -32,14 +31,8 @@ export type KatalogRefreshResponse = {
 }
 
 /** POST /api/transport-vehicles/katalog-refresh – Netz-Recherche Maße + Bildkandidaten */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
+export const POST = withAuth(
+  async ({ db, env, body }) => {
     const apiKey = env.OPENROUTER_API_KEY?.trim()
     if (!apiKey) {
       return NextResponse.json(
@@ -47,10 +40,6 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       )
     }
-
-    const parsedBody = await parseJsonBody(request, refreshSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
 
     const hersteller = typeof body.hersteller === 'string' ? body.hersteller.trim() : ''
     const modell = typeof body.modell === 'string' ? body.modell.trim() : ''
@@ -66,7 +55,6 @@ export async function POST(request: NextRequest) {
         ? Number(body.baujahr)
         : null
 
-    const db = await getDB(env)
     const bucket = await getCampingPhotosR2(env)
 
     const result = await researchAndUpsertWohnwagenKatalog({
@@ -93,7 +81,6 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/transport-vehicles/katalog-refresh')
-  }
-}
+  },
+  { route: 'POST /api/transport-vehicles/katalog-refresh', schema: refreshSchema, role: 'admin' }
+)
