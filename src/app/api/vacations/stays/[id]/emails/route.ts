@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server'
 import { getEmailsForStay } from '@/lib/booking-db'
-import { withAuth } from '@/lib/api-handler'
+import { ApiError, withAuth } from '@/lib/api-handler'
+import { requireUrlaubZugriff, URLAUB_NICHT_GEFUNDEN } from '@/lib/vacation-access'
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
+  async ({ db, params, userContext }) => {
+    // Station → Urlaub; ohne Zugriff auf den Urlaub wie unbekannt (404)
+    const stay = await db
+      .prepare('SELECT urlaub_id FROM urlaub_campingplaetze WHERE id = ?')
+      .bind(params.id)
+      .first<{ urlaub_id: string }>()
+    if (!stay) throw new ApiError(404, URLAUB_NICHT_GEFUNDEN)
+    await requireUrlaubZugriff(db, userContext, stay.urlaub_id)
+
     const emails = await getEmailsForStay(db, params.id)
     return NextResponse.json({ success: true, data: emails })
   },

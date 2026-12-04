@@ -13,7 +13,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { isAdminRole } from '@/lib/auth'
 import { canConfirmVorgemerktForChild } from '@/lib/permissions'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const confirmSchema = z.object({
@@ -34,7 +34,7 @@ export const POST = withAuth(
 
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     if (vacationId) {
-      await requireVacationAccess(db, userContext, vacationId)
+      await requireUrlaubZugriff(db, userContext, vacationId)
     }
 
     if (mitreisenderId) {

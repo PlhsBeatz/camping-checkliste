@@ -1,0 +1,69 @@
+/**
+ * Zentrale Zugriffsprüfung auf einen Urlaub (#349).
+ *
+ * Alle Routen mit Urlaubsbezug, die Packlisten-Synchronisation (Durable Object) und
+ * Push-Auslöser fragen hier – keine eigenen Mitgliedschaftsprüfungen mehr. In 2.0.0 kommen
+ * Gäste aus anderen Mandanten dazu; dann ändert sich nur diese Datei.
+ *
+ * Bewusst ohne Next-/API-Abhängigkeiten: wird auch in `worker.ts` (Packlisten-WebSocket,
+ * vor OpenNext) genutzt. Für Routen unter `withAuth`: `requireUrlaubZugriff` aus `vacation-access.ts`.
+ *
+ * Regeln heute:
+ * - Admin/System-Admin: jeder Urlaub, alle Rechte
+ * - Standard mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
+ * - sonst kein Zugriff – fremde und unbekannte Urlaube sind nicht unterscheidbar (404)
+ */
+
+import type { D1Database } from '@cloudflare/workers-types'
+import type { Vacation } from '@/lib/db/types'
+import type { UserContext } from '@/lib/permissions'
+import { isAdminRole } from '@/lib/user-roles'
+
+export interface UrlaubZugriff {
+  urlaub: Vacation
+  /** Urlaub, Packliste, Pack-Status sehen */
+  lesen: true
+  /** Packliste abhaken und ändern */
+  packen: boolean
+  /** Urlaub selbst bearbeiten (Daten, Stationen, Mitreisende) */
+  bearbeiten: boolean
+}
+
+/** Nur die Felder, die die Prüfung braucht – so passt auch der schlanke Kontext des Durable Objects */
+export type ZugriffsKontext = Pick<UserContext, 'role' | 'mitreisenderId'>
+
+export const URLAUB_NICHT_GEFUNDEN = 'Urlaub nicht gefunden'
+
+/**
+ * Lädt den Urlaub samt Mitgliedschaft des eigenen Mitreisenden in einer D1-Abfrage.
+ * `null`, wenn der Urlaub fehlt oder der Benutzer ihn nicht sehen darf.
+ */
+export async function resolveUrlaubZugriff(
+  db: D1Database,
+  ctx: ZugriffsKontext,
+  urlaubId: string
+): Promise<UrlaubZugriff | null> {
+  if (!urlaubId) return null
+  const row = await db
+    .prepare(
+      `SELECT u.*,
+              EXISTS (
+                SELECT 1 FROM urlaub_mitreisende um
+                WHERE um.urlaub_id = u.id AND um.mitreisender_id = ?
+              ) AS zugriff_mitglied
+       FROM urlaube u
+       WHERE u.id = ?`
+    )
+    .bind(ctx.mitreisenderId ?? '', urlaubId)
+    .first<Vacation & { zugriff_mitglied: number }>()
+  if (!row) return null
+
+  const { zugriff_mitglied, ...urlaub } = row
+  if (isAdminRole(ctx.role)) {
+    return { urlaub, lesen: true, packen: true, bearbeiten: true }
+  }
+  if (ctx.role === 'standard' && ctx.mitreisenderId && zugriff_mitglied) {
+    return { urlaub, lesen: true, packen: true, bearbeiten: false }
+  }
+  return null
+}

@@ -10,7 +10,7 @@ import {
   replacementAfterRemoving,
 } from '@/lib/packing-alternatives'
 import { legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const createSchema = z.object({
@@ -41,7 +41,7 @@ export const GET = withAuth(
       })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const items = await getPackingItems(db, vacationId)
     const packedIds = items.map((i) => i.gegenstand_id).filter((id): id is string => !!id)

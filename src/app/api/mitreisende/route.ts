@@ -10,7 +10,7 @@ import {
   mitreisendenGruppeExists,
 } from '@/lib/db/mitreisende'
 import { requireAdmin } from '@/lib/api-auth'
-import { canAccessVacation } from '@/lib/permissions'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zSitzTransportMap } from '@/lib/api-schemas'
@@ -65,11 +65,10 @@ export const GET = withAuth(
     const includeGroups = query.includeGroups === '1'
 
     if (vacationId) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
-      const ids = mitreisende.map((m) => m.id)
-      if (!canAccessVacation(userContext, ids)) {
-        return NextResponse.json({ error: 'Keine Berechtigung für diesen Urlaub' }, { status: 403 })
-      }
+      const [, mitreisende] = await Promise.all([
+        requireUrlaubZugriff(db, userContext, vacationId),
+        getMitreisendeForVacation(db, vacationId),
+      ])
       return NextResponse.json({ success: true, data: mitreisende })
     }
 

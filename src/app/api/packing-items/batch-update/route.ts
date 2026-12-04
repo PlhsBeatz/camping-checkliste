@@ -9,7 +9,7 @@ import {
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const batchUpdateSchema = z.object({
@@ -54,7 +54,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'patch must contain at least one field' }, { status: 400 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const updates: BulkPatch = {}
     if ('transport_id' in patch) updates.transport_id = patch.transport_id ?? null

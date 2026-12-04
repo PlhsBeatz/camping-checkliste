@@ -43,18 +43,6 @@ export function canSelectOtherProfiles(ctx: UserContext): boolean {
   return false
 }
 
-/** Admin/System: alle Urlaube; Standard: nur wenn eigener Mitreisender am Urlaub teilnimmt */
-export function canAccessVacation(
-  ctx: UserContext,
-  vacationMitreisendeIds: string[]
-): boolean {
-  if (isAdminRole(ctx.role)) return true
-  if (ctx.role === 'standard' && ctx.mitreisenderId) {
-    return vacationMitreisendeIds.includes(ctx.mitreisenderId)
-  }
-  return false
-}
-
 export function hasPermission(ctx: UserContext, key: string): boolean {
   return ctx.permissions.includes(key)
 }

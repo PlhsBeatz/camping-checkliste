@@ -6,7 +6,7 @@ import { removeMitreisenderFromPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zId, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const removeSchema = z.object({
@@ -36,7 +36,7 @@ export const POST = withAuth(
       )
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packingItemIds = removals.map((r) => r.packingItemId).filter(Boolean)
     const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)

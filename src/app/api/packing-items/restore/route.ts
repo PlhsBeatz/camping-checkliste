@@ -7,7 +7,7 @@ import type { PackingItem } from '@/lib/db/types'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zCount, zId, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const restoreSchema = z.object({
@@ -27,7 +27,7 @@ export const POST = withAuth(
       return NextResponse.json({ error: 'vacationId and item.id required' }, { status: 400 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {

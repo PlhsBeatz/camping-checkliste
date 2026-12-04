@@ -3,6 +3,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import type { D1Database } from '@cloudflare/workers-types'
 import type { CloudflareEnv } from '@/lib/db/client'
 import { requireAdmin } from '@/lib/api-auth'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { isAdminRole } from '@/lib/user-roles'
 import { isSnoozePresetDays } from '@/lib/attention-snooze'
 import { applySmartSuggestionAccept } from '@/lib/smart-suggestion-actions'
@@ -36,6 +37,38 @@ const listQuery = z.object({
   kontextId: zOptId.optional(),
   status: zText(20).optional(),
 })
+
+/** Urlaub, auf den sich ein Pack-Vorschlag bezieht (sonst null) */
+function suggestionUrlaubId(s: SmartSuggestion): string | null {
+  if (s.kind !== 'packing_add' && s.kind !== 'packing_copack') return null
+  return String(s.payload.vacation_id ?? s.kontext_id ?? '') || null
+}
+
+/**
+ * Sichtbarkeit für Nicht-Admins: keine Admin-Vorschläge und Pack-Vorschläge nur für Urlaube,
+ * an denen der eigene Mitreisende teilnimmt (eine D1-Abfrage, nur wenn nötig).
+ */
+async function visibleFor(
+  db: D1Database,
+  userContext: { role: Parameters<typeof isAdminRole>[0]; mitreisenderId: string | null },
+  items: SmartSuggestion[]
+): Promise<SmartSuggestion[]> {
+  if (isAdminRole(userContext.role)) return items
+  const ohneAdmin = items.filter((s) => !suggestionAdminOnly(s.kind))
+  if (!ohneAdmin.some((s) => suggestionUrlaubId(s))) return ohneAdmin
+  let eigene = new Set<string>()
+  if (userContext.mitreisenderId) {
+    const rows = await db
+      .prepare('SELECT urlaub_id FROM urlaub_mitreisende WHERE mitreisender_id = ?')
+      .bind(userContext.mitreisenderId)
+      .all<{ urlaub_id: string }>()
+    eigene = new Set((rows.results ?? []).map((r) => r.urlaub_id))
+  }
+  return ohneAdmin.filter((s) => {
+    const urlaubId = suggestionUrlaubId(s)
+    return !urlaubId || eigene.has(urlaubId)
+  })
+}
 
 function isKind(v: string): v is SmartSuggestionKind {
   return (SMART_SUGGESTION_KINDS as readonly string[]).includes(v)
@@ -82,8 +115,7 @@ export const GET = withAuth(
     const id = query.id?.trim()
     if (id) {
       const one = await getSmartSuggestionById(db, id)
-      const visible =
-        one && (isAdminRole(userContext.role) || !suggestionAdminOnly(one.kind)) ? [one] : []
+      const visible = one ? await visibleFor(db, userContext, [one]) : []
       await attachVacationTitles(db, visible)
       return NextResponse.json({ success: true, data: visible })
     }
@@ -92,9 +124,7 @@ export const GET = withAuth(
     const kontextId = query.kontextId ?? undefined
     const status = query.status === 'all' ? undefined : 'open'
     const items = await listSmartSuggestions(db, { status, kind, kontextId })
-    const visible = isAdminRole(userContext.role)
-      ? items
-      : items.filter((s) => !suggestionAdminOnly(s.kind))
+    const visible = await visibleFor(db, userContext, items)
     await attachVacationTitles(db, visible)
     return NextResponse.json({ success: true, data: visible })
   },
@@ -113,6 +143,15 @@ export const POST = withAuth(
     if (suggestionAdminOnly(suggestion.kind)) {
       const adminErr = requireAdmin(userContext)
       if (adminErr) return adminErr
+    }
+    // Pack-Vorschläge ändern die Packliste eines Urlaubs → Zugriff auf diesen Urlaub nötig.
+    // Admins ausgenommen, damit sie Vorschläge zu gelöschten Urlauben noch verwerfen können.
+    const urlaubId = suggestionUrlaubId(suggestion)
+    if (urlaubId && !isAdminRole(userContext.role)) {
+      const zugriff = await requireUrlaubZugriff(db, userContext, urlaubId)
+      if (!zugriff.packen) {
+        return NextResponse.json({ success: false, error: 'Keine Berechtigung' }, { status: 403 })
+      }
     }
 
     if (body.action === 'dismiss') {

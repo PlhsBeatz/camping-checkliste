@@ -145,7 +145,7 @@ test('Urlaubs-Routen nach Umstellung auf withAuth (#346)', async ({ request }) =
   await apiJson(request, 'PUT', '/api/vacations/transports', { vacationId: id, ensureDefaults: true })
 
   // Stay-Routen mit unbekannter ID
-  await get('/api/vacations/stays/gibt-es-nicht/emails')
+  await get('/api/vacations/stays/gibt-es-nicht/emails', 404)
   const stellplatz = await request.patch('/api/vacations/stays/gibt-es-nicht/stellplatz', {
     data: { stellplatz_lat: 51.1 },
   })
@@ -1256,8 +1256,18 @@ test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request 
 
   // Pack-Hinweise
   await status(await request.get('/api/suggestions/packing-hints'), 400, 'GET Pack-Hinweise ohne vacationId')
-  const hints = (await status(await request.get('/api/suggestions/packing-hints?vacationId=gibt-es-nicht'), 200, 'GET Pack-Hinweise'))
-    .data as { packingHints: unknown[]; frequentAdds: unknown[] }
+  await status(await request.get('/api/suggestions/packing-hints?vacationId=gibt-es-nicht'), 404, 'GET Pack-Hinweise unbekannter Urlaub')
+  const hinweisUrlaub = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+    titel: unique('Hinweis-Urlaub'),
+    startdatum: '2027-08-01',
+    enddatum: '2027-08-10',
+  })
+  const hints = (await status(
+    await request.get(`/api/suggestions/packing-hints?vacationId=${hinweisUrlaub.data.id}`),
+    200,
+    'GET Pack-Hinweise'
+  )).data as { packingHints: unknown[]; frequentAdds: unknown[] }
+  await request.delete(`/api/vacations?id=${hinweisUrlaub.data.id}`)
   expect(Array.isArray(hints.packingHints)).toBe(true)
 
   // Vorbelegung „temporär → Ausrüstung“
