@@ -1231,6 +1231,48 @@ test('Feedback-Routen nach Umstellung auf withAuth (#346)', async ({ request }) 
   await status(await request.post('/api/feedback', { data: { title: 42, type: 'bug' } }), 400, 'POST Titel keine Zeichenkette')
 })
 
+test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  // Liste, Zähler, Einzelabruf
+  const count = (await status(await request.get('/api/suggestions?count=1'), 200, 'GET Zähler')).data as { count: number }
+  expect(typeof count.count).toBe('number')
+  expect(Array.isArray((await status(await request.get('/api/suggestions'), 200, 'GET offen')).data)).toBe(true)
+  expect(Array.isArray((await status(await request.get('/api/suggestions?status=all&kind=gibt-es-nicht'), 200, 'GET alle')).data)).toBe(true)
+  expect((await status(await request.get('/api/suggestions?id=gibt-es-nicht'), 200, 'GET unbekannte id')).data).toEqual([])
+
+  // Aktionen: Pflichtfelder, Typprüfung, unbekannter Vorschlag
+  await status(await request.post('/api/suggestions', { data: { action: 'dismiss' } }), 400, 'POST ohne id')
+  await status(await request.post('/api/suggestions', { data: { id: 'x', action: 'snooze', days: 'sieben' } }), 400, 'POST days kein number')
+  await status(await request.post('/api/suggestions', { data: { id: 'gibt-es-nicht', action: 'dismiss' } }), 404, 'POST unbekannter Vorschlag')
+
+  // Kategorie-Vorschlag: zu kurzer Name → null (ohne KI-Aufruf), falscher Typ → 400
+  expect((await status(await request.post('/api/suggestions/category', { data: { name: 'a' } }), 200, 'POST Kategorie kurz')).data).toBeNull()
+  await status(await request.post('/api/suggestions/category', { data: { name: 42 } }), 400, 'POST Kategorie kein Text')
+
+  // Pack-Hinweise
+  await status(await request.get('/api/suggestions/packing-hints'), 400, 'GET Pack-Hinweise ohne vacationId')
+  const hints = (await status(await request.get('/api/suggestions/packing-hints?vacationId=gibt-es-nicht'), 200, 'GET Pack-Hinweise'))
+    .data as { packingHints: unknown[]; frequentAdds: unknown[] }
+  expect(Array.isArray(hints.packingHints)).toBe(true)
+
+  // Vorbelegung „temporär → Ausrüstung“
+  await status(await request.get('/api/suggestions/temp-promote-prefill?was=Zelt'), 400, 'GET Prefill ohne Kategorie')
+  const kategorieId = await kategorie(request)
+  const prefill = (await status(
+    await request.get(`/api/suggestions/temp-promote-prefill?was=${encodeURIComponent(' Zelt ')}&kategorie_id=${kategorieId}`),
+    200,
+    'GET Prefill'
+  )).data as { form: { was: string }; sampleCount: number }
+  // Ohne frühere temporäre Einträge keine Vorbelegung außer dem (getrimmten) Namen
+  expect(prefill.form.was).toBe('Zelt')
+  expect(prefill.sampleCount).toBe(0)
+})
+
 test('Auth-Routen (assign-me, logout-all) nach Umstellung auf withAuth (#346)', async ({ request, playwright, baseURL }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()

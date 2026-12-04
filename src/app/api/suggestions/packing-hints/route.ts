@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getCampingplaetzeForVacation } from '@/lib/db/campingplaetze'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { getEquipmentByTags } from '@/lib/db/tags'
 import { getVacation } from '@/lib/db/vacations'
-import { requireAuth } from '@/lib/api-auth'
 import { seasonTagIdsForVacation } from '@/lib/packing-season-tags'
 import { getPackingPatternSnapshot } from '@/lib/packing-patterns'
 import { listSmartSuggestions } from '@/lib/smart-suggestions'
@@ -13,15 +11,14 @@ import {
   loadTripPackProfiles,
   profileFromVacation,
 } from '@/lib/packing-trip-match'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zOptId } from '@/lib/api-handler'
+import { z } from 'zod'
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const vacationId = new URL(request.url).searchParams.get('vacationId')
+const hintsQuery = z.object({ vacationId: zOptId.optional() })
+
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
@@ -62,7 +59,6 @@ export async function GET(request: NextRequest) {
         tempRepeats: snapshot?.temp_repeats ?? [],
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/suggestions/packing-hints')
-  }
-}
+  },
+  { route: 'GET /api/suggestions/packing-hints', query: hintsQuery }
+)
