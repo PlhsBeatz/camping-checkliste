@@ -31,7 +31,7 @@ const PAGES = [
 test.describe.configure({ timeout: 600_000 })
 
 // DEBUG #418: DOM-Änderungen vor der Hydration und Commit-Zeitpunkt protokollieren
-const DIAG = `(() => {
+export const DIAG = `(() => {
   const t0 = performance.now()
   const log = []
   window.__diag = log
@@ -102,10 +102,12 @@ const DIAG = `(() => {
     inject() { log.push({ t: Math.round(performance.now() - t0), event: 'react-inject', rs: document.readyState }); return 1 },
     onScheduleFiberRoot() {},
     onCommitFiberRoot(id, root) {
+      if (commits >= 2) return
+      const out = []
+      try { dump(root.current.child, 0, out) } catch (err) { out.push('dump failed ' + err) }
+      if (out.length === 0) return
       commits++
-      if (commits <= 2) {
-        const out = []
-        try { dump(root.current.child, 0, out) } catch (err) { out.push('dump failed ' + err) }
+      {
         log.push({ t: Math.round(performance.now() - t0), event: 'commit', n: commits, rs: document.readyState })
         window['__tree' + commits] = out.join('\\n')
       }
@@ -139,7 +141,7 @@ test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) =
   })
   const pages = [...PAGES, `/urlaube/${vac.data.id}`]
 
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 4; round++) {
     for (const url of pages) {
       const before = errors.length
       await gotoHydrated(page, url)
