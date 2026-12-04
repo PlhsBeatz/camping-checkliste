@@ -1273,6 +1273,53 @@ test('Vorschläge-Routen nach Umstellung auf withAuth (#346)', async ({ request 
   expect(prefill.sampleCount).toBe(0)
 })
 
+test('Hinweise-Routen (attention) nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string; badgeCount?: number }) : {}
+  }
+  const raw = (body: string) =>
+    request.post('/api/attention/snooze', { data: body, headers: { 'Content-Type': 'application/json' } })
+
+  // Feed: Zähler, voll, mit Position
+  const zaehler = await status(await request.get('/api/attention?count=1'), 200, 'GET Zähler')
+  expect(typeof zaehler.badgeCount).toBe('number')
+  const feed = (await status(await request.get('/api/attention?lat=51.3&lng=9.5'), 200, 'GET Feed')).data as { items: unknown[] }
+  expect(Array.isArray(feed.items)).toBe(true)
+
+  // Zurückstellen: Validierung und unbekannter Eintrag
+  await status(await raw('{kaputt'), 400, 'POST kaputtes JSON')
+  await status(await raw('[1]'), 400, 'POST kein Objekt')
+  await status(await request.post('/api/attention/snooze', { data: { days: 3 } }), 400, 'POST ohne item_key')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', days: 3, until: '2030-01-01' } }), 400, 'POST days und until')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', days: 5 } }), 400, 'POST days ungültig')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'x', until: 'morgen' } }), 400, 'POST until ungültig')
+  await status(await request.post('/api/attention/snooze', { data: { item_key: 'gibt-es-nicht', days: '3' } }), 404, 'POST unbekannter Eintrag')
+})
+
+test('Auth-Routen (assign-me, logout-all) nach Umstellung auf withAuth (#346)', async ({ request, playwright, baseURL }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; error?: string }) : {}
+  }
+
+  // Zuordnung: Pflichtfeld, Typprüfung, unbekannter Mitreisender
+  await status(await request.post('/api/auth/assign-me', { data: {} }), 400, 'assign-me ohne mitreisenderId')
+  await status(await request.post('/api/auth/assign-me', { data: { mitreisenderId: 42 } }), 400, 'assign-me keine Zeichenkette')
+  await status(await request.post('/api/auth/assign-me', { data: { mitreisenderId: 'gibt-es-nicht' } }), 404, 'assign-me unbekannt')
+
+  // Ohne Sitzung: 401 (mit Sitzung würde logout-all die geteilte Admin-Sitzung der übrigen Tests beenden)
+  const anonym = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+  try {
+    await status(await anonym.post('/api/auth/logout-all'), 401, 'logout-all ohne Sitzung')
+    await status(await anonym.post('/api/auth/assign-me', { data: { mitreisenderId: 'x' } }), 401, 'assign-me ohne Sitzung')
+  } finally {
+    await anonym.dispose()
+  }
+})
+
 test('Integrations-Verwaltung nach Umstellung auf withAuth (#346)', async ({ request }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()
