@@ -9,6 +9,7 @@ import { BookingImportBadgeProvider } from '@/components/booking-import-badge-pr
 import { MustChangePasswordGuard } from '@/components/must-change-password-guard'
 import { OfflineBanner } from '@/components/offline-banner'
 import { ReiseModusProvider } from '@/components/reise-modus-provider'
+import { LayoutChildren } from '@/components/layout-children'
 import { PushNavigateListener } from '@/components/push-navigate-listener'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
@@ -73,7 +74,8 @@ export default function RootLayout({
             <MustChangePasswordGuard>
               <ReiseModusProvider>
                 <div className="w-full max-w-full overflow-x-clip">
-                  {children}
+                  {/* Nicht direkt ins <div>: siehe LayoutChildren (Hydration-Fehler #418) */}
+                  <LayoutChildren>{children}</LayoutChildren>
                 </div>
               </ReiseModusProvider>
             </MustChangePasswordGuard>
