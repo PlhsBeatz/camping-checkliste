@@ -1,13 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getUserPushSettings, updateUserPushSettings } from '@/lib/db/users'
-import { requireAuth } from '@/lib/api-auth'
 import { isAdminRole } from '@/lib/user-roles'
 import {
   isFeedbackNotifyMode,
   type UserPushSettings,
 } from '@/lib/push-settings'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zJsonObject } from '@/lib/api-handler'
+
+/** Felder prüft parseBody einzeln (fehlende optionale Schalter → Standardwert) */
+const settingsSchema = zJsonObject
 
 function parseBody(body: unknown): UserPushSettings | null {
   if (!body || typeof body !== 'object') return null
@@ -54,14 +55,9 @@ function toResponseData(
   }
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const settings = await getUserPushSettings(db, auth.userContext.userId)
+export const GET = withAuth(
+  async ({ db, userContext }) => {
+    const settings = await getUserPushSettings(db, userContext.userId)
     if (!settings) {
       return NextResponse.json(
         { success: false, error: 'Push-Einstellungen konnten nicht geladen werden.' },
@@ -73,17 +69,13 @@ export async function GET(request: NextRequest) {
       success: true,
       data: toResponseData(settings),
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/profile/push-settings')
-  }
-}
+  },
+  { route: 'GET /api/profile/push-settings' }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const parsed = parseBody(await request.json())
+export const PUT = withAuth(
+  async ({ db, body, userContext }) => {
+    const parsed = parseBody(body)
     if (!parsed) {
       return NextResponse.json(
         {
@@ -94,29 +86,25 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
     // Optimierungen-Push nur Admins/System-Admins – Präferenz für andere unverändert lassen
-    const existing = await getUserPushSettings(db, auth.userContext.userId)
-    const toSave: UserPushSettings = isAdminRole(auth.userContext.role)
+    const existing = await getUserPushSettings(db, userContext.userId)
+    const toSave: UserPushSettings = isAdminRole(userContext.role)
       ? parsed
       : {
           ...parsed,
           optimierungFaelligkeit: existing?.optimierungFaelligkeit ?? true,
         }
 
-    const ok = await updateUserPushSettings(db, auth.userContext.userId, toSave)
+    const ok = await updateUserPushSettings(db, userContext.userId, toSave)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Speichern fehlgeschlagen' }, { status: 500 })
     }
 
-    const settings = await getUserPushSettings(db, auth.userContext.userId)
+    const settings = await getUserPushSettings(db, userContext.userId)
     return NextResponse.json({
       success: true,
       data: settings ? toResponseData(settings) : toSave,
     })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/profile/push-settings')
-  }
-}
+  },
+  { route: 'PUT /api/profile/push-settings', schema: settingsSchema }
+)
