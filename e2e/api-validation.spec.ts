@@ -856,6 +856,8 @@ test('Fälligkeiten-Routen nach Umstellung auf withAuth (#346)', async ({ reques
   await status(await request.delete(`/api/faelligkeiten/${f.id}`), 200, 'DELETE Fälligkeit')
   await status(await request.get(`/api/faelligkeiten/${f.id}`), 404, 'GET gelöschte Fälligkeit')
   await status(await request.delete(`/api/equipment-items?id=${ausr.data.id}`), 200, 'DELETE Ausrüstung')
+})
+
 test('Optimierungen-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()
