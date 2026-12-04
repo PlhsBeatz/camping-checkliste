@@ -1,4 +1,23 @@
 import withSerwistInit from '@serwist/next';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+
+// DEBUG #418: Komponenten-Stack aus onRecoverableError sichtbar machen (nur Debug-Branch)
+for (const f of [
+  'node_modules/next/dist/client/react-client-callbacks/on-recoverable-error.js',
+  'node_modules/next/dist/esm/client/react-client-callbacks/on-recoverable-error.js',
+]) {
+  if (!process.env.CI || !existsSync(f)) continue;
+  const src = readFileSync(f, 'utf8');
+  if (src.includes('__recov')) continue;
+  writeFileSync(
+    f,
+    src.replace(
+      'onRecoverableError = (error)=>{',
+      "onRecoverableError = (error, errorInfo)=>{ try { window.__recov = (window.__recov || []).concat([String(error && error.message).slice(0, 120) + ' | ' + String(errorInfo && errorInfo.componentStack)]); } catch {}"
+    )
+  );
+}
+
 import bundleAnalyzer from '@next/bundle-analyzer';
 import { loadDevVars } from './dev-vars-node.mjs';
 

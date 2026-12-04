@@ -141,7 +141,7 @@ test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) =
   })
   const pages = [...PAGES, `/urlaube/${vac.data.id}`]
 
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 8; round++) {
     for (const url of pages) {
       const before = errors.length
       await gotoHydrated(page, url)
@@ -157,7 +157,9 @@ test('umgestellte Seiten laden ohne Laufzeitfehler', async ({ page, request }) =
           dclHtml: (window as unknown as { __dclHtml?: string }).__dclHtml ?? null,
           tree1: (window as unknown as { __tree1?: string }).__tree1 ?? null,
           tree2: (window as unknown as { __tree2?: string }).__tree2 ?? null,
+          recov: (window as unknown as { __recov?: string[] }).__recov ?? null,
         }))
+        console.log(`[diag] ${url}: recov=${JSON.stringify(diag.recov)}`)
         console.log(`[diag] ${url}: tree1=\n${diag.tree1}`)
         console.log(`[diag] ${url}: tree2=\n${diag.tree2}`)
         const served = docs.get(new URL(page.url()).pathname) ?? null
