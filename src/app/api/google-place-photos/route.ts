@@ -1,20 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { fetchPlacePhotosForPicker } from '@/lib/google-place-photos-merge'
-import { serverError } from '@/lib/api-handler'
+import { withAuth, zText } from '@/lib/api-handler'
+import { z } from 'zod'
+
+const photosQuery = z.object({ placeId: zText(300).optional() })
 
 /**
  * Liefert die Foto-Referenzen für eine Google-Place-ID (Places API New, dedupliziert).
  * Google liefert höchstens 10 Fotos pro Place-Details-Antwort.
  */
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const placeId = request.nextUrl.searchParams.get('placeId')?.trim()
+export const GET = withAuth(
+  async ({ query }) => {
+    const placeId = query.placeId
     if (!placeId) {
       return NextResponse.json({ success: false, error: 'placeId ist erforderlich' }, { status: 400 })
     }
@@ -29,7 +26,6 @@ export async function GET(request: NextRequest) {
 
     const photos = await fetchPlacePhotosForPicker(placeId, apiKey)
     return NextResponse.json({ success: true, data: { photos } })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/google-place-photos')
-  }
-}
+  },
+  { route: 'GET /api/google-place-photos', query: photosQuery, role: 'admin' }
+)

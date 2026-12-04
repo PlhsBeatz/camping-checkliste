@@ -945,6 +945,70 @@ test('Optimierungen-Routen nach Umstellung auf withAuth (#346)', async ({ reques
   await status(await request.get(`/api/optimierungen/${clientId}`), 404, 'GET gelöschte Optimierung')
 })
 
+test('Rastplätze und Orts-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; archived?: boolean; data?: unknown; error?: string }) : {}
+  }
+  type Rastplatz = { id: string; name: string; bemerkungen: string | null; is_archived: boolean | number }
+
+  // Rastplätze: anlegen, lesen, ändern, archivieren, löschen
+  await status(
+    await request.post('/api/rastplaetze', { data: { name: 'X', bewertung: 'empfehlung', kategorie: 'rastplatz' } }),
+    400,
+    'POST ohne Koordinaten'
+  )
+  await status(
+    await request.post('/api/rastplaetze', {
+      data: { name: 'X', bewertung: 'super', kategorie: 'rastplatz', lat: 50, lng: 9 },
+    }),
+    400,
+    'POST ungültige Bewertung'
+  )
+  const name = unique('Autohof Kassel')
+  const created = (await status(
+    await request.post('/api/rastplaetze', {
+      data: { name, bewertung: 'empfehlung', kategorie: 'autohof', merkmale: ['WC'], lat: 51.3, lng: 9.5, land: 'DE' },
+    }),
+    201,
+    'POST Rastplatz'
+  )).data as Rastplatz
+  const einzeln = (await status(await request.get(`/api/rastplaetze/${created.id}`), 200, 'GET Rastplatz')).data as Rastplatz
+  expect(einzeln.name).toBe(name)
+  await status(await request.get('/api/rastplaetze/gibt-es-nicht'), 404, 'GET Rastplatz unbekannt')
+  await status(await request.put('/api/rastplaetze', { data: { name: 'ohne id' } }), 400, 'PUT ohne id')
+  const geaendert = (await status(
+    await request.put('/api/rastplaetze', { data: { id: created.id, bemerkungen: 'Sauber, 24h' } }),
+    200,
+    'PUT Rastplatz'
+  )).data as Rastplatz
+  expect(geaendert).toMatchObject({ name, bemerkungen: 'Sauber, 24h' })
+
+  await status(await request.delete('/api/rastplaetze'), 400, 'DELETE ohne id')
+  await status(await request.delete('/api/rastplaetze?id=gibt-es-nicht'), 404, 'DELETE unbekannt')
+  const archiviert = await status(
+    await request.delete(`/api/rastplaetze?id=${created.id}&forceArchive=true`),
+    200,
+    'DELETE mit Archivieren'
+  )
+  expect(archiviert.archived).toBe(true)
+  const aktiv = (await status(await request.get('/api/rastplaetze'), 200, 'GET Rastplätze')).data as Rastplatz[]
+  expect(aktiv.some((r) => r.id === created.id)).toBe(false)
+  const alle = (await status(await request.get('/api/rastplaetze?includeArchived=true'), 200, 'GET inkl. Archiv'))
+    .data as Rastplatz[]
+  expect(alle.some((r) => r.id === created.id)).toBe(true)
+  const geloescht = await status(await request.delete(`/api/rastplaetze?id=${created.id}`), 200, 'DELETE Rastplatz')
+  expect(geloescht.archived).toBe(false)
+
+  // Google-/Places-Routen: nur Validierung (ohne API-Key-Aufrufe)
+  await status(await request.post('/api/places/nearby', { data: { lat: 51 } }), 400, 'POST nearby ohne lng')
+  await status(await request.post('/api/places/nearby', { data: { lat: 'x', lng: 9 } }), 400, 'POST nearby lat kein number')
+  await status(await request.get('/api/places-photo?name=kein-places-name'), 400, 'GET places-photo ungültiger Name')
+  await status(await request.get('/api/google-place-photos'), 400, 'GET google-place-photos ohne placeId')
+  await status(await request.post('/api/google-place-from-link', { data: {} }), 400, 'POST from-link ohne url')
+})
+
 test('Profil- und Push-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()

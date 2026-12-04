@@ -1,28 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import type { CloudflareEnv } from '@/lib/db/client'
-import { serverError } from '@/lib/api-handler'
+import { withAuth } from '@/lib/api-handler'
+import { z } from 'zod'
 
 const MAX_WIDTH = 1600
 const DEFAULT_WIDTH = 400
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
+const photoQuery = z.object({
+  name: z.string().max(1000).optional(),
+  maxWidthPx: z.string().max(10).optional(),
+})
 
-    const { searchParams } = new URL(request.url)
-    const name = searchParams.get('name')?.trim()
+export const GET = withAuth(
+  async ({ env, query }) => {
+    const name = query.name?.trim()
     if (!name || !name.startsWith('places/')) {
       return NextResponse.json({ error: 'Ungültiger Foto-Name' }, { status: 400 })
     }
 
-    let maxWidthPx = Number(searchParams.get('maxWidthPx') || DEFAULT_WIDTH)
+    let maxWidthPx = Number(query.maxWidthPx || DEFAULT_WIDTH)
     if (!Number.isFinite(maxWidthPx) || maxWidthPx < 1) maxWidthPx = DEFAULT_WIDTH
     maxWidthPx = Math.min(Math.round(maxWidthPx), MAX_WIDTH)
 
-    const env = process.env as unknown as CloudflareEnv
     const apiKey = env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
       return NextResponse.json(
@@ -53,7 +52,6 @@ export async function GET(request: NextRequest) {
         'Cache-Control': 'public, max-age=86400, s-maxage=86400',
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/places-photo')
-  }
-}
+  },
+  { route: 'GET /api/places-photo', query: photoQuery }
+)
