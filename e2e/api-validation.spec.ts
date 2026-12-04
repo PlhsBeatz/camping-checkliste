@@ -741,6 +741,121 @@ test('Verbrauch-Routen nach Umstellung auf withAuth (#346)', async ({ request })
   await status(await request.delete(`/api/equipment-items?id=${ausr.data.id}`), 200, 'DELETE Ausrüstung')
 })
 
+test('Fälligkeiten-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+
+  // Vorlagen: anlegen, lesen, ändern, löschen
+  await status(await request.post('/api/faelligkeit-vorlagen', { data: { typ: 'intervall' } }), 400, 'POST Vorlage ohne name')
+  await status(await request.post('/api/faelligkeit-vorlagen', { data: { name: 'X' } }), 400, 'POST Vorlage ohne typ')
+  const vorlage = (await status(
+    await request.post('/api/faelligkeit-vorlagen', {
+      data: { name: unique('Reifen prüfen'), typ: 'intervall', intervall_einheit: 'monate', intervall_wert: 12 },
+    }),
+    201,
+    'POST Vorlage'
+  )).data as { id: string }
+  const vorlagen = (await status(await request.get('/api/faelligkeit-vorlagen'), 200, 'GET Vorlagen')).data as { id: string }[]
+  expect(vorlagen.some((v) => v.id === vorlage.id)).toBe(true)
+  await status(await request.put(`/api/faelligkeit-vorlagen/${vorlage.id}`, { data: { name: '  ' } }), 400, 'PUT Vorlage leerer name')
+  await status(
+    await request.put(`/api/faelligkeit-vorlagen/${vorlage.id}`, { data: { hinweis: 'Profiltiefe messen' } }),
+    200,
+    'PUT Vorlage'
+  )
+  await status(await request.delete(`/api/faelligkeit-vorlagen/${vorlage.id}`), 200, 'DELETE Vorlage')
+
+  // Fälligkeit an Ausrüstung: anlegen, filtern, ändern
+  const kat = await kategorie(request)
+  const ausr = await apiJson<{ data: { id: string } }>(
+    request,
+    'POST',
+    '/api/equipment-items',
+    equipmentPayload(kat, unique('Feuerlöscher'))
+  )
+  await status(await request.post('/api/faelligkeiten', { data: { name: 'ohne Typ' } }), 400, 'POST ohne typ')
+  await status(
+    await request.post('/api/faelligkeiten', { data: { name: 'X', typ: 'festes_datum', kategorie: 'unbekannt' } }),
+    400,
+    'POST falsche Kategorie'
+  )
+  const f = (await status(
+    await request.post('/api/faelligkeiten', {
+      data: {
+        name: unique('Löscher prüfen'),
+        kategorie: 'sicherheit',
+        typ: 'festes_datum',
+        gueltig_bis: '2020-01-01',
+        equipment_id: ausr.data.id,
+      },
+    }),
+    200,
+    'POST Fälligkeit'
+  )).data as { id: string }
+  const gefiltert = (await status(
+    await request.get(`/api/faelligkeiten?equipmentId=${ausr.data.id}`),
+    200,
+    'GET Fälligkeiten gefiltert'
+  )).data as { id: string }[]
+  expect(gefiltert.map((x) => x.id)).toEqual([f.id])
+  await status(await request.get(`/api/faelligkeiten/${f.id}`), 200, 'GET Fälligkeit')
+  await status(await request.get('/api/faelligkeiten/gibt-es-nicht'), 404, 'GET Fälligkeit unbekannt')
+  await status(await request.put(`/api/faelligkeiten/${f.id}`, { data: { notizen: 'im Gaskasten' } }), 200, 'PUT Fälligkeit')
+
+  // Übersichten
+  await status(await request.get('/api/faelligkeiten/dashboard'), 200, 'GET Dashboard')
+  const links = (await status(await request.get('/api/faelligkeiten/equipment-links'), 200, 'GET equipment-links'))
+    .data as { ampel: Record<string, string>; faelligkeitId: Record<string, string> }
+  expect(links.faelligkeitId[ausr.data.id]).toBe(f.id)
+  const ampel = (await status(
+    await request.get(`/api/faelligkeiten/equipment-ampel?ids=${ausr.data.id},gibt-es-nicht`),
+    200,
+    'GET equipment-ampel'
+  )).data as { ampel: Record<string, string> }
+  expect(ampel.ampel[ausr.data.id]).toBe('ueberfaellig')
+  const leer = (await status(await request.get('/api/faelligkeiten/equipment-ampel'), 200, 'GET equipment-ampel leer'))
+    .data as { ampel: Record<string, string> }
+  expect(leer.ampel).toEqual({})
+  await status(await request.get('/api/faelligkeiten/transport-summary?ids=gibt-es-nicht'), 200, 'GET transport-summary')
+
+  // Historie: Eintrag anlegen, lesen (Paging), ändern, löschen
+  await status(
+    await request.post(`/api/faelligkeiten/${f.id}/historie`, { data: { ereignis_typ: 'kaputt' } }),
+    400,
+    'POST Historie falscher Typ'
+  )
+  await status(
+    await request.post('/api/faelligkeiten/gibt-es-nicht/historie', { data: { ereignis_typ: 'notiz' } }),
+    404,
+    'POST Historie unbekannte Fälligkeit'
+  )
+  const eintrag = (await status(
+    await request.post(`/api/faelligkeiten/${f.id}/historie`, {
+      data: { ereignis_typ: 'notiz', datum: '2026-04-01', notiz: 'Druck ok' },
+    }),
+    200,
+    'POST Historie'
+  )).data as { id: string }
+  await status(await request.get(`/api/faelligkeiten/${f.id}/historie?limit=abc&offset=-3`), 200, 'GET Historie ungültiges Paging')
+  await status(
+    await request.put(`/api/faelligkeiten/${f.id}/historie/${eintrag.id}`, { data: { notiz: 'Druck geprüft' } }),
+    200,
+    'PUT Historie'
+  )
+  await status(
+    await request.put(`/api/faelligkeiten/${f.id}/historie/gibt-es-nicht`, { data: { notiz: 'x' } }),
+    404,
+    'PUT Historie unbekannt'
+  )
+  await status(await request.delete(`/api/faelligkeiten/${f.id}/historie/${eintrag.id}`), 200, 'DELETE Historie')
+
+  // Aufräumen
+  await status(await request.delete(`/api/faelligkeiten/${f.id}`), 200, 'DELETE Fälligkeit')
+  await status(await request.get(`/api/faelligkeiten/${f.id}`), 404, 'GET gelöschte Fälligkeit')
+  await status(await request.delete(`/api/equipment-items?id=${ausr.data.id}`), 200, 'DELETE Ausrüstung')
 test('Optimierungen-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
   const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
     const text = await res.text()
