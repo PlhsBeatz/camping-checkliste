@@ -616,3 +616,127 @@ test('Checklisten-Routen nach Umstellung auf withAuth (#346)', async ({ request 
   await status(await request.delete(`/api/checklisten/${clId}`), 200, 'DELETE Checkliste')
   expect((await liste()).some((c) => c.id === clId)).toBe(false)
 })
+
+test('Verbrauch-Routen nach Umstellung auf withAuth (#346)', async ({ request }) => {
+  const status = async (res: { status(): number; text(): Promise<string> }, expected: number, label: string) => {
+    const text = await res.text()
+    expect(res.status(), `${label} → ${res.status()}: ${text}`).toBe(expected)
+    return text ? (JSON.parse(text) as { success?: boolean; data?: unknown; error?: string }) : {}
+  }
+  type Medium = { id: string; schluessel: string; name: string; ist_aktiv: boolean | number }
+  type Messung = { id: string; typ: string; ereignisse?: { id: string; menge: number }[] }
+
+  // Medien: Katalog aktivieren, eigenes anlegen/ändern, Ausrüstung verknüpfen, löschen
+  await status(await request.post('/api/verbrauch-medien', { data: { schluessel: 'gibt-es-nicht' } }), 400, 'POST unbekannter Schlüssel')
+  await status(await request.post('/api/verbrauch-medien', { data: {} }), 400, 'POST ohne Name')
+  const gas = (await status(
+    await request.post('/api/verbrauch-medien', { data: { schluessel: 'gas' } }),
+    200,
+    'POST Katalog gas'
+  )).data as Medium
+  const aktiv = (await status(await request.get('/api/verbrauch-medien?active=1'), 200, 'GET aktive Medien')).data as Medium[]
+  expect(aktiv.some((m) => m.schluessel === 'gas')).toBe(true)
+
+  const eigen = (await status(
+    await request.post('/api/verbrauch-medien', { data: { name: unique('Holz'), messmodus: 'abnahme' } }),
+    200,
+    'POST eigenes Medium'
+  )).data as Medium
+  await status(await request.post('/api/verbrauch-medien', { data: { name: 'X', messmodus: 'quer' } }), 400, 'POST falscher Messmodus')
+  const geaendert = (await status(
+    await request.put(`/api/verbrauch-medien/${eigen.id}`, { data: { name: 'Brennholz', einheit: 'kg' } }),
+    200,
+    'PUT Medium'
+  )).data as Medium
+  expect(geaendert.name).toBe('Brennholz')
+  await status(await request.get(`/api/verbrauch-medien/${eigen.id}`), 200, 'GET Medium')
+  await status(await request.get('/api/verbrauch-medien/gibt-es-nicht'), 404, 'GET Medium unbekannt')
+
+  const kat = await kategorie(request)
+  const ausr = await apiJson<{ data: { id: string } }>(
+    request,
+    'POST',
+    '/api/equipment-items',
+    equipmentPayload(kat, unique('Feuerschale'))
+  )
+  await status(
+    await request.put(`/api/verbrauch-medien/${eigen.id}/ausruestung`, { data: { equipment_ids: [ausr.data.id] } }),
+    200,
+    'PUT Medium-Ausrüstung'
+  )
+  const links = (await status(await request.get(`/api/verbrauch-medien/${eigen.id}/ausruestung`), 200, 'GET Medium-Ausrüstung'))
+    .data as { equipment_id: string }[]
+  expect(links.some((l) => l.equipment_id === ausr.data.id)).toBe(true)
+  await status(await request.get('/api/verbrauch-medien/ausruestung'), 200, 'GET alle Links')
+  await status(await request.get('/api/verbrauch-medien/gibt-es-nicht/ausruestung'), 404, 'GET Links unbekannt')
+
+  // Messungen: anlegen, lesen, ändern, Ereignisse, löschen
+  await status(await request.post('/api/verbrauch-messungen', { data: {} }), 400, 'POST Messung ohne typ')
+  const messung = (await status(
+    await request.post('/api/verbrauch-messungen', {
+      data: { typ: gas.schluessel, messdatum_start: '2026-05-01', wert_start: 11, einheit: 'kg' },
+    }),
+    200,
+    'POST Messung'
+  )).data as Messung
+  await status(
+    await request.put(`/api/verbrauch-messungen/${messung.id}`, { data: { wert_ende: 3, messdatum_ende: '2026-05-08' } }),
+    200,
+    'PUT Messung'
+  )
+  const alle = (await status(await request.get('/api/verbrauch-messungen?all=1&ereignisse=0'), 200, 'GET Messungen'))
+    .data as Messung[]
+  expect(alle.some((m) => m.id === messung.id)).toBe(true)
+  await status(await request.get(`/api/verbrauch-messungen?typ=${gas.schluessel}&since=2026-01-01`), 200, 'GET Messungen gefiltert')
+
+  await status(
+    await request.post(`/api/verbrauch-messungen/${messung.id}/ereignisse`, { data: { menge: 0 } }),
+    400,
+    'POST Ereignis menge 0'
+  )
+  const ereignis = (await status(
+    await request.post(`/api/verbrauch-messungen/${messung.id}/ereignisse`, { data: { menge: 11, datum: '2026-05-04' } }),
+    200,
+    'POST Ereignis'
+  )).data as { ereignis: { id: string } }
+  const ereignisId = ereignis.ereignis.id
+  await status(
+    await request.put(`/api/verbrauch-messungen/${messung.id}/ereignisse/${ereignisId}`, { data: { menge: 5 } }),
+    200,
+    'PUT Ereignis'
+  )
+  await status(
+    await request.put(`/api/verbrauch-messungen/andere-messung/ereignisse/${ereignisId}`, { data: { menge: 6 } }),
+    404,
+    'PUT Ereignis fremde Messung'
+  )
+  // Fremde Messung darf nichts verändert haben
+  const ereignisse = (await status(await request.get(`/api/verbrauch-messungen/${messung.id}/ereignisse`), 200, 'GET Ereignisse'))
+    .data as { id: string; menge: number }[]
+  expect(ereignisse.find((e) => e.id === ereignisId)?.menge).toBe(5)
+  await status(
+    await request.delete(`/api/verbrauch-messungen/andere-messung/ereignisse/${ereignisId}`),
+    404,
+    'DELETE Ereignis fremde Messung'
+  )
+  await status(
+    await request.delete(`/api/verbrauch-messungen/${messung.id}/ereignisse/${ereignisId}`),
+    200,
+    'DELETE Ereignis'
+  )
+  await status(await request.get(`/api/verbrauch-messungen/${messung.id}`), 200, 'GET Messung')
+  await status(await request.delete(`/api/verbrauch-messungen/${messung.id}`), 200, 'DELETE Messung')
+  await status(await request.get(`/api/verbrauch-messungen/${messung.id}`), 404, 'GET gelöschte Messung')
+
+  // Endstand-Erinnerung: Validierung und unbekannter Urlaub
+  await status(await request.post('/api/verbrauch/endstand-reminder', { data: {} }), 400, 'POST Erinnerung ohne urlaubId')
+  await status(
+    await request.post('/api/verbrauch/endstand-reminder', { data: { urlaubId: 'gibt-es-nicht' } }),
+    404,
+    'POST Erinnerung unbekannter Urlaub'
+  )
+
+  // Aufräumen
+  await status(await request.delete(`/api/verbrauch-medien/${eigen.id}`), 200, 'DELETE Medium')
+  await status(await request.delete(`/api/equipment-items?id=${ausr.data.id}`), 200, 'DELETE Ausrüstung')
+})

@@ -1,28 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import { getUserPushSettings } from '@/lib/db/users'
 import { getVacation } from '@/lib/db/vacations'
-import { requireAuth } from '@/lib/api-auth'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
-import { legacyNull, parseJsonBody, serverError, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const reminderSchema = z.object({ urlaubId: zOptId.nullish().transform(legacyNull) })
 
-
 /**
  * Client: Heimkehr erkannt → Endstand-Push einmalig auslösen.
  */
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const parsedBody = await parseJsonBody(request, reminderSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-    const urlaubId = typeof body.urlaubId === 'string' ? body.urlaubId.trim() : ''
+export const POST = withAuth(
+  async ({ db, body, userContext }) => {
+    const urlaubId = body.urlaubId ?? ''
     if (!urlaubId) {
       return NextResponse.json(
         { success: false, error: 'urlaubId erforderlich' },
@@ -30,8 +21,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
     const vacation = await getVacation(db, urlaubId)
     if (!vacation) {
       return NextResponse.json(
@@ -40,7 +29,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const pushSettings = await getUserPushSettings(db, auth.userContext.userId)
+    const pushSettings = await getUserPushSettings(db, userContext.userId)
     if (!pushSettings?.enabled || !isPushTypeEnabled('verbrauch_endstand', pushSettings)) {
       return NextResponse.json({
         success: true,
@@ -56,7 +45,7 @@ export async function POST(request: NextRequest) {
     const result = await notifyVerbrauchEndstandForVacation(db, {
       urlaubId: vacation.id,
       urlaubTitel: vacation.titel,
-      userId: auth.userContext.userId,
+      userId: userContext.userId,
     })
 
     return NextResponse.json({
@@ -68,7 +57,6 @@ export async function POST(request: NextRequest) {
         pushes: result.pushes,
       },
     })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/verbrauch/endstand-reminder')
-  }
-}
+  },
+  { route: 'POST /api/verbrauch/endstand-reminder', schema: reminderSchema }
+)

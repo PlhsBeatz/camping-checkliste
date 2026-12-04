@@ -1,69 +1,44 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getVerbrauchMedium,
   getVerbrauchMedienAusruestungLinks,
   setVerbrauchMediumAusruestung,
 } from '@/lib/db/verbrauch'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const ausruestungSchema = z.object({ equipment_ids: z.unknown().nullish().transform(legacyNull) })
 
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-
-    const { id } = await params
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const medium = await getVerbrauchMedium(db, id)
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const medium = await getVerbrauchMedium(db, params.id)
     if (!medium) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
-    const links = await getVerbrauchMedienAusruestungLinks(db, id)
+    const links = await getVerbrauchMedienAusruestungLinks(db, params.id)
     return NextResponse.json({ success: true, data: links })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/verbrauch-medien/[id]/ausruestung')
-  }
-}
+  },
+  { route: 'GET /api/verbrauch-medien/[id]/ausruestung', permission: requireReadWartung }
+)
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteWartung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const { id } = await params
-    const parsedBody = await parseJsonBody(request, ausruestungSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const PUT = withAuth<{ id: string }, typeof ausruestungSchema>(
+  async ({ db, body, params }) => {
     const equipmentIds = Array.isArray(body.equipment_ids)
       ? body.equipment_ids.filter((x): x is string => typeof x === 'string')
       : []
 
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const medium = await getVerbrauchMedium(db, id)
+    const medium = await getVerbrauchMedium(db, params.id)
     if (!medium) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const links = await setVerbrauchMediumAusruestung(db, id, equipmentIds)
+    const links = await setVerbrauchMediumAusruestung(db, params.id, equipmentIds)
     return NextResponse.json({ success: true, data: links })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/verbrauch-medien/[id]/ausruestung')
+  },
+  {
+    route: 'PUT /api/verbrauch-medien/[id]/ausruestung',
+    schema: ausruestungSchema,
+    permission: requireWriteWartung,
   }
-}
+)

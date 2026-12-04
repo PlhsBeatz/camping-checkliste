@@ -1,13 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getVerbrauchMedien,
   activateVerbrauchMediumFromKatalog,
   createCustomVerbrauchMedium,
 } from '@/lib/db/verbrauch'
-import { requireAuth, requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
+import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { isKnownKatalogSchluessel } from '@/lib/verbrauch-medien-katalog'
-import { legacyNull, parseJsonBody, serverError, zText, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zVerbrauchMessmodus } from '@/lib/api-schemas'
 
@@ -24,39 +23,19 @@ const createSchema = z.object({
   sort_order: z.number().int().nullish().transform(legacyNull),
 })
 
+const listQuery = z.object({ active: z.string().max(5).optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const readErr = requireReadWartung(auth.userContext)
-    if (readErr) return readErr
-
-    const { searchParams } = new URL(request.url)
-    const onlyActive = searchParams.get('active') === '1'
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const onlyActive = query.active === '1'
     const items = await getVerbrauchMedien(db, { onlyActive })
     return NextResponse.json({ success: true, data: items })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/verbrauch-medien')
-  }
-}
+  },
+  { route: 'GET /api/verbrauch-medien', query: listQuery, permission: requireReadWartung }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const writeErr = requireWriteWartung(auth.userContext)
-    if (writeErr) return writeErr
-
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-
+export const POST = withAuth(
+  async ({ db, body }) => {
     if (body.schluessel) {
       if (!isKnownKatalogSchluessel(body.schluessel)) {
         return NextResponse.json({ error: 'Unbekannter Katalog-Schlüssel' }, { status: 400 })
@@ -89,7 +68,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Medium konnte nicht angelegt werden' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: item })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/verbrauch-medien')
-  }
-}
+  },
+  { route: 'POST /api/verbrauch-medien', schema: createSchema, permission: requireWriteWartung }
+)

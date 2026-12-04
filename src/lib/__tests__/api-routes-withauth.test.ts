@@ -89,15 +89,6 @@ const NOCH_UMZUSTELLEN = new Set([
   'suggestions/packing-hints/route.ts',
   'suggestions/route.ts',
   'suggestions/temp-promote-prefill/route.ts',
-  'verbrauch-medien/[id]/ausruestung/route.ts',
-  'verbrauch-medien/[id]/route.ts',
-  'verbrauch-medien/ausruestung/route.ts',
-  'verbrauch-medien/route.ts',
-  'verbrauch-messungen/[id]/ereignisse/[ereignisId]/route.ts',
-  'verbrauch-messungen/[id]/ereignisse/route.ts',
-  'verbrauch-messungen/[id]/route.ts',
-  'verbrauch-messungen/route.ts',
-  'verbrauch/endstand-reminder/route.ts',
 ])
 
 const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b([^\n]*)/g
