@@ -1,5 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { CloudflareEnv, getDB } from '@/lib/db/client'
+import { NextResponse } from 'next/server'
 import {
   getRastplaetze,
   getRastplatzById,
@@ -9,9 +8,8 @@ import {
   archiveRastplatz,
 } from '@/lib/db/rastplaetze'
 import type { RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
-import { requireAuth, requireAdmin } from '@/lib/api-auth'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { legacyNull, parseJsonBody, serverError, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -49,35 +47,20 @@ const updateSchema = z.object({
   google_place_id: zText(300).nullish(),
 })
 
+const listQuery = z.object({ includeArchived: z.string().max(10).optional() })
+const deleteQuery = z.object({ id: zOptId.optional(), forceArchive: z.string().max(10).optional() })
 
-export async function GET(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const { searchParams } = new URL(request.url)
-    const includeArchived = searchParams.get('includeArchived') === 'true'
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
+export const GET = withAuth(
+  async ({ db, query }) => {
+    const includeArchived = query.includeArchived === 'true'
     const data = await getRastplaetze(db, { includeArchived })
     return NextResponse.json({ success: true, data })
-  } catch (error: unknown) {
-    return serverError(error, 'GET /api/rastplaetze')
-  }
-}
+  },
+  { route: 'GET /api/rastplaetze', query: listQuery }
+)
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, createSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const POST = withAuth(
+  async ({ db, body }) => {
     if (!body.name || !body.bewertung || !body.kategorie || body.lat == null || body.lng == null) {
       return NextResponse.json(
         { success: false, error: 'name, bewertung, kategorie, lat und lng sind erforderlich' },
@@ -112,24 +95,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Failed to create rastplatz' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: rastplatz }, { status: 201 })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/rastplaetze')
-  }
-}
+  },
+  { route: 'POST /api/rastplaetze', schema: createSchema, role: 'admin' }
+)
 
-export async function PUT(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const parsedBody = await parseJsonBody(request, updateSchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
-
+export const PUT = withAuth(
+  async ({ db, body }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
@@ -161,23 +132,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Failed to update rastplatz' }, { status: 500 })
     }
     return NextResponse.json({ success: true, data: updated })
-  } catch (error: unknown) {
-    return serverError(error, 'PUT /api/rastplaetze')
-  }
-}
+  },
+  { route: 'PUT /api/rastplaetze', schema: updateSchema, role: 'admin' }
+)
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-    const adminErr = requireAdmin(auth.userContext)
-    if (adminErr) return adminErr
-
-    const env = process.env as unknown as CloudflareEnv
-    const db = await getDB(env)
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    const forceArchive = searchParams.get('forceArchive') === 'true'
+export const DELETE = withAuth(
+  async ({ db, query }) => {
+    const id = query.id
+    const forceArchive = query.forceArchive === 'true'
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
@@ -201,7 +163,6 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Failed to delete' }, { status: 500 })
     }
     return NextResponse.json({ success: true, archived: false })
-  } catch (error: unknown) {
-    return serverError(error, 'DELETE /api/rastplaetze')
-  }
-}
+  },
+  { route: 'DELETE /api/rastplaetze', query: deleteQuery, role: 'admin' }
+)

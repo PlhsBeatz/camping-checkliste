@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/api-auth'
+import { NextResponse } from 'next/server'
 import type { RastplatzKategorie } from '@/lib/db/types'
 import {
   RASTPLATZ_NEARBY_INCLUDED_TYPES,
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
-import { legacyNull, parseJsonBody, serverError } from '@/lib/api-handler'
+import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
 
@@ -97,14 +96,8 @@ function mapPlace(p: NearbyPlace): NearbyPlaceResult | null {
   }
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const auth = await requireAuth(request)
-    if (auth instanceof NextResponse) return auth
-
-    const parsedBody = await parseJsonBody(request, nearbySchema)
-    if (parsedBody instanceof NextResponse) return parsedBody
-    const body = parsedBody.data
+export const POST = withAuth(
+  async ({ body, userContext }) => {
     if (body.lat == null || body.lng == null) {
       return NextResponse.json(
         { success: false, error: 'lat und lng sind erforderlich' },
@@ -112,7 +105,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const userId = auth.userContext.userId
+    const userId = userContext.userId
     const now = Date.now()
     const last = lastCallByUser.get(userId) ?? 0
     if (now - last < RATE_LIMIT_MS) {
@@ -169,7 +162,6 @@ export async function POST(request: NextRequest) {
       .filter((p): p is NearbyPlaceResult => p != null)
 
     return NextResponse.json({ success: true, data: places })
-  } catch (error: unknown) {
-    return serverError(error, 'POST /api/places/nearby')
-  }
-}
+  },
+  { route: 'POST /api/places/nearby', schema: nearbySchema }
+)
