@@ -9,6 +9,7 @@ import {
   useMemo,
   type ReactNode
 } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { UserRole } from '@/lib/user-roles'
 import {
   canAccessSystemSettings,
@@ -23,7 +24,13 @@ import {
   type Akteur,
 } from '@/lib/faehigkeiten'
 import { getCachedAuthUser, scheduleChecklistenPrefetch, scheduleOptimierungenPrefetch, subscribeToOnlineStatus } from '@/lib/offline-sync'
-import { cacheAuthUser, clearAuthUser } from '@/lib/offline-db'
+import {
+  activateOfflineUser,
+  cacheAuthUser,
+  clearAuthUser,
+  prepareOfflineDb,
+  resetOfflineDataForLogout,
+} from '@/lib/offline-db'
 import type { Personentyp } from '@/lib/db/types'
 
 export interface AuthUser {
@@ -74,8 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [fromCache, setFromCache] = useState(false)
 
+  const queryClient = useQueryClient()
+
   const fetchUser = useCallback(async () => {
     let cacheLoaded = false
+    try {
+      // Offline-Daten je Nutzer (#351): ggf. alte, nicht nutzergebundene Datenbank übernehmen
+      await prepareOfflineDb()
+    } catch (err) {
+      console.warn('Offline-Datenbank vorbereiten fehlgeschlagen:', err)
+    }
     try {
       const cached = await getCachedAuthUser()
       if (cached) {
@@ -91,13 +106,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await fetch('/api/auth/me')
       const data = (await res.json()) as { success?: boolean; user?: AuthUser }
       if (res.ok && data.success && data.user) {
-        setUser(data.user)
-        setFromCache(false)
+        // Datenbank dieses Nutzers aktivieren; bei Nutzerwechsel sind die Daten des vorherigen
+        // gelöscht – neu laden, damit nichts davon im Speicher (Query-Cache, Zustände) bleibt
+        let wechsel = false
+        try {
+          wechsel = (await activateOfflineUser(data.user.id)) === 'gewechselt'
+        } catch (err) {
+          console.warn('Offline-Nutzer aktivieren fehlgeschlagen:', err)
+        }
         try {
           await cacheAuthUser(data.user)
         } catch (err) {
           console.warn('Auth-Cache schreiben fehlgeschlagen:', err)
         }
+        if (wechsel) {
+          queryClient.clear()
+          // Auf einer App-Seite können Daten des vorherigen Nutzers schon im Zustand stecken;
+          // auf /login (Anmeldung als anderer Nutzer) folgt ohnehin die Navigation in die App
+          if (window.location.pathname !== '/login') {
+            window.location.reload()
+            return
+          }
+        }
+        setUser(data.user)
+        setFromCache(false)
         scheduleChecklistenPrefetch()
         if (
           faehigkeitReadOptimierung(authUserAkteur(data.user))
@@ -134,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
     fetchUser()
@@ -171,9 +203,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     try {
-      await clearAuthUser()
+      // Offline-Daten (inkl. Outbox) und SW-Laufzeit-Caches dieses Nutzers löschen (#351)
+      await resetOfflineDataForLogout()
     } catch {
-      /* ignore */
+      try {
+        await clearAuthUser()
+      } catch {
+        /* ignore */
+      }
     }
     setUser(null)
     setFromCache(false)
