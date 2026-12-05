@@ -1,4 +1,5 @@
 import type { Category, EquipmentItem, MainCategory } from '@/lib/db/types'
+import { compareText } from '@/lib/i18n/format'
 
 export type GroupedEquipmentPicker = {
   mainCategoryId: string
@@ -36,7 +37,7 @@ export function groupEquipmentForPicker(
   mainIds.sort((a, b) => {
     const orderA = mainCategories.find((m) => m.id === a)?.reihenfolge ?? 999
     const orderB = mainCategories.find((m) => m.id === b)?.reihenfolge ?? 999
-    return orderA - orderB || a.localeCompare(b, 'de')
+    return orderA - orderB || compareText(a, b)
   })
 
   return mainIds.map((mainCategoryId) => {
@@ -46,7 +47,7 @@ export function groupEquipmentForPicker(
     categoryIds.sort((a, b) => {
       const orderA = categories.find((c) => c.id === a)?.reihenfolge ?? 999
       const orderB = categories.find((c) => c.id === b)?.reihenfolge ?? 999
-      return orderA - orderB || a.localeCompare(b, 'de')
+      return orderA - orderB || compareText(a, b)
     })
     return {
       mainCategoryId,
@@ -55,7 +56,7 @@ export function groupEquipmentForPicker(
         categoryId,
         name: categories.find((c) => c.id === categoryId)?.titel ?? 'Ohne Kategorie',
         items: (categoryGroup[categoryId] ?? []).sort((a, b) =>
-          a.was.localeCompare(b.was, 'de')
+          compareText(a.was, b.was)
         ),
       })),
     }

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { ListChecks, Map as MapIcon } from 'lucide-react'
 import { BrandIconWell } from '@/components/brand-icon-well'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -12,6 +11,7 @@ import { groupAllMitreisendeByGruppe } from '@/lib/pack-profile-groups'
 import { formatNights } from '@/lib/stay-format'
 import { cn, getInitials } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
+import { dateFnsLocale, formatNumber } from '@/lib/i18n/format'
 
 type Props = {
   vacation: Vacation
@@ -59,9 +59,9 @@ export function TripSummaryCard({
   const abfahrt = vacation.abfahrtdatum?.slice(0, 10)
 
   const facts = [formatNights(nights), `${placesCount} ${placesCount === 1 ? 'Platz' : 'Plätze'}`]
-  if (totalKm != null && totalKm > 0) facts.push(`${Math.round(totalKm).toLocaleString('de-DE')} km`)
+  if (totalKm != null && totalKm > 0) facts.push(`${formatNumber(Math.round(totalKm))} km`)
   if (abfahrt && abfahrt !== start && countdown.tone === 'upcoming') {
-    facts.push(`Abfahrt ${format(parseISO(abfahrt), 'EEE, d. MMM', { locale: de })}`)
+    facts.push(`Abfahrt ${format(parseISO(abfahrt), 'EEE, d. MMM', { locale: dateFnsLocale() })}`)
   }
 
   const headline =

@@ -61,10 +61,10 @@ import { useCampingplaetzeQuery, useVacationsQuery } from '@/hooks/use-stammdate
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { format, isSameMonth, isSameYear } from 'date-fns'
-import { de } from 'date-fns/locale'
 import Image from 'next/image'
 import { useAuth } from '@/components/auth-provider'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 function UrlaubePageContent() {
   const { canAccessConfig, user } = useAuth()
@@ -378,22 +378,22 @@ function UrlaubePageContent() {
     const sameYear = isSameYear(startDate, endDate)
     const sameMonth = isSameMonth(startDate, endDate)
 
-    const dayStart = format(startDate, 'd.', { locale: de })
-    const dayEnd = format(endDate, 'd.', { locale: de })
+    const dayStart = format(startDate, 'd.', { locale: dateFnsLocale() })
+    const dayEnd = format(endDate, 'd.', { locale: dateFnsLocale() })
 
     if (sameYear && sameMonth) {
-      const monthYear = format(endDate, 'LLLL yyyy', { locale: de })
+      const monthYear = format(endDate, 'LLLL yyyy', { locale: dateFnsLocale() })
       return `${dayStart} bis ${dayEnd} ${monthYear}`
     }
 
     if (sameYear && !sameMonth) {
-      const partStart = format(startDate, 'd. LLLL', { locale: de })
-      const partEnd = format(endDate, 'd. LLLL yyyy', { locale: de })
+      const partStart = format(startDate, 'd. LLLL', { locale: dateFnsLocale() })
+      const partEnd = format(endDate, 'd. LLLL yyyy', { locale: dateFnsLocale() })
       return `${partStart} bis ${partEnd}`
     }
 
-    const fullStart = format(startDate, 'd. LLLL yyyy', { locale: de })
-    const fullEnd = format(endDate, 'd. LLLL yyyy', { locale: de })
+    const fullStart = format(startDate, 'd. LLLL yyyy', { locale: dateFnsLocale() })
+    const fullEnd = format(endDate, 'd. LLLL yyyy', { locale: dateFnsLocale() })
     return `${fullStart} bis ${fullEnd}`
   }
 
@@ -597,7 +597,7 @@ function UrlaubePageContent() {
                               <p>
                                 🚗 Reisebeginn:{' '}
                                 {format(new Date(vacation.abfahrtdatum), 'd. LLLL yyyy', {
-                                  locale: de,
+                                  locale: dateFnsLocale(),
                                 })}
                               </p>
                             )}

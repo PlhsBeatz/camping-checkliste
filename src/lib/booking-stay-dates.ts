@@ -3,6 +3,7 @@ import {
   differenceCalendarDays,
   normalizeCalendarDate,
 } from '@/lib/app-timezone'
+import { formatDate } from '@/lib/i18n/format'
 
 /** Anreise gleich, Abreise in der Buchung genau 1 Tag nach geplantem Aufenthalt. */
 export function isExtraDepartureDayBooking(
@@ -28,7 +29,7 @@ export function formatCalendarDateDe(ymd: string | null | undefined): string {
   const normalized = normalizeCalendarDate(ymd)
   const [y, m, d] = normalized.split('-').map(Number)
   if (!y || !m || !d) return ymd
-  return new Date(y, m - 1, d).toLocaleDateString('de-DE', {
+  return formatDate(new Date(y, m - 1, d), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

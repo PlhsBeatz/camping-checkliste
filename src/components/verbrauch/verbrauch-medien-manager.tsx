@@ -43,6 +43,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { compareText } from '@/lib/i18n/format'
 
 function parseOptionalNumber(raw: string): number | null {
   const t = raw.trim()
@@ -96,7 +97,7 @@ function equipmentHitsForMedium(
       return { e, score }
     })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || a.e.was.localeCompare(b.e.was, 'de'))
+    .sort((a, b) => b.score - a.score || compareText(a.e.was, b.e.was))
   return { mode: 'suggest', items: scored.slice(0, 8).map((x) => x.e) }
 }
 

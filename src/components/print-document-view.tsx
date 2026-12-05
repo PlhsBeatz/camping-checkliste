@@ -8,6 +8,7 @@
 import { CheckSquare, Square } from 'lucide-react'
 import type { PrintDocument, PrintEntry, PrintLayout } from '@/lib/print-document'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/i18n/format'
 
 type Props = {
   doc: PrintDocument
@@ -93,7 +94,7 @@ function EntryRow({ entry, layout }: { entry: PrintEntry; layout: PrintLayout })
 }
 
 export function PrintDocumentView({ doc, layout, emptyText = 'Nichts zu drucken.' }: Props) {
-  const stand = new Date().toLocaleDateString('de-DE')
+  const stand = formatDate(new Date())
   const percent = doc.total > 0 ? Math.round((doc.done / doc.total) * 100) : 0
 
   return (

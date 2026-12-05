@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
@@ -30,6 +29,7 @@ import {
   type WeatherResult,
 } from '@/lib/weather'
 import { cn } from '@/lib/utils'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 const KIND_ICONS: Record<WeatherKind, LucideIcon> = {
   clear: Sun,
@@ -56,7 +56,7 @@ type Props = {
 }
 
 function formatDay(date: string): string {
-  return format(parseISO(date), 'EEE d.M.', { locale: de })
+  return format(parseISO(date), 'EEE d.M.', { locale: dateFnsLocale() })
 }
 
 function HintChips({ hints }: { hints: string[] }) {
@@ -149,7 +149,7 @@ function ClimateSummary({
         </dl>
         <p className="text-[11px] text-muted-foreground">
           Durchschnitt der Vorjahre – echte Vorhersage ab{' '}
-          {format(parseISO(availableFrom), 'd. MMMM', { locale: de })}.
+          {format(parseISO(availableFrom), 'd. MMMM', { locale: dateFnsLocale() })}.
         </p>
       </div>
       {showHints && <HintChips hints={climatePackingHints(climate)} />}
@@ -223,7 +223,7 @@ function CompactForecast({
             className="min-w-0 max-w-[5.5rem] flex-1 rounded-lg border border-subtle bg-card px-1 py-1 text-center"
           >
             <div className="truncate text-[11px] text-muted-foreground capitalize">
-              {format(parseISO(d.date), 'EEE d.', { locale: de })}
+              {format(parseISO(d.date), 'EEE d.', { locale: dateFnsLocale() })}
             </div>
             <Icon className="mx-auto my-0.5 h-4 w-4 text-brand-heading" aria-hidden />
             <span className="sr-only">{label}</span>

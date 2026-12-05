@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { DayPicker, useNavigation, type CaptionProps } from 'react-day-picker'
 
 import { cn } from '@/lib/utils'
@@ -14,13 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
 const MONTH_CHOICES = Array.from({ length: 12 }, (_, month) => ({
   month,
-  label: format(new Date(2020, month, 1), 'MMMM', { locale: de }),
-  short: format(new Date(2020, month, 1), 'MMM', { locale: de }),
+  label: format(new Date(2020, month, 1), 'MMMM', { locale: dateFnsLocale() }),
+  short: format(new Date(2020, month, 1), 'MMM', { locale: dateFnsLocale() }),
 }))
 
 /** Sichtbare Jahre im Dialog; Pfeile blättern um diese Anzahl weiter. */
@@ -42,7 +42,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
     () => displayYear - Math.floor((YEAR_PAGE_SIZE - 1) / 2)
   )
 
-  const captionLabel = format(props.displayMonth, 'MMMM yyyy', { locale: de })
+  const captionLabel = format(props.displayMonth, 'MMMM yyyy', { locale: dateFnsLocale() })
 
   const visibleYears = React.useMemo(
     () => Array.from({ length: YEAR_PAGE_SIZE }, (_, i) => yearPageStart + i),

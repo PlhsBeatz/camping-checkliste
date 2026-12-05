@@ -15,6 +15,7 @@ import {
 } from '@/lib/offline-sync'
 import type { SyncQueueEntry } from '@/lib/offline-db'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/i18n/format'
 
 /**
  * Globaler Offline-/Sync-Status-Banner.
@@ -353,7 +354,7 @@ export function OfflineBanner() {
                   {humanLabel(e)}
                 </div>
                 <div className="text-muted-foreground">
-                  {new Date(e.timestamp).toLocaleString('de-DE')}
+                  {formatDateTime(new Date(e.timestamp))}
                   {!failed && e.attempts && e.attempts > 0 ? ` · ${e.attempts} Versuche` : ''}
                   {!failed && e.lastError ? ` · ${e.lastError}` : ''}
                 </div>

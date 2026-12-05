@@ -1,7 +1,6 @@
 'use client'
 
 import { format, parseISO } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BrandIconWell } from '@/components/brand-icon-well'
@@ -17,6 +16,7 @@ import {
 } from '@/lib/maps-export'
 import { merkmalLabel } from '@/lib/rastplatz-merkmale'
 import { formatDurationMinutes } from '@/lib/stay-format'
+import { dateFnsLocale, formatNumber } from '@/lib/i18n/format'
 
 type Props = {
   segment: TravelSegment
@@ -51,7 +51,7 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
           <h2 className="text-base font-semibold text-brand-heading">{LEG_LABEL[legType]}</h2>
           <p className="text-sm text-muted-foreground">
             {fromLabel} → {toLabel}
-            {date && ` · ${format(parseISO(date), 'EEE, d. MMM yyyy', { locale: de })}`}
+            {date && ` · ${format(parseISO(date), 'EEE, d. MMM yyyy', { locale: dateFnsLocale() })}`}
           </p>
         </div>
         <div className="flex gap-2">
@@ -98,7 +98,7 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
         <div>
           <dt className="text-xs text-muted-foreground">Strecke</dt>
           <dd className="text-lg font-bold tabular-nums text-brand-heading">
-            {route ? `${Math.round(route.distanceKm).toLocaleString('de-DE')} km` : '–'}
+            {route ? `${formatNumber(Math.round(route.distanceKm))} km` : '–'}
           </dd>
         </div>
         <div>

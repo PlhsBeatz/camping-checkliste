@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import * as SunCalc from 'suncalc'
 import { format } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { BRAND_GREEN_RGB, BRAND_ORANGE_RGB } from '@/lib/brand-colors'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 /** SunCalc-Azimut: 0 = Süd, positiv westwärts → Kompassgrad (0 = Nord). */
 function suncalcAzimuthToCompass(azimuthRad: number): number {
@@ -341,7 +341,7 @@ export function SonnenAusrichtungCompass({
                   style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
                 >
                   <textPath href="#time-path-sunrise" startOffset="18%" textAnchor="start">
-                    {format(sunData.sunrise, 'HH:mm', { locale: de })}
+                    {format(sunData.sunrise, 'HH:mm', { locale: dateFnsLocale() })}
                   </textPath>
                 </text>
                 <text
@@ -351,7 +351,7 @@ export function SonnenAusrichtungCompass({
                   style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
                 >
                   <textPath href="#time-path-noon" startOffset="50%" textAnchor="middle">
-                    {format(sunData.solarNoon, 'HH:mm', { locale: de })}
+                    {format(sunData.solarNoon, 'HH:mm', { locale: dateFnsLocale() })}
                   </textPath>
                 </text>
                 <text
@@ -361,7 +361,7 @@ export function SonnenAusrichtungCompass({
                   style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
                 >
                   <textPath href="#time-path-sunset" startOffset="82%" textAnchor="end">
-                    {format(sunData.sunset, 'HH:mm', { locale: de })}
+                    {format(sunData.sunset, 'HH:mm', { locale: dateFnsLocale() })}
                   </textPath>
                 </text>
                 {/* Sonnenuntergang-Icon: Halbkreis + Horizont + Pfeil, mittig zum Text */}
@@ -383,17 +383,17 @@ export function SonnenAusrichtungCompass({
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Sonnenaufgang</span>
           <span className="font-medium text-foreground">
-            {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunrise, 'HH:mm', { locale: de })}
+            {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunrise, 'HH:mm', { locale: dateFnsLocale() })}
           </span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Mittagssonne</span>
-          <span className="font-medium text-foreground">{format(sunData.solarNoon, 'HH:mm', { locale: de })}</span>
+          <span className="font-medium text-foreground">{format(sunData.solarNoon, 'HH:mm', { locale: dateFnsLocale() })}</span>
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Sonnenuntergang</span>
           <span className="font-medium text-foreground">
-            {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunset, 'HH:mm', { locale: de })}
+            {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunset, 'HH:mm', { locale: dateFnsLocale() })}
           </span>
         </div>
       </div>

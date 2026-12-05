@@ -23,6 +23,7 @@ import { ReleaseMarkdown } from '@/components/release-markdown'
 import { DataSourcesCard } from '@/components/data-sources-card'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/i18n/format'
 
 type ReleasesPagePayload = {
   appVersion: string
@@ -42,7 +43,7 @@ function formatPublishedAt(iso: string | null): string | null {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('de-DE', {
+  return formatDate(d, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

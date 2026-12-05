@@ -56,6 +56,7 @@ import type {
 import type { VerbrauchMessung, VerbrauchMedium } from '@/lib/db/verbrauch'
 import type { Faelligkeit, FaelligkeitVorlage } from '@/lib/db/wartung'
 import type { AlternativeGroup } from './packing-alternatives'
+import { compareText } from '@/lib/i18n/format'
 
 /** Wie `getPackingItems` in `db/packing.ts` nach dem Merge (Hauptkat → Kategorie → Titel). */
 function sortPackingItemsForDisplay(items: PackingItem[]): PackingItem[] {
@@ -66,7 +67,7 @@ function sortPackingItemsForDisplay(items: PackingItem[]): PackingItem[] {
     const kA = a.orderK ?? 999
     const kB = b.orderK ?? 999
     if (kA !== kB) return kA - kB
-    return a.was.localeCompare(b.was, 'de')
+    return compareText(a.was, b.was)
   })
 }
 
@@ -273,7 +274,7 @@ export async function getCachedMitreisendenGruppen(): Promise<MitreisendenGruppe
   const rows = await offlineDb.mitreisendenGruppen.toArray()
   return rows
     .map(stripMeta)
-    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
 }
 
 /** Mitreisende eines konkreten Urlaubs */
@@ -329,7 +330,7 @@ export async function getCachedOptimierungen(): Promise<Optimierung[]> {
   const rows = await offlineDb.optimierungen.toArray()
   return rows
     .map(stripMeta)
-    .sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, 'de'))
+    .sort((a, b) => a.reihenfolge - b.reihenfolge || compareText(a.titel, b.titel))
 }
 
 export async function getCachedFaelligkeiten(): Promise<Faelligkeit[]> {
@@ -345,7 +346,7 @@ export async function getCachedVerbrauchMessungen(): Promise<VerbrauchMessung[]>
 export async function getCachedVerbrauchMedien(): Promise<VerbrauchMedium[]> {
   const rows = await offlineDb.verbrauchMedien.toArray()
   return (rows.map(stripMeta) as VerbrauchMedium[]).sort(
-    (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de')
+    (a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name)
   )
 }
 
@@ -353,7 +354,7 @@ export async function getCachedFaelligkeitVorlagen(): Promise<FaelligkeitVorlage
   const rows = await offlineDb.faelligkeitVorlagen.toArray()
   return rows
     .map(stripMeta)
-    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
 }
 
 /** Aus IndexedDB lesen: zuletzt bekannte GPS-Position */

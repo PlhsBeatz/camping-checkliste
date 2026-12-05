@@ -61,6 +61,7 @@ import {
   TemplateEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
 import { GripVertical, MoreVertical, Pencil, Plus, Trash2, Wrench } from 'lucide-react'
+import { compareText } from '@/lib/i18n/format'
 
 const COMPACT_NUMBER_INPUT =
   'h-9 py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]'
@@ -101,7 +102,7 @@ const EMPTY_FORM: VorlageForm = {
 
 function sortVorlagen(list: FaelligkeitVorlage[]): FaelligkeitVorlage[] {
   return [...list].sort(
-    (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de')
+    (a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name)
   )
 }
 

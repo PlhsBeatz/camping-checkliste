@@ -41,6 +41,10 @@ import {
   type ApiErrorCode,
   type ApiFieldError,
 } from '@/lib/api-error-codes'
+import { installZodErrorMap } from '@/lib/i18n/zod-errors'
+
+// Deutsche Standardtexte für zod-Fehler ohne eigene Meldung (#350)
+installZodErrorMap()
 
 export { API_ROUTES_OHNE_WITHAUTH } from '@/lib/api-routes-ohne-withauth'
 

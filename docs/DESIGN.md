@@ -169,6 +169,10 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 
 ---
 
+## Texte & Sprache
+
+Neue Texte nur über Übersetzungen (`messages/de.json` + `useTranslations`), Datum/Zahl/Währung nur über `src/lib/i18n/format.ts`. Leitfaden: [i18n.md](i18n.md), Begriffe: [glossar.md](glossar.md).
+
 ## Do / Don’t
 
 **Do**
@@ -190,6 +194,7 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 - Deko-Illustrationen oder Fake-Media (z. B. grüner Ersatzstreifen) auf Datenflächen ohne Foto
 - Cover-Banner am Urlaubs-Detail-Countdown erneut einführen ohne neue Produktentscheidung
 - Natives `<input type="date">` (bzw. `type="datetime-local"`) in Formularen und Dialogen
+- Textliterale in JSX, `'de-DE'` oder `toLocale…String` in neuem Code (siehe [i18n.md](i18n.md))
 
 ---
 

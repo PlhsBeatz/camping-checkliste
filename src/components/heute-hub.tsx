@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Clock } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -58,20 +59,33 @@ const TempPromoteEquipmentHost = dynamic(
   { ssr: false }
 )
 
-const KIND_META: Record<AttentionKind, { label: string; icon: string }> = {
-  wartung_sicherheit: { label: 'Wartung', icon: 'build' },
-  wartung: { label: 'Wartung', icon: 'build' },
-  packing_incomplete: { label: 'Packliste', icon: 'checklist' },
-  packing_weight: { label: 'Pack-Status', icon: 'analytics' },
-  packing_vorgemerkt: { label: 'Packliste', icon: 'checklist' },
-  optimierung: { label: 'Optimierung', icon: 'tune' },
-  restzahlung: { label: 'Restzahlung', icon: 'payments' },
-  checkliste: { label: 'Checkliste', icon: 'fact_check' },
-  vacation_next: { label: 'Urlaub', icon: 'event' },
-  sonnen_ausrichtung: { label: 'Sonne', icon: 'wb_sunny' },
-  vorschlag: { label: 'Vorschlag', icon: 'lightbulb' },
-  verbrauch_reichweite: { label: 'Verbrauch', icon: 'local_gas_station' },
-  verbrauch_endstand: { label: 'Verbrauch', icon: 'local_gas_station' },
+type KindLabelKey =
+  | 'wartung'
+  | 'packliste'
+  | 'packStatus'
+  | 'optimierung'
+  | 'restzahlung'
+  | 'checkliste'
+  | 'urlaub'
+  | 'sonne'
+  | 'vorschlag'
+  | 'verbrauch'
+  | 'hinweis'
+
+const KIND_META: Record<AttentionKind, { labelKey: KindLabelKey; icon: string }> = {
+  wartung_sicherheit: { labelKey: 'wartung', icon: 'build' },
+  wartung: { labelKey: 'wartung', icon: 'build' },
+  packing_incomplete: { labelKey: 'packliste', icon: 'checklist' },
+  packing_weight: { labelKey: 'packStatus', icon: 'analytics' },
+  packing_vorgemerkt: { labelKey: 'packliste', icon: 'checklist' },
+  optimierung: { labelKey: 'optimierung', icon: 'tune' },
+  restzahlung: { labelKey: 'restzahlung', icon: 'payments' },
+  checkliste: { labelKey: 'checkliste', icon: 'fact_check' },
+  vacation_next: { labelKey: 'urlaub', icon: 'event' },
+  sonnen_ausrichtung: { labelKey: 'sonne', icon: 'wb_sunny' },
+  vorschlag: { labelKey: 'vorschlag', icon: 'lightbulb' },
+  verbrauch_reichweite: { labelKey: 'verbrauch', icon: 'local_gas_station' },
+  verbrauch_endstand: { labelKey: 'verbrauch', icon: 'local_gas_station' },
 }
 
 function formatHubDateRange(start: string, end: string): string {
@@ -81,19 +95,22 @@ function formatHubDateRange(start: string, end: string): string {
   return `${ds}.${ms}.${ys} – ${de}.${me}.${ye}`
 }
 
-function vacationCountdownAria(tile: AttentionVacationTile): string | undefined {
-  const kind = tile.countdownKind
-  const days = tile.countdownDays
-  if (!kind) return undefined
-  if (kind === 'today') return 'Urlaub beginnt heute'
-  if (kind === 'last_day') return 'Letzter Urlaubstag'
-  if (kind === 'remaining') {
-    return days === 1 ? 'Noch 1 Tag Urlaub' : `Noch ${days} Tage Urlaub`
+function useVacationCountdownAria(): (tile: AttentionVacationTile) => string | undefined {
+  const t = useTranslations('heute.countdown')
+  return (tile) => {
+    const kind = tile.countdownKind
+    const count = tile.countdownDays ?? 0
+    if (!kind) return undefined
+    if (kind === 'today') return t('ariaToday')
+    if (kind === 'last_day') return t('ariaLastDay')
+    if (kind === 'remaining') return t('ariaRemaining', { count })
+    return t('ariaUntilStart', { count })
   }
-  return days === 1 ? 'Noch 1 Tag bis zum Start' : `Noch ${days} Tage bis zum Start`
 }
 
 function VacationCountdown({ tile }: { tile: AttentionVacationTile }) {
+  const t = useTranslations('heute.countdown')
+  const tCommon = useTranslations('common')
   const kind = tile.countdownKind
   const days = tile.countdownDays
   if (!kind) return null
@@ -101,15 +118,15 @@ function VacationCountdown({ tile }: { tile: AttentionVacationTile }) {
   if (kind === 'today') {
     return (
       <span className="text-[10px] font-medium leading-tight text-brand-heading shrink-0">
-        heute
+        {t('today')}
       </span>
     )
   }
   if (kind === 'last_day') {
     return (
       <span className="text-[10px] font-medium leading-tight text-right text-brand-heading shrink-0">
-        letzter
-        <span className="block text-muted-foreground font-normal">Tag</span>
+        {t('lastDayTop')}
+        <span className="block text-muted-foreground font-normal">{t('lastDayBottom')}</span>
       </span>
     )
   }
@@ -118,7 +135,7 @@ function VacationCountdown({ tile }: { tile: AttentionVacationTile }) {
     <span className="text-right shrink-0 leading-none">
       <span className="block text-sm font-semibold tabular-nums text-brand-heading">{days}</span>
       <span className="block text-[10px] text-muted-foreground mt-0.5">
-        {days === 1 ? 'Tag' : 'Tage'}
+        {tCommon('dayWord', { count: days ?? 0 })}
       </span>
     </span>
   )
@@ -131,6 +148,7 @@ function PackingWeightBadge({
   tone: PackingWeightTone
   reserveKg: number
 }) {
+  const t = useTranslations('heute.weight')
   const kg = Math.round(Math.abs(reserveKg))
   const over = tone === 'over'
   return (
@@ -139,14 +157,14 @@ function PackingWeightBadge({
         'flex flex-col items-end shrink-0 leading-none',
         over ? 'text-red-600' : 'text-amber-600'
       )}
-      title={over ? 'Zuladung überschritten' : 'Wenig Gewichtsreserve'}
-      aria-label={over ? `Zuladung überschritten, ${kg} kg über` : `${kg} kg Reserve`}
+      title={over ? t('overTitle') : t('lowTitle')}
+      aria-label={over ? t('overAria', { kg }) : t('reserveAria', { kg })}
     >
       <span className="material-icons text-lg leading-none block" aria-hidden>
-        monitor_weight
+        {'monitor_weight'}
       </span>
-      <span className="text-sm font-semibold tabular-nums mt-0.5">{kg} kg</span>
-      <span className="text-[10px] mt-0.5">{over ? 'über' : 'Reserve'}</span>
+      <span className="text-sm font-semibold tabular-nums mt-0.5">{t('kg', { kg })}</span>
+      <span className="text-[10px] mt-0.5">{over ? t('over') : t('reserve')}</span>
     </span>
   )
 }
@@ -170,6 +188,7 @@ function SnoozedCountToggle({
   showSnoozed: boolean
   onToggle: () => void
 }) {
+  const t = useTranslations('heute.snoozed')
   if (count <= 0) return null
   return (
     <button
@@ -178,15 +197,16 @@ function SnoozedCountToggle({
       onClick={onToggle}
       aria-pressed={showSnoozed}
     >
-      {showSnoozed
-        ? 'Zurückgestellte ausblenden'
-        : `${count} zurückgestellt`}
+      {showSnoozed ? t('hide') : t('count', { count })}
     </button>
   )
 }
 
 function HeuteHubContent() {
   const router = useRouter()
+  const t = useTranslations('heute')
+  const tCommon = useTranslations('common')
+  const countdownAria = useVacationCountdownAria()
   const { canAccessConfig } = useAuth()
   const pushSubscribe = usePushSubscribe()
   const { settings: pushSettings } = useUserPushSettings(pushSubscribe.subscribed)
@@ -215,7 +235,7 @@ function HeuteHubContent() {
   const loadError = feedQuery.isError
     ? feedQuery.error instanceof Error
       ? feedQuery.error.message
-      : 'Laden fehlgeschlagen'
+      : tCommon('loadFailed')
     : null
   const error = actionError ?? loadError
 
@@ -295,13 +315,13 @@ function HeuteHubContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !json.success) {
-        setError(json.error || 'Hinzufügen zur Packliste fehlgeschlagen')
+        setError(json.error || t('addFailed'))
         return
       }
       notifySmartSuggestionsChanged()
       await load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Hinzufügen zur Packliste fehlgeschlagen')
+      setError(e instanceof Error ? e.message : t('addFailed'))
     } finally {
       setAcceptingKey(null)
     }
@@ -340,7 +360,7 @@ function HeuteHubContent() {
       })
       const json = (await res.json()) as ApiResponse<AttentionFeed> & { error?: string }
       if (!res.ok || !json.success || !json.data) {
-        setError(json.error || 'Zurückstellen fehlgeschlagen')
+        setError(json.error || t('snoozeFailed'))
         return
       }
       setFeed(json.data)
@@ -375,8 +395,8 @@ function HeuteHubContent() {
       }
     >
       <PageHeader
-        title="Heute"
-        subtitle={feed?.headline ?? (loading ? 'Laden…' : '—')}
+        title={t('title')}
+        subtitle={feed?.headline ?? (loading ? tCommon('loading') : tCommon('emptyValue'))}
       />
 
           <PushDeviceActivatePrompt
@@ -391,7 +411,7 @@ function HeuteHubContent() {
           />
 
           {loading && !feed ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">Laden…</p>
+            <p className="text-sm text-muted-foreground py-8 text-center">{tCommon('loading')}</p>
           ) : null}
 
           {error && !feed ? (
@@ -402,7 +422,7 @@ function HeuteHubContent() {
             <>
               <section className="space-y-3">
                 <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                  Überblick
+                  {t('overview')}
                 </h3>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <OverviewTile href={feed.packing?.href ?? '/packliste'}>
@@ -421,7 +441,7 @@ function HeuteHubContent() {
                         feed.packing?.weightTone && 'pr-14'
                       )}
                     >
-                      Packliste
+                      {t('packliste')}
                     </p>
                     {feed.packing ? (
                       <>
@@ -432,19 +452,19 @@ function HeuteHubContent() {
                           )}
                         >
                           {feed.packing.packed}/{feed.packing.total}
-                          <span className="text-muted-foreground font-normal"> gepackt</span>
+                          <span className="text-muted-foreground font-normal">{t('packed')}</span>
                         </p>
                         <Progress
                           value={feed.packing.percent}
                           className="h-1.5 mt-auto"
-                          aria-label="Packfortschritt"
+                          aria-label={t('packProgress')}
                         />
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {feed.packing.percent} %
+                          {t('percent', { percent: feed.packing.percent })}
                         </p>
                       </>
                     ) : (
-                      <p className="text-sm text-muted-foreground mt-auto">Packliste öffnen</p>
+                      <p className="text-sm text-muted-foreground mt-auto">{t('openPackliste')}</p>
                     )}
                   </OverviewTile>
 
@@ -452,7 +472,7 @@ function HeuteHubContent() {
                     {feed.vacationTile?.countdownKind ? (
                       <span
                         className="absolute top-3 right-3"
-                        aria-label={vacationCountdownAria(feed.vacationTile)}
+                        aria-label={countdownAria(feed.vacationTile)}
                       >
                         <VacationCountdown tile={feed.vacationTile} />
                       </span>
@@ -482,7 +502,7 @@ function HeuteHubContent() {
                         feed.vacationTile?.countdownKind && 'pr-10'
                       )}
                     >
-                      Urlaub
+                      {t('urlaub')}
                     </p>
                     {feed.vacationTile ? (
                       <>
@@ -510,7 +530,7 @@ function HeuteHubContent() {
                         ) : null}
                       </>
                     ) : (
-                      <p className="text-sm text-muted-foreground mt-auto">Urlaub anlegen</p>
+                      <p className="text-sm text-muted-foreground mt-auto">{t('createUrlaub')}</p>
                     )}
                   </OverviewTile>
                 </div>
@@ -521,7 +541,7 @@ function HeuteHubContent() {
                 <section className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                      Jetzt wichtig
+                      {t('nowImportant')}
                     </h3>
                     <SnoozedCountToggle
                       count={feed.snoozedCount}
@@ -532,7 +552,7 @@ function HeuteHubContent() {
                   {error ? <p className="text-xs text-destructive">{error}</p> : null}
                   <ul className="space-y-2">
                     {items.map((item) => {
-                      const meta = KIND_META[item.kind] ?? { label: 'Hinweis', icon: 'info' }
+                      const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
                       const danger =
                         item.kind === 'wartung_sicherheit' ||
                         item.kind === 'packing_weight' ||
@@ -567,7 +587,7 @@ function HeuteHubContent() {
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                              {meta.label}
+                              {t(`kind.${meta.labelKey}`)}
                             </p>
                             <p className="font-medium text-sm text-brand-heading leading-snug">
                               {item.title}
@@ -575,7 +595,7 @@ function HeuteHubContent() {
                             <p className="text-xs text-muted-foreground mt-0.5">{item.reason}</p>
                             {canAddToPacklist && item.vacationTitel ? (
                               <p className="text-xs font-medium text-brand-heading mt-1">
-                                Packliste: {item.vacationTitel}
+                                {t('packlisteFor', { titel: item.vacationTitel })}
                               </p>
                             ) : null}
                             {item.risk ? (
@@ -615,9 +635,7 @@ function HeuteHubContent() {
                                       disabled={itemBusy}
                                       onClick={() => void acceptPackingAdd(item)}
                                     >
-                                      {acceptingKey === item.key
-                                        ? 'Fügt hinzu…'
-                                        : 'Auf die Packliste'}
+                                      {acceptingKey === item.key ? t('adding') : t('addToPackliste')}
                                     </Button>
                                   ) : null}
                                   {canPromoteTemp && snoozeOpenKey !== item.key ? (
@@ -628,7 +646,7 @@ function HeuteHubContent() {
                                       disabled={itemBusy}
                                       onClick={() => openTempPromote(item.suggestionId!)}
                                     >
-                                      {promotingThis ? 'Öffnet…' : 'In Ausrüstung anlegen'}
+                                      {promotingThis ? t('opening') : t('createInEquipment')}
                                     </Button>
                                   ) : null}
                                   {item.snoozeAllowed ? (
@@ -643,15 +661,15 @@ function HeuteHubContent() {
                                             disabled={itemBusy}
                                             onClick={() => void snooze(item, { days: d })}
                                           >
-                                            {d === 1 ? '1 Tag' : `${d} Tage`}
+                                            {tCommon('days', { count: d })}
                                           </Button>
                                         ))}
                                         {customDateAllowed ? (
                                           <CalendarDatePicker
                                             value=""
                                             onChange={(until) => void snooze(item, { until })}
-                                            placeholder="Datum…"
-                                            dialogTitle="Zurückstellen bis"
+                                            placeholder={t('snoozeDatePlaceholder')}
+                                            dialogTitle={t('snoozeUntilTitle')}
                                             minDate={snoozeMinYmd}
                                             maxDate={snoozeMaxYmd ?? undefined}
                                             size="sm"
@@ -665,7 +683,7 @@ function HeuteHubContent() {
                                           variant="ghost"
                                           onClick={() => setSnoozeOpenKey(null)}
                                         >
-                                          Abbrechen
+                                          {tCommon('cancel')}
                                         </Button>
                                       </>
                                     ) : (
@@ -678,7 +696,7 @@ function HeuteHubContent() {
                                         onClick={() => setSnoozeOpenKey(item.key)}
                                       >
                                         <Clock className="h-3.5 w-3.5 mr-1" />
-                                        Später
+                                        {t('later')}
                                       </Button>
                                     )
                                   ) : null}
@@ -692,7 +710,7 @@ function HeuteHubContent() {
                   </ul>
                   {feed.badgeCount > items.length ? (
                     <p className="text-xs text-muted-foreground">
-                      +{feed.badgeCount - items.length} weitere in den jeweiligen Bereichen
+                      {t('moreInAreas', { count: feed.badgeCount - items.length })}
                     </p>
                   ) : null}
                 </section>
@@ -702,12 +720,12 @@ function HeuteHubContent() {
                   illustration={
                     <SuccessEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
                   }
-                  title="Alles aktuell"
+                  title={t('allDoneTitle')}
                   description={
                     <>
                       {feed.vacationTile
-                        ? `Nächster Urlaub: ${feed.vacationTile.titel}`
-                        : 'Keine offenen Aufgaben im Hub.'}
+                        ? t('nextVacation', { titel: feed.vacationTile.titel })
+                        : t('noOpenTasks')}
                       {feed.snoozedCount > 0 ? (
                         <span className="mt-2 block">
                           <SnoozedCountToggle
@@ -726,7 +744,7 @@ function HeuteHubContent() {
                 <section className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                      Zurückgestellt
+                      {t('snoozed.heading')}
                     </h3>
                     {items.length === 0 ? (
                       <SnoozedCountToggle
@@ -738,7 +756,7 @@ function HeuteHubContent() {
                   </div>
                   <ul className="space-y-2">
                     {snoozedItems.map((item: SnoozedAttentionItem) => {
-                      const meta = KIND_META[item.kind] ?? { label: 'Hinweis', icon: 'info' }
+                      const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
                       const danger =
                         item.kind === 'wartung_sicherheit' ||
                         item.kind === 'packing_weight' ||
@@ -763,7 +781,7 @@ function HeuteHubContent() {
                                 />
                                 <div className="min-w-0 flex-1">
                                   <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    {meta.label}
+                                    {t(`kind.${meta.labelKey}`)}
                                   </p>
                                   <p className="font-medium text-sm text-brand-heading leading-snug">
                                     {item.title}
@@ -772,7 +790,7 @@ function HeuteHubContent() {
                                     {item.reason}
                                   </p>
                                   <p className="text-xs text-muted-foreground mt-1">
-                                    Bis {formatCalendarDateDe(item.snoozedUntil)}
+                                    {t('snoozed.until', { date: formatCalendarDateDe(item.snoozedUntil) })}
                                   </p>
                                 </div>
                               </Link>

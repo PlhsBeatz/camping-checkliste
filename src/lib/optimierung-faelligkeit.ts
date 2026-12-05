@@ -15,6 +15,7 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
+import { formatDate } from '@/lib/i18n/format'
 
 export type OptimierungFaelligkeitModus =
   | 'naechster_urlaub'
@@ -145,7 +146,7 @@ export function describeFaelligkeit(
   if (faelligAm) {
     const [y, m, d] = faelligAm.split('-').map(Number)
     if (y && m && d) {
-      const label = new Date(y, m - 1, d).toLocaleDateString('de-DE', {
+      const label = formatDate(new Date(y, m - 1, d), {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',

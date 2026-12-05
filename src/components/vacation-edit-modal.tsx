@@ -16,7 +16,6 @@ import { CampingplatzEditModal } from '@/components/campingplatz-edit-modal'
 import { StayDateRangePicker } from '@/components/stay-date-range-picker'
 import { deriveReisezielName } from '@/lib/vacation-helpers'
 import { addDays, format } from 'date-fns'
-import { de } from 'date-fns/locale'
 import type { DateRange } from 'react-day-picker'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -44,6 +43,7 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 export type VacationEditModalProps = {
   open: boolean
@@ -292,10 +292,10 @@ export function VacationEditModal({
       ? dated.map((s) => s.endDatum).sort((a, b) => b.localeCompare(a))[0]
       : newVacationForm.enddatum
     if (!start || !end) return 'Noch kein Datum – über die Dauer eines Campingplatzes festlegen.'
-    return `${format(new Date(start), 'EE, dd. MMM yyyy', { locale: de })} – ${format(
+    return `${format(new Date(start), 'EE, dd. MMM yyyy', { locale: dateFnsLocale() })} – ${format(
       new Date(end),
       'EE, dd. MMM yyyy',
-      { locale: de }
+      { locale: dateFnsLocale() }
     )}`
   }, [sortedStays, newVacationForm.startdatum, newVacationForm.enddatum])
 
@@ -645,11 +645,11 @@ export function VacationEditModal({
                     {newVacationForm.startdatum && newVacationForm.enddatum ? (
                       <>
                         {format(new Date(newVacationForm.startdatum), 'EE, dd. MMM yyyy', {
-                          locale: de,
+                          locale: dateFnsLocale(),
                         })}{' '}
                         -{' '}
                         {format(new Date(newVacationForm.enddatum), 'EE, dd. MMM yyyy', {
-                          locale: de,
+                          locale: dateFnsLocale(),
                         })}
                       </>
                     ) : (
@@ -700,7 +700,7 @@ export function VacationEditModal({
                               })
                             }
                           }}
-                          locale={de}
+                          locale={dateFnsLocale()}
                           numberOfMonths={2}
                         />
                       </div>
@@ -762,11 +762,11 @@ export function VacationEditModal({
                       {newVacationForm.startdatum && newVacationForm.enddatum ? (
                         <>
                           {format(new Date(newVacationForm.startdatum), 'EE, dd. MMM yyyy', {
-                            locale: de,
+                            locale: dateFnsLocale(),
                           })}{' '}
                           -{' '}
                           {format(new Date(newVacationForm.enddatum), 'EE, dd. MMM yyyy', {
-                            locale: de,
+                            locale: dateFnsLocale(),
                           })}
                         </>
                       ) : (
@@ -801,7 +801,7 @@ export function VacationEditModal({
                           })
                         }
                       }}
-                      locale={de}
+                      locale={dateFnsLocale()}
                       numberOfMonths={2}
                     />
                     <div className="flex gap-2 p-3 pt-4 bg-muted/30">
@@ -848,7 +848,7 @@ export function VacationEditModal({
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-foreground font-medium">
                     {format(new Date(newVacationForm.abfahrtdatum), 'EE, dd. MMM yyyy', {
-                      locale: de,
+                      locale: dateFnsLocale(),
                     })}
                   </span>
                   <Popover open={abfahrtPopoverOpen} onOpenChange={setAbfahrtPopoverOpen}>
@@ -870,7 +870,7 @@ export function VacationEditModal({
                             }))
                           }
                         }}
-                        locale={de}
+                        locale={dateFnsLocale()}
                       />
                       <div className="flex gap-2 p-3 pt-4 bg-muted/30">
                         <Button
@@ -925,7 +925,7 @@ export function VacationEditModal({
                           }))
                         }
                       }}
-                      locale={de}
+                      locale={dateFnsLocale()}
                     />
                     <div className="flex gap-2 p-3 pt-4 bg-muted/30">
                       <Button

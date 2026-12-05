@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { AppLogo } from '@/components/app-logo'
@@ -19,6 +20,7 @@ interface NavigationSidebarProps {
 
 export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
   const pathname = usePathname()
+  const t = useTranslations('nav')
   const { canReadWartung, canReadOptimierung, canAccessConfig } = useAuth()
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const attentionCount = useAttentionBadge()
@@ -32,45 +34,45 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
   const menuItems = [
     {
       icon: 'today',
-      label: 'HEUTE',
+      label: t('heute'),
       href: '/',
       active: pathname === '/',
       badge: attentionCount,
     },
     {
       icon: 'checklist',
-      label: 'PACKLISTE',
+      label: t('packliste'),
       href: '/packliste',
       active: pathname.startsWith('/packliste'),
     },
     {
       icon: 'analytics',
-      label: 'PACK-STATUS',
+      label: t('packStatus'),
       href: '/pack-status',
       active: pathname.startsWith('/pack-status')
     },
     {
       icon: 'event',
-      label: 'URLAUBE',
+      label: t('urlaube'),
       href: '/urlaube',
       active: pathname.startsWith('/urlaube'),
       badge: canAccessConfig ? bookingImportCount : undefined,
     },
     {
       icon: 'inventory_2',
-      label: 'AUSRÜSTUNG',
+      label: t('ausruestung'),
       href: '/ausruestung',
       active: pathname.startsWith('/ausruestung')
     },
     {
       icon: 'park',
-      label: 'CAMPINGPLÄTZE',
+      label: t('campingplaetze'),
       href: '/campingplaetze',
       active: pathname.startsWith('/campingplaetze')
     },
     {
       icon: 'local_parking',
-      label: 'RASTPLÄTZE',
+      label: t('rastplaetze'),
       href: '/rastplaetze',
       active: pathname.startsWith('/rastplaetze')
     }
@@ -82,12 +84,12 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
     requiresRead?: 'wartung' | 'optimierung'
     badge?: number
   }[] = [
-    { label: 'SONNEN-AUSRICHTUNG', href: '/tools/sonnen-ausrichtung' },
-    { label: 'CHECKLISTEN', href: '/tools/checklisten' },
-    { label: 'WARTUNG', href: '/tools/wartung', requiresRead: 'wartung' },
-    { label: 'VERBRAUCH', href: '/tools/verbrauch', requiresRead: 'wartung' },
-    { label: 'OPTIMIERUNGEN', href: '/tools/optimierungen', requiresRead: 'optimierung' },
-    { label: 'VORSCHLÄGE', href: '/tools/vorschlaege', badge: suggestionsCount },
+    { label: t('sonnenAusrichtung'), href: '/tools/sonnen-ausrichtung' },
+    { label: t('checklisten'), href: '/tools/checklisten' },
+    { label: t('wartung'), href: '/tools/wartung', requiresRead: 'wartung' },
+    { label: t('verbrauch'), href: '/tools/verbrauch', requiresRead: 'wartung' },
+    { label: t('optimierungen'), href: '/tools/optimierungen', requiresRead: 'optimierung' },
+    { label: t('vorschlaege'), href: '/tools/vorschlaege', badge: suggestionsCount },
   ]
 
   const visibleToolsItems = toolsItems.filter((item) => {
@@ -121,7 +123,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
       >
         {/* Logo & Untertitel */}
         <div className="shrink-0 p-6 bg-brand">
-          <AppLogo size="default" bottomText="Deine Packliste" />
+          <AppLogo size="default" bottomText={t('appSubtitle')} />
         </div>
 
         {/* Navigation – min-h-0 damit Flex-Footer sichtbar bleibt */}
@@ -149,7 +151,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
                         : 'bg-brand text-white'
                     )}
                   >
-                    {item.badge > 9 ? '9+' : item.badge}
+                    {item.badge > 9 ? t('badgeOverflow') : item.badge}
                   </span>
                 ) : item.active ? (
                   <div className="ml-auto w-2 h-2 bg-white rounded-full" data-keep-white />
@@ -168,8 +170,8 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
               )}
             >
               <div className="flex items-center gap-3">
-                <span className="material-icons text-xl">build</span>
-                <span className="text-xs tracking-wide">TOOLS</span>
+                <span className="material-icons text-xl">{'build'}</span>
+                <span className="text-xs tracking-wide">{t('tools')}</span>
               </div>
               {toolsExpanded ? (
                 <ChevronDown className="w-4 h-4" />
@@ -196,7 +198,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
                     <span>{item.label}</span>
                     {item.badge != null && item.badge > 0 ? (
                       <span className="min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center tabular-nums bg-brand text-white">
-                        {item.badge > 9 ? '9+' : item.badge}
+                        {item.badge > 9 ? t('badgeOverflow') : item.badge}
                       </span>
                     ) : null}
                   </Link>
@@ -215,8 +217,8 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
               isSettingsRoute(pathname) ? 'nav-item-active' : navItemIdle
             )}
           >
-            <span className="material-icons text-xl">settings</span>
-            <span className="text-xs tracking-wide">EINSTELLUNGEN</span>
+            <span className="material-icons text-xl">{'settings'}</span>
+            <span className="text-xs tracking-wide">{t('einstellungen')}</span>
           </Link>
         </div>
       </aside>

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
 import { Button } from '@/components/ui/button'
@@ -15,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { useIsSmallViewport } from '@/hooks/use-is-small-viewport'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 export interface CalendarDatePickerProps {
   value: string
@@ -58,7 +58,7 @@ export function CalendarDatePicker({
 
   const selected = value ? parseYmdLocal(value) : undefined
   const label = value
-    ? format(parseYmdLocal(value) ?? new Date(value), 'EE, dd. MMM yyyy', { locale: de })
+    ? format(parseYmdLocal(value) ?? new Date(value), 'EE, dd. MMM yyyy', { locale: dateFnsLocale() })
     : placeholder
 
   const min = minDate ? parseYmdLocal(minDate) : undefined
@@ -101,7 +101,7 @@ export function CalendarDatePicker({
       selected={draft ?? selected}
       onSelect={(d) => setDraft(d)}
       defaultMonth={draft ?? selected ?? min ?? new Date()}
-      locale={de}
+      locale={dateFnsLocale()}
       disabled={disabledMatchers.length > 0 ? disabledMatchers : undefined}
       fromDate={min}
       toDate={max}

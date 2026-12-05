@@ -36,6 +36,7 @@ import {
 } from '@/lib/sonnen-hub-arrival'
 import { formatBookingMoney } from '@/lib/booking-format'
 import type { RestzahlungAttentionStay } from '@/lib/db/campingplaetze'
+import { compareText, formatDate } from '@/lib/i18n/format'
 
 export const MAX_ATTENTION_ITEMS = 7
 /** Optimierungen in der Todo-Liste: fällig innerhalb dieser Tage (oder überfällig). */
@@ -234,7 +235,7 @@ function packingHref(vacationId: string, opts?: { profil?: 'uebersicht' }): stri
 function formatCalendarDateDe(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number)
   if (!y || !m || !d) return ymd
-  return new Date(y, m - 1, d).toLocaleDateString('de-DE', {
+  return formatDate(new Date(y, m - 1, d), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -1046,7 +1047,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     const aHint = a.kind === 'vorschlag' ? 1 : 0
     const bHint = b.kind === 'vorschlag' ? 1 : 0
     if (aHint !== bHint) return aHint - bHint
-    return b.score - a.score || a.title.localeCompare(b.title, 'de')
+    return b.score - a.score || compareText(a.title, b.title)
   }
   visible.sort(sortAttention)
   snoozedItems.sort(sortAttention)

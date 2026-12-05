@@ -53,6 +53,7 @@ import {
 } from '@/lib/user-colors'
 import { getInitials } from '@/lib/utils'
 import { sortMitreisendeNachRolleUndName } from '@/lib/mitreisenden-sort'
+import { compareText } from '@/lib/i18n/format'
 
 function emptyTravelerForm(gruppeId: string) {
   return {
@@ -241,14 +242,14 @@ export function TravelersManager({
       }
     }
     return [...map.values()].sort(
-      (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'de')
+      (a, b) => a.sortOrder - b.sortOrder || compareText(a.name, b.name)
     )
   }, [travelers, gruppen])
 
   const sortedGruppen = useMemo(
     () =>
       gruppen.length > 0
-        ? [...gruppen].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de'))
+        ? [...gruppen].sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
         : groupedTravelers.map((g) => ({
             id: g.id,
             name: g.name,
@@ -281,7 +282,7 @@ export function TravelersManager({
         urlaub_standard_mitnehmen: meta?.urlaub_standard_mitnehmen ?? false,
         created_at: meta?.created_at ?? '',
       },
-    ].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'de'))
+    ].sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
   }, [sortedGruppen, form.gruppeId, gruppen, travelers])
 
   const selectedGruppeMeta = gruppen.find((g) => g.id === form.gruppeId)

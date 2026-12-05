@@ -1,5 +1,6 @@
 import withSerwistInit from '@serwist/next';
 import bundleAnalyzer from '@next/bundle-analyzer';
+import createNextIntlPlugin from 'next-intl/plugin';
 import { loadDevVars } from './dev-vars-node.mjs';
 
 /**
@@ -123,4 +124,7 @@ const withBundleAnalyzer = bundleAnalyzer({
   analyzerMode: analyzeMode === 'json' ? 'json' : 'static',
 });
 
-export default withBundleAnalyzer(withSerwist(nextConfig));
+/** next-intl ohne Sprachpräfix (#350): Sprache und Texte aus `src/i18n/request.ts` */
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+export default withBundleAnalyzer(withSerwist(withNextIntl(nextConfig)));

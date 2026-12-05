@@ -13,6 +13,7 @@ import {
   getCachedVacationTransportIds,
 } from '@/lib/offline-sync'
 import { cacheTransportVehicles } from '@/lib/offline-db'
+import { compareText } from '@/lib/i18n/format'
 
 export function usePacklisteTransportVehicles(
   selectedVacationId: string | null,
@@ -82,7 +83,7 @@ export function usePacklisteTransportVehicles(
               list = [...unionIds]
                 .map((id) => byId.get(id))
                 .filter((v): v is TransportVehicle => !!v)
-                .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+                .sort((a, b) => compareText(a.name, b.name))
             }
           }
         }
@@ -105,7 +106,7 @@ export function usePacklisteTransportVehicles(
                 [...unionIds]
                   .map((id) => byId.get(id))
                   .filter((v): v is TransportVehicle => !!v)
-                  .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+                  .sort((a, b) => compareText(a.name, b.name))
               )
               return
             }

@@ -48,6 +48,9 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   Kein Sammel-Barrel – direkt aus dem Fachmodul importieren; Client-Komponenten nur Typen aus `@/lib/db/types`.
   Neue Funktionen ins passende Fachmodul oder in ein neues, fachlich getrenntes.
 
+- Texte: neue UI-Texte nur über `messages/de.json` (`useTranslations`/`getTranslations`), Datum/Zahl/Währung/
+  Sortierung über `src/lib/i18n/format.ts` – kein `'de-DE'`/`toLocale…String` (#350, `docs/i18n.md`).
+
 ## Befehle
 
 | Zweck | Befehl |

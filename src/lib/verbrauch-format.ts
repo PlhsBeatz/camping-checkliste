@@ -1,4 +1,5 @@
 import type { VerbrauchMessmodus } from '@/lib/verbrauch-medien-katalog'
+import { formatNumber } from '@/lib/i18n/format'
 
 /** Rundet auf n Dezimalstellen (vermeidet Float-Artefakte wie 2.1999999999999993). */
 export function roundDecimals(value: number, decimals: number): number {
@@ -40,7 +41,7 @@ export function formatVerbrauch(
   decimals: VerbrauchDecimals
 ): string {
   if (value == null || Number.isNaN(value)) return '—'
-  return roundDecimals(value, decimals).toLocaleString('de-DE', {
+  return formatNumber(roundDecimals(value, decimals), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
