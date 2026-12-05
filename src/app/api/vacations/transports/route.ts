@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
 import { setMitreisendeForVacation, getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import {
   getVacationTransports,
@@ -8,7 +8,7 @@ import {
   getTransportVehicles,
   getTransportGruppeIdsForVacation,
 } from '@/lib/db/transport'
-import { getVacation } from '@/lib/db/vacations'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { filterVehiclesByGruppeIds } from '@/lib/pauschal-gruppen'
 import { defaultTransportIdsForDate, vacationActivityDate } from '@/lib/transport-types'
 import { z } from 'zod'
@@ -30,15 +30,12 @@ const getQuery = z.object({ vacationId: zOptId.optional() })
  * PUT body: { vacationId, transportIds?, sitzTransportByMitreisender?, ensureDefaults? }
  */
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, userContext }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
-    const vacation = await getVacation(db, vacationId)
-    if (!vacation) {
-      return NextResponse.json({ success: false, error: 'Urlaub nicht gefunden' }, { status: 404 })
-    }
+    const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
 
     const [transports, allVehicles, gruppeIds, mitreisende] = await Promise.all([
       getVacationTransports(db, vacationId),
@@ -73,15 +70,15 @@ export const GET = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, userContext }) => {
     const vacationId = body.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
-    const vacation = await getVacation(db, vacationId)
-    if (!vacation) {
-      return NextResponse.json({ success: false, error: 'Urlaub nicht gefunden' }, { status: 404 })
-    }
+    // Transportmittel/Sitzplätze gehören zur Packplanung → Recht „packen“
+    const zugriff = await requireUrlaubZugriff(db, userContext, vacationId)
+    if (!zugriff.packen) throw new ApiError(403, 'Keine Berechtigung')
+    const vacation = zugriff.urlaub
 
     const [allVehicles, gruppeIds] = await Promise.all([
       getTransportVehicles(db),

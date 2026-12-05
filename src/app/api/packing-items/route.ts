@@ -17,7 +17,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { gepacktRequiresParentApproval } from '@/lib/permissions'
 import { z } from 'zod'
 import { withAuth, zId, zOptId, zText } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 
 const zAnzahl = z.number().min(0).max(100_000)
 const zOptionalId = z.string().trim().max(100)
@@ -72,7 +72,7 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
     const items = await getPackingItems(db, vacationId)
 
     return NextResponse.json({ success: true, data: items })
@@ -95,7 +95,7 @@ export const POST = withAuth(
       pauschalGruppenModus,
     } = body
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
@@ -153,7 +153,7 @@ export const PUT = withAuth(
 
     const vacationId = await getVacationIdFromPackingItem(db, id)
     if (vacationId) {
-      await requireVacationAccess(db, userContext, vacationId)
+      await requireUrlaubZugriff(db, userContext, vacationId)
     }
 
     const updates: {
@@ -329,7 +329,7 @@ export const DELETE = withAuth(
 
     const vacationId = await getVacationIdFromPackingItem(db, id)
     if (vacationId) {
-      await requireVacationAccess(db, userContext, vacationId)
+      await requireUrlaubZugriff(db, userContext, vacationId)
     }
     const success = await deletePackingItem(db, id)
 

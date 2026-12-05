@@ -12,7 +12,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { logger } from '@/lib/logger'
 import { legacyNull, withAuth, zOptId, zWeight } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const weightSchema = z.object({
@@ -51,7 +51,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     if (reset) {
       const ok = await clearPackEntryWeightOverride(db, packEntryId, mitreisenderId)

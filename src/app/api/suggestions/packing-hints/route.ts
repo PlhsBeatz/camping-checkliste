@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCampingplaetzeForVacation } from '@/lib/db/campingplaetze'
 import { getEquipmentByTags } from '@/lib/db/tags'
-import { getVacation } from '@/lib/db/vacations'
 import { seasonTagIdsForVacation } from '@/lib/packing-season-tags'
 import { getPackingPatternSnapshot } from '@/lib/packing-patterns'
 import { listSmartSuggestions } from '@/lib/smart-suggestions'
@@ -12,7 +11,7 @@ import {
   profileFromVacation,
 } from '@/lib/packing-trip-match'
 import { withAuth, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const hintsQuery = z.object({ vacationId: zOptId.optional() })
@@ -23,12 +22,11 @@ export const GET = withAuth(
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
-    await requireVacationAccess(db, userContext, vacationId)
-    const [tagIds, snapshot, suggestions, vacation] = await Promise.all([
+    const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
+    const [tagIds, snapshot, suggestions] = await Promise.all([
       seasonTagIdsForVacation(db, vacationId),
       getPackingPatternSnapshot(db),
       listSmartSuggestions(db, { status: 'open', kontextId: vacationId }),
-      getVacation(db, vacationId),
     ])
     const packingHints = suggestions.filter(
       (s) => s.kind === 'packing_add' || s.kind === 'packing_copack' || s.kind === 'temp_promote'

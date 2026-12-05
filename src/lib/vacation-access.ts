@@ -1,29 +1,25 @@
 /**
- * Zugriffsprüfung auf einen Urlaub für API-Routen unter `withAuth`.
- *
- * Bündelt das bisher in jeder Packlisten-Route wiederholte Muster
- * „Mitreisende laden → canAccessVacation → 403“. Mit #349 (`resolveUrlaubZugriff`)
- * wird nur diese Stelle ersetzt.
+ * Urlaubszugriff für API-Routen unter `withAuth` (#349). Die Regeln stehen in `urlaub-zugriff.ts`.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { ApiError } from '@/lib/api-handler'
-import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
-import type { Mitreisender } from '@/lib/db/types'
-import { canAccessVacation, type UserContext } from '@/lib/permissions'
+import {
+  resolveUrlaubZugriff,
+  URLAUB_NICHT_GEFUNDEN,
+  type UrlaubZugriff,
+  type ZugriffsKontext,
+} from '@/lib/urlaub-zugriff'
 
-/**
- * Wirft `ApiError(403)`, wenn der Nutzer den Urlaub nicht sehen darf.
- * Gibt die Mitreisenden des Urlaubs zurück (Namen/Gruppen braucht manche Route ohnehin).
- */
-export async function requireVacationAccess(
+export { resolveUrlaubZugriff, URLAUB_NICHT_GEFUNDEN, type UrlaubZugriff, type ZugriffsKontext }
+
+/** Wie `resolveUrlaubZugriff`, wirft aber `ApiError(404)` – für Routen unter `withAuth`. */
+export async function requireUrlaubZugriff(
   db: D1Database,
-  userContext: UserContext,
-  vacationId: string
-): Promise<Mitreisender[]> {
-  const mitreisende = await getMitreisendeForVacation(db, vacationId)
-  if (!canAccessVacation(userContext, mitreisende.map((m) => m.id))) {
-    throw new ApiError(403, 'Keine Berechtigung')
-  }
-  return mitreisende
+  ctx: ZugriffsKontext,
+  urlaubId: string
+): Promise<UrlaubZugriff> {
+  const zugriff = await resolveUrlaubZugriff(db, ctx, urlaubId)
+  if (!zugriff) throw new ApiError(404, URLAUB_NICHT_GEFUNDEN)
+  return zugriff
 }

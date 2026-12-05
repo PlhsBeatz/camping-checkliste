@@ -9,7 +9,7 @@ import {
   pruneXorIgnoresForPackliste,
 } from '@/lib/packing-alternatives'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const getQuery = z.object({ vacationId: zOptId.optional() })
@@ -38,7 +38,7 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'vacationId ist erforderlich' }, { status: 400 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const ignoredGroupIds = await ignoredIdsForVacation(db, vacationId)
     return NextResponse.json({ success: true, data: { ignoredGroupIds } })
@@ -56,7 +56,7 @@ export const POST = withAuth(
       )
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
@@ -84,7 +84,7 @@ export const DELETE = withAuth(
       )
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {

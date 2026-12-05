@@ -6,7 +6,7 @@ import { setMitreisenderAnzahl } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zCount, zId, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const anzahlSchema = z.object({
@@ -43,7 +43,7 @@ export const POST = withAuth(
       )
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packingItemIds = updates.map((u) => u.packingItemId).filter(Boolean)
     const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)

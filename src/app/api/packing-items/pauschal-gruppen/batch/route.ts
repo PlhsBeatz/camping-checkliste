@@ -11,7 +11,8 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
 
 const assignSchema = z.object({
@@ -49,7 +50,11 @@ export const POST = withAuth(
       )
     }
 
-    const mitreisende = await requireVacationAccess(db, userContext, vacationId)
+    // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
+    const [, mitreisende] = await Promise.all([
+      requireUrlaubZugriff(db, userContext, vacationId),
+      getMitreisendeForVacation(db, vacationId),
+    ])
 
     const packingItemIds = assignments
       .map((a) => a.packingItemId)

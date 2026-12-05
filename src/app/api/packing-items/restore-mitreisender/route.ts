@@ -6,7 +6,7 @@ import { restoreMitreisenderOnPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zCount, zOptId, zWeight } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const restoreMitSchema = z.object({
@@ -40,7 +40,7 @@ export const POST = withAuth(
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const success = await restoreMitreisenderOnPackingItem(db, packingItemId, {
       ...mitreisender,

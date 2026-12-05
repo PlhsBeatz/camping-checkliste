@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPackStatus } from '@/lib/db/pack-status'
 import { withAuth, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const getQuery = z.object({ vacationId: zOptId.optional() })
@@ -13,7 +13,7 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
     const data = await getPackStatus(db, vacationId)
 
     if (!data) {

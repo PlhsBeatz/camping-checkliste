@@ -10,7 +10,8 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { gepacktRequiresParentApproval } from '@/lib/permissions'
 import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
 
 const toggleMitSchema = z.object({
@@ -35,7 +36,11 @@ export const PUT = withAuth(
     const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
     let mitreisenderName: string | undefined
     if (vacationId) {
-      const mitreisende = await requireVacationAccess(db, userContext, vacationId)
+      // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
+      const [, mitreisende] = await Promise.all([
+        requireUrlaubZugriff(db, userContext, vacationId),
+        getMitreisendeForVacation(db, vacationId),
+      ])
       mitreisenderName = mitreisende.find((m) => m.id === mitreisenderId)?.name
     }
 

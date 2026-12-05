@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getUserPushSettings } from '@/lib/db/users'
-import { getVacation } from '@/lib/db/vacations'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const reminderSchema = z.object({ urlaubId: zOptId.nullish().transform(legacyNull) })
@@ -22,15 +21,7 @@ export const POST = withAuth(
       )
     }
 
-    const vacation = await getVacation(db, urlaubId)
-    if (!vacation) {
-      return NextResponse.json(
-        { success: false, error: 'Urlaub nicht gefunden' },
-        { status: 404 }
-      )
-    }
-
-    await requireVacationAccess(db, userContext, vacation.id)
+    const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, urlaubId)
 
     const pushSettings = await getUserPushSettings(db, userContext.userId)
     if (!pushSettings?.enabled || !isPushTypeEnabled('verbrauch_endstand', pushSettings)) {

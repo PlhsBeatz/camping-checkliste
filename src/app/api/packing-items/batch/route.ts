@@ -13,7 +13,7 @@ import {
   zPauschalGruppenModus,
   zText,
 } from '@/lib/api-handler'
-import { requireVacationAccess } from '@/lib/vacation-access'
+import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
 const batchSchema = z.object({
@@ -50,7 +50,7 @@ export const POST = withAuth(
       )
     }
 
-    await requireVacationAccess(db, userContext, vacationId)
+    await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, vacationId)
     if (!packlisteId) {
