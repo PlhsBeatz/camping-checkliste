@@ -48,7 +48,7 @@ export const POST = withAuth(
       pauschal_pro_person,
       pauschal_transport_id
     )
-    if (!id) throw new ApiError(400, 'Kategorie konnte nicht angelegt werden')
+    if (!id) throw new ApiError(400, 'validation', 'Kategorie konnte nicht angelegt werden')
     return NextResponse.json({ success: true, id }, { status: 201 })
   },
   { route: 'POST /api/categories', schema: createSchema, role: 'admin' }
@@ -68,7 +68,7 @@ export const PUT = withAuth(
       pauschal_pro_person,
       pauschal_transport_id
     )
-    if (!success) throw new ApiError(400, 'Kategorie konnte nicht aktualisiert werden')
+    if (!success) throw new ApiError(400, 'validation', 'Kategorie konnte nicht aktualisiert werden')
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/categories', schema: updateSchema, role: 'admin' }
@@ -77,7 +77,7 @@ export const PUT = withAuth(
 export const DELETE = withAuth(
   async ({ db, query }) => {
     const success = await deleteCategory(db, query.id)
-    if (!success) throw new ApiError(400, 'Kategorie konnte nicht gelöscht werden')
+    if (!success) throw new ApiError(400, 'validation', 'Kategorie konnte nicht gelöscht werden')
     return NextResponse.json({ success: true })
   },
   { route: 'DELETE /api/categories', query: deleteQuery, role: 'admin' }

@@ -17,7 +17,9 @@
  * - 400 bei ungültigem JSON/Body/Query (mit Feldhinweisen, ohne Interna)
  * - 401/403 wie `requireAuth` / `requireAdmin` / `requireSystemAdmin`
  * - 500: generische Meldung an den Client, Details nur ins Log
- * - `throw new ApiError(404, 'Nicht gefunden')` im Handler für bewusste Fehlerantworten
+ * - `throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')` für bewusste Fehlerantworten
+ * - Jede Fehlerantwort trägt einen festen `code` (#347, Liste in `api-error-codes.ts`);
+ *   Alt-Stellen mit `NextResponse.json({ error }, { status })` ergänzt `withAuth` per Status
  *
  * Ausnahmen (Routen ohne `withAuth`, z. B. Login, Token-Endpunkte, Cron) stehen mit Begründung in
  * `API_ROUTES_OHNE_WITHAUTH` (unten re-exportiert); ein Wächter-Test meldet jede andere Route
@@ -33,27 +35,94 @@ import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
 import type { UserContext } from '@/lib/permissions'
 import type { AuthSession } from '@/lib/auth'
+import {
+  API_ERROR_DEFAULT_MESSAGES,
+  apiErrorCodeForStatus,
+  type ApiErrorCode,
+  type ApiFieldError,
+} from '@/lib/api-error-codes'
 
 export { API_ROUTES_OHNE_WITHAUTH } from '@/lib/api-routes-ohne-withauth'
 
-/** Meldung bei 500 – bewusst ohne Details (SQL, Schema, Stacktraces). */
-export const INTERNAL_ERROR_MESSAGE = 'Interner Serverfehler'
+export {
+  API_ERROR_CODES,
+  apiErrorCodeForStatus,
+  type ApiErrorCode,
+  type ApiFieldError,
+} from '@/lib/api-error-codes'
 
-/** Im Handler werfen, um eine bestimmte Fehlerantwort zu senden. */
+/** Meldung bei 500 – bewusst ohne Details (SQL, Schema, Stacktraces). */
+export const INTERNAL_ERROR_MESSAGE = API_ERROR_DEFAULT_MESSAGES.internal
+
+/**
+ * Im Handler werfen, um eine bestimmte Fehlerantwort zu senden:
+ * `throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')`.
+ * Ohne Meldung gilt der Standardtext des Codes.
+ */
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
-    message: string
+    public readonly code: ApiErrorCode,
+    message?: string,
+    /** Feldhinweise bei `validation` */
+    public readonly fields?: ApiFieldError[]
   ) {
-    super(message)
+    super(message ?? API_ERROR_DEFAULT_MESSAGES[code])
     this.name = 'ApiError'
   }
+}
+
+/** Fehlerantwort im einheitlichen Format `{ success: false, code, error[, fields] }` */
+export function apiErrorResponse(
+  status: number,
+  code: ApiErrorCode,
+  message: string = API_ERROR_DEFAULT_MESSAGES[code],
+  fields?: ApiFieldError[]
+): NextResponse {
+  return NextResponse.json(
+    { success: false, code, error: message, ...(fields?.length ? { fields } : {}) },
+    { status }
+  )
 }
 
 /** Unerwarteten Fehler loggen und generisch beantworten. */
 export function serverError(error: unknown, route: string): NextResponse {
   logger.error('API-Fehler', error, { route })
-  return NextResponse.json({ success: false, error: INTERNAL_ERROR_MESSAGE }, { status: 500 })
+  return apiErrorResponse(500, 'internal', INTERNAL_ERROR_MESSAGE)
+}
+
+/**
+ * Fehlerantwort ohne `code` (Alt-Stellen mit `NextResponse.json({ error }, { status })`)
+ * um den Rückfall-Code aus dem Status ergänzen. Erfolgsantworten und Nicht-JSON bleiben unverändert.
+ */
+export async function withErrorCode(res: Response): Promise<Response> {
+  if (res.status < 400 || !res.headers.get('content-type')?.includes('application/json')) return res
+  let json: unknown
+  try {
+    json = await res.clone().json()
+  } catch {
+    return res
+  }
+  if (!json || typeof json !== 'object' || Array.isArray(json) || 'code' in json) return res
+  const headers = new Headers(res.headers)
+  headers.delete('content-length')
+  return new NextResponse(
+    JSON.stringify({ success: false, code: apiErrorCodeForStatus(res.status), ...json }),
+    { status: res.status, statusText: res.statusText, headers }
+  )
+}
+
+/** zod-Fehler als Feldliste (Pfad + Meldung) für `fields` */
+export function zodFieldErrors(error: z.ZodError): ApiFieldError[] {
+  return error.issues.slice(0, 20).map((issue) => ({
+    path: issue.path.join('.'),
+    message: issue.message,
+  }))
+}
+
+/** zod-Fehler als 400 mit Code `validation`, Kurztext und Feldliste */
+export function validationError(error: z.ZodError): NextResponse {
+  return apiErrorResponse(400, 'validation', formatZodError(error), zodFieldErrors(error))
 }
 
 /**
@@ -65,9 +134,7 @@ export function parseQuery<T extends z.ZodType>(
   schema: T
 ): { data: z.infer<T> } | NextResponse {
   const parsed = schema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: formatZodError(parsed.error) }, { status: 400 })
-  }
+  if (!parsed.success) return validationError(parsed.error)
   return { data: parsed.data }
 }
 
@@ -78,10 +145,6 @@ export function formatZodError(error: z.ZodError): string {
     return path ? `${path}: ${issue.message}` : issue.message
   })
   return `Ungültige Eingabe – ${parts.join('; ')}`
-}
-
-function badRequest(message: string): NextResponse {
-  return NextResponse.json({ success: false, error: message }, { status: 400 })
 }
 
 /**
@@ -96,10 +159,10 @@ export async function parseJsonBody<T extends z.ZodType>(
   try {
     raw = await request.json()
   } catch {
-    return badRequest('Ungültiger JSON-Body')
+    return apiErrorResponse(400, 'validation', 'Ungültiger JSON-Body')
   }
   const parsed = schema.safeParse(raw)
-  if (!parsed.success) return badRequest(formatZodError(parsed.error))
+  if (!parsed.success) return validationError(parsed.error)
   return { data: parsed.data }
 }
 
@@ -150,7 +213,7 @@ export function withAuth<
   handler: (ctx: AuthedContext<Infer<TBody>, Infer<TQuery>, TParams>) => Promise<Response>,
   options: WithAuthOptions<TBody, TQuery>
 ): (request: NextRequest, context: RouteContext<TParams>) => Promise<Response> {
-  return async (request, context) => {
+  const run = async (request: NextRequest, context: RouteContext<TParams>): Promise<Response> => {
     try {
       const auth = await requireAuth(request)
       if (auth instanceof NextResponse) return auth
@@ -179,7 +242,7 @@ export function withAuth<
       let query: unknown = undefined
       if (options.query) {
         const parsed = options.query.safeParse(Object.fromEntries(request.nextUrl.searchParams))
-        if (!parsed.success) return badRequest(formatZodError(parsed.error))
+        if (!parsed.success) return validationError(parsed.error)
         query = parsed.data
       }
 
@@ -199,11 +262,13 @@ export function withAuth<
       })
     } catch (error) {
       if (error instanceof ApiError) {
-        return NextResponse.json({ success: false, error: error.message }, { status: error.status })
+        return apiErrorResponse(error.status, error.code, error.message, error.fields)
       }
       return serverError(error, options.route)
     }
   }
+  // Alle Fehlerantworten (auch Alt-Stellen im Handler, 401/403 aus requireAuth) mit `code`
+  return async (request, context) => withErrorCode(await run(request, context))
 }
 
 /** Häufige Feldbausteine – Längenlimits gegen übergroße Eingaben. */

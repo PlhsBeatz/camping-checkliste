@@ -2,12 +2,18 @@
  * Fetch-Helfer für TanStack-Query-`queryFn`s (#246).
  */
 import { fetchAndCache } from '@/lib/offline-sync'
+import { isApiErrorCode, type ApiErrorCode, type ApiFieldError } from '@/lib/api-error-codes'
 
-/** Fehler eines API-Aufrufs (`{ success: false, error }` oder HTTP-Fehler). */
+/**
+ * Fehler eines API-Aufrufs (`{ success: false, code, error }` oder HTTP-Fehler).
+ * `code` zum Übersetzen (#347), `message` ist der deutsche Rückfalltext des Servers.
+ */
 export class ApiQueryError extends Error {
   constructor(
     message: string,
-    readonly status?: number
+    readonly status?: number,
+    readonly code?: ApiErrorCode,
+    readonly fields?: ApiFieldError[]
   ) {
     super(message)
     this.name = 'ApiQueryError'
@@ -17,14 +23,25 @@ export class ApiQueryError extends Error {
 /** Lädt `{ success, data }` von einer API-Route und wirft bei Fehler. */
 export async function fetchApiData<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
-  let json: { success?: boolean; data?: T; error?: string } = {}
+  let json: {
+    success?: boolean
+    data?: T
+    error?: string
+    code?: unknown
+    fields?: ApiFieldError[]
+  } = {}
   try {
     json = (await res.json()) as typeof json
   } catch {
     /* kein JSON */
   }
   if (!res.ok || !json.success || json.data === undefined) {
-    throw new ApiQueryError(json.error ?? `Anfrage fehlgeschlagen (${res.status})`, res.status)
+    throw new ApiQueryError(
+      json.error ?? `Anfrage fehlgeschlagen (${res.status})`,
+      res.status,
+      isApiErrorCode(json.code) ? json.code : undefined,
+      Array.isArray(json.fields) ? json.fields : undefined
+    )
   }
   return json.data
 }

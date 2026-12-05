@@ -1,0 +1,75 @@
+/**
+ * Feste Fehlercodes der API (#347). Der Client übersetzt anhand des Codes; `error` bleibt als
+ * deutscher Rückfalltext für ältere Clients in der Antwort.
+ *
+ * Antwortformat: `{ success: false, code: 'not_found', error: '…' }`,
+ * bei `validation` zusätzlich `fields: [{ path: 'titel', message: '…' }]`.
+ *
+ * Bewusst ohne Next-/Server-Abhängigkeiten – auch im Client importierbar.
+ */
+
+export const API_ERROR_CODES = [
+  'validation',
+  'unauthorized',
+  'forbidden',
+  'not_found',
+  'method_not_allowed',
+  'conflict',
+  'payload_too_large',
+  'unsupported_media_type',
+  'unprocessable',
+  'quota_exceeded',
+  'internal',
+  'upstream',
+  'unavailable',
+] as const
+
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number]
+
+/** Feldhinweis bei `validation` (Pfad wie `items.0.anzahl`, leer für den ganzen Body) */
+export interface ApiFieldError {
+  path: string
+  message: string
+}
+
+const CODE_BY_STATUS: Record<number, ApiErrorCode> = {
+  400: 'validation',
+  401: 'unauthorized',
+  403: 'forbidden',
+  404: 'not_found',
+  405: 'method_not_allowed',
+  409: 'conflict',
+  413: 'payload_too_large',
+  415: 'unsupported_media_type',
+  422: 'unprocessable',
+  429: 'quota_exceeded',
+  500: 'internal',
+  502: 'upstream',
+  503: 'unavailable',
+}
+
+/** Rückfall-Code für Antworten, die keinen eigenen Code mitgeben */
+export function apiErrorCodeForStatus(status: number): ApiErrorCode {
+  return CODE_BY_STATUS[status] ?? (status >= 500 ? 'internal' : 'validation')
+}
+
+export function isApiErrorCode(value: unknown): value is ApiErrorCode {
+  return typeof value === 'string' && (API_ERROR_CODES as readonly string[]).includes(value)
+}
+
+/** Deutscher Standardtext je Code – wenn `ApiError` ohne eigene Meldung geworfen wird */
+export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
+  validation: 'Ungültige Eingabe',
+  unauthorized: 'Nicht angemeldet',
+  forbidden: 'Keine Berechtigung',
+  not_found: 'Nicht gefunden',
+  method_not_allowed: 'Methode nicht erlaubt',
+  conflict: 'Konflikt mit dem aktuellen Stand',
+  payload_too_large: 'Datei zu groß',
+  unsupported_media_type: 'Format nicht unterstützt',
+  unprocessable: 'Inhalt konnte nicht verarbeitet werden',
+  quota_exceeded: 'Kontingent erschöpft',
+  internal: 'Interner Serverfehler',
+  upstream: 'Externer Dienst nicht erreichbar',
+  unavailable: 'Dienst nicht verfügbar',
+}

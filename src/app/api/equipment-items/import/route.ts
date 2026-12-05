@@ -75,7 +75,7 @@ export const POST = withAuth(
       const result = await importEquipment(db, body, userContext.userId)
       return NextResponse.json({ success: true, data: result }, { status: 201 })
     } catch (err) {
-      if (err instanceof ImportValidationError) throw new ApiError(400, err.message)
+      if (err instanceof ImportValidationError) throw new ApiError(400, 'validation', err.message)
       throw err
     }
   },

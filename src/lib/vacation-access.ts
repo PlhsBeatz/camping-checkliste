@@ -20,6 +20,6 @@ export async function requireUrlaubZugriff(
   urlaubId: string
 ): Promise<UrlaubZugriff> {
   const zugriff = await resolveUrlaubZugriff(db, ctx, urlaubId)
-  if (!zugriff) throw new ApiError(404, URLAUB_NICHT_GEFUNDEN)
+  if (!zugriff) throw new ApiError(404, 'not_found', URLAUB_NICHT_GEFUNDEN)
   return zugriff
 }

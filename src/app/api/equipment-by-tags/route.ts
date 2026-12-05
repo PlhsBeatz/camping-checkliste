@@ -4,7 +4,7 @@ import {
   getTagsForEquipmentBatch,
   getStandardMitreisendeForEquipmentBatch,
 } from '@/lib/db/tags'
-import { ApiError, formatZodError, withAuth, zId } from '@/lib/api-handler'
+import { ApiError, formatZodError, withAuth, zId, zodFieldErrors } from '@/lib/api-handler'
 import { z } from 'zod'
 
 // `tagIds` kommt mehrfach (?tagIds=a&tagIds=b) – deshalb per getAll statt `query`-Schema
@@ -14,7 +14,7 @@ export const GET = withAuth(
   async ({ db, request }) => {
     const { searchParams } = request.nextUrl
     const parsedTagIds = zTagIds.safeParse(searchParams.getAll('tagIds'))
-    if (!parsedTagIds.success) throw new ApiError(400, formatZodError(parsedTagIds.error))
+    if (!parsedTagIds.success) throw new ApiError(400, 'validation', formatZodError(parsedTagIds.error), zodFieldErrors(parsedTagIds.error))
     const tagIds = parsedTagIds.data
     const includeStandard = searchParams.get('includeStandard') === 'true'
 

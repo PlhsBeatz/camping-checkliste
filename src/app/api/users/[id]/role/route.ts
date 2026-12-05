@@ -20,18 +20,18 @@ export const PUT = withAuth<{ id: string }, typeof roleSchema>(
 
     const allowed = actorIsSystem ? ASSIGNABLE_BY_SYSTEM : ASSIGNABLE_BY_ADMIN
     if (!allowed.includes(role)) {
-      throw new ApiError(403, 'Nur System-Administratoren können system_admin vergeben')
+      throw new ApiError(403, 'forbidden', 'Nur System-Administratoren können system_admin vergeben')
     }
 
     const target = await getUserById(db, id)
-    if (!target) throw new ApiError(404, 'Benutzer nicht gefunden')
+    if (!target) throw new ApiError(404, 'not_found', 'Benutzer nicht gefunden')
     // Haushalts-Admins dürfen System-Admins nicht herabstufen
     if (isSystemAdminRole(target.role) && !actorIsSystem) {
-      throw new ApiError(403, 'Nur System-Administratoren können die Rolle eines System-Admins ändern')
+      throw new ApiError(403, 'forbidden', 'Nur System-Administratoren können die Rolle eines System-Admins ändern')
     }
 
     if (id === userContext.userId && actorIsSystem && role !== 'system_admin') {
-      throw new ApiError(400, 'Sie können Ihre eigene system_admin-Rolle nicht entfernen')
+      throw new ApiError(400, 'validation', 'Sie können Ihre eigene system_admin-Rolle nicht entfernen')
     }
 
     const success = await updateUserRole(db, id, role)
