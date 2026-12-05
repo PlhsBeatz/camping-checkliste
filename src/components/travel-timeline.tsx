@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useMemo, useState, type ReactNode } from 'react'
 import { format, parseISO, differenceInCalendarDays } from 'date-fns'
-import { de } from 'date-fns/locale'
 import { Car, CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, MoreVertical, Route } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,6 +27,7 @@ import {
 } from '@/lib/maps-export'
 import { formatDurationMinutes, formatNights, formatStayDateRange, stayNights } from '@/lib/stay-format'
 import { cn } from '@/lib/utils'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 type PlanParts = Pick<
   VacationTravelPlan,
@@ -65,9 +65,9 @@ function DateCell({ date }: { date: string | null }) {
   return (
     <div className="text-right leading-tight">
       <span className="block text-sm font-bold text-brand-heading tabular-nums">
-        {format(d, 'd.', { locale: de })}
+        {format(d, 'd.', { locale: dateFnsLocale() })}
       </span>
-      <span className="block text-[11px] text-muted-foreground">{format(d, 'EEE', { locale: de })}</span>
+      <span className="block text-[11px] text-muted-foreground">{format(d, 'EEE', { locale: dateFnsLocale() })}</span>
     </div>
   )
 }
@@ -488,7 +488,7 @@ export function TravelTimeline({
                   }
                 >
                   <p className="flex items-center gap-2 pt-px text-[11px] font-bold uppercase tracking-wide text-accent-orange">
-                    Heute · {format(parseISO(item.date), 'EEE, d. MMM', { locale: de })}
+                    Heute · {format(parseISO(item.date), 'EEE, d. MMM', { locale: dateFnsLocale() })}
                     <span className="h-0.5 flex-1 rounded bg-brand-orange/40" aria-hidden />
                   </p>
                 </Row>

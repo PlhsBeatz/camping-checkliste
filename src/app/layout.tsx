@@ -12,6 +12,9 @@ import { ReiseModusProvider } from '@/components/reise-modus-provider'
 import { LayoutChildren } from '@/components/layout-children'
 import { PushNavigateListener } from '@/components/push-navigate-listener'
 import { Toaster } from '@/components/ui/sonner'
+import { I18nSetup } from '@/components/i18n-setup'
+import { NextIntlClientProvider } from 'next-intl'
+import { getLocale } from 'next-intl/server'
 import './globals.css'
 
 const geistSans = Geist({
@@ -49,13 +52,15 @@ export const viewport: Viewport = {
   themeColor: '#2d4f1e',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Sprache aus next-intl (#350) – solange nur Deutsch existiert, ohne Cookies/Header (statisch)
+  const locale = await getLocale()
   return (
-    <html lang="de" className="scroll-smooth overflow-x-clip" suppressHydrationWarning>
+    <html lang={locale} className="scroll-smooth overflow-x-clip" suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -66,6 +71,8 @@ export default function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased text-foreground overflow-x-clip`}>
+        <NextIntlClientProvider>
+        <I18nSetup />
         <ThemeProvider>
           <QueryProvider>
           <AuthProvider>
@@ -87,6 +94,7 @@ export default function RootLayout({
           </AuthProvider>
           </QueryProvider>
         </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   )

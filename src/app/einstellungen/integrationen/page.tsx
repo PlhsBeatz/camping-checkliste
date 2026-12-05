@@ -39,6 +39,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { ApiResponse } from '@/lib/api-types'
 import { ALL_INTEGRATION_EVENT_TYPES, type IntegrationEventType } from '@/lib/integration-db'
+import { formatDateTime as formatLocaleDateTime } from '@/lib/i18n/format'
 
 type TokenRow = {
   id: string
@@ -93,7 +94,7 @@ type DeleteTarget =
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('de-DE')
+  return formatLocaleDateTime(new Date(iso))
 }
 
 function ListRow({

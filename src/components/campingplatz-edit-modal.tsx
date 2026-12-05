@@ -33,6 +33,7 @@ import {
   type PlaceChangeField,
   type PlaceFieldChange,
 } from '@/lib/place-field-changes'
+import { formatDate } from '@/lib/i18n/format'
 
 interface CampingplatzFormState {
   id?: string
@@ -92,7 +93,7 @@ function formatDatenGeprueftAm(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null
   const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
+  return formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function applyPlaceField(

@@ -39,6 +39,22 @@ const eslintConfig = [
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
+  // Mehrsprachigkeit (#350): neue Texte über messages/de.json (useTranslations), nicht als
+  // JSX-Literal. Zunächst nur Warnung – Bestand wird bereichsweise migriert (siehe docs/i18n.md).
+  {
+    files: ["src/**/*.tsx"],
+    ignores: ["src/**/__tests__/**", "src/components/ui/**"],
+    rules: {
+      "react/jsx-no-literals": [
+        "warn",
+        {
+          noStrings: false,
+          ignoreProps: true,
+          allowedStrings: ["·", "–", "—", "-", "/", "|", "•", "…", "%", "+", "×", ":", "(", ")", "€", "km", "kg"],
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

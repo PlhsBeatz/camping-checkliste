@@ -33,6 +33,7 @@ import {
   type TransportRef,
   type ValueMaps,
 } from '@/lib/equipment-import'
+import { compareText } from '@/lib/i18n/format'
 
 type Props = {
   table: ParsedTable
@@ -87,7 +88,7 @@ export function ImportMappingStep({
   const kategorieGroups = useMemo(() => {
     const groups = new Map<string, KategorieRef[]>()
     for (const k of kategorien) groups.set(k.hauptkategorie_titel, [...(groups.get(k.hauptkategorie_titel) ?? []), k])
-    return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'de'))
+    return [...groups.entries()].sort((a, b) => compareText(a[0], b[0]))
   }, [kategorien])
 
   const katValues = distinctKategorien(rows)

@@ -5,6 +5,7 @@
 
 import { formatEndstandMediaList } from '@/lib/verbrauch-endstand'
 import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
+import { formatDate } from '@/lib/i18n/format'
 
 export const PUSH_SCHEMA_VERSION = 1 as const
 
@@ -135,7 +136,7 @@ export function buildRastplatzNearbyPush(params: {
 function formatFaelligAmDe(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number)
   if (!y || !m || !d) return ymd
-  return new Date(y, m - 1, d).toLocaleDateString('de-DE', {
+  return formatDate(new Date(y, m - 1, d), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

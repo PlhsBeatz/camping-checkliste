@@ -1,5 +1,6 @@
 import type { Mitreisender } from '@/lib/db/types'
 import { isAdminRole, type UserRole } from '@/lib/user-roles'
+import { compareText } from '@/lib/i18n/format'
 
 /**
  * Reihenfolge: System/Admin → Kind (Personentyp) → Standard mit Konto → ohne Account
@@ -26,7 +27,7 @@ export function sortMitreisendeNachRolleUndName<
   return [...rows].sort((a, b) => {
     const g = mitreisendenAnzeigeGruppe(a) - mitreisendenAnzeigeGruppe(b)
     if (g !== 0) return g
-    return a.name.localeCompare(b.name, 'de')
+    return compareText(a.name, b.name)
   })
 }
 
@@ -38,6 +39,6 @@ export function sortMitreisendenZeilenNachStammdaten<T extends { id: string; nam
   return [...zeilen].sort((a, b) => {
     const g = mitreisendenAnzeigeGruppe(byId.get(a.id)) - mitreisendenAnzeigeGruppe(byId.get(b.id))
     if (g !== 0) return g
-    return a.name.localeCompare(b.name, 'de')
+    return compareText(a.name, b.name)
   })
 }

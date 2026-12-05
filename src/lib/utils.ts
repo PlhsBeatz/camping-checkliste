@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatNumber } from '@/lib/i18n/format'
 
 /**
  * Combines multiple class names using clsx and tailwind-merge
@@ -40,7 +41,7 @@ export function formatWeightForDisplay(
   maxDecimals: number = 2
 ): string {
   if (weight === null || weight === undefined || isNaN(weight)) return "";
-  return weight.toLocaleString("de-DE", {
+  return formatNumber(weight, {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxDecimals,
     useGrouping: true

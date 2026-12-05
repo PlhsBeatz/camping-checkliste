@@ -6,6 +6,7 @@ import {
   type PrintLayout,
 } from '@/lib/print-document'
 import type { PrintPreset } from '@/lib/packliste-print'
+import { compareText } from '@/lib/i18n/format'
 
 export interface ChecklistePrintOptions extends PrintLayout {
   onlyOpen: boolean
@@ -27,7 +28,7 @@ export function buildChecklistePrint(
   options: ChecklistePrintOptions
 ): PrintDocument {
   const kategorien = [...list.kategorien].sort(
-    (a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, 'de')
+    (a, b) => a.reihenfolge - b.reihenfolge || compareText(a.titel, b.titel)
   )
   let total = 0
   let done = 0

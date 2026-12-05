@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Mitreisender, Rastplatz, Vacation } from '@/lib/db/types'
+import { formatDate } from '@/lib/i18n/format'
 
 export type PacklisteHeaderProps = {
   vacation: Vacation
@@ -56,8 +57,8 @@ export function PacklisteHeader({
         title={vacation.titel}
         subtitle={
           <>
-            {new Date(vacation.startdatum).toLocaleDateString('de-DE')} -{' '}
-            {new Date(vacation.enddatum).toLocaleDateString('de-DE')}
+            {formatDate(new Date(vacation.startdatum))} -{' '}
+            {formatDate(new Date(vacation.enddatum))}
           </>
         }
         actions={

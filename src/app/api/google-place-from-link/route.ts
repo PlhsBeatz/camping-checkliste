@@ -3,6 +3,7 @@ import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
 import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
+import { DEFAULT_LOCALE } from '@/i18n/config'
 
 const linkSchema = z.object({ url: zText(2000).nullish().transform(legacyNull) })
 
@@ -273,7 +274,7 @@ export const POST = withAuth(
           'fields',
           'name,formatted_address,geometry,address_components,website,formatted_phone_number,international_phone_number,opening_hours'
         )
-        legacyUrl.searchParams.set('language', 'de')
+        legacyUrl.searchParams.set('language', DEFAULT_LOCALE)
         const legacyRes = await fetch(legacyUrl.toString())
         if (legacyRes.ok) {
           const legacyJson = (await legacyRes.json()) as {

@@ -12,6 +12,7 @@ import {
   type PrintLayout,
   type PrintSection,
 } from '@/lib/print-document'
+import { compareText, formatDate } from '@/lib/i18n/format'
 
 export type PacklisteGroupBy = 'kategorie' | 'transport' | 'person'
 export type AbreisetagMode = 'gemischt' | 'abschnitt' | 'nur'
@@ -139,7 +140,7 @@ export function packlisteGruppen(
   }
   return [...out.entries()]
     .map(([id, name]) => ({ id, name: name || gruppenNamen?.get(id) || 'Gruppe' }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => compareText(a.name, b.name))
 }
 
 /** Mitreisende, die in der Packliste vorkommen. */
@@ -151,7 +152,7 @@ export function packlistePersonen(items: PackingItem[]): { id: string; name: str
   }
   return [...out.entries()]
     .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .sort((a, b) => compareText(a.name, b.name))
 }
 
 type Unit = {
@@ -304,10 +305,10 @@ function entryFor(
 
 function lastSorter(last: string) {
   return (a: string, b: string) =>
-    a === last ? 1 : b === last ? -1 : a.localeCompare(b, 'de')
+    a === last ? 1 : b === last ? -1 : compareText(a, b)
 }
 
 export function formatDe(iso: string): string {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('de-DE')
+  return Number.isNaN(d.getTime()) ? iso : formatDate(d)
 }

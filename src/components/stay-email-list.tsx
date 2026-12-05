@@ -5,12 +5,12 @@ import { GmailOpenLink } from '@/components/gmail-open-link'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
 import { EMAIL_TYP_LABELS } from '@/lib/booking-types'
 import { format } from 'date-fns'
-import { de } from 'date-fns/locale'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 function formatEmailDate(iso: string | null): string {
   if (!iso) return '—'
   try {
-    return format(new Date(iso), 'd. MMM yyyy, HH:mm', { locale: de })
+    return format(new Date(iso), 'd. MMM yyyy, HH:mm', { locale: dateFnsLocale() })
   } catch {
     return iso
   }

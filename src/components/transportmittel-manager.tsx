@@ -59,6 +59,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { emptyForm, groupVehiclesByTyp, type FormState } from '@/components/transportmittel/form-state'
 import { VehicleSection } from '@/components/transportmittel/vehicle-section'
 import { useWohnwagenKatalog } from '@/components/transportmittel/use-wohnwagen-katalog'
+import { compareText } from '@/lib/i18n/format'
 
 interface TransportmittelManagerProps {
   vehicles: (TransportVehicleWithFestgewicht | TransportVehicle)[]
@@ -168,7 +169,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         name: list[0]?.gruppe_name ?? gruppen.find((g) => g.id === id)?.name ?? 'Haushalt',
         grouped: groupVehiclesByTyp(list),
       }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+      .sort((a, b) => compareText(a.name, b.name))
     return {
       standardGrouped: groupVehiclesByTyp(standardList),
       otherHaushalte,

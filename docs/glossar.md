@@ -1,0 +1,30 @@
+# Glossar der Fachbegriffe
+
+Einheitliche Begriffe für Oberfläche, Doku und Übersetzungen (#350). Die englischen Begriffe sind
+Vorschläge für 2.1.
+
+| Begriff | Bedeutung | Englisch (Vorschlag) |
+|---------|-----------|----------------------|
+| Urlaub | Eine Reise mit Zeitraum, Stationen und Packliste | Trip |
+| Station | Aufenthalt auf einem Campingplatz innerhalb eines Urlaubs | Stay |
+| Fahrtabschnitt | Strecke zwischen zwei Stationen (inkl. An-/Heimfahrt) | Leg |
+| Campingplatz | Gespeicherter Platz mit Adresse, Fotos, Buchungen | Campsite |
+| Rastplatz | Ort für eine Pause unterwegs | Rest stop |
+| Mitreisende | Personen eines Haushalts, die an Urlauben teilnehmen | Travelers |
+| Reisegruppe / Haushalt | Zusammengehörige Mitreisende (z. B. eine Familie) | Household |
+| Ausrüstung | Stammliste aller Gegenstände | Gear |
+| Packliste | Gegenstände eines Urlaubs mit Packstatus | Packing list |
+| Pack-Status | Gewicht und Fortschritt je Transportmittel | Packing status |
+| Pauschal | Eintrag gilt für alle bzw. eine Gruppe, nicht pro Person | Shared |
+| Vorgemerkt | Von einem Kind als gepackt markiert, wartet auf Freigabe | Pending approval |
+| Elternkontrolle | Recht, nach dem Kinder-Einträge freigegeben werden müssen | Parental approval |
+| Transportmittel | Fahrzeug oder Anhänger, auf das Gewicht verteilt wird | Vehicle |
+| Zuladung | Erlaubtes Zusatzgewicht eines Transportmittels | Payload |
+| Wartung | Wiederkehrende Prüfungen und Arbeiten | Maintenance |
+| Verbrauch | Zählerstände und Reichweite (Gas, Wasser, Strom …) | Consumption |
+| Optimierung | Geplante Verbesserung an Ausrüstung oder Fahrzeug | Improvement |
+| Vorschlag | Automatisch erkannte Empfehlung (z. B. Gegenstand ergänzen) | Suggestion |
+| Zurückstellen | Hinweis im Heute-Hub bis zu einem Datum ausblenden | Snooze |
+| Admin (Haushalt) | Rolle mit Verwaltungsrechten im Haushalt | Admin |
+| System-Admin | Inhaber der Instanz (Integrationen, Datensicherung) | Owner |
+| Standard | Rolle ohne Verwaltungsrechte | Member |

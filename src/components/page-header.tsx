@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { usePageShell } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,7 @@ export function PageHeader({
   rowClassName,
 }: PageHeaderProps) {
   const { openNav } = usePageShell()
+  const t = useTranslations('nav')
 
   return (
     <div className={cn(sticky && stickyClasses, className)}>
@@ -52,7 +54,7 @@ export function PageHeader({
             size="icon"
             onClick={openNav}
             className="lg:hidden shrink-0"
-            aria-label="Menü"
+            aria-label={t('openMenu')}
           >
             <Menu className="h-5 w-5" />
           </Button>

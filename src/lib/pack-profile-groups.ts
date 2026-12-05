@@ -1,5 +1,6 @@
 import type { Mitreisender } from '@/lib/db/types'
 import { sortMitreisendeNachRolleUndName } from '@/lib/mitreisenden-sort'
+import { compareText } from '@/lib/i18n/format'
 
 export interface PackProfileGroup {
   id: string
@@ -44,7 +45,7 @@ export function buildPackProfileGroups(
       members: sortMitreisendeNachRolleUndName(g.members),
     })
   }
-  otherGroups.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  otherGroups.sort((a, b) => compareText(a.name, b.name))
 
   return { ownGroup, otherGroups }
 }
@@ -71,7 +72,7 @@ export function groupAllMitreisendeByGruppe(
       members: sortMitreisendeNachRolleUndName(g.members),
     })
   }
-  groups.sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  groups.sort((a, b) => compareText(a.name, b.name))
   return groups
 }
 

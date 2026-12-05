@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { HubTravelNav } from '@/lib/hub-travel-nav'
@@ -9,6 +10,7 @@ import { openHeuteTravelNav } from '@/lib/open-heute-travel-nav'
 import { BrandIconWell } from '@/components/brand-icon-well'
 
 export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
+  const t = useTranslations('heute.travel')
   const [opening, setOpening] = useState<'google' | 'adac' | null>(null)
 
   const open = async (provider: 'google' | 'adac') => {
@@ -27,7 +29,7 @@ export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
           <BrandIconWell icon="directions" className="mt-0.5" />
           <div className="min-w-0">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Fahrt
+              {t('label')}
             </p>
             <p className="font-medium text-sm text-brand-heading leading-snug truncate">
               {nav.label}
@@ -41,11 +43,11 @@ export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
             size="sm"
             className="h-8 text-xs"
             disabled={opening !== null}
-            aria-label={`Route nach ${nav.segment.to.label} in Google Maps öffnen`}
+            aria-label={t('googleAria', { ziel: nav.segment.to.label })}
             onClick={() => void open('google')}
           >
             <ExternalLink className="h-3 w-3 mr-1" />
-            Google Maps
+            {t('googleMaps')}
           </Button>
           <Button
             type="button"
@@ -53,11 +55,11 @@ export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
             size="sm"
             className="h-8 text-xs"
             disabled={opening !== null}
-            aria-label={`Route nach ${nav.segment.to.label} in der ADAC-Routenplanung öffnen`}
+            aria-label={t('adacAria', { ziel: nav.segment.to.label })}
             onClick={() => void open('adac')}
           >
             <ExternalLink className="h-3 w-3 mr-1" />
-            ADAC
+            {t('adac')}
           </Button>
         </div>
       </CardContent>

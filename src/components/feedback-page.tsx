@@ -28,6 +28,7 @@ import {
 } from '@/components/feedback-status-badge'
 import { FeedbackNotifyModeRadios } from '@/components/feedback-notify-mode-radios'
 import { Bell, ChevronRight } from 'lucide-react'
+import { formatDate } from '@/lib/i18n/format'
 
 type MineItem = {
   id: string
@@ -48,7 +49,7 @@ type PushSettingsData = UserPushSettings & { browserSubscribed: boolean }
 function formatCreatedAt(iso: string): string {
   const d = new Date(iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('de-DE', {
+  return formatDate(d, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

@@ -1,4 +1,6 @@
-/** Betrag als Währung (de-DE, 2 Nachkommastellen). */
+import { formatCurrency } from '@/lib/i18n/format'
+
+/** Betrag als Währung (2 Nachkommastellen, Sprache der App). */
 export function formatBookingMoney(
   amount: number | null | undefined,
   currency: string | null | undefined = 'EUR'
@@ -6,12 +8,7 @@ export function formatBookingMoney(
   if (amount == null || !Number.isFinite(amount)) return ''
   const code = (currency?.trim() || 'EUR').toUpperCase()
   try {
-    return new Intl.NumberFormat('de-DE', {
-      style: 'currency',
-      currency: code,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount)
+    return formatCurrency(amount, code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   } catch {
     return `${amount.toFixed(2)} ${code}`
   }

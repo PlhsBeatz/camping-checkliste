@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { differenceInCalendarDays, format } from 'date-fns'
-import { de } from 'date-fns/locale'
 import type { DateRange } from 'react-day-picker'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,6 +19,7 @@ import {
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { useIsSmallViewport } from '@/hooks/use-is-small-viewport'
+import { dateFnsLocale } from '@/lib/i18n/format'
 
 function nightsBetween(start: string, end: string): number {
   if (!start || !end) return 0
@@ -76,8 +76,8 @@ export function StayDateRangePicker({
 
   const triggerLabel = hasDates ? (
     <span className="truncate">
-      {format(new Date(startDatum), 'dd.MM.yy', { locale: de })} –{' '}
-      {format(new Date(endDatum), 'dd.MM.yy', { locale: de })}
+      {format(new Date(startDatum), 'dd.MM.yy', { locale: dateFnsLocale() })} –{' '}
+      {format(new Date(endDatum), 'dd.MM.yy', { locale: dateFnsLocale() })}
       {nights > 0 && ` · ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}`}
     </span>
   ) : (
@@ -95,7 +95,7 @@ export function StayDateRangePicker({
       defaultMonth={draftRange?.from ?? selectedRange?.from ?? new Date()}
       selected={draftRange ?? selectedRange}
       onSelect={handleSelect}
-      locale={de}
+      locale={dateFnsLocale()}
       numberOfMonths={2}
     />
   )

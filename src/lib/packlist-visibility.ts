@@ -5,6 +5,7 @@ import {
   passesPauschalGruppenFilter,
   type PauschalGruppenFilter,
 } from '@/lib/pauschal-gruppen'
+import { compareText } from '@/lib/i18n/format'
 
 export type PacklistHideReason = 'dauerausstattung' | 'abreisetag' | 'gepackt'
 
@@ -368,6 +369,6 @@ export function buildPacklistSearchHits(
     })
     .sort((a, b) => {
       if (a.visible !== b.visible) return a.visible ? -1 : 1
-      return a.was.localeCompare(b.was, 'de')
+      return compareText(a.was, b.was)
     })
 }
