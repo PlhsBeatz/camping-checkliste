@@ -10,7 +10,18 @@ import {
   type ReactNode
 } from 'react'
 import type { UserRole } from '@/lib/user-roles'
-import { isAdminRole, isSystemAdminRole } from '@/lib/user-roles'
+import {
+  canAccessSystemSettings,
+  canManageStammdaten,
+  canEditPauschalEntries as faehigkeitEditPauschal,
+  canReadOptimierung as faehigkeitReadOptimierung,
+  canReadWartung as faehigkeitReadWartung,
+  canSelectOtherProfiles as faehigkeitSelectOtherProfiles,
+  canWriteOptimierung as faehigkeitWriteOptimierung,
+  canWriteWartung as faehigkeitWriteWartung,
+  gepacktRequiresParentApproval as faehigkeitParentApproval,
+  type Akteur,
+} from '@/lib/faehigkeiten'
 import { getCachedAuthUser, scheduleChecklistenPrefetch, scheduleOptimierungenPrefetch, subscribeToOnlineStatus } from '@/lib/offline-sync'
 import { cacheAuthUser, clearAuthUser } from '@/lib/offline-db'
 import type { Personentyp } from '@/lib/db/types'
@@ -26,6 +37,17 @@ export interface AuthUser {
   must_change_password?: boolean
   is_system_admin?: boolean
   is_admin?: boolean
+}
+
+/** Auth-User (snake_case aus /api/auth/me bzw. Cache) als Akteur für die Fähigkeits-Funktionen */
+function authUserAkteur(user: Pick<AuthUser, 'role' | 'mitreisender_id' | 'personentyp' | 'gruppe_id' | 'permissions'>): Akteur {
+  return {
+    role: user.role,
+    personentyp: user.personentyp ?? null,
+    gruppeId: user.gruppe_id ?? null,
+    mitreisenderId: user.mitreisender_id,
+    permissions: user.permissions ?? [],
+  }
 }
 
 interface AuthContextValue {
@@ -78,9 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         scheduleChecklistenPrefetch()
         if (
-          isAdminRole(data.user.role) ||
-          data.user.permissions?.includes('can_read_optimierung') ||
-          data.user.permissions?.includes('can_write_optimierung')
+          faehigkeitReadOptimierung(authUserAkteur(data.user))
         ) {
           scheduleOptimierungenPrefetch()
         }
@@ -134,9 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void getCachedAuthUser().then((cached) => {
           if (
             cached &&
-            (isAdminRole(cached.role) ||
-              cached.permissions?.includes('can_read_optimierung') ||
-              cached.permissions?.includes('can_write_optimierung'))
+            faehigkeitReadOptimierung(authUserAkteur(cached))
           ) {
             scheduleOptimierungenPrefetch()
           }
@@ -162,38 +180,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/login'
   }, [])
 
-  const canAccessConfig = isAdminRole(user?.role ?? 'standard')
-  const canAccessSystemAdmin = isSystemAdminRole(user?.role ?? 'standard')
-  const canSelectOtherProfiles = useMemo(() => {
-    if (!user) return false
-    if (isAdminRole(user.role)) return true
-    return user.role === 'standard' && user.personentyp === 'erwachsen'
-  }, [user])
-
-  const gepacktRequiresParentApproval = useMemo(() => {
-    if (!user || isAdminRole(user.role)) return false
-    if (user.personentyp !== 'kind') return false
-    return user.permissions?.includes('gepackt_erfordert_elternkontrolle') ?? false
-  }, [user])
-
-  const canEditPauschalEntries =
-    canAccessConfig || (user?.permissions?.includes('can_edit_pauschal_entries') ?? false)
-
-  const canReadWartung =
-    canAccessConfig ||
-    (user?.permissions?.includes('can_read_wartung') ?? false) ||
-    (user?.permissions?.includes('can_write_wartung') ?? false)
-
-  const canWriteWartung =
-    canAccessConfig || (user?.permissions?.includes('can_write_wartung') ?? false)
-
-  const canReadOptimierung =
-    canAccessConfig ||
-    (user?.permissions?.includes('can_read_optimierung') ?? false) ||
-    (user?.permissions?.includes('can_write_optimierung') ?? false)
-
-  const canWriteOptimierung =
-    canAccessConfig || (user?.permissions?.includes('can_write_optimierung') ?? false)
+  // Fähigkeiten zentral aus `faehigkeiten.ts` (#348) – ohne Benutzer keine Rechte
+  const akteur = useMemo(() => (user ? authUserAkteur(user) : null), [user])
+  const darf = (pruefung: (a: Akteur) => boolean) => (akteur ? pruefung(akteur) : false)
+  const canAccessConfig = darf(canManageStammdaten)
+  const canAccessSystemAdmin = darf(canAccessSystemSettings)
+  const canSelectOtherProfiles = darf(faehigkeitSelectOtherProfiles)
+  const gepacktRequiresParentApproval = darf(faehigkeitParentApproval)
+  const canEditPauschalEntries = darf(faehigkeitEditPauschal)
+  const canReadWartung = darf(faehigkeitReadWartung)
+  const canWriteWartung = darf(faehigkeitWriteWartung)
+  const canReadOptimierung = darf(faehigkeitReadOptimierung)
+  const canWriteOptimierung = darf(faehigkeitWriteOptimierung)
 
   return (
     <AuthContext.Provider

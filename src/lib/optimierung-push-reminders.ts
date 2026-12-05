@@ -10,6 +10,11 @@ import {
 import { buildOptimierungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
 import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
+import { USER_ROLES } from '@/lib/user-roles'
+import { canReceiveOptimierungPush } from '@/lib/faehigkeiten'
+
+/** Rollen mit Optimierungs-Push – aus der Fähigkeit abgeleitet (#348) */
+const OPTIMIERUNG_PUSH_ROLES = USER_ROLES.filter((role) => canReceiveOptimierungPush({ role }))
 
 export const OPTIMIERUNG_REMINDER_WEEKS = [4, 2] as const
 export type OptimierungReminderWeeks = (typeof OPTIMIERUNG_REMINDER_WEEKS)[number]
@@ -29,13 +34,14 @@ async function listAdminUsersWithOptimierungPush(
     .prepare(
       `SELECT u.id AS id
        FROM users u
-       WHERE u.role IN ('admin', 'system_admin')
+       WHERE u.role IN (${OPTIMIERUNG_PUSH_ROLES.map(() => '?').join(', ')})
          AND u.push_notifications_enabled = 1
          AND COALESCE(u.push_optimierung_faelligkeit, 1) != 0
          AND EXISTS (
            SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id
          )`
     )
+    .bind(...OPTIMIERUNG_PUSH_ROLES)
     .all<{ id: string }>()
   return (res.results || []).map((r) => r.id)
 }

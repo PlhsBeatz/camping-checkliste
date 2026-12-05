@@ -4,13 +4,13 @@ import { getUsersCount, createUser } from '@/lib/db/users'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
-import type { UserRole } from '@/lib/user-roles'
+import { OWNER_ROLE } from '@/lib/user-roles'
 import { z } from 'zod'
 import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
 
 const bootstrapSchema = z.object({ email: zEmail, password: zPassword })
 
-const ERSTER_BENUTZER_ROLLE: UserRole = 'system_admin'
+const ERSTER_BENUTZER_ROLLE = OWNER_ROLE
 
 /**
  * Bootstrap: Erstellt den ersten Benutzer als System-Admin, wenn noch keine User existieren.

@@ -16,8 +16,6 @@ vi.mock('@/lib/api-auth', async () => {
       ctx.role === 'admin' || ctx.role === 'system_admin'
         ? null
         : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
-    requireSystemAdmin: (ctx: { role: string }) =>
-      ctx.role === 'system_admin' ? null : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
   }
 })
 vi.mock('@/lib/db/client', () => ({ getDB: mocks.getDB }))
@@ -73,8 +71,6 @@ describe('withAuth', () => {
     authAs('standard')
     const handler = vi.fn()
     expect((await withAuth(handler, { route: 'x', role: 'admin' })(req(), ctx)).status).toBe(403)
-    authAs('admin')
-    expect((await withAuth(handler, { route: 'x', role: 'system_admin' })(req(), ctx)).status).toBe(403)
     expect(handler).not.toHaveBeenCalled()
   })
 

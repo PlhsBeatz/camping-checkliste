@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
-import { isAdminRole } from '@/lib/user-roles'
+import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
@@ -20,7 +20,7 @@ export const GET = withAuth(
     const includeOptimierungItems = canReadOptimierung(userContext)
 
     const mitreisenderFilter =
-      !isAdminRole(userContext.role) && userContext.mitreisenderId
+      !canSeeAllVacations(userContext) && userContext.mitreisenderId
         ? userContext.mitreisenderId
         : undefined
 

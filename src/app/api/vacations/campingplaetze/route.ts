@@ -6,7 +6,7 @@ import {
   type CampingStayInput,
 } from '@/lib/db/campingplaetze'
 import { getVacations, getVacation } from '@/lib/db/vacations'
-import { isAdminRole } from '@/lib/auth'
+import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
 import { legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
@@ -45,7 +45,7 @@ export const GET = withAuth(
 
     if (!vacationId) {
       const mitreisenderFilter =
-        !isAdminRole(userContext.role) && userContext.mitreisenderId
+        !canSeeAllVacations(userContext) && userContext.mitreisenderId
           ? userContext.mitreisenderId
           : undefined
       const vacations = await getVacations(db, mitreisenderFilter)

@@ -9,6 +9,7 @@ import {
   getDepartureDate,
 } from '@/lib/trip-readiness'
 import { withAuth, zOptId, zText } from '@/lib/api-handler'
+import { requireManageIntegrations } from '@/lib/api-auth'
 import { z } from 'zod'
 
 const ENDPOINTS = ['trip-status', 'open-items', 'vacations', 'wartung-status'] as const
@@ -98,5 +99,5 @@ export const GET = withAuth(
       data: buildTripStatusPayload(vacation, items),
     })
   },
-  { route: 'GET /api/integrations/preview', role: 'system_admin', query: previewQuery }
+  { route: 'GET /api/integrations/preview', permission: requireManageIntegrations, query: previewQuery }
 )

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getUserPushSettings, updateUserPushSettings } from '@/lib/db/users'
-import { isAdminRole } from '@/lib/user-roles'
+import { canReceiveOptimierungPush } from '@/lib/faehigkeiten'
 import {
   isFeedbackNotifyMode,
   type UserPushSettings,
@@ -88,7 +88,7 @@ export const PUT = withAuth(
 
     // Optimierungen-Push nur Admins/System-Admins – Präferenz für andere unverändert lassen
     const existing = await getUserPushSettings(db, userContext.userId)
-    const toSave: UserPushSettings = isAdminRole(userContext.role)
+    const toSave: UserPushSettings = canReceiveOptimierungPush(userContext)
       ? parsed
       : {
           ...parsed,

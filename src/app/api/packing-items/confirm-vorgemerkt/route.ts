@@ -10,7 +10,7 @@ import {
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { isAdminRole } from '@/lib/auth'
+import { canPackForAll } from '@/lib/faehigkeiten'
 import { canConfirmVorgemerktForChild } from '@/lib/permissions'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
@@ -46,7 +46,7 @@ export const POST = withAuth(
       if (!canConfirmVorgemerktForChild(userContext, stamm, childPerms)) {
         return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
       }
-    } else if (!isAdminRole(userContext.role)) {
+    } else if (!canPackForAll(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
 

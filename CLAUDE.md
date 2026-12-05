@@ -29,7 +29,9 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, feinere Rechte wie Wartung per `permission`, Body/Query per `schema`/`query`,
   500er generisch über `serverError`). Bewusste Fehler per `throw new ApiError(status, code, meldung?)` –
   Codes aus `src/lib/api-error-codes.ts`; jede Antwort trägt `{ success: false, code, error }` (#347).
-  Rollen/Rechte über `userContext`, nicht über die JWT-Session.
+  Rollen/Rechte über `userContext`, nicht über die JWT-Session. Keine direkten Rollenprüfungen (`'system_admin'`,
+  `isAdminRole` …) in Routen/Komponenten – Fähigkeiten aus `src/lib/faehigkeiten.ts` (z. B. `canManageIntegrations`,
+  in `withAuth` per `permission: requireFaehigkeit(…)`); Rollen-Anzeigenamen nur in `user-role-labels.ts` (#348).
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. `parseJsonBody` nur noch für Routen ohne
   `withAuth` und für multipart-/JSON-Mischformen; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
   Alle Routen laufen über `withAuth` (#346); Ausnahmen (Login, Token-Endpunkte, Cron …) nur mit Begründung in

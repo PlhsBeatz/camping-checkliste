@@ -3,6 +3,7 @@ import { getCampingPhotosR2 } from '@/lib/db/client'
 import { buildBackupBundle, type BackupPreset, type ExportOptions } from '@/lib/data-backup'
 import { buildBackupZipBuffer } from '@/lib/data-backup/backup-zip'
 import { legacyNull, withAuth } from '@/lib/api-handler'
+import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
 
 // Einzelwerte werden unten zusätzlich tolerant normalisiert (parsePresets & Co.)
@@ -101,5 +102,5 @@ export const POST = withAuth(
 
     return NextResponse.json({ success: true, data: bundle, warnings })
   },
-  { route: 'POST /api/admin/data-export', role: 'system_admin', schema: exportSchema }
+  { route: 'POST /api/admin/data-export', permission: requireManageBackups, schema: exportSchema }
 )

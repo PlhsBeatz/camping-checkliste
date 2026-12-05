@@ -1,19 +1,17 @@
 /**
- * Berechtigungslogik für rollenbasierte Zugriffskontrolle
+ * Benutzerkontext für API-Routen. Die eigentlichen Rechte stehen in `faehigkeiten.ts` (#348)
+ * und werden hier re-exportiert.
  */
 
 import type { UserRole } from './user-roles'
-import { isAdminRole } from './user-roles'
 import type { D1Database } from '@cloudflare/workers-types'
 import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import type { Personentyp } from '@/lib/db/types'
-import {
-  BERECHTIGUNG_READ_OPTIMIERUNG,
-  BERECHTIGUNG_READ_WARTUNG,
-  BERECHTIGUNG_WRITE_OPTIMIERUNG,
-  BERECHTIGUNG_WRITE_WARTUNG,
-} from './berechtigungen'
+import { canManageStammdaten } from './faehigkeiten'
+
+/** Fähigkeits-Funktionen (#348) – Rollen nur dort prüfen */
+export * from './faehigkeiten'
 
 export interface UserContext {
   userId: string
@@ -27,93 +25,17 @@ export interface UserContext {
   permissions: string[]
 }
 
-/** Admin oder System-Admin: Konfigurationsbereiche */
-export function canAccessConfig(ctx: UserContext): boolean {
-  return isAdminRole(ctx.role)
+/** Konfigurationsbereiche (Einstellungen, Stammdaten) */
+export function canAccessConfig(ctx: Pick<UserContext, 'role'>): boolean {
+  return canManageStammdaten(ctx)
 }
 
-export function canWriteEquipment(ctx: UserContext): boolean {
-  return isAdminRole(ctx.role)
-}
-
-/** Admin: alle Profile; Standard+Erwachsen: Gruppenmitglieder (Filter im UI/API nach Urlaub) */
-export function canSelectOtherProfiles(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  if (ctx.role === 'standard' && ctx.personentyp === 'erwachsen') return true
-  return false
+export function canWriteEquipment(ctx: Pick<UserContext, 'role'>): boolean {
+  return canManageStammdaten(ctx)
 }
 
 export function hasPermission(ctx: UserContext, key: string): boolean {
   return ctx.permissions.includes(key)
-}
-
-export function canEditPauschalEntries(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  return hasPermission(ctx, 'can_edit_pauschal_entries')
-}
-
-export function canReadWartung(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  return (
-    hasPermission(ctx, BERECHTIGUNG_READ_WARTUNG) ||
-    hasPermission(ctx, BERECHTIGUNG_WRITE_WARTUNG)
-  )
-}
-
-export function canWriteWartung(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  return hasPermission(ctx, BERECHTIGUNG_WRITE_WARTUNG)
-}
-
-export function canReadOptimierung(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  return (
-    hasPermission(ctx, BERECHTIGUNG_READ_OPTIMIERUNG) ||
-    hasPermission(ctx, BERECHTIGUNG_WRITE_OPTIMIERUNG)
-  )
-}
-
-export function canWriteOptimierung(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return true
-  return hasPermission(ctx, BERECHTIGUNG_WRITE_OPTIMIERUNG)
-}
-
-/** Elternkontrolle nur für Personentyp kind mit gesetztem Flag */
-export function gepacktRequiresParentApproval(ctx: UserContext): boolean {
-  if (isAdminRole(ctx.role)) return false
-  if (ctx.personentyp !== 'kind') return false
-  return hasPermission(ctx, 'gepackt_erfordert_elternkontrolle')
-}
-
-/** Darf ein Erwachsener (Standard) Vorgemerkt für ein Kind freigeben? */
-export function canConfirmVorgemerktForChild(
-  ctx: UserContext,
-  child: { personentyp: Personentyp; gruppe_id: string | null },
-  childPermissions: string[]
-): boolean {
-  if (isAdminRole(ctx.role)) return true
-  if (ctx.role !== 'standard' || ctx.personentyp !== 'erwachsen') return false
-  if (child.personentyp !== 'kind') return false
-  if (!childPermissions.includes('gepackt_erfordert_elternkontrolle')) return false
-  if (!ctx.gruppeId || ctx.gruppeId !== child.gruppe_id) return false
-  return true
-}
-
-/** Pack-Zuordnung: darf Actor das Ziel-Mitreisenden-Profil bearbeiten? */
-export function canEditPackProfileForMitreisender(
-  ctx: UserContext,
-  target: { id: string; personentyp: Personentyp; gruppe_id: string | null },
-  vacationMitreisendeIds: string[]
-): boolean {
-  if (!vacationMitreisendeIds.includes(target.id)) return false
-  if (isAdminRole(ctx.role)) return true
-  if (ctx.role === 'standard' && ctx.personentyp === 'erwachsen' && ctx.gruppeId) {
-    return target.gruppe_id === ctx.gruppeId
-  }
-  if (ctx.role === 'standard' && ctx.personentyp === 'kind') {
-    return ctx.mitreisenderId === target.id
-  }
-  return false
 }
 
 export async function buildUserContext(

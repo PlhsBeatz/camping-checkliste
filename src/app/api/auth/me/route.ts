@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession, clearAuthCookie } from '@/lib/auth'
 import { userTokenVersion } from '@/lib/db/token-version'
-import { isAdminRole, isSystemAdminRole } from '@/lib/auth'
+import { canAccessSystemSettings, canManageStammdaten } from '@/lib/faehigkeiten'
 import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getUserById, getMitreisendeBerechtigungen } from '@/lib/db/users'
@@ -45,8 +45,9 @@ export async function GET(request: NextRequest) {
         gruppe_id,
         permissions,
         must_change_password: !!(user as { must_change_password?: number }).must_change_password,
-        is_system_admin: isSystemAdminRole(user.role),
-        is_admin: isAdminRole(user.role),
+        // Alt-Felder für ältere Clients – neue Clients prüfen Fähigkeiten selbst
+        is_system_admin: canAccessSystemSettings(user),
+        is_admin: canManageStammdaten(user),
       },
     })
   } catch (error) {

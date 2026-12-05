@@ -1,5 +1,5 @@
 import type { Mitreisender } from '@/lib/db/types'
-import type { UserRole } from '@/lib/user-roles'
+import { isAdminRole, type UserRole } from '@/lib/user-roles'
 
 /**
  * Reihenfolge: System/Admin → Kind (Personentyp) → Standard mit Konto → ohne Account
@@ -8,7 +8,7 @@ export function mitreisendenAnzeigeGruppe(
   person: Partial<Pick<Mitreisender, 'user_id' | 'user_role' | 'personentyp'>> | null | undefined
 ): number {
   if (!person) return 4
-  if (person.user_role === 'system_admin' || person.user_role === 'admin') return 0
+  if (person.user_role && isAdminRole(person.user_role)) return 0
   if (person.personentyp === 'kind') return 1
   const verknuepft = !!(person.user_id && String(person.user_id).trim())
   if (!verknuepft) return 3

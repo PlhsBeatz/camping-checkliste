@@ -17,7 +17,8 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import type { Vacation } from '@/lib/db/types'
 import type { UserContext } from '@/lib/permissions'
-import { isAdminRole } from '@/lib/user-roles'
+import { isMemberRole } from '@/lib/user-roles'
+import { canEditVacations, canPackForAll, canSeeAllVacations } from '@/lib/faehigkeiten'
 
 export interface UrlaubZugriff {
   urlaub: Vacation
@@ -59,10 +60,10 @@ export async function resolveUrlaubZugriff(
   if (!row) return null
 
   const { zugriff_mitglied, ...urlaub } = row
-  if (isAdminRole(ctx.role)) {
-    return { urlaub, lesen: true, packen: true, bearbeiten: true }
+  if (canSeeAllVacations(ctx)) {
+    return { urlaub, lesen: true, packen: canPackForAll(ctx), bearbeiten: canEditVacations(ctx) }
   }
-  if (ctx.role === 'standard' && ctx.mitreisenderId && zugriff_mitglied) {
+  if (isMemberRole(ctx.role) && ctx.mitreisenderId && zugriff_mitglied) {
     return { urlaub, lesen: true, packen: true, bearbeiten: false }
   }
   return null

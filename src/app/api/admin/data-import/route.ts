@@ -3,6 +3,7 @@ import { getCampingPhotosR2 } from '@/lib/db/client'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
 import { legacyNull, parseJsonBody, withAuth } from '@/lib/api-handler'
+import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
 
 // Das Bundle selbst prüft normalizeImportBundle (Struktur, Versionen, Warnungen)
@@ -97,5 +98,5 @@ export const POST = withAuth(
       data: result,
     })
   },
-  { route: 'POST /api/admin/data-import', role: 'system_admin' }
+  { route: 'POST /api/admin/data-import', permission: requireManageBackups }
 )
