@@ -37,7 +37,7 @@ export const POST = withAuth(
       pauschal_pro_person,
       pauschal_transport_id
     )
-    if (!id) throw new ApiError(400, 'Hauptkategorie konnte nicht angelegt werden')
+    if (!id) throw new ApiError(400, 'validation', 'Hauptkategorie konnte nicht angelegt werden')
     return NextResponse.json({ success: true, id }, { status: 201 })
   },
   { route: 'POST /api/main-categories', schema: createSchema, role: 'admin' }
@@ -55,7 +55,7 @@ export const PUT = withAuth(
       pauschal_pro_person,
       pauschal_transport_id
     )
-    if (!success) throw new ApiError(400, 'Hauptkategorie konnte nicht aktualisiert werden')
+    if (!success) throw new ApiError(400, 'validation', 'Hauptkategorie konnte nicht aktualisiert werden')
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/main-categories', schema: updateSchema, role: 'admin' }
@@ -65,7 +65,7 @@ export const DELETE = withAuth(
   async ({ db, query }) => {
     const success = await deleteMainCategory(db, query.id)
     if (!success) {
-      throw new ApiError(400, 'Hauptkategorie konnte nicht gelöscht werden – enthält sie noch Kategorien?')
+      throw new ApiError(400, 'validation', 'Hauptkategorie konnte nicht gelöscht werden – enthält sie noch Kategorien?')
     }
     return NextResponse.json({ success: true })
   },

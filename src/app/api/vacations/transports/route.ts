@@ -77,7 +77,7 @@ export const PUT = withAuth(
     }
     // Transportmittel/Sitzplätze gehören zur Packplanung → Recht „packen“
     const zugriff = await requireUrlaubZugriff(db, userContext, vacationId)
-    if (!zugriff.packen) throw new ApiError(403, 'Keine Berechtigung')
+    if (!zugriff.packen) throw new ApiError(403, 'forbidden', 'Keine Berechtigung')
     const vacation = zugriff.urlaub
 
     const [allVehicles, gruppeIds] = await Promise.all([

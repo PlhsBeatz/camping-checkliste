@@ -59,7 +59,7 @@ async function loadForecastDays(lat: number, lng: number): Promise<WeatherDay[]>
   })
   if (!res.ok) {
     logger.warn('Open-Meteo antwortet nicht ok', undefined, { status: res.status })
-    throw new ApiError(502, 'Wetterdienst nicht erreichbar')
+    throw new ApiError(502, 'upstream', 'Wetterdienst nicht erreichbar')
   }
   const days = parseOpenMeteoDaily(await res.json())
 
@@ -110,7 +110,7 @@ async function loadClimate(
   )
   if (!res.ok) {
     logger.warn('Open-Meteo-Archiv antwortet nicht ok', undefined, { status: res.status })
-    throw new ApiError(502, 'Wetterdienst nicht erreichbar')
+    throw new ApiError(502, 'upstream', 'Wetterdienst nicht erreichbar')
   }
   const climate = computeClimate(await res.json(), windows, tripDays)
 
@@ -163,7 +163,7 @@ export const GET = withAuth(
     } catch (error) {
       if (error instanceof ApiError) throw error
       logger.warn('Open-Meteo nicht erreichbar', error)
-      throw new ApiError(502, 'Wetterdienst nicht erreichbar')
+      throw new ApiError(502, 'upstream', 'Wetterdienst nicht erreichbar')
     }
     const out = NextResponse.json({ success: true, data })
     out.headers.set('Cache-Control', 'private, max-age=1800')

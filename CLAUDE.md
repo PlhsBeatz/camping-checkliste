@@ -27,7 +27,9 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 - Offline: Dexie (IndexedDB) + Serwist-Service-Worker; Mutationen laufen über eine Queue.
 - API-Routen: `src/app/api/**/route.ts`. **Neue Routen nur mit `withAuth` + zod-Schema** aus
   `src/lib/api-handler.ts` (Auth über `requireAuth`, Rolle per `role`, feinere Rechte wie Wartung per `permission`, Body/Query per `schema`/`query`,
-  500er generisch über `serverError`). Rollen/Rechte über `userContext`, nicht über die JWT-Session.
+  500er generisch über `serverError`). Bewusste Fehler per `throw new ApiError(status, code, meldung?)` –
+  Codes aus `src/lib/api-error-codes.ts`; jede Antwort trägt `{ success: false, code, error }` (#347).
+  Rollen/Rechte über `userContext`, nicht über die JWT-Session.
   Fachliche Schemas mehrerer Routen: `src/lib/api-schemas.ts`. `parseJsonBody` nur noch für Routen ohne
   `withAuth` und für multipart-/JSON-Mischformen; `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients `null` schicken.
   Alle Routen laufen über `withAuth` (#346); Ausnahmen (Login, Token-Endpunkte, Cron …) nur mit Begründung in

@@ -27,11 +27,11 @@ export const POST = withAuth(
 
     const targetUser = await getUserById(db, userId)
     if (!targetUser) {
-      throw new ApiError(404, 'Benutzer nicht gefunden')
+      throw new ApiError(404, 'not_found', 'Benutzer nicht gefunden')
     }
     // Sonst könnte ein Haushalts-Admin über das temporäre Passwort System-Admin werden
     if (isSystemAdminRole(targetUser.role) && !isSystemAdminRole(userContext.role)) {
-      throw new ApiError(403, 'Nur System-Admins können das Passwort eines System-Admins zurücksetzen')
+      throw new ApiError(403, 'forbidden', 'Nur System-Admins können das Passwort eines System-Admins zurücksetzen')
     }
 
     const temporaryPassword = isPasswordLongEnough(newPassword)

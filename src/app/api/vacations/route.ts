@@ -55,7 +55,7 @@ export const POST = withAuth(
     const reiseziel_name = body.reiseziel_name ?? body.destination ?? ''
 
     if (!titel || !startdatum || !enddatum) {
-      throw new ApiError(400, 'Titel, Start- und Enddatum sind erforderlich')
+      throw new ApiError(400, 'validation', 'Titel, Start- und Enddatum sind erforderlich')
     }
 
     const vacation = await createVacation(db, {
@@ -68,7 +68,7 @@ export const POST = withAuth(
       land_region: body.land_region ?? null,
       packliste_default_ansicht: body.packliste_default_ansicht ?? 'packliste',
     })
-    if (!vacation) throw new ApiError(400, 'Urlaub konnte nicht angelegt werden')
+    if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht angelegt werden')
 
     await recalculateAllOptimierungFaelligkeiten(db)
     await refreshAllIcalCachesSafe(db, 'ical after vacation create')
@@ -82,7 +82,7 @@ export const PUT = withAuth(
   async ({ db, body }) => {
     const { id, ...updates } = body
     const vacation = await updateVacation(db, id, updates)
-    if (!vacation) throw new ApiError(400, 'Urlaub konnte nicht aktualisiert werden')
+    if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht aktualisiert werden')
 
     await recalculateAllOptimierungFaelligkeiten(db)
 
@@ -98,7 +98,7 @@ export const PUT = withAuth(
 export const DELETE = withAuth(
   async ({ db, query }) => {
     const success = await deleteVacation(db, query.id)
-    if (!success) throw new ApiError(400, 'Urlaub konnte nicht gelöscht werden')
+    if (!success) throw new ApiError(400, 'validation', 'Urlaub konnte nicht gelöscht werden')
 
     await recalculateAllOptimierungFaelligkeiten(db)
     await refreshAllIcalCachesSafe(db, 'ical after vacation delete')

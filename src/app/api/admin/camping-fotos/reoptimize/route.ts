@@ -3,7 +3,7 @@ import { listCampingplatzFotosWithR2Keys, updateCampingplatzFotoR2 } from '@/lib
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
-import { formatZodError, legacyNull, withAuth } from '@/lib/api-handler'
+import { legacyNull, validationError, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const reoptimizeSchema = z.object({
@@ -78,7 +78,7 @@ export const POST = withAuth(
     }
     const parsed = reoptimizeSchema.safeParse(raw ?? {})
     if (!parsed.success) {
-      return NextResponse.json({ success: false, error: formatZodError(parsed.error) }, { status: 400 })
+      return validationError(parsed.error)
     }
     const body = parsed.data
 

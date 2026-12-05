@@ -18,7 +18,7 @@ export const POST = withAuth(
       .bind(mitreisenderId)
       .first<{ user_id: string | null }>()
     if (mitreisender?.user_id) {
-      throw new ApiError(400, 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
+      throw new ApiError(400, 'validation', 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
     }
 
     const invite = await createInvitation(db, mitreisenderId, role, userContext.userId)

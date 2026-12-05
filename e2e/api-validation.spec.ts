@@ -1452,3 +1452,24 @@ test('Katalog-Bild-Proxy weist lokale und private Ziele ab', async ({ request })
     await status(await proxy(ziel), 400, ziel)
   }
 })
+
+test('Fehlerantworten tragen einen festen Code (#347)', async ({ request }) => {
+  const fehler = async (res: { status(): number; json(): Promise<unknown> }, status: number) => {
+    expect(res.status()).toBe(status)
+    return (await res.json()) as { success: boolean; code: string; error: string; fields?: { path: string }[] }
+  }
+
+  // ApiError aus requireUrlaubZugriff
+  const unbekannt = await fehler(await request.get('/api/vacations/gibt-es-nicht'), 404)
+  expect(unbekannt).toMatchObject({ success: false, code: 'not_found', error: 'Urlaub nicht gefunden' })
+
+  // zod-Body mit Feldpfad
+  const ungueltig = await fehler(await request.post('/api/main-categories', { data: { titel: '' } }), 400)
+  expect(ungueltig.code).toBe('validation')
+  expect(ungueltig.error).toBeTruthy()
+  expect(ungueltig.fields?.map((f) => f.path)).toContain('titel')
+
+  // Alt-Stelle (NextResponse.json mit festem Text) bekommt den Code aus dem Status
+  const ohneParam = await fehler(await request.get('/api/vacations/transports'), 400)
+  expect(ohneParam).toMatchObject({ success: false, code: 'validation' })
+})

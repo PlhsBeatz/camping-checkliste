@@ -10,7 +10,7 @@ export const GET = withAuth<{ id: string }>(
       .prepare('SELECT urlaub_id FROM urlaub_campingplaetze WHERE id = ?')
       .bind(params.id)
       .first<{ urlaub_id: string }>()
-    if (!stay) throw new ApiError(404, URLAUB_NICHT_GEFUNDEN)
+    if (!stay) throw new ApiError(404, 'not_found', URLAUB_NICHT_GEFUNDEN)
     await requireUrlaubZugriff(db, userContext, stay.urlaub_id)
 
     const emails = await getEmailsForStay(db, params.id)

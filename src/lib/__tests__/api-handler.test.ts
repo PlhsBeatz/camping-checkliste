@@ -97,7 +97,11 @@ describe('withAuth', () => {
     expect(kaputt.status).toBe(400)
     const zuLang = await route(req({ titel: 'viel zu lang' }), ctx)
     expect(zuLang.status).toBe(400)
-    expect(((await zuLang.json()) as { error: string }).error).toContain('titel')
+    const json = (await zuLang.json()) as { code: string; error: string; fields: { path: string }[] }
+    expect(json.code).toBe('validation')
+    expect(json.error).toContain('titel')
+    expect(json.fields).toEqual([expect.objectContaining({ path: 'titel' })])
+    expect(((await kaputt.json()) as { code: string }).code).toBe('validation')
   })
 
   it('validiert Query-Parameter', async () => {
@@ -113,12 +117,54 @@ describe('withAuth', () => {
   it('ApiError ergibt die gewünschte Antwort', async () => {
     const res = await withAuth(
       async () => {
-        throw new ApiError(404, 'Nicht gefunden')
+        throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
       },
       { route: 'x' }
     )(req(), ctx)
     expect(res.status).toBe(404)
-    expect(await res.json()).toEqual({ success: false, error: 'Nicht gefunden' })
+    expect(await res.json()).toEqual({ success: false, code: 'not_found', error: 'Urlaub nicht gefunden' })
+  })
+
+  it('ApiError ohne Meldung nutzt den Standardtext des Codes', async () => {
+    const res = await withAuth(
+      async () => {
+        throw new ApiError(409, 'conflict')
+      },
+      { route: 'x' }
+    )(req(), ctx)
+    expect(await res.json()).toEqual({
+      success: false,
+      code: 'conflict',
+      error: 'Konflikt mit dem aktuellen Stand',
+    })
+  })
+
+  it('Alt-Fehlerantworten und 401/403 bekommen den Code aus dem Status', async () => {
+    const alt = await withAuth(
+      async () => NextResponse.json({ error: 'Kein Platz' }, { status: 404, headers: { 'x-test': '1' } }),
+      { route: 'x' }
+    )(req(), ctx)
+    expect(alt.status).toBe(404)
+    expect(alt.headers.get('x-test')).toBe('1')
+    expect(await alt.json()).toEqual({ success: false, code: 'not_found', error: 'Kein Platz' })
+
+    mocks.requireAuth.mockResolvedValue(NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 }))
+    const anon = await withAuth(vi.fn(), { route: 'x' })(req(), ctx)
+    expect(((await anon.json()) as { code: string }).code).toBe('unauthorized')
+
+    authAs('standard')
+    const verboten = await withAuth(vi.fn(), { route: 'x', role: 'admin' })(req(), ctx)
+    expect(((await verboten.json()) as { code: string }).code).toBe('forbidden')
+  })
+
+  it('lässt Erfolgsantworten und eigene Codes unverändert', async () => {
+    const ok = await withAuth(async () => NextResponse.json({ success: true, data: 1 }), { route: 'x' })(req(), ctx)
+    expect(await ok.json()).toEqual({ success: true, data: 1 })
+    const eigen = await withAuth(
+      async () => NextResponse.json({ success: false, code: 'quota_exceeded', error: 'Limit' }, { status: 503 }),
+      { route: 'x' }
+    )(req(), ctx)
+    expect(((await eigen.json()) as { code: string }).code).toBe('quota_exceeded')
   })
 
   it('unerwartete Fehler: generische 500, Details nur im Log', async () => {
@@ -131,6 +177,7 @@ describe('withAuth', () => {
     expect(res.status).toBe(500)
     const text = await res.text()
     expect(text).not.toContain('geheim')
+    expect(JSON.parse(text)).toMatchObject({ code: 'internal' })
     expect(mocks.logError).toHaveBeenCalledWith('API-Fehler', expect.any(Error), { route: 'POST /api/demo' })
   })
 

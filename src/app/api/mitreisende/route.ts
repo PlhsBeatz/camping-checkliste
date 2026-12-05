@@ -54,8 +54,8 @@ const deleteQuery = z.object({ id: zOptId.optional() })
 /** Bekannte Zuordnungsfehler der DB-Schicht als 400 mit verständlicher Meldung, alles andere unverändert */
 function zuordnungsfehler(error: unknown): unknown {
   const errorMessage = error instanceof Error ? error.message : String(error)
-  if (errorMessage.includes('existiert nicht')) return new ApiError(400, errorMessage)
-  if (errorMessage.includes('FOREIGN KEY')) return new ApiError(400, 'Verknüpfter Datensatz existiert nicht')
+  if (errorMessage.includes('existiert nicht')) return new ApiError(400, 'validation', errorMessage)
+  if (errorMessage.includes('FOREIGN KEY')) return new ApiError(400, 'validation', 'Verknüpfter Datensatz existiert nicht')
   return error
 }
 
