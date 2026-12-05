@@ -9,7 +9,7 @@ import {
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canEditPauschalEntries, gepacktRequiresParentApproval } from '@/lib/permissions'
-import { isAdminRole } from '@/lib/user-roles'
+import { canPackForAll } from '@/lib/faehigkeiten'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
@@ -37,8 +37,7 @@ export const PUT = withAuth(
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
 
-    const isAdmin = isAdminRole(userContext.role)
-    if (!canToggleGruppeCheckbox(gruppeId, userContext.gruppeId, isAdmin)) {
+    if (!canToggleGruppeCheckbox(gruppeId, userContext.gruppeId, canPackForAll(userContext))) {
       return NextResponse.json({ error: 'Keine Berechtigung für diesen Haushalt' }, { status: 403 })
     }
 

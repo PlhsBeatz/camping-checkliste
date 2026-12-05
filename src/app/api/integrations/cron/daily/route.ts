@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { getPackingItems } from '@/lib/db/packing'
 import { getVacations } from '@/lib/db/vacations'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { requireAuth, requireManageIntegrations } from '@/lib/api-auth'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { processIntegrationCron } from '@/lib/integration-events'
 import { processOptimierungFaelligkeitPush } from '@/lib/optimierung-push-reminders'
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
   try {
     const auth = await requireAuth(request)
     if (auth instanceof NextResponse) return auth
-    const adminErr = requireSystemAdmin(auth.userContext)
+    const adminErr = requireManageIntegrations(auth.userContext)
     if (adminErr) return adminErr
 
     const env = process.env as unknown as CloudflareEnv

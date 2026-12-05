@@ -511,7 +511,7 @@ export interface Einladung {
   id: string
   token: string
   mitreisender_id: string
-  role: 'admin' | 'standard'
+  role: import('../user-roles').InvitableRole
   erstellt_von: string | null
   eingeladen_am: string
   angenommen_am: string | null

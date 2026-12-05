@@ -6,6 +6,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import type { UserPushSettings } from '../push-settings'
 import { DEFAULT_REISE_GPS_MODE, parseReiseGpsMode, type ReiseGpsMode } from '../reise-gps-settings'
 import type { Einladung, User, UserRole } from './types'
+import type { InvitableRole } from '../user-roles'
 
 // --- Auth: Users ---
 
@@ -554,7 +555,7 @@ export async function getInvitationByToken(
 export async function createInvitation(
   db: D1Database,
   mitreisenderId: string,
-  role: 'admin' | 'standard',
+  role: InvitableRole,
   createdByUserId: string
 ): Promise<{ id: string; token: string } | null> {
   try {

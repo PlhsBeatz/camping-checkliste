@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import type { D1Database } from '@cloudflare/workers-types'
 import type { CloudflareEnv } from '@/lib/db/client'
-import { requireAdmin } from '@/lib/api-auth'
+import { requireFaehigkeit } from '@/lib/api-auth'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
-import { isAdminRole } from '@/lib/user-roles'
+import type { UserRole } from '@/lib/user-roles'
+import { canManageSuggestions, canPackForAll } from '@/lib/faehigkeiten'
 import { isSnoozePresetDays } from '@/lib/attention-snooze'
 import { applySmartSuggestionAccept } from '@/lib/smart-suggestion-actions'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
@@ -50,10 +51,10 @@ function suggestionUrlaubId(s: SmartSuggestion): string | null {
  */
 async function visibleFor(
   db: D1Database,
-  userContext: { role: Parameters<typeof isAdminRole>[0]; mitreisenderId: string | null },
+  userContext: { role: UserRole; mitreisenderId: string | null },
   items: SmartSuggestion[]
 ): Promise<SmartSuggestion[]> {
-  if (isAdminRole(userContext.role)) return items
+  if (canManageSuggestions(userContext)) return items
   const ohneAdmin = items.filter((s) => !suggestionAdminOnly(s.kind))
   if (!ohneAdmin.some((s) => suggestionUrlaubId(s))) return ohneAdmin
   let eigene = new Set<string>()
@@ -141,13 +142,13 @@ export const POST = withAuth(
       return NextResponse.json({ success: false, error: 'Vorschlag nicht gefunden' }, { status: 404 })
     }
     if (suggestionAdminOnly(suggestion.kind)) {
-      const adminErr = requireAdmin(userContext)
-      if (adminErr) return adminErr
+      const err = requireFaehigkeit(canManageSuggestions)(userContext)
+      if (err) return err
     }
     // Pack-Vorschläge ändern die Packliste eines Urlaubs → Zugriff auf diesen Urlaub nötig.
     // Admins ausgenommen, damit sie Vorschläge zu gelöschten Urlauben noch verwerfen können.
     const urlaubId = suggestionUrlaubId(suggestion)
-    if (urlaubId && !isAdminRole(userContext.role)) {
+    if (urlaubId && !canPackForAll(userContext)) {
       const zugriff = await requireUrlaubZugriff(db, userContext, urlaubId)
       if (!zugriff.packen) {
         return NextResponse.json({ success: false, error: 'Keine Berechtigung' }, { status: 403 })

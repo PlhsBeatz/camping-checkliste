@@ -13,6 +13,7 @@ import {
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
 import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { requireManageIntegrations } from '@/lib/api-auth'
 import { z } from 'zod'
 
 const createSchema = z.object({
@@ -45,7 +46,7 @@ export const GET = withAuth(
     const webhooks = await listIntegrationWebhooks(db)
     return NextResponse.json({ success: true, data: webhooks })
   },
-  { route: 'GET /api/integrations/webhooks', role: 'system_admin' }
+  { route: 'GET /api/integrations/webhooks', permission: requireManageIntegrations }
 )
 
 export const POST = withAuth(
@@ -81,7 +82,7 @@ export const POST = withAuth(
       { status: 201 }
     )
   },
-  { route: 'POST /api/integrations/webhooks', role: 'system_admin', schema: createSchema }
+  { route: 'POST /api/integrations/webhooks', permission: requireManageIntegrations, schema: createSchema }
 )
 
 export const PUT = withAuth(
@@ -102,7 +103,7 @@ export const PUT = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/integrations/webhooks', role: 'system_admin', schema: updateSchema }
+  { route: 'PUT /api/integrations/webhooks', permission: requireManageIntegrations, schema: updateSchema }
 )
 
 export const DELETE = withAuth(
@@ -119,7 +120,7 @@ export const DELETE = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/integrations/webhooks', role: 'system_admin', query: idQuery }
+  { route: 'DELETE /api/integrations/webhooks', permission: requireManageIntegrations, query: idQuery }
 )
 
 export const PATCH = withAuth(
@@ -139,5 +140,5 @@ export const PATCH = withAuth(
 
     return NextResponse.json({ success: result.success, data: result })
   },
-  { route: 'PATCH /api/integrations/webhooks', role: 'system_admin', schema: actionSchema }
+  { route: 'PATCH /api/integrations/webhooks', permission: requireManageIntegrations, schema: actionSchema }
 )

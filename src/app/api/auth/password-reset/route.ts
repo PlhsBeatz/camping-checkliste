@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getUserById, updateUserPassword } from '@/lib/db/users'
-import { hashPassword, isSystemAdminRole } from '@/lib/auth'
+import { hashPassword } from '@/lib/auth'
+import { canManageUserWithRole } from '@/lib/faehigkeiten'
 import { isPasswordLongEnough } from '@/lib/password-policy'
 import { bumpTokenVersion } from '@/lib/db/token-version'
 import { ApiError, withAuth, zId, zPassword } from '@/lib/api-handler'
@@ -30,7 +31,7 @@ export const POST = withAuth(
       throw new ApiError(404, 'not_found', 'Benutzer nicht gefunden')
     }
     // Sonst könnte ein Haushalts-Admin über das temporäre Passwort System-Admin werden
-    if (isSystemAdminRole(targetUser.role) && !isSystemAdminRole(userContext.role)) {
+    if (!canManageUserWithRole(userContext, targetUser.role)) {
       throw new ApiError(403, 'forbidden', 'Nur System-Admins können das Passwort eines System-Admins zurücksetzen')
     }
 

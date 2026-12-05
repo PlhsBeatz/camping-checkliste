@@ -8,6 +8,7 @@
  */
 
 import Dexie, { type EntityTable } from 'dexie'
+import type { UserRole } from '@/lib/user-roles'
 import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
   Vacation,
@@ -215,7 +216,7 @@ export interface CachedAuthUser {
   id: string
   user_id: string
   email: string
-  role: 'system_admin' | 'admin' | 'standard'
+  role: UserRole
   mitreisender_id: string | null
   personentyp?: 'erwachsen' | 'kind' | null
   gruppe_id?: string | null
@@ -853,7 +854,7 @@ export async function cacheHomeLocation(loc: {
 export async function cacheAuthUser(user: {
   id: string
   email: string
-  role: 'system_admin' | 'admin' | 'standard'
+  role: UserRole
   mitreisender_id: string | null
   personentyp?: Personentyp | null
   gruppe_id?: string | null

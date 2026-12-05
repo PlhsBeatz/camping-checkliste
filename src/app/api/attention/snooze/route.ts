@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db/attention'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
-import { isAdminRole } from '@/lib/user-roles'
+import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { addCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
@@ -58,7 +58,7 @@ export const POST = withAuth(
     const includeWartungItems = canReadWartung(userContext)
     const includeOptimierungItems = canReadOptimierung(userContext)
     const mitreisenderFilter =
-      !isAdminRole(userContext.role) && userContext.mitreisenderId
+      !canSeeAllVacations(userContext) && userContext.mitreisenderId
         ? userContext.mitreisenderId
         : undefined
 

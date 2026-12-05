@@ -34,7 +34,8 @@ import {
   PeopleEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
 import { Mitreisender, MitreisendenGruppe, Personentyp } from '@/lib/db/types'
-import type { UserRole } from '@/lib/user-roles'
+import { DEFAULT_INVITE_ROLE, INVITABLE_ROLES, isMemberRole, type InvitableRole, type UserRole } from '@/lib/user-roles'
+import { assignableRoles } from '@/lib/faehigkeiten'
 import { userRoleLabel, personentypLabel } from '@/lib/user-role-labels'
 import { useAuth } from '@/components/auth-provider'
 import type { ApiResponse } from '@/lib/api-types'
@@ -179,12 +180,12 @@ export function TravelersManager({
   openNewGroupTrigger,
   onOpenNewGroupConsumed,
 }: TravelersManagerProps) {
-  const { canAccessConfig, canAccessSystemAdmin, user, refetch } = useAuth()
+  const { canAccessConfig, user, refetch } = useAuth()
   const [showDialog, setShowDialog] = useState(false)
   const [editingTraveler, setEditingTraveler] = useState<Mitreisender | null>(null)
   const [deleteTravelerId, setDeleteTravelerId] = useState<string | null>(null)
   const [inviteTraveler, setInviteTraveler] = useState<Mitreisender | null>(null)
-  const [inviteRole, setInviteRole] = useState<'admin' | 'standard'>('standard')
+  const [inviteRole, setInviteRole] = useState<InvitableRole>(DEFAULT_INVITE_ROLE)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [inviteBerechtigungen, setInviteBerechtigungen] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -385,7 +386,7 @@ export function TravelersManager({
         if (!permData.success) {
           alert('Mitreisender aktualisiert, aber Berechtigungen konnten nicht gespeichert werden.')
         }
-      } else if (editingTraveler.user_id && formUserRole === 'standard') {
+      } else if (editingTraveler.user_id && formUserRole && isMemberRole(formUserRole)) {
         const permRes = await fetch(`/api/mitreisende/${editingTraveler.id}/berechtigungen`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -540,7 +541,7 @@ export function TravelersManager({
 
   const openInvite = (traveler: Mitreisender) => {
     setInviteTraveler(traveler)
-    setInviteRole('standard')
+    setInviteRole(DEFAULT_INVITE_ROLE)
     setInviteLink(null)
     setInviteBerechtigungen([])
   }
@@ -825,11 +826,11 @@ export function TravelersManager({
                     <SelectValue placeholder="Rolle wählen" />
                   </SelectTrigger>
                   <SelectContent>
-                    {canAccessSystemAdmin && (
-                      <SelectItem value="system_admin">System-Admin</SelectItem>
-                    )}
-                    <SelectItem value="admin">Admin (Haushalt)</SelectItem>
-                    <SelectItem value="standard">Standard</SelectItem>
+                    {(user ? assignableRoles(user) : []).map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {userRoleLabel(role, { ausfuehrlich: true })}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -907,7 +908,7 @@ export function TravelersManager({
               </div>
             </div>
             {(form.personentyp === 'kind' ||
-              (editingTraveler?.user_id && formUserRole === 'standard')) && (
+              (editingTraveler?.user_id && formUserRole && isMemberRole(formUserRole))) && (
               <div className="space-y-3 pt-4">
                 <Label>Berechtigungen</Label>
                 <div className="space-y-2">
@@ -968,17 +969,20 @@ export function TravelersManager({
             <>
               <div>
                 <Label>Nutzerrolle bei Einladung</Label>
-                <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as 'admin' | 'standard')}>
+                <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as InvitableRole)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="admin">Admin (Haushalt)</SelectItem>
+                    {INVITABLE_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {userRoleLabel(role, { ausfuehrlich: true })}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {(inviteTraveler?.personentyp === 'kind' || inviteRole === 'standard') && (
+              {(inviteTraveler?.personentyp === 'kind' || isMemberRole(inviteRole)) && (
                 <div className="space-y-3 pt-4">
                   <Label>Berechtigungen</Label>
                   <div className="space-y-2">

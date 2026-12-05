@@ -5,6 +5,7 @@ import {
 } from '@/lib/integration-db'
 import { ICAL_FEED_META } from '@/lib/ical-vacations'
 import { withAuth } from '@/lib/api-handler'
+import { requireManageIntegrations } from '@/lib/api-auth'
 
 function buildFeedUrls(origin: string, token: string) {
   return ICAL_FEED_META.map((meta) => {
@@ -50,7 +51,7 @@ export const GET = withAuth(
       },
     })
   },
-  { route: 'GET /api/integrations/calendar-token', role: 'system_admin' }
+  { route: 'GET /api/integrations/calendar-token', permission: requireManageIntegrations }
 )
 
 /** Kalender-Token rotieren (widerruft den bisherigen). */
@@ -73,5 +74,5 @@ export const POST = withAuth(
       },
     })
   },
-  { route: 'POST /api/integrations/calendar-token', role: 'system_admin' }
+  { route: 'POST /api/integrations/calendar-token', permission: requireManageIntegrations }
 )

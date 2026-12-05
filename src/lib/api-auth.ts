@@ -4,12 +4,14 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { getSession, isAdminRole, isSystemAdminRole, clearAuthCookie } from '@/lib/auth'
+import { getSession, isAdminRole, clearAuthCookie } from '@/lib/auth'
 import { userTokenVersion } from '@/lib/db/token-version'
 import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { getUserById } from '@/lib/db/users'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
+  canManageBackups,
+  canManageIntegrations,
   canReadOptimierung,
   canReadWartung,
   canWriteOptimierung,
@@ -63,13 +65,26 @@ export function requireAdmin(userContext: UserContext): NextResponse | null {
   return null
 }
 
-/** Nur System-Admin (Import/Export, Rollenvergabe system_admin) */
-export function requireSystemAdmin(userContext: UserContext): NextResponse | null {
-  if (!isSystemAdminRole(userContext.role)) {
-    return NextResponse.json({ error: 'Keine Berechtigung (System-Admin erforderlich)' }, { status: 403 })
-  }
-  return null
+/** Prüfung einer Fähigkeit (#348) als `permission` für `withAuth` – 403 ohne die Fähigkeit */
+export function requireFaehigkeit(
+  hatFaehigkeit: (userContext: UserContext) => boolean,
+  message = 'Keine Berechtigung'
+): (userContext: UserContext) => NextResponse | null {
+  return (userContext) =>
+    hatFaehigkeit(userContext) ? null : NextResponse.json({ error: message }, { status: 403 })
 }
+
+/** Integrationen (Tokens, Webhooks, Kalender-Feed, manueller Cron) */
+export const requireManageIntegrations = requireFaehigkeit(
+  canManageIntegrations,
+  'Keine Berechtigung (System-Admin erforderlich)'
+)
+
+/** Datensicherung (Export, Import, R2-Dateien) */
+export const requireManageBackups = requireFaehigkeit(
+  canManageBackups,
+  'Keine Berechtigung (System-Admin erforderlich)'
+)
 
 export function requireReadWartung(userContext: UserContext): NextResponse | null {
   if (!canReadWartung(userContext)) {

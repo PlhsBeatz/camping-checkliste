@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { R2_KEY_TABLES, isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
 import { withAuth } from '@/lib/api-handler'
+import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
 
 /**
@@ -45,7 +46,7 @@ export const GET = withAuth(
       },
     })
   },
-  { route: 'GET /api/admin/data-backup/r2', role: 'system_admin', query: keyQuery }
+  { route: 'GET /api/admin/data-backup/r2', permission: requireManageBackups, query: keyQuery }
 )
 
 /** Body ist die rohe Datei – daher kein `schema` in withAuth */
@@ -83,5 +84,5 @@ export const PUT = withAuth(
     await bucket.put(key, data, { httpMetadata: { contentType } })
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/admin/data-backup/r2', role: 'system_admin', query: keyQuery }
+  { route: 'PUT /api/admin/data-backup/r2', permission: requireManageBackups, query: keyQuery }
 )

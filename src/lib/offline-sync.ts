@@ -34,6 +34,7 @@ import {
   normalizeCampingplatzForOfflineCache,
 } from './offline-db'
 import type { PackStatusData } from '@/lib/db/pack-status'
+import type { UserRole } from '@/lib/user-roles'
 import type {
   Vacation,
   EquipmentItem,
@@ -428,7 +429,7 @@ export async function getCachedHomeLocation(): Promise<{
 export async function getCachedAuthUser(): Promise<{
   id: string
   email: string
-  role: 'system_admin' | 'admin' | 'standard'
+  role: UserRole
   mitreisender_id: string | null
   personentyp?: 'erwachsen' | 'kind' | null
   gruppe_id?: string | null

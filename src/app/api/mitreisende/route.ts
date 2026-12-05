@@ -9,7 +9,8 @@ import {
   getMitreisendenGruppen,
   mitreisendenGruppeExists,
 } from '@/lib/db/mitreisende'
-import { requireAdmin } from '@/lib/api-auth'
+import { requireFaehigkeit } from '@/lib/api-auth'
+import { canManageMembers } from '@/lib/faehigkeiten'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
@@ -72,7 +73,7 @@ export const GET = withAuth(
       return NextResponse.json({ success: true, data: mitreisende })
     }
 
-    const adminErr = requireAdmin(userContext)
+    const adminErr = requireFaehigkeit(canManageMembers)(userContext)
     if (adminErr) return adminErr
     const mitreisende = await getMitreisende(db)
     const gruppen = includeGroups ? await getMitreisendenGruppen(db) : undefined

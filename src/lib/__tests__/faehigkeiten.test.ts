@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import * as F from '@/lib/faehigkeiten'
+import { USER_ROLES, type UserRole } from '@/lib/user-roles'
+import { userRoleLabel } from '@/lib/user-role-labels'
+
+type RollenFaehigkeit = (a: { role: UserRole }) => boolean
+
+/**
+ * Rechte-Matrix (#348): welche Rolle darf was. Ändert sich hier etwas, ändert sich das
+ * Verhalten der App – bei der Umbenennung der Rollen in 2.0.0 muss diese Tabelle gleich bleiben.
+ */
+const MATRIX: Record<string, [RollenFaehigkeit, Record<UserRole, boolean>]> = {
+  canManageStammdaten: [F.canManageStammdaten, { system_admin: true, admin: true, standard: false }],
+  canManageMembers: [F.canManageMembers, { system_admin: true, admin: true, standard: false }],
+  canManageOwners: [F.canManageOwners, { system_admin: true, admin: false, standard: false }],
+  canManageIntegrations: [F.canManageIntegrations, { system_admin: true, admin: false, standard: false }],
+  canManageBackups: [F.canManageBackups, { system_admin: true, admin: false, standard: false }],
+  canAccessSystemSettings: [F.canAccessSystemSettings, { system_admin: true, admin: false, standard: false }],
+  canSeeAllVacations: [F.canSeeAllVacations, { system_admin: true, admin: true, standard: false }],
+  canEditVacations: [F.canEditVacations, { system_admin: true, admin: true, standard: false }],
+  canPackForAll: [F.canPackForAll, { system_admin: true, admin: true, standard: false }],
+  canManageSuggestions: [F.canManageSuggestions, { system_admin: true, admin: true, standard: false }],
+  canReceiveOptimierungPush: [F.canReceiveOptimierungPush, { system_admin: true, admin: true, standard: false }],
+}
+
+describe('Rechte-Matrix nach Rolle', () => {
+  for (const [name, [faehigkeit, erwartet]] of Object.entries(MATRIX)) {
+    it(name, () => {
+      for (const role of USER_ROLES) expect(faehigkeit({ role }), `${name} für ${role}`).toBe(erwartet[role])
+    })
+  }
+
+  it('Rollenvergabe: Inhaber-Rolle nur durch Inhaber', () => {
+    expect(F.assignableRoles({ role: 'system_admin' })).toEqual(['system_admin', 'admin', 'standard'])
+    expect(F.assignableRoles({ role: 'admin' })).toEqual(['admin', 'standard'])
+    expect(F.canManageUserWithRole({ role: 'admin' }, 'standard')).toBe(true)
+    expect(F.canManageUserWithRole({ role: 'admin' }, 'system_admin')).toBe(false)
+    expect(F.canManageUserWithRole({ role: 'system_admin' }, 'system_admin')).toBe(true)
+    expect(F.canManageUserWithRole({ role: 'standard' }, 'standard')).toBe(false)
+  })
+})
+
+describe('Fähigkeiten mit Personentyp und Einzelrechten', () => {
+  const erwachsen = { role: 'standard' as const, personentyp: 'erwachsen' as const, gruppeId: 'g1', mitreisenderId: 'm1' }
+  const kind = { role: 'standard' as const, personentyp: 'kind' as const, gruppeId: 'g1', mitreisenderId: 'k1' }
+
+  it('andere Profile wählen: Admins und erwachsene Mitglieder', () => {
+    expect(F.canSelectOtherProfiles({ role: 'admin' })).toBe(true)
+    expect(F.canSelectOtherProfiles(erwachsen)).toBe(true)
+    expect(F.canSelectOtherProfiles(kind)).toBe(false)
+  })
+
+  it('Wartung/Optimierung/Pauschal: Admin immer, Mitglieder über Einzelrechte', () => {
+    expect(F.canReadWartung({ role: 'admin' })).toBe(true)
+    expect(F.canReadWartung(erwachsen)).toBe(false)
+    expect(F.canReadWartung({ ...erwachsen, permissions: ['can_write_wartung'] })).toBe(true)
+    expect(F.canWriteWartung({ ...erwachsen, permissions: ['can_read_wartung'] })).toBe(false)
+    expect(F.canReadOptimierung({ ...erwachsen, permissions: ['can_read_optimierung'] })).toBe(true)
+    expect(F.canWriteOptimierung({ ...erwachsen, permissions: ['can_read_optimierung'] })).toBe(false)
+    expect(F.canEditPauschalEntries({ ...kind, permissions: ['can_edit_pauschal_entries'] })).toBe(true)
+  })
+
+  it('Elternkontrolle nur für Kinder mit Flag', () => {
+    const flag = ['gepackt_erfordert_elternkontrolle']
+    expect(F.gepacktRequiresParentApproval({ ...kind, permissions: flag })).toBe(true)
+    expect(F.gepacktRequiresParentApproval(kind)).toBe(false)
+    expect(F.gepacktRequiresParentApproval({ ...erwachsen, permissions: flag })).toBe(false)
+    expect(F.gepacktRequiresParentApproval({ role: 'admin', personentyp: 'kind', permissions: flag })).toBe(false)
+  })
+
+  it('Vorgemerkt freigeben: Admin oder Erwachsener derselben Gruppe', () => {
+    const flag = ['gepackt_erfordert_elternkontrolle']
+    const kindStamm = { personentyp: 'kind' as const, gruppe_id: 'g1' }
+    expect(F.canConfirmVorgemerktForChild({ role: 'admin' }, kindStamm, [])).toBe(true)
+    expect(F.canConfirmVorgemerktForChild(erwachsen, kindStamm, flag)).toBe(true)
+    expect(F.canConfirmVorgemerktForChild(erwachsen, { ...kindStamm, gruppe_id: 'g2' }, flag)).toBe(false)
+    expect(F.canConfirmVorgemerktForChild(erwachsen, kindStamm, [])).toBe(false)
+    expect(F.canConfirmVorgemerktForChild(kind, kindStamm, flag)).toBe(false)
+  })
+
+  it('Packprofil bearbeiten: Teilnahme nötig, dann Admin, Gruppe bzw. eigenes Profil', () => {
+    const ziel = { id: 'k1', personentyp: 'kind' as const, gruppe_id: 'g1' }
+    expect(F.canEditPackProfileForMitreisender({ role: 'admin' }, ziel, [])).toBe(false)
+    expect(F.canEditPackProfileForMitreisender({ role: 'admin' }, ziel, ['k1'])).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(erwachsen, ziel, ['k1'])).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(erwachsen, { ...ziel, gruppe_id: 'g2' }, ['k1'])).toBe(false)
+    expect(F.canEditPackProfileForMitreisender(kind, ziel, ['k1'])).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(kind, { ...ziel, id: 'k2' }, ['k2'])).toBe(false)
+  })
+})
+
+describe('Anzeigenamen der Rollen', () => {
+  it('jede Rolle hat einen kurzen und ausführlichen Namen', () => {
+    for (const role of USER_ROLES) {
+      expect(userRoleLabel(role)).toBeTruthy()
+      expect(userRoleLabel(role, { ausfuehrlich: true })).toBeTruthy()
+    }
+    expect(userRoleLabel('admin', { ausfuehrlich: true })).toBe('Admin (Haushalt)')
+    expect(userRoleLabel(null)).toBe('')
+  })
+})

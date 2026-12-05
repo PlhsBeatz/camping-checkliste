@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { CloudflareEnv } from '@/lib/db/client'
 import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
 import { getVacations, createVacation, updateVacation, deleteVacation } from '@/lib/db/vacations'
-import { isAdminRole } from '@/lib/auth'
+import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
 import { ApiError, withAuth, zDate, zId, zOptionalDate, zText } from '@/lib/api-handler'
@@ -38,7 +38,7 @@ const deleteQuery = z.object({ id: zId })
 export const GET = withAuth(
   async ({ db, userContext }) => {
     const mitreisenderFilter =
-      !isAdminRole(userContext.role) && userContext.mitreisenderId
+      !canSeeAllVacations(userContext) && userContext.mitreisenderId
         ? userContext.mitreisenderId
         : undefined
     const vacations = await getVacations(db, mitreisenderFilter)

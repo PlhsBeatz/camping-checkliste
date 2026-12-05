@@ -5,7 +5,7 @@ import {
   findIntegrationTokenByBearer,
   type IntegrationTokenPurpose,
 } from '@/lib/integration-db'
-import { requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { requireAuth, requireManageIntegrations } from '@/lib/api-auth'
 
 function extractBearerToken(request: NextRequest): string | null {
   const auth = request.headers.get('authorization')
@@ -75,7 +75,7 @@ export async function requireAdminOrIntegrationAuth(
   }
   const auth = await requireAuth(request)
   if (auth instanceof NextResponse) return auth
-  const adminErr = requireSystemAdmin(auth.userContext)
+  const adminErr = requireManageIntegrations(auth.userContext)
   if (adminErr) return adminErr
   return { mode: 'admin' }
 }

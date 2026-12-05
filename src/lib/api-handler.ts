@@ -30,7 +30,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
 import { z } from 'zod'
-import { requireAdmin, requireAuth, requireSystemAdmin } from '@/lib/api-auth'
+import { requireAdmin, requireAuth } from '@/lib/api-auth'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
 import type { UserContext } from '@/lib/permissions'
@@ -166,7 +166,11 @@ export async function parseJsonBody<T extends z.ZodType>(
   return { data: parsed.data }
 }
 
-export type RequiredRole = 'admin' | 'system_admin'
+/**
+ * Mindestrolle „Admin“ für ganze Routen. Alles Feinere (Inhaber-Bereiche wie Integrationen oder
+ * Datensicherung, Wartung, Optimierung …) über `permission` mit einer Fähigkeit (#348).
+ */
+export type RequiredRole = 'admin'
 
 export interface WithAuthOptions<
   TBody extends z.ZodType | undefined,
@@ -222,9 +226,6 @@ export function withAuth<
 
       if (options.role === 'admin') {
         const err = requireAdmin(userContext)
-        if (err) return err
-      } else if (options.role === 'system_admin') {
-        const err = requireSystemAdmin(userContext)
         if (err) return err
       }
       if (options.permission) {

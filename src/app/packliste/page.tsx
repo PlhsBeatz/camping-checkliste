@@ -37,7 +37,7 @@ import { MarkAllConfirmationDialog } from '@/components/mark-all-confirmation-di
 import { cn, formatWeight, getInitials, parseWeightInput } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
 import { useAuth } from '@/components/auth-provider'
-import { isAdminRole } from '@/lib/user-roles'
+import { canPackForAll } from '@/lib/faehigkeiten'
 import {
   getPackProfileScopeMitreisende,
   resolveOwnGruppeId,
@@ -173,7 +173,7 @@ function HomeContent() {
   )
   const alleOptionHint = 'Übersicht Ihres Haushalts'
   const sidebarVacationMitreisende = useMemo(() => {
-    if (user && isAdminRole(user.role)) return vacationMitreisende
+    if (user && canPackForAll(user)) return vacationMitreisende
     return packProfileScopeMitreisende
   }, [user, vacationMitreisende, packProfileScopeMitreisende])
   const [xorJustRemoved, setXorJustRemoved] = useState<{ id: string; was: string } | null>(null)
@@ -578,7 +578,7 @@ function HomeContent() {
 
   const guardBulkAdminForeignWarn = useCallback(
     (action: 'edit' | 'delete' | 'assign', itemIds: string[], proceed: () => void) => {
-      const isAdmin = !!user && isAdminRole(user.role)
+      const isAdmin = !!user && canPackForAll(user)
       if (!isAdmin || !multiGroupVacation || !selectedVacationId) {
         proceed()
         return
@@ -1208,7 +1208,7 @@ function HomeContent() {
 
   const handleTogglePacked = (itemId: string) => {
     const item = packingItems.find((p) => p.id === itemId)
-    const isAdmin = !!user && isAdminRole(user.role)
+    const isAdmin = !!user && canPackForAll(user)
     const activeGruppeId = resolveActiveGruppeIdForPacking(
       selectedPackProfile,
       vacationMitreisende,
@@ -1863,7 +1863,7 @@ function HomeContent() {
     currentStatus: boolean
   ) => {
     const item = packingItemsRef.current.find((p) => p.id === itemId)
-    const isAdmin = !!user && isAdminRole(user.role)
+    const isAdmin = !!user && canPackForAll(user)
     if (
       item &&
       isAdmin &&
@@ -3111,7 +3111,7 @@ function HomeContent() {
                   }
                   onBulkSelectionModeChange={setBulkSelectionActive}
                   onToggleGruppe={canEditPauschalEntries ? handleToggleGruppe : undefined}
-                  isAdmin={!!user && isAdminRole(user.role)}
+                  isAdmin={!!user && canPackForAll(user)}
                   showUndoToastRef={packListUndoRef}
               />
                 </>

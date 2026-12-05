@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { INVITABLE_ROLES } from '@/lib/user-roles'
 import { createInvitation } from '@/lib/db/users'
 import { ApiError, withAuth, zId } from '@/lib/api-handler'
 
 const inviteSchema = z.object({
   mitreisenderId: zId,
-  role: z.enum(['admin', 'standard'], 'role muss admin oder standard sein'),
+  role: z.enum(INVITABLE_ROLES, 'role muss admin oder standard sein'),
 })
 
 // Rolle aus der DB (userContext), nicht aus dem JWT – sonst behält ein herabgestufter Admin seine Rechte
