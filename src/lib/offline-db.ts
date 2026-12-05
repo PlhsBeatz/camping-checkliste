@@ -5,6 +5,10 @@
  * Campingplätze (+ Fotos), Routen, Profil-Heimat-Adresse, Rastplätze, Entweder-oder-Gruppen und Auth-Session.
  *
  * Außerdem: Sync-Queue für Mutationen, die bei Reconnect mit Last-Write-Wins gesendet werden.
+ *
+ * Je Nutzer eine eigene Datenbank (`camping-<userId>`, ab 2.0.0 `camping-<userId>-<mandantId>`, #351),
+ * damit auf einem Gerät keine fremden Daten sichtbar werden und die Outbox nie im falschen Konto
+ * landet. Aktiver Nutzer: `activateOfflineUser` (nach /api/auth/me), Aufräumen: `resetOfflineDataForLogout`.
  */
 
 import Dexie, { type EntityTable } from 'dexie'
@@ -285,8 +289,8 @@ export class OfflineDB extends Dexie {
   alternativeGroups!: EntityTable<CachedAlternativeGroup, 'id'>
   syncQueue!: EntityTable<SyncQueueEntry, 'id'>
 
-  constructor() {
-    super('CampingChecklisteOffline')
+  constructor(name: string) {
+    super(name)
     this.version(1).stores({
       vacations: 'id, _cachedAt, _updatedAt',
       equipment: 'id, _cachedAt, _updatedAt',
@@ -507,7 +511,154 @@ export class OfflineDB extends Dexie {
   }
 }
 
-export const offlineDb = new OfflineDB()
+// --- Datenbank je Nutzer (#351) ------------------------------------------------------------------
+
+/** Name der früheren, nicht nutzergebundenen Datenbank (bis 1.7) */
+export const LEGACY_OFFLINE_DB_NAME = 'CampingChecklisteOffline'
+/** Solange noch kein Nutzer bekannt ist (vor dem ersten Login auf dem Gerät) */
+export const ANON_OFFLINE_DB_NAME = 'camping-anonym'
+/** localStorage: zuletzt aktiver Nutzer – damit offline die richtige Datenbank geöffnet wird */
+export const ACTIVE_OFFLINE_USER_KEY = 'campcheck.offline-user'
+
+/** Datenbankname je Nutzer (und ab 2.0.0 je Mandant) */
+export function offlineDbName(userId: string, mandantId?: string | null): string {
+  return mandantId ? `camping-${userId}-${mandantId}` : `camping-${userId}`
+}
+
+function readActiveOfflineUser(): string | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(ACTIVE_OFFLINE_USER_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeActiveOfflineUser(userId: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    if (userId) localStorage.setItem(ACTIVE_OFFLINE_USER_KEY, userId)
+    else localStorage.removeItem(ACTIVE_OFFLINE_USER_KEY)
+  } catch {
+    /* privater Modus o. Ä. – dann gilt nur die laufende Sitzung */
+  }
+}
+
+let currentInstance: OfflineDB | null = null
+
+function currentOfflineDb(): OfflineDB {
+  if (!currentInstance) {
+    const userId = readActiveOfflineUser()
+    currentInstance = new OfflineDB(userId ? offlineDbName(userId) : ANON_OFFLINE_DB_NAME)
+  }
+  return currentInstance
+}
+
+async function closeCurrentOfflineDb(): Promise<string | null> {
+  if (!currentInstance) return null
+  const name = currentInstance.name
+  currentInstance.close()
+  currentInstance = null
+  return name
+}
+
+/**
+ * Zugriff auf die Datenbank des aktiven Nutzers. Ein Proxy, damit alle bestehenden Aufrufer
+ * (`offlineDb.vacations …`) nach einem Nutzerwechsel automatisch die neue Datenbank nutzen.
+ */
+export const offlineDb: OfflineDB = new Proxy({} as OfflineDB, {
+  get(_target, prop) {
+    const db = currentOfflineDb()
+    const value = Reflect.get(db, prop, db) as unknown
+    return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(db) : value
+  },
+})
+
+/** Laufzeit-Caches des Service Workers leeren (HTML/RSC/Bilder); Precache bleibt für offline */
+export async function clearServiceWorkerRuntimeCaches(): Promise<void> {
+  if (typeof caches === 'undefined') return
+  const keys = await caches.keys()
+  await Promise.all(
+    keys.filter((key) => !key.startsWith('serwist-precache')).map((key) => caches.delete(key))
+  )
+}
+
+/**
+ * Einmalige Übernahme aus der alten, nicht nutzergebundenen Datenbank: gehört sie diesem Nutzer
+ * (zwischengespeicherter Auth-User), werden alle Tabellen inkl. Outbox kopiert; sonst verworfen.
+ */
+async function migrateLegacyOfflineDb(userId: string, target: OfflineDB): Promise<'uebernommen' | 'verworfen' | 'keine'> {
+  if (!(await Dexie.exists(LEGACY_OFFLINE_DB_NAME))) return 'keine'
+  const legacy = new OfflineDB(LEGACY_OFFLINE_DB_NAME)
+  let result: 'uebernommen' | 'verworfen' = 'verworfen'
+  try {
+    const owner = await legacy.authUser.get('me')
+    if (owner?.user_id === userId) {
+      for (const table of legacy.tables) {
+        const rows = await table.toArray()
+        if (rows.length > 0) await target.table(table.name).bulkPut(rows)
+      }
+      result = 'uebernommen'
+    }
+  } catch (err) {
+    console.warn('Übernahme der alten Offline-Daten fehlgeschlagen:', err)
+  } finally {
+    legacy.close()
+    await Dexie.delete(LEGACY_OFFLINE_DB_NAME)
+  }
+  return result
+}
+
+/**
+ * Beim App-Start, bevor offline Daten gelesen werden: Ist noch kein Nutzer aktiv, aber die alte
+ * Datenbank vorhanden, deren Besitzer übernehmen – sonst wäre ein Gerät nach dem Update offline leer.
+ */
+export async function prepareOfflineDb(): Promise<void> {
+  if (readActiveOfflineUser() || !(await Dexie.exists(LEGACY_OFFLINE_DB_NAME))) return
+  const legacy = new OfflineDB(LEGACY_OFFLINE_DB_NAME)
+  let owner: string | undefined
+  try {
+    owner = (await legacy.authUser.get('me'))?.user_id
+  } finally {
+    legacy.close()
+  }
+  if (owner) await activateOfflineUser(owner)
+}
+
+/**
+ * Nutzer für die Offline-Daten festlegen (nach erfolgreichem /api/auth/me).
+ * - gleicher Nutzer: nichts zu tun
+ * - erster Nutzer auf dem Gerät: anonyme DB verwerfen, alte DB ggf. übernehmen
+ * - anderer Nutzer: Datenbank und Outbox des vorherigen Nutzers sowie SW-Laufzeit-Caches löschen
+ */
+export async function activateOfflineUser(userId: string): Promise<'unveraendert' | 'aktiviert' | 'gewechselt'> {
+  const previous = readActiveOfflineUser()
+  if (previous === userId) return 'unveraendert'
+
+  await closeCurrentOfflineDb()
+  await Dexie.delete(previous ? offlineDbName(previous) : ANON_OFFLINE_DB_NAME)
+  if (previous) await clearServiceWorkerRuntimeCaches()
+
+  writeActiveOfflineUser(userId)
+  const db = currentOfflineDb()
+  await migrateLegacyOfflineDb(userId, db)
+  return previous ? 'gewechselt' : 'aktiviert'
+}
+
+/** Abmelden: Datenbank (inkl. Outbox) des Nutzers und SW-Laufzeit-Caches löschen */
+export async function resetOfflineDataForLogout(): Promise<void> {
+  const name = (await closeCurrentOfflineDb()) ?? (() => {
+    const userId = readActiveOfflineUser()
+    return userId ? offlineDbName(userId) : ANON_OFFLINE_DB_NAME
+  })()
+  writeActiveOfflineUser(null)
+  await Dexie.delete(name)
+  await clearServiceWorkerRuntimeCaches()
+}
+
+/** Alle noch nicht gesendeten Änderungen (ausstehend und vom Server abgelehnt) – Warnung vor dem Abmelden */
+export async function countUnsentChanges(): Promise<number> {
+  return await offlineDb.syncQueue.count()
+}
 
 const now = () => Date.now()
 

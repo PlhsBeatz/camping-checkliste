@@ -114,5 +114,13 @@
     "notInteger": "Ganze Zahl erwartet",
     "unknownKeys": "Unbekannte Felder: {keys}",
     "invalid": "Ungültige Eingabe"
+  },
+  "konto": {
+    "sessionHint": "Hier können Sie sich von diesem Gerät abmelden. Dabei werden die offline gespeicherten Daten Ihres Kontos von diesem Gerät gelöscht.",
+    "unsentTitle": "Ungesendete Änderungen",
+    "unsentDescription": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht an den Server gesendet und {count, plural, one {geht} other {gehen}} beim Abmelden verloren. Gehen Sie am besten zuerst online, damit sie übertragen {count, plural, one {wird} other {werden}}.",
+    "unsentConfirm": "Trotzdem abmelden",
+    "loggingOut": "Wird abgemeldet…",
+    "unsentLogoutAllHint": "{count, plural, one {# ungesendete Änderung geht} other {# ungesendete Änderungen gehen}} dabei verloren."
   }
 }

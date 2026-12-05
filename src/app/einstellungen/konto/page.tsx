@@ -8,11 +8,40 @@ import { useAuth } from '@/components/auth-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useTranslations } from 'next-intl'
+import { countUnsentChanges } from '@/lib/offline-db'
 
 export default function MeinKontoPage() {
   const { user, logout } = useAuth()
   const [logoutAllOpen, setLogoutAllOpen] = useState(false)
   const [logoutAllError, setLogoutAllError] = useState<string | null>(null)
+  const t = useTranslations('konto')
+  /** Ungesendete Outbox-Einträge – vor dem Abmelden melden (#351) */
+  const [unsent, setUnsent] = useState(0)
+  const [unsentOpen, setUnsentOpen] = useState(false)
+
+  const ungesendet = async () => {
+    try {
+      return await countUnsentChanges()
+    } catch {
+      return 0
+    }
+  }
+
+  const handleLogout = async () => {
+    const count = await ungesendet()
+    if (count > 0) {
+      setUnsent(count)
+      setUnsentOpen(true)
+      return
+    }
+    await logout()
+  }
+
+  const openLogoutAll = async () => {
+    setUnsent(await ungesendet())
+    setLogoutAllOpen(true)
+  }
 
   const handleLogoutAll = async () => {
     setLogoutAllError(null)
@@ -67,15 +96,12 @@ export default function MeinKontoPage() {
             <CardTitle>Sitzung beenden</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Hier können Sie sich von diesem Gerät abmelden. Offline zwischengespeicherte
-              Daten bleiben auf dem Gerät, bis Sie die App-Daten löschen.
-            </p>
+            <p className="text-sm text-muted-foreground">{t('sessionHint')}</p>
             <Button
               type="button"
               variant="outline"
               className="w-full sm:w-auto hover:bg-secondary hover:text-secondary-foreground"
-              onClick={() => logout()}
+              onClick={() => void handleLogout()}
             >
               <LogOut className="h-4 w-4 mr-2" />
               Abmelden
@@ -88,7 +114,7 @@ export default function MeinKontoPage() {
               type="button"
               variant="outline"
               className="w-full sm:w-auto hover:bg-secondary hover:text-secondary-foreground"
-              onClick={() => setLogoutAllOpen(true)}
+              onClick={() => void openLogoutAll()}
             >
               <MonitorSmartphone className="h-4 w-4 mr-2" />
               Auf allen Geräten abmelden
@@ -103,10 +129,20 @@ export default function MeinKontoPage() {
           open={logoutAllOpen}
           onOpenChange={setLogoutAllOpen}
           title="Auf allen Geräten abmelden?"
-          description="Alle Geräte, auf denen Sie angemeldet sind, werden abgemeldet – auch dieses. Danach müssen Sie sich überall neu anmelden."
+          description={`Alle Geräte, auf denen Sie angemeldet sind, werden abgemeldet – auch dieses. Danach müssen Sie sich überall neu anmelden.${unsent > 0 ? ` ${t('unsentLogoutAllHint', { count: unsent })}` : ''}`}
           confirmLabel="Überall abmelden"
           loadingLabel="Wird abgemeldet..."
           onConfirm={handleLogoutAll}
+        />
+
+        <ConfirmDialog
+          open={unsentOpen}
+          onOpenChange={setUnsentOpen}
+          title={t('unsentTitle')}
+          description={t('unsentDescription', { count: unsent })}
+          confirmLabel={t('unsentConfirm')}
+          loadingLabel={t('loggingOut')}
+          onConfirm={logout}
         />
       </div>
     </ConfigPageLayout>
