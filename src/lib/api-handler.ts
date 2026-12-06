@@ -42,11 +42,13 @@ import {
   type ApiFieldError,
 } from '@/lib/api-error-codes'
 import { installZodErrorMap } from '@/lib/i18n/zod-errors'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 // Deutsche Standardtexte für zod-Fehler ohne eigene Meldung (#350)
 installZodErrorMap()
 
 export { API_ROUTES_OHNE_WITHAUTH } from '@/lib/api-routes-ohne-withauth'
+export { apiErrorResponse } from '@/lib/api-error-response'
 
 export {
   API_ERROR_CODES,
@@ -74,19 +76,6 @@ export class ApiError extends Error {
     super(message ?? API_ERROR_DEFAULT_MESSAGES[code])
     this.name = 'ApiError'
   }
-}
-
-/** Fehlerantwort im einheitlichen Format `{ success: false, code, error[, fields] }` */
-export function apiErrorResponse(
-  status: number,
-  code: ApiErrorCode,
-  message: string = API_ERROR_DEFAULT_MESSAGES[code],
-  fields?: ApiFieldError[]
-): NextResponse {
-  return NextResponse.json(
-    { success: false, code, error: message, ...(fields?.length ? { fields } : {}) },
-    { status }
-  )
 }
 
 /** Unerwarteten Fehler loggen und generisch beantworten. */

@@ -19,6 +19,7 @@ import { processCampingplatzDataChecks } from '@/lib/campingplatz-change-check'
 import { refreshAllIcalCaches } from '@/lib/integration-ical'
 import { logger } from '@/lib/logger'
 import { serverError } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 function verifyCronSecret(request: NextRequest): boolean {
   const expected = process.env.INTEGRATION_CRON_SECRET?.trim()
@@ -31,7 +32,7 @@ function verifyCronSecret(request: NextRequest): boolean {
 
 export async function GET(request: NextRequest) {
   if (!verifyCronSecret(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return apiErrorResponse(401, 'unauthorized', 'Unauthorized')
   }
 
   try {
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
     const vacations = await getVacations(db)
     const vacation = findRelevantVacation(vacations)
     if (!vacation) {
-      return NextResponse.json({ error: 'Kein relevanter Urlaub' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub')
     }
     const items = await getPackingItems(db, vacation.id)
     const data = buildTripStatusPayload(vacation, items)

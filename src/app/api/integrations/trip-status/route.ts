@@ -5,6 +5,7 @@ import { getVacation, getVacations } from '@/lib/db/vacations'
 import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { serverError } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!vacation) {
-      return NextResponse.json({ error: 'Kein relevanter Urlaub gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub gefunden')
     }
 
     const items = await getPackingItems(db, vacation.id)

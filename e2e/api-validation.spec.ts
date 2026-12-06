@@ -1473,3 +1473,35 @@ test('Fehlerantworten tragen einen festen Code (#347)', async ({ request }) => {
   const ohneParam = await fehler(await request.get('/api/vacations/transports'), 400)
   expect(ohneParam).toMatchObject({ success: false, code: 'validation' })
 })
+
+test('Routen ohne withAuth liefern ebenfalls einen festen Code (#347)', async ({ request, playwright, baseURL }) => {
+  const fehler = async (res: { status(): number; json(): Promise<unknown> }, status: number) => {
+    expect(res.status()).toBe(status)
+    return (await res.json()) as { success: boolean; code: string; error: string }
+  }
+
+  // Mit Sitzung: Ersteinrichtung gesperrt, Einladung ohne Token, Overpass-Proxy mit ungültigen Koordinaten
+  expect(await fehler(await request.post('/api/auth/bootstrap', { data: {} }), 400)).toMatchObject({
+    success: false,
+    code: 'conflict',
+  })
+  expect((await fehler(await request.get('/api/auth/accept-invite'), 400)).code).toBe('validation')
+  expect((await fehler(await request.get('/api/pitch-orientation?lat=x&lng=y'), 400)).code).toBe('validation')
+
+  const anonym = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+  try {
+    // Unbekanntes Konto – sperrt nicht den Test-Admin
+    const login = await fehler(
+      await anonym.post('/api/auth/login', { data: { email: 'niemand@example.test', password: 'falsch-123' } }),
+      401
+    )
+    expect(login).toMatchObject({ success: false, code: 'invalid_credentials' })
+    // Integrations-Token fehlt
+    expect((await fehler(await anonym.get('/api/integrations/trip-status'), 401)).code).toBe('unauthorized')
+    // requireSession (ohne D1) und requireAuth
+    expect((await fehler(await anonym.get('/api/pitch-orientation?lat=1&lng=1'), 401)).code).toBe('unauthorized')
+    expect((await fehler(await anonym.get('/api/vacations'), 401)).code).toBe('unauthorized')
+  } finally {
+    await anonym.dispose()
+  }
+})

@@ -5,6 +5,7 @@ import { createBookingImportPending } from '@/lib/booking-db'
 import { stripHtml } from '@/lib/booking-email-parser'
 import { legacyNull, parseJsonBody, serverError, zText } from '@/lib/api-handler'
 import { z } from 'zod'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 const importSchema = z.object({
   betreff: zText(1000).nullish().transform(legacyNull),
@@ -35,10 +36,7 @@ export async function POST(request: NextRequest) {
     const absender = body.absender ?? body.from ?? null
     const raw = body.inhalt ?? body.text ?? (body.html ? stripHtml(body.html) : '')
     if (!raw.trim()) {
-      return NextResponse.json(
-        { success: false, error: 'Kein E-Mail-Inhalt' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Kein E-Mail-Inhalt')
     }
 
     const pending = await createBookingImportPending(db, {
@@ -50,10 +48,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!pending) {
-      return NextResponse.json(
-        { success: false, error: 'Import fehlgeschlagen' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Import fehlgeschlagen')
     }
 
     return NextResponse.json({ success: true, data: { id: pending.id } })

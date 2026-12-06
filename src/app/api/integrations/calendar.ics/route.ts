@@ -4,6 +4,7 @@ import { requireIntegrationAuth } from '@/lib/integration-auth'
 import { getOrBuildIcalBody } from '@/lib/integration-ical'
 import { parseIcalView, parseIncludeDeparture } from '@/lib/ical-vacations'
 import { serverError } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,10 +16,7 @@ export async function GET(request: NextRequest) {
 
     const view = parseIcalView(request.nextUrl.searchParams.get('view'))
     if (!view) {
-      return NextResponse.json(
-        { error: 'view muss summary oder stays sein' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'view muss summary oder stays sein')
     }
     const includeDeparture = parseIncludeDeparture(
       request.nextUrl.searchParams.get('include_departure')
