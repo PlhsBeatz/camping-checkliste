@@ -132,10 +132,30 @@ Funktionen mit Fremd-APIs sind optional; fehlt der Schlüssel, meldet die jeweil
 | `GITHUB_TOKEN` | optional | Feedback als GitHub-Issue, Release-Anzeige (fine-grained, Issues R/W) | Feedback und Releases-Anzeige aus |
 | `GITHUB_REPO` | optional | Ziel-Repo für Feedback (`owner/name`) | `PlhsBeatz/camping-checkliste` |
 | `NEXT_PUBLIC_APP_URL` | optional | Basis-URL für Einladungslinks, wenn kein Host-Header vorliegt | Host aus der Anfrage |
+| `MAIL_TRANSPORT` | optional | E-Mail-Versand ([Mail-Schnittstelle](#e-mail-versand-und-buchungsmail-import)); heute nur `none` | `none` – es werden keine Mails verschickt |
 | `LOG_LEVEL` | optional | `debug` · `info` · `warn` · `error` ([docs/monitoring.md](docs/monitoring.md)) | `info` |
 | `EXPORT_R2_BATCH_LIMIT`, `REOPTIMIZE_*` | optional | Stellschrauben für Export und Foto-Nachoptimierung (Free-Tier-Grenzen) | kleine Standardwerte |
 
 Bindings (in `wrangler.jsonc`, keine Secrets): `DB` (D1), `CAMPING_PHOTOS` (R2), `PACKING_SYNC_DO` (Durable Object), `ASSETS`.
+
+### E-Mail-Versand und Buchungsmail-Import
+
+**Versand** läuft über die Schnittstelle `MailTransport` (`src/lib/mail/mail-transport.ts`, `send({ to, subject, text, html })`), ausgewählt per `MAIL_TRANSPORT`:
+
+| Wert | Stand | Variablen |
+|---|---|---|
+| `none` | Standard, umgesetzt – verschickt nichts (Einladungslinks werden von Hand geteilt) | – |
+| `smtp` | geplant – beliebiger Anbieter über TCP-Sockets (`cloudflare:sockets`, STARTTLS) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+| `http` | geplant – HTTP-API eines Versanddienstes (z. B. Brevo, Postmark, Resend) | `MAIL_HTTP_PROVIDER`, `MAIL_HTTP_API_KEY`, `MAIL_FROM` |
+| `cloudflare` | geplant – Cloudflare Email Service (`send_email`-Binding) | `MAIL_FROM` |
+
+Unbekannte Werte fallen mit einer Warnung im Log auf `none` zurück.
+
+**Empfang** (Buchungsimport) läuft über Cloudflare Email Routing auf den Worker (`email()` in `worker.ts`). Angenommen werden nur Mails bekannter Absender:
+- **immer** die Login-Adressen der Konten, die Urlaube bearbeiten dürfen (Inhaber und Admins, Fähigkeit `canImportBookingMail`) – das deckt das Weiterleiten aus dem eigenen Postfach ab, auch automatisch (z. B. Gmail, `+…`-Zusatz wird ignoriert);
+- **zusätzlich** die unter *Einstellungen → Integrationen → Buchungsmails: erlaubte Absender* eingetragenen Adressen oder `@domain` (inkl. Subdomains), z. B. ein weiteres Postfach oder ein Campingplatz, der direkt an die Import-Adresse schickt.
+
+Geprüft werden Umschlag-Absender und `From:`-Kopf. Mails unbekannter Absender werden ohne Rückmeldung verworfen, mit Domain im Log vermerkt (`Buchungsmail von unbekanntem Absender verworfen`) und auf der Einstellungskarte gezählt (Anzahl, letzte Domain). Hinweis: Absenderangaben lassen sich fälschen – die Prüfung hält Zufallstreffer und Kosten fern, ersetzt aber keine SPF-/DKIM-Auswertung.
 
 ### Build (GitHub Actions bzw. `.env.local`)
 

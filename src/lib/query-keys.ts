@@ -86,6 +86,9 @@ export const queryKeys = {
   verbrauchMessungen: {
     list: ['verbrauch-messungen', 'list'] as const,
   },
+  integrationen: {
+    buchungsmailAbsender: ['integrationen', 'buchungsmail-absender'] as const,
+  },
   apiNutzung: {
     list: ['api-nutzung', 'list'] as const,
   },

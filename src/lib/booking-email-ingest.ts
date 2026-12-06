@@ -9,6 +9,13 @@ import {
   BOOKING_EML_MAX_R2_BYTES,
   extractEmailBodies,
 } from './booking-email-extract'
+import { logger } from './logger'
+import {
+  absenderDomain,
+  absenderErlaubt,
+  ladeAbsenderRegeln,
+  zaehleVerworfeneBuchungsmail,
+} from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
 
@@ -22,8 +29,28 @@ function truncateText(text: string | null | undefined): string | null {
 export async function ingestBookingEmail(
   message: ForwardableEmailMessage,
   env: { DB: D1Database; CAMPING_PHOTOS?: R2Bucket }
-): Promise<void> {
+): Promise<'importiert' | 'abgelehnt'> {
   try {
+    // Absenderprüfung (#353) vor dem Lesen der Mail – unbekannte Absender lösen weder
+    // Speicher- noch KI-Kosten aus. Verworfen wird still (kein Bounce, der die Adresse bestätigt).
+    const headerFrom = message.headers.get('from')
+    const regeln = await ladeAbsenderRegeln(env.DB)
+    if (!absenderErlaubt(regeln, [message.from, headerFrom])) {
+      const kopfDomain = absenderDomain(headerFrom)
+      const umschlagDomain = absenderDomain(message.from)
+      logger.warn('Buchungsmail von unbekanntem Absender verworfen', undefined, {
+        handler: 'email',
+        umschlagDomain,
+        kopfDomain,
+      })
+      try {
+        await zaehleVerworfeneBuchungsmail(env.DB, kopfDomain ?? umschlagDomain)
+      } catch (err) {
+        logger.warn('Zähler verworfener Buchungsmails nicht aktualisiert', err, { handler: 'email' })
+      }
+      return 'abgelehnt'
+    }
+
     const rawBuffer = await new Response(message.raw).arrayBuffer()
     const headerSubject = decodeMimeHeaderValue(message.headers.get('subject'))
 
@@ -74,6 +101,7 @@ export async function ingestBookingEmail(
         console.warn('R2 eml store failed:', e)
       }
     }
+    return 'importiert'
   } catch (error) {
     console.error('ingestBookingEmail failed:', error)
     throw error
