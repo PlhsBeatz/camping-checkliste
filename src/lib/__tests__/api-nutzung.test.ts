@@ -29,7 +29,7 @@ describe('API-Nutzung (#352)', () => {
     )
 
     expect(prepare).toHaveBeenCalledTimes(1)
-    expect(prepare.mock.calls[0][0]).toContain('ON CONFLICT (COALESCE(mandant_id')
+    expect(prepare.mock.calls[0]?.[0]).toContain('ON CONFLICT (COALESCE(mandant_id')
     expect(bind).toHaveBeenCalledWith(null, 'openrouter', 'platzplan', '2026-12', 1, 120, 0, 57)
   })
 })
