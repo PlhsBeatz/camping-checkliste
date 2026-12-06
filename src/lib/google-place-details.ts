@@ -1,4 +1,5 @@
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 export type GooglePlaceSnapshot = {
   name: string | null
@@ -68,7 +69,7 @@ export async function fetchGooglePlaceSnapshot(
 
   const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=de`
   try {
-    const res = await fetch(url, {
+    const res = await googleFetch('places_details', url, {
       method: 'GET',
       headers: {
         'X-Goog-Api-Key': apiKey,

@@ -10,6 +10,8 @@
  * Zweite API (Legacy) lieferte dieselben Motive mit anderen Referenz-Strings → Dubletten; daher nur New API.
  */
 
+import { googleFetch } from '@/lib/google-api-fetch'
+
 export type PlacePhotoPickerEntry = { name: string; authorAttributions?: string[] }
 
 type NewApiPhoto = {
@@ -66,7 +68,7 @@ export async function fetchNewPlacePhotosOnly(
   apiKey: string
 ): Promise<PlacePhotoPickerEntry[]> {
   const detailsUrl = `https://places.googleapis.com/v1/places/${encodeURIComponent(rawPlaceId)}`
-  const detailsRes = await fetch(detailsUrl, {
+  const detailsRes = await googleFetch('places_details', detailsUrl, {
     headers: {
       'X-Goog-Api-Key': apiKey,
       'X-Goog-FieldMask': 'photos',

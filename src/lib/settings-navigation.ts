@@ -58,6 +58,7 @@ export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
     items: [
       { label: 'Datensicherung', href: '/einstellungen/datensicherung', systemAdminOnly: true },
       { label: 'Integrationen', href: '/einstellungen/integrationen', systemAdminOnly: true },
+      { label: 'API-Nutzung', href: '/einstellungen/api-nutzung', systemAdminOnly: true },
     ],
   },
 ]

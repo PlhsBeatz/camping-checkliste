@@ -4,6 +4,7 @@ import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
 import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { DEFAULT_LOCALE } from '@/i18n/config'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 const linkSchema = z.object({ url: zText(2000).nullish().transform(legacyNull) })
 
@@ -254,7 +255,7 @@ export const POST = withAuth(
     // 1) Wenn wir eine Place-ID haben: zuerst Place Details API (New), bei Fehler Legacy API (unterstützt 0x-Place-IDs)
     if (placeId) {
       const detailsUrl = `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=de`
-      const detailsRes = await fetch(detailsUrl, {
+      const detailsRes = await googleFetch('places_details', detailsUrl, {
         method: 'GET',
         headers: {
           'X-Goog-Api-Key': apiKey,
@@ -275,7 +276,7 @@ export const POST = withAuth(
           'name,formatted_address,geometry,address_components,website,formatted_phone_number,international_phone_number,opening_hours'
         )
         legacyUrl.searchParams.set('language', DEFAULT_LOCALE)
-        const legacyRes = await fetch(legacyUrl.toString())
+        const legacyRes = await googleFetch('places_details_legacy', legacyUrl.toString())
         if (legacyRes.ok) {
           const legacyJson = (await legacyRes.json()) as {
             status: string
@@ -385,7 +386,7 @@ export const POST = withAuth(
           }
         }
 
-        const searchRes = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        const searchRes = await googleFetch('places_text_search', 'https://places.googleapis.com/v1/places:searchText', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

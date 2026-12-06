@@ -16,6 +16,7 @@ const MATRIX: Record<string, [RollenFaehigkeit, Record<UserRole, boolean>]> = {
   canManageIntegrations: [F.canManageIntegrations, { system_admin: true, admin: false, standard: false }],
   canManageBackups: [F.canManageBackups, { system_admin: true, admin: false, standard: false }],
   canAccessSystemSettings: [F.canAccessSystemSettings, { system_admin: true, admin: false, standard: false }],
+  canViewApiNutzung: [F.canViewApiNutzung, { system_admin: true, admin: false, standard: false }],
   canSeeAllVacations: [F.canSeeAllVacations, { system_admin: true, admin: true, standard: false }],
   canEditVacations: [F.canEditVacations, { system_admin: true, admin: true, standard: false }],
   canPackForAll: [F.canPackForAll, { system_admin: true, admin: true, standard: false }],

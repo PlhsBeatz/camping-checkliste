@@ -626,6 +626,7 @@ async function discoverPlatzplanWithAi(
 ): Promise<{ urls: string[]; begruendung: string }> {
   const run = async (useWeb: boolean) =>
     chatJson({
+      modul: 'platzplan',
       apiKey,
       system: DISCOVER_SYSTEM,
       user: `Campingplatz: ${campingplatzName}\nWebsite: ${website}\n\nWelche URLs führen zum aktuellen Platzplan?`,
@@ -686,6 +687,7 @@ async function pickWithAi(
     .map((n) => `- ${n.url} (${n.text || 'nav'})`)
     .join('\n')
   const result = await chatJson({
+    modul: 'platzplan',
     apiKey,
     system: PICK_SYSTEM,
     user: `Campingplatz: ${campingplatzName}\n\nKandidaten:\n${candText}\n\nWeitere Navigationslinks:\n${navText || '(keine)'}`,
@@ -742,6 +744,7 @@ async function discoverOfficialWebsiteWithAi(
 ): Promise<string | null> {
   try {
     const result = await chatJson({
+      modul: 'platzplan',
       apiKey,
       system: `Du findest die offizielle Website eines Campingplatzes.
 JSON: {"url":"https://... oder null"}.

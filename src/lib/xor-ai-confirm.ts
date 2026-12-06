@@ -57,6 +57,7 @@ export async function confirmXorCandidatesWithAi<T extends XorCand>(
 
   try {
     const result = await chatJson({
+      modul: 'xor_bestaetigung',
       apiKey,
       system: SYSTEM,
       user: `Kandidaten:\n${list}`,
