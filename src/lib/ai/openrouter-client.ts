@@ -3,6 +3,8 @@
  * Feature-Code entscheidet über trigger 'auto' | 'explicit'.
  */
 
+import { trackApiNutzung, usdZuMikro, type OpenRouterModul } from '@/lib/db/api-nutzung'
+
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 /** Nachfolger von gpt-4o-mini (API-Abschaltung 14.01.2027). */
 export const OPENROUTER_DEFAULT_MODEL = 'openai/gpt-6-luna'
@@ -29,10 +31,14 @@ export type OpenRouterUsage = {
   prompt_tokens?: number
   completion_tokens?: number
   total_tokens?: number
+  /** Kosten in USD (Usage Accounting, #352) */
+  cost?: number
 }
 
 export type ChatJsonInput = {
   apiKey: string
+  /** Funktion für die Nutzungsmessung (#352) */
+  modul: OpenRouterModul
   system: string
   user: string | OpenRouterContentPart[]
   model?: string
@@ -80,6 +86,8 @@ export async function chatJson(input: ChatJsonInput): Promise<ChatJsonResult> {
     temperature: input.temperature ?? 0.1,
     reasoning: { effort: reasoningEffort },
     response_format: { type: 'json_object' },
+    // Usage Accounting: Token und Kosten in der Antwort (#352)
+    usage: { include: true },
     messages: [
       { role: 'system', content: input.system },
       { role: 'user', content: userContent },
@@ -114,6 +122,13 @@ export async function chatJson(input: ChatJsonInput): Promise<ChatJsonResult> {
     usage?: OpenRouterUsage
     model?: string
   }
+  trackApiNutzung({
+    anbieter: 'openrouter',
+    modul: input.modul,
+    tokensEin: data.usage?.prompt_tokens,
+    tokensAus: data.usage?.completion_tokens,
+    kostenMikroUsd: usdZuMikro(data.usage?.cost),
+  })
   const content = data.choices?.[0]?.message?.content
   if (!content) throw new Error('Leere KI-Antwort')
 

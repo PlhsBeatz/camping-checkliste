@@ -86,6 +86,9 @@ export const queryKeys = {
   verbrauchMessungen: {
     list: ['verbrauch-messungen', 'list'] as const,
   },
+  apiNutzung: {
+    list: ['api-nutzung', 'list'] as const,
+  },
   rastplaetze: {
     all: ['rastplaetze'] as const,
     list: (includeArchived: boolean) => ['rastplaetze', 'list', { includeArchived }] as const,

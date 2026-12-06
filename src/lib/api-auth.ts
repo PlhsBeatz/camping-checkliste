@@ -11,6 +11,7 @@ import { getUserById } from '@/lib/db/users'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
   canManageBackups,
+  canViewApiNutzung,
   canManageIntegrations,
   canReadOptimierung,
   canReadWartung,
@@ -77,6 +78,12 @@ export function requireFaehigkeit(
 /** Integrationen (Tokens, Webhooks, Kalender-Feed, manueller Cron) */
 export const requireManageIntegrations = requireFaehigkeit(
   canManageIntegrations,
+  'Keine Berechtigung (System-Admin erforderlich)'
+)
+
+/** Nutzung kostenpflichtiger APIs einsehen (#352) */
+export const requireViewApiNutzung = requireFaehigkeit(
+  canViewApiNutzung,
   'Keine Berechtigung (System-Admin erforderlich)'
 )
 

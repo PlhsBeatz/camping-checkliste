@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import { withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 const MAX_WIDTH = 1600
 const DEFAULT_WIDTH = 400
@@ -31,7 +32,7 @@ export const GET = withAuth(
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(name, maxWidthPx, apiKey)
-    const upstream = await fetch(googleUrl, {
+    const upstream = await googleFetch('places_photo', googleUrl, {
       redirect: 'follow',
       headers: { Accept: 'image/*' },
     })

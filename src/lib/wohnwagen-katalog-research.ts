@@ -746,6 +746,7 @@ export async function researchAndUpsertWohnwagenKatalog(
       : ' Maße bevorzugt von der Hersteller-Website.'
 
   const ai = await chatJson({
+    modul: 'wohnwagen_katalog',
     apiKey: input.apiKey,
     system: SYSTEM,
     user: `Finde Maße (Gesamtlänge MIT Deichsel UND Aufbaulänge OHNE Deichsel, Breite) und direkte Grundriss-Bild-URLs für: ${hersteller} ${modell}${yearHint}.${domainHint}

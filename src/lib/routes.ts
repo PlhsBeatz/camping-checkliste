@@ -11,6 +11,7 @@ import {
   CampingplatzSegmentRouteCacheEntry,
 } from '@/lib/db/types'
 import { isUsableRoutePolyline, isHomeRouteCacheComplete } from '@/lib/route-polyline'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -80,7 +81,7 @@ export async function callGoogleDirections(
   url.searchParams.set('key', apiKey)
   url.searchParams.set('mode', 'driving')
 
-  const res = await fetch(url.toString())
+  const res = await googleFetch('directions', url.toString())
   if (!res.ok) return null
 
   type DirectionsLeg = {
@@ -133,7 +134,7 @@ export async function callGoogleDistanceMatrix(
   url.searchParams.set('key', apiKey)
   url.searchParams.set('mode', 'driving')
 
-  const res = await fetch(url.toString())
+  const res = await googleFetch('distance_matrix', url.toString())
   if (!res.ok) {
     return null
   }

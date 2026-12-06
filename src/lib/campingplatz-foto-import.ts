@@ -1,4 +1,5 @@
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 const IMPORT_MAX_PX = 1600
 
@@ -15,7 +16,7 @@ export async function fetchGooglePlacePhotoBytes(opts: {
   googlePhotoName: string
 }): Promise<{ data: Uint8Array; contentType: string } | null> {
   const url = buildPlacesPhotoMediaUrl(opts.googlePhotoName, IMPORT_MAX_PX, opts.apiKey)
-  const res = await fetch(url, { redirect: 'follow', headers: { Accept: 'image/*' } })
+  const res = await googleFetch('places_photo', url, { redirect: 'follow', headers: { Accept: 'image/*' } })
   if (!res.ok) return null
   const buf = new Uint8Array(await res.arrayBuffer())
   if (buf.byteLength === 0) return null

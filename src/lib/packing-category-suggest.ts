@@ -151,6 +151,7 @@ async function aiSuggest(
     .map((c) => `- ${c.id} | ${c.hauptkategorie_titel} / ${c.titel}`)
     .join('\n')
   const result = await chatJson({
+    modul: 'kategorievorschlag',
     apiKey,
     system: CATEGORY_SYSTEM,
     user: `Gegenstand: ${name}\n\nKategorien:\n${list}`,

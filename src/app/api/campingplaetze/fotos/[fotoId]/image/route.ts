@@ -4,6 +4,7 @@ import { getCampingPhotosR2 } from '@/lib/db/client'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import { withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 /** Ungültige Breite → Standard 800 (vorher wurde NaN an die Bildverarbeitung gereicht) */
 const imageQuery = z.object({
@@ -68,7 +69,7 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(googleName, maxWidthPx, apiKey)
-    const upstream = await fetch(googleUrl, { redirect: 'follow', headers: { Accept: 'image/*' } })
+    const upstream = await googleFetch('places_photo', googleUrl, { redirect: 'follow', headers: { Accept: 'image/*' } })
     if (!upstream.ok) {
       return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 })
     }

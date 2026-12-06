@@ -8,6 +8,7 @@ import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
 import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
+import { googleFetch } from '@/lib/google-api-fetch'
 
 const nearbySchema = z.object({ lat: zLat.nullish().transform(legacyNull), lng: zLng.nullish().transform(legacyNull), radius: z.number().min(0).max(50_000).nullish().transform(legacyNull) })
 
@@ -126,7 +127,7 @@ export const POST = withAuth(
 
     const radius = Math.min(Math.max(body.radius ?? 150, 50), 500)
 
-    const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+    const res = await googleFetch('places_nearby', 'https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

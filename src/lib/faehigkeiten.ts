@@ -66,6 +66,11 @@ export function canManageBackups(a: MitRolle): boolean {
   return isSystemAdminRole(a.role)
 }
 
+/** Nutzung kostenpflichtiger APIs (Google, OpenRouter) einsehen (#352) */
+export function canViewApiNutzung(a: MitRolle): boolean {
+  return isSystemAdminRole(a.role)
+}
+
 /** System-Bereich der Einstellungen sichtbar (Integrationen, Datensicherung) */
 export function canAccessSystemSettings(a: MitRolle): boolean {
   return canManageIntegrations(a) || canManageBackups(a)

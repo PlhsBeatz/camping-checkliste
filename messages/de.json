@@ -122,5 +122,37 @@
     "unsentConfirm": "Trotzdem abmelden",
     "loggingOut": "Wird abgemeldet…",
     "unsentLogoutAllHint": "{count, plural, one {# ungesendete Änderung geht} other {# ungesendete Änderungen gehen}} dabei verloren."
+  },
+  "apiNutzung": {
+    "intro": "Aufrufe kostenpflichtiger Dienste je Monat. OpenRouter meldet Token und Kosten selbst; bei Google wird nur die Zahl der Aufrufe je Abrechnungsposten (SKU) gezählt – die Kosten stehen in der Google Cloud Console.",
+    "loading": "API-Nutzung wird geladen",
+    "loadFailed": "API-Nutzung konnte nicht geladen werden.",
+    "noPermission": "Diese Übersicht ist nur für Inhaber sichtbar.",
+    "empty": "Noch keine Aufrufe erfasst.",
+    "anbieterLabel": "Anbieter",
+    "modulLabel": "Funktion",
+    "aufrufe": "Aufrufe",
+    "tokens": "Token (ein/aus)",
+    "kosten": "Kosten",
+    "tokensValue": "{ein} / {aus}",
+    "monthTotal": "Summe: {kosten}",
+    "anbieter": {
+      "google": "Google",
+      "openrouter": "OpenRouter"
+    },
+    "modul": {
+      "buchungsanalyse": "Buchungsanalyse",
+      "kategorievorschlag": "Kategorievorschlag",
+      "platzplan": "Platzplan-Recherche",
+      "wohnwagen_katalog": "Wohnwagen-Katalog",
+      "xor_bestaetigung": "XOR-Bestätigung",
+      "places_details": "Places: Details",
+      "places_details_legacy": "Places: Details (Legacy)",
+      "places_text_search": "Places: Textsuche",
+      "places_nearby": "Places: Umgebungssuche",
+      "places_photo": "Places: Fotos",
+      "directions": "Routen (Directions)",
+      "distance_matrix": "Distance Matrix"
+    }
   }
 }
