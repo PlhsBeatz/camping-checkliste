@@ -151,7 +151,11 @@ Bindings (in `wrangler.jsonc`, keine Secrets): `DB` (D1), `CAMPING_PHOTOS` (R2),
 
 Unbekannte Werte fallen mit einer Warnung im Log auf `none` zurück.
 
-**Empfang** (Buchungsimport) läuft über Cloudflare Email Routing auf den Worker (`email()` in `worker.ts`). Unter *Einstellungen → Integrationen → Buchungsmails: erlaubte Absender* legt der Inhaber fest, welche Absender angenommen werden – volle Adresse oder `@domain` (inkl. Subdomains). Geprüft werden Umschlag-Absender und `From:`-Kopf; bei automatischer Weiterleitung (z. B. Gmail) daher auch das weiterleitende Postfach eintragen. Mails unbekannter Absender werden ohne Rückmeldung verworfen und mit Domain im Log vermerkt (`Buchungsmail von unbekanntem Absender verworfen`). Ist die Liste leer, wird wie bisher jede Mail angenommen.
+**Empfang** (Buchungsimport) läuft über Cloudflare Email Routing auf den Worker (`email()` in `worker.ts`). Angenommen werden nur Mails bekannter Absender:
+- **immer** die Login-Adressen der Konten, die Urlaube bearbeiten dürfen (Inhaber und Admins, Fähigkeit `canImportBookingMail`) – das deckt das Weiterleiten aus dem eigenen Postfach ab, auch automatisch (z. B. Gmail, `+…`-Zusatz wird ignoriert);
+- **zusätzlich** die unter *Einstellungen → Integrationen → Buchungsmails: erlaubte Absender* eingetragenen Adressen oder `@domain` (inkl. Subdomains), z. B. ein weiteres Postfach oder ein Campingplatz, der direkt an die Import-Adresse schickt.
+
+Geprüft werden Umschlag-Absender und `From:`-Kopf. Mails unbekannter Absender werden ohne Rückmeldung verworfen, mit Domain im Log vermerkt (`Buchungsmail von unbekanntem Absender verworfen`) und auf der Einstellungskarte gezählt (Anzahl, letzte Domain). Hinweis: Absenderangaben lassen sich fälschen – die Prüfung hält Zufallstreffer und Kosten fern, ersetzt aber keine SPF-/DKIM-Auswertung.
 
 ### Build (GitHub Actions bzw. `.env.local`)
 

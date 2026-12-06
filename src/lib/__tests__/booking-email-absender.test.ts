@@ -5,6 +5,7 @@ import {
   absenderErlaubt,
   normalizeAbsenderAdresse,
   normalizeAbsenderEintrag,
+  ladeKontoAbsender,
   parseAbsenderListe,
 } from '@/lib/booking-email-absender'
 import { ingestBookingEmail } from '@/lib/booking-email-ingest'
@@ -41,8 +42,24 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
     expect(absenderErlaubt(liste, ['x@nicht-sonnenhof.de', null])).toBe(false)
   })
 
-  it('leere Liste erlaubt alles (Verhalten wie bisher)', () => {
-    expect(absenderErlaubt([], ['wer@auch-immer.de'])).toBe(true)
+  it('ohne Regeln ist nichts erlaubt', () => {
+    expect(absenderErlaubt([], ['wer@auch-immer.de'])).toBe(false)
+  })
+
+  it('Konto-Adressen: nur Konten mit canImportBookingMail, normalisiert', async () => {
+    const db = {
+      prepare: () => ({
+        all: async () => ({
+          results: [
+            { email: 'Inhaber@Example.org', role: 'system_admin' },
+            { email: 'admin@example.org', role: 'admin' },
+            { email: 'kind@example.org', role: 'standard' },
+            { email: 'alt@example.org', role: 'unbekannt' },
+          ],
+        }),
+      }),
+    } as unknown as D1Database
+    await expect(ladeKontoAbsender(db)).resolves.toEqual(['admin@example.org', 'inhaber@example.org'])
   })
 
   it('Logs zeigen nur die Domain', () => {
@@ -55,6 +72,7 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
       prepare: vi.fn((sql: string) => {
         statements.push(sql)
         return {
+          all: async () => ({ results: [{ email: 'ich@gmail.com', role: 'admin' }] }),
           bind: () => ({
             first: async () => ({ wert: JSON.stringify(['@sonnenhof.de']) }),
             run: async () => ({}),
@@ -71,8 +89,12 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
     } as unknown as ForwardableEmailMessage
 
     await expect(ingestBookingEmail(message, { DB: db })).resolves.toBe('abgelehnt')
-    expect(statements).toHaveLength(1)
-    expect(statements[0]).toContain('FROM app_einstellungen')
+    expect(statements).toHaveLength(3)
+    expect(statements[0]).toContain('FROM users')
+    expect(statements[1]).toContain('FROM app_einstellungen')
+    // Zähler verworfener Mails, keine Speicherung der Mail
+    expect(statements[2]).toContain('INSERT INTO app_einstellungen')
+    expect(statements.some((q) => q.includes('booking_import_pending'))).toBe(false)
     expect(raw.getReader).not.toHaveBeenCalled()
     expect(warn.mock.calls.join(' ')).toContain('fremd.de')
     expect(warn.mock.calls.join(' ')).not.toContain('spam@')

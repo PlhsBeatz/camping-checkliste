@@ -8,6 +8,8 @@ import type { D1Database } from '@cloudflare/workers-types'
 export const APP_EINSTELLUNG = {
   /** Erlaubte Absender des Buchungsmail-Imports (Adressen oder `@domain`) */
   buchungsmailErlaubteAbsender: 'buchungsmail.erlaubte_absender',
+  /** Zähler verworfener Buchungsmails: `{ anzahl, zuletztAm, zuletztDomain }` */
+  buchungsmailVerworfen: 'buchungsmail.verworfen',
 } as const
 
 export type AppEinstellungSchluessel = (typeof APP_EINSTELLUNG)[keyof typeof APP_EINSTELLUNG]
@@ -37,4 +39,8 @@ export async function setAppEinstellung(
     )
     .bind(schluessel, JSON.stringify(wert))
     .run()
+}
+
+export async function deleteAppEinstellung(db: D1Database, schluessel: AppEinstellungSchluessel): Promise<void> {
+  await db.prepare('DELETE FROM app_einstellungen WHERE schluessel = ?').bind(schluessel).run()
 }

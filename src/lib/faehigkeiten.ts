@@ -86,6 +86,14 @@ export function canEditVacations(a: MitRolle): boolean {
   return isAdminRole(a.role)
 }
 
+/**
+ * Buchungsmails an die Import-Adresse schicken (#353): Die Login-Adressen dieser Konten
+ * sind beim Buchungsmail-Import immer erlaubte Absender. Wer Urlaube bearbeitet, spielt auch Buchungen ein.
+ */
+export function canImportBookingMail(a: MitRolle): boolean {
+  return canEditVacations(a)
+}
+
 /** In jeder Packliste für alle packen, abhaken und freigeben (auch pauschal und für jeden Haushalt) */
 export function canPackForAll(a: MitRolle): boolean {
   return isAdminRole(a.role)

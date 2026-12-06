@@ -157,16 +157,20 @@
   },
   "buchungsmailAbsender": {
     "title": "Buchungsmails: erlaubte Absender",
-    "description": "Nur Mails dieser Absender werden in den Buchungsimport übernommen; alle anderen werden verworfen und protokolliert.",
-    "label": "Absender (eine Angabe pro Zeile)",
+    "description": "Mails an die Import-Adresse werden nur von diesen Absendern übernommen; alle anderen werden verworfen und protokolliert.",
+    "label": "Zusätzlich erlaubt (eine Angabe pro Zeile)",
     "placeholder": "buchung@campingplatz.de\n@campingplatz-anbieter.de\nich@gmail.com",
-    "hint": "Volle Adresse oder @domain (gilt auch für Subdomains). Bei automatischer Weiterleitung auch das weiterleitende Postfach eintragen.",
-    "emptyWarning": "Keine Absender eingetragen – derzeit wird jede Mail an die Import-Adresse angenommen.",
+    "hint": "Volle Adresse oder @domain (gilt auch für Subdomains), z. B. ein weiteres Postfach oder ein Campingplatz, der direkt an die Import-Adresse schickt.",
     "invalid": "Ungültige Angaben: {werte}",
     "save": "Speichern",
     "saving": "Wird gespeichert…",
     "saved": "Gespeichert.",
     "saveFailed": "Speichern fehlgeschlagen.",
-    "loadFailed": "Einstellung konnte nicht geladen werden."
+    "loadFailed": "Einstellung konnte nicht geladen werden.",
+    "kontenLabel": "Immer erlaubt: Konten mit Recht auf Urlaubsbearbeitung",
+    "kontenHint": "Login-Adressen von Inhaber und Admins – passen auch bei automatischer Weiterleitung aus diesem Postfach.",
+    "verworfen": "{anzahl, plural, one {# Mail} other {# Mails}} von unbekannten Absendern verworfen, zuletzt am {datum}{domain, select, none {} other { von @{domain}}}.",
+    "verworfenReset": "Zähler zurücksetzen",
+    "verworfenNone": "Bisher keine Mails verworfen."
   }
 }

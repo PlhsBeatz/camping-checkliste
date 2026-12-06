@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { gotoHydrated } from './helpers'
+import { ADMIN, gotoHydrated } from './helpers'
 
 const URL = '/api/integrations/booking-mail-absender'
 
@@ -18,18 +18,24 @@ test('Buchungsmail-Absender: Route und Einstellungskarte', async ({ page, reques
   expect(badBody.code).toBe('validation')
   expect(badBody.fields[0].path).toBe('absender.0')
 
-  const get = await request.get(URL)
-  expect((await get.json()).data.absender).toEqual(['buchung@platz.de', '@anbieter.de'])
+  const get = (await (await request.get(URL)).json()).data
+  expect(get.absender).toEqual(['buchung@platz.de', '@anbieter.de'])
+  // Konto-Adressen (Inhaber/Admins) sind immer erlaubt
+  expect(get.konten).toContain(ADMIN.email)
+  expect(get.verworfen).toBeNull()
+  expect((await request.delete(URL)).status()).toBe(200)
 
   await gotoHydrated(page, '/einstellungen/integrationen')
-  const feld = page.getByLabel('Absender (eine Angabe pro Zeile)')
+  const feld = page.getByLabel('Zusätzlich erlaubt (eine Angabe pro Zeile)')
   await expect(feld).toHaveValue('buchung@platz.de\n@anbieter.de')
 
-  // Über die Oberfläche leeren → Hinweis, dass alles angenommen wird
+  await expect(page.getByRole('list', { name: 'Immer erlaubt', exact: false }).getByText(ADMIN.email)).toBeVisible()
+  await expect(page.getByText('Bisher keine Mails verworfen.')).toBeVisible()
+
+  // Über die Oberfläche leeren
   await feld.fill('')
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(page.getByText('Gespeichert.')).toBeVisible()
-  await expect(page.getByText('Keine Absender eingetragen', { exact: false })).toBeVisible()
   expect((await (await request.get(URL)).json()).data.absender).toEqual([])
   expect(errors).toEqual([])
 })

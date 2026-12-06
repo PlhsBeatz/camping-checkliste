@@ -1,17 +1,21 @@
 /**
  * Absenderprüfung des Buchungsmail-Imports (#353).
  *
- * Erlaubt sind Einträge als volle Adresse (`buchung@platz.de`) oder als Domain (`@platz.de`,
- * trifft auch Subdomains). Geprüft werden Umschlag-Absender (`message.from`) und `From:`-Kopf:
- * Bei automatischer Weiterleitung (z. B. Gmail) steht im Umschlag das weiterleitende Postfach
- * (oft mit `+caf_…`-Zusatz), im Kopf der ursprüngliche Absender.
+ * Immer erlaubt sind die Login-Adressen der Konten mit der Fähigkeit `canImportBookingMail`
+ * (in 2.0.0: je Mandant). Zusätzlich erlaubt die Liste in den Einstellungen weitere Absender –
+ * als volle Adresse (`buchung@platz.de`) oder Domain (`@platz.de`, trifft auch Subdomains).
  *
- * Leere Liste: alle Absender erlaubt (Verhalten wie vor #353) – die Einstellungsseite weist darauf hin.
+ * Geprüft werden Umschlag-Absender (`message.from`) und `From:`-Kopf: Bei automatischer
+ * Weiterleitung (z. B. Gmail) steht im Umschlag das weiterleitende Postfach (oft mit
+ * `+caf_…`-Zusatz, der ignoriert wird), im Kopf der ursprüngliche Absender.
+ *
  * Bewusst ohne schwere Imports (läuft im E-Mail-Handler des Workers).
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { APP_EINSTELLUNG, getAppEinstellung } from '@/lib/db/app-einstellungen'
+import { canImportBookingMail } from '@/lib/faehigkeiten'
+import { USER_ROLES, type UserRole } from '@/lib/user-roles'
 
 export const MAX_ERLAUBTE_ABSENDER = 100
 
@@ -63,16 +67,67 @@ function trifft(eintrag: string, adresse: string): boolean {
   return domain === ziel || domain.endsWith(`.${ziel}`)
 }
 
-/** Mindestens eine der Absenderangaben steht auf der Liste (leere Liste: alles erlaubt) */
-export function absenderErlaubt(liste: readonly string[], absender: Array<string | null | undefined>): boolean {
-  if (liste.length === 0) return true
+/** Mindestens eine der Absenderangaben passt auf eine Regel (keine Regeln: nichts erlaubt) */
+export function absenderErlaubt(regeln: readonly string[], absender: Array<string | null | undefined>): boolean {
+  if (regeln.length === 0) return false
   const adressen = absender.map(normalizeAbsenderAdresse).filter((a): a is string => !!a)
-  return adressen.some((a) => liste.some((e) => trifft(e, a)))
+  return adressen.some((a) => regeln.some((e) => trifft(e, a)))
 }
 
+/** Zusätzlich eingetragene Absender aus den Einstellungen */
 export async function ladeErlaubteAbsender(db: D1Database): Promise<string[]> {
   const wert = await getAppEinstellung<unknown>(db, APP_EINSTELLUNG.buchungsmailErlaubteAbsender)
   return Array.isArray(wert) ? wert.filter((x): x is string => typeof x === 'string') : []
+}
+
+/** Login-Adressen der Konten, die Buchungsmails schicken dürfen – immer erlaubt */
+export async function ladeKontoAbsender(db: D1Database): Promise<string[]> {
+  const res = await db.prepare('SELECT email, role FROM users').all<{ email: string; role: string }>()
+  const adressen: string[] = []
+  for (const u of res.results ?? []) {
+    if (!(USER_ROLES as readonly string[]).includes(u.role)) continue
+    if (!canImportBookingMail({ role: u.role as UserRole })) continue
+    const a = normalizeAbsenderAdresse(u.email)
+    if (a && !adressen.includes(a)) adressen.push(a)
+  }
+  return adressen.sort()
+}
+
+/** Alle Regeln für die Prüfung: Konto-Adressen + Liste aus den Einstellungen */
+export async function ladeAbsenderRegeln(db: D1Database): Promise<string[]> {
+  const [konten, liste] = await Promise.all([ladeKontoAbsender(db), ladeErlaubteAbsender(db)])
+  return [...konten, ...liste]
+}
+
+export interface VerworfeneBuchungsmails {
+  anzahl: number
+  zuletztAm: string
+  zuletztDomain: string | null
+}
+
+/** Verworfene Mail zählen – ein UPSERT, damit die Einstellungsseite fehlende Regeln zeigt */
+export async function zaehleVerworfeneBuchungsmail(db: D1Database, domain: string | null): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO app_einstellungen (schluessel, wert)
+       VALUES (?, json_object('anzahl', 1, 'zuletztAm', ?, 'zuletztDomain', ?))
+       ON CONFLICT (schluessel) DO UPDATE SET
+         wert = json_set(
+           wert,
+           '$.anzahl', COALESCE(json_extract(wert, '$.anzahl'), 0) + 1,
+           '$.zuletztAm', json_extract(excluded.wert, '$.zuletztAm'),
+           '$.zuletztDomain', json_extract(excluded.wert, '$.zuletztDomain')
+         ),
+         updated_at = datetime('now')`
+    )
+    .bind(APP_EINSTELLUNG.buchungsmailVerworfen, new Date().toISOString(), domain)
+    .run()
+}
+
+export async function ladeVerworfeneBuchungsmails(db: D1Database): Promise<VerworfeneBuchungsmails | null> {
+  const wert = await getAppEinstellung<Partial<VerworfeneBuchungsmails>>(db, APP_EINSTELLUNG.buchungsmailVerworfen)
+  if (!wert || typeof wert.anzahl !== 'number' || wert.anzahl <= 0) return null
+  return { anzahl: wert.anzahl, zuletztAm: String(wert.zuletztAm ?? ''), zuletztDomain: wert.zuletztDomain ?? null }
 }
 
 /** Für Logs: nur die Domain, keine vollständige Adresse */

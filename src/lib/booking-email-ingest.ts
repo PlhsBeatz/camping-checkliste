@@ -10,7 +10,12 @@ import {
   extractEmailBodies,
 } from './booking-email-extract'
 import { logger } from './logger'
-import { absenderDomain, absenderErlaubt, ladeErlaubteAbsender } from './booking-email-absender'
+import {
+  absenderDomain,
+  absenderErlaubt,
+  ladeAbsenderRegeln,
+  zaehleVerworfeneBuchungsmail,
+} from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
 
@@ -29,13 +34,20 @@ export async function ingestBookingEmail(
     // Absenderprüfung (#353) vor dem Lesen der Mail – unbekannte Absender lösen weder
     // Speicher- noch KI-Kosten aus. Verworfen wird still (kein Bounce, der die Adresse bestätigt).
     const headerFrom = message.headers.get('from')
-    const erlaubt = await ladeErlaubteAbsender(env.DB)
-    if (!absenderErlaubt(erlaubt, [message.from, headerFrom])) {
+    const regeln = await ladeAbsenderRegeln(env.DB)
+    if (!absenderErlaubt(regeln, [message.from, headerFrom])) {
+      const kopfDomain = absenderDomain(headerFrom)
+      const umschlagDomain = absenderDomain(message.from)
       logger.warn('Buchungsmail von unbekanntem Absender verworfen', undefined, {
         handler: 'email',
-        umschlagDomain: absenderDomain(message.from),
-        kopfDomain: absenderDomain(headerFrom),
+        umschlagDomain,
+        kopfDomain,
       })
+      try {
+        await zaehleVerworfeneBuchungsmail(env.DB, kopfDomain ?? umschlagDomain)
+      } catch (err) {
+        logger.warn('Zähler verworfener Buchungsmails nicht aktualisiert', err, { handler: 'email' })
+      }
       return 'abgelehnt'
     }
 
