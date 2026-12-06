@@ -11,6 +11,7 @@ import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy
 import { logger } from '@/lib/logger'
 import { z } from 'zod'
 import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 const acceptSchema = z.object({
   token: z.string().trim().min(1, 'Pflichtfeld').max(200),
@@ -21,17 +22,14 @@ const acceptSchema = z.object({
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token')
   if (!token) {
-    return NextResponse.json({ success: false, error: 'Token fehlt' }, { status: 400 })
+    return apiErrorResponse(400, 'validation', 'Token fehlt')
   }
 
   const env = process.env as unknown as CloudflareEnv
   const db = await getDB(env)
   const invitation = await getInvitationByToken(db, token)
   if (!invitation) {
-    return NextResponse.json(
-      { success: false, error: 'Einladung ungültig oder bereits angenommen' },
-      { status: 404 }
-    )
+    return apiErrorResponse(404, 'not_found', 'Einladung ungültig oder bereits angenommen')
   }
 
   return NextResponse.json({
@@ -49,20 +47,14 @@ export async function POST(request: NextRequest) {
     const { token, email, password } = parsed.data
 
     if (!isPasswordLongEnough(password)) {
-      return NextResponse.json(
-        { success: false, error: `Token, E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Token, E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich`)
     }
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
     const invitation = await getInvitationByToken(db, token)
     if (!invitation) {
-      return NextResponse.json(
-        { success: false, error: 'Einladung ungültig oder bereits angenommen' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Einladung ungültig oder bereits angenommen')
     }
 
     const passwordHash = await hashPassword(password)
@@ -74,10 +66,7 @@ export async function POST(request: NextRequest) {
       invitation.mitreisender_id
     )
     if (!userId) {
-      return NextResponse.json(
-        { success: false, error: 'E-Mail möglicherweise bereits vergeben' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'conflict', 'E-Mail möglicherweise bereits vergeben')
     }
 
     await updateMitreisenderUserId(db, invitation.mitreisender_id, userId)
@@ -95,9 +84,6 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     logger.error('Accept invite error', error, { route: '/api/auth/accept-invite' })
-    return NextResponse.json(
-      { success: false, error: 'Registrierung fehlgeschlagen' },
-      { status: 500 }
-    )
+    return apiErrorResponse(500, 'internal', 'Registrierung fehlgeschlagen')
   }
 }

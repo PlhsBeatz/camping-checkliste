@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { apiErrorResponse } from '@/lib/api-error-response'
 import {
   verifyToken,
   createToken,
@@ -44,7 +45,7 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value
   if (!token) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return apiErrorResponse(401, 'unauthorized')
     }
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('callbackUrl', pathname + request.nextUrl.search)
@@ -54,7 +55,7 @@ export async function middleware(request: NextRequest) {
   const payload = await verifyToken(token)
   if (!payload) {
     if (pathname.startsWith('/api/')) {
-      const res = NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      const res = apiErrorResponse(401, 'unauthorized')
       res.cookies.delete(COOKIE_NAME)
       return res
     }

@@ -18,20 +18,21 @@ import {
   canWriteOptimierung,
   canWriteWartung,
 } from '@/lib/permissions'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 export async function requireAuth(
   request: NextRequest
 ): Promise<{ session: Awaited<ReturnType<typeof getSession>>; userContext: UserContext } | NextResponse> {
   const session = await getSession(request)
   if (!session) {
-    return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
+    return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
   }
   const env = process.env as unknown as CloudflareEnv
   const db = await getDB(env)
   const user = await getUserById(db, session.id)
   // User gelöscht oder Sitzung widerrufen (token_version hochgezählt)
   if (!user || userTokenVersion(user) !== session.tokenVersion) {
-    return clearAuthCookie(NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 }))
+    return clearAuthCookie(apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet'))
   }
   const userContext = await buildUserContext(db, {
     id: user.id,
@@ -53,7 +54,7 @@ export async function requireSession(
 ): Promise<{ session: NonNullable<Awaited<ReturnType<typeof getSession>>> } | NextResponse> {
   const session = await getSession(request)
   if (!session) {
-    return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
+    return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
   }
   return { session }
 }
@@ -61,7 +62,7 @@ export async function requireSession(
 /** Haushalt-Admin oder System-Admin */
 export function requireAdmin(userContext: UserContext): NextResponse | null {
   if (!isAdminRole(userContext.role)) {
-    return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
   }
   return null
 }
@@ -72,7 +73,7 @@ export function requireFaehigkeit(
   message = 'Keine Berechtigung'
 ): (userContext: UserContext) => NextResponse | null {
   return (userContext) =>
-    hatFaehigkeit(userContext) ? null : NextResponse.json({ error: message }, { status: 403 })
+    hatFaehigkeit(userContext) ? null : apiErrorResponse(403, 'forbidden', message)
 }
 
 /** Integrationen (Tokens, Webhooks, Kalender-Feed, manueller Cron) */
@@ -95,28 +96,28 @@ export const requireManageBackups = requireFaehigkeit(
 
 export function requireReadWartung(userContext: UserContext): NextResponse | null {
   if (!canReadWartung(userContext)) {
-    return NextResponse.json({ error: 'Keine Berechtigung (Wartung lesen)' }, { status: 403 })
+    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung (Wartung lesen)')
   }
   return null
 }
 
 export function requireWriteWartung(userContext: UserContext): NextResponse | null {
   if (!canWriteWartung(userContext)) {
-    return NextResponse.json({ error: 'Keine Berechtigung (Wartung bearbeiten)' }, { status: 403 })
+    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung (Wartung bearbeiten)')
   }
   return null
 }
 
 export function requireReadOptimierung(userContext: UserContext): NextResponse | null {
   if (!canReadOptimierung(userContext)) {
-    return NextResponse.json({ error: 'Keine Berechtigung (Optimierungen lesen)' }, { status: 403 })
+    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung (Optimierungen lesen)')
   }
   return null
 }
 
 export function requireWriteOptimierung(userContext: UserContext): NextResponse | null {
   if (!canWriteOptimierung(userContext)) {
-    return NextResponse.json({ error: 'Keine Berechtigung (Optimierungen bearbeiten)' }, { status: 403 })
+    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung (Optimierungen bearbeiten)')
   }
   return null
 }

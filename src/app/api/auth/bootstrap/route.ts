@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger'
 import { OWNER_ROLE } from '@/lib/user-roles'
 import { z } from 'zod'
 import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 const bootstrapSchema = z.object({ email: zEmail, password: zPassword })
 
@@ -25,10 +26,7 @@ export async function POST(request: NextRequest) {
     const db = await getDB(env)
     const count = await getUsersCount(db)
     if (count > 0) {
-      return NextResponse.json(
-        { success: false, error: 'Bootstrap bereits durchgeführt. Es existieren bereits Benutzer.' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'conflict', 'Bootstrap bereits durchgeführt. Es existieren bereits Benutzer.')
     }
 
     const parsed = await parseJsonBody(request, bootstrapSchema)
@@ -36,18 +34,12 @@ export async function POST(request: NextRequest) {
     const { email, password } = parsed.data
 
     if (!isPasswordLongEnough(password)) {
-      return NextResponse.json(
-        { success: false, error: `E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich`)
     }
 
     const userId = await createUser(db, email, await hashPassword(password), ERSTER_BENUTZER_ROLLE, null)
     if (!userId) {
-      return NextResponse.json(
-        { success: false, error: 'Benutzer konnte nicht erstellt werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Benutzer konnte nicht erstellt werden')
     }
 
     const jwt = await createToken({
@@ -62,9 +54,6 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     logger.error('Bootstrap error', error, { route: '/api/auth/bootstrap' })
-    return NextResponse.json(
-      { success: false, error: 'Bootstrap fehlgeschlagen' },
-      { status: 500 }
-    )
+    return apiErrorResponse(500, 'internal', 'Bootstrap fehlgeschlagen')
   }
 }

@@ -6,6 +6,7 @@ import {
   type IntegrationTokenPurpose,
 } from '@/lib/integration-db'
 import { requireAuth, requireManageIntegrations } from '@/lib/api-auth'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 function extractBearerToken(request: NextRequest): string | null {
   const auth = request.headers.get('authorization')
@@ -35,31 +36,20 @@ export async function requireIntegrationAuth(
     ? extractIntegrationToken(request)
     : extractBearerToken(request)
   if (!token) {
-    return NextResponse.json(
-      {
-        error: options?.allowQueryToken
+    return apiErrorResponse(401, 'unauthorized', options?.allowQueryToken
           ? 'Authorization: Bearer Token oder Query-Param token erforderlich'
-          : 'Authorization: Bearer Token erforderlich',
-      },
-      { status: 401 }
-    )
+          : 'Authorization: Bearer Token erforderlich')
   }
   const env = process.env as unknown as CloudflareEnv
   const db = await getDB(env)
   const row = await findIntegrationTokenByBearer(db, token)
   if (!row) {
-    return NextResponse.json({ error: 'Ungültiger oder widerrufener Token' }, { status: 401 })
+    return apiErrorResponse(401, 'unauthorized', 'Ungültiger oder widerrufener Token')
   }
   if (row.purpose !== requiredPurpose) {
-    return NextResponse.json(
-      {
-        error:
-          requiredPurpose === 'calendar'
+    return apiErrorResponse(401, 'unauthorized', requiredPurpose === 'calendar'
             ? 'Nur der Kalender-Token ist für diesen Endpunkt gültig'
-            : 'Kalender-Token ist für die REST-API nicht gültig',
-      },
-      { status: 401 }
-    )
+            : 'Kalender-Token ist für die REST-API nicht gültig')
   }
   return { tokenId: row.id, tokenName: row.name, purpose: row.purpose }
 }

@@ -8,6 +8,7 @@ import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy
 import { logger } from '@/lib/logger'
 import { z } from 'zod'
 import { parseJsonBody, zPassword } from '@/lib/api-handler'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 const changePasswordSchema = z.object({
   currentPassword: zPassword.optional(),
@@ -23,10 +24,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getSession(request)
     if (!session) {
-      return NextResponse.json(
-        { success: false, error: 'Nicht angemeldet' },
-        { status: 401 }
-      )
+      return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
     }
 
     const parsed = await parseJsonBody(request, changePasswordSchema)
@@ -34,10 +32,7 @@ export async function POST(request: NextRequest) {
     const { currentPassword, newPassword } = parsed.data
 
     if (!isPasswordLongEnough(newPassword)) {
-      return NextResponse.json(
-        { success: false, error: `Neues Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Neues Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich`)
     }
 
     const env = process.env as unknown as CloudflareEnv
@@ -45,7 +40,7 @@ export async function POST(request: NextRequest) {
     const user = await getUserById(db, session.id)
     if (!user || userTokenVersion(user) !== session.tokenVersion) {
       return clearAuthCookie(
-        NextResponse.json({ success: false, error: 'Nicht angemeldet' }, { status: 401 })
+        apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
       )
     }
 
@@ -53,27 +48,18 @@ export async function POST(request: NextRequest) {
 
     if (!mustChange) {
       if (!currentPassword) {
-        return NextResponse.json(
-          { success: false, error: 'Aktuelles Passwort erforderlich' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Aktuelles Passwort erforderlich')
       }
       const valid = await verifyPassword(currentPassword, user.password_hash)
       if (!valid) {
-        return NextResponse.json(
-          { success: false, error: 'Aktuelles Passwort ist falsch' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'invalid_credentials', 'Aktuelles Passwort ist falsch')
       }
     }
 
     const passwordHash = await hashPassword(newPassword)
     const ok = await updateUserPassword(db, session.id, passwordHash, false)
     if (!ok) {
-      return NextResponse.json(
-        { success: false, error: 'Passwort konnte nicht geändert werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Passwort konnte nicht geändert werden')
     }
     await clearUserMustChangePassword(db, session.id)
 
@@ -88,9 +74,6 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     logger.error('Change password error', error, { route: '/api/auth/change-password' })
-    return NextResponse.json(
-      { success: false, error: 'Fehler beim Ändern des Passworts' },
-      { status: 500 }
-    )
+    return apiErrorResponse(500, 'internal', 'Fehler beim Ändern des Passworts')
   }
 }

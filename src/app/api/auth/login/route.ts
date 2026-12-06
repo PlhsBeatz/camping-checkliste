@@ -14,7 +14,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { userTokenVersion } from '@/lib/db/token-version'
 import { logger } from '@/lib/logger'
 import { z } from 'zod'
-import { parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
+import { apiErrorResponse, parseJsonBody, zEmail, zPassword } from '@/lib/api-handler'
 
 const loginSchema = z.object({ email: zEmail, password: zPassword })
 
@@ -33,21 +33,18 @@ async function safely<T>(label: string, fn: () => Promise<T>, fallback: T): Prom
 
 function tooManyAttempts(lockSec: number) {
   const minutes = formatLockMinutes(lockSec)
-  return NextResponse.json(
-    {
-      success: false,
-      error: `Zu viele fehlgeschlagene Anmeldeversuche. Bitte in ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} erneut versuchen.`,
-    },
-    { status: 429, headers: { 'Retry-After': String(lockSec) } }
+  return apiErrorResponse(
+    429,
+    'too_many_attempts',
+    `Zu viele fehlgeschlagene Anmeldeversuche. Bitte in ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} erneut versuchen.`,
+    undefined,
+    { headers: { 'Retry-After': String(lockSec) } }
   )
 }
 
 async function failLogin(db: D1Database, keys: LoginRateLimitKeys, nowSec: number) {
   await safely('Fehlversuch', () => recordLoginFailure(db, keys, nowSec), undefined)
-  return NextResponse.json(
-    { success: false, error: 'Ungültige E-Mail oder Passwort' },
-    { status: 401 }
-  )
+  return apiErrorResponse(401, 'invalid_credentials')
 }
 
 export async function POST(request: NextRequest) {
@@ -86,9 +83,6 @@ export async function POST(request: NextRequest) {
     return response
   } catch (error) {
     logger.error('Login error', error, { route: '/api/auth/login' })
-    return NextResponse.json(
-      { success: false, error: 'Login fehlgeschlagen' },
-      { status: 500 }
-    )
+    return apiErrorResponse(500, 'internal', 'Login fehlgeschlagen')
   }
 }

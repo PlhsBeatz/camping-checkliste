@@ -11,6 +11,10 @@
 export const API_ERROR_CODES = [
   'validation',
   'unauthorized',
+  /** Anmeldung: E-Mail/Passwort bzw. aktuelles Passwort falsch */
+  'invalid_credentials',
+  /** Anmeldung: zu viele Fehlversuche, Sperre läuft */
+  'too_many_attempts',
   'forbidden',
   'not_found',
   'method_not_allowed',
@@ -61,6 +65,8 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
 export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   validation: 'Ungültige Eingabe',
   unauthorized: 'Nicht angemeldet',
+  invalid_credentials: 'Ungültige E-Mail oder Passwort',
+  too_many_attempts: 'Zu viele fehlgeschlagene Anmeldeversuche',
   forbidden: 'Keine Berechtigung',
   not_found: 'Nicht gefunden',
   method_not_allowed: 'Methode nicht erlaubt',

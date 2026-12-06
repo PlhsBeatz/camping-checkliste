@@ -7,6 +7,7 @@ import {
   pitchOrientationCacheGrid,
 } from '@/lib/pitch-orientation-osm'
 import { logger } from '@/lib/logger'
+import { apiErrorResponse } from '@/lib/api-error-response'
 
 function parseCoord(raw: string | null): number | null {
   if (raw == null || raw === '') return null
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     const lat = parseCoord(request.nextUrl.searchParams.get('lat'))
     const lng = parseCoord(request.nextUrl.searchParams.get('lng'))
     if (lat == null || lng == null || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      return NextResponse.json({ error: 'lat/lng ungültig' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'lat/lng ungültig')
     }
 
     const cacheKey = pitchCacheKey(lat, lng)
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
     })
     if (!elements) {
       return NextResponse.json(
-        { ok: false, error: 'OpenStreetMap-Daten nicht erreichbar', result: null },
+        { ok: false, success: false, code: 'upstream', error: 'OpenStreetMap-Daten nicht erreichbar', result: null },
         { status: 502 }
       )
     }
@@ -99,6 +100,6 @@ export async function GET(request: NextRequest) {
     return out
   } catch (err) {
     logger.error('pitch-orientation', err, { route: '/api/pitch-orientation' })
-    return NextResponse.json({ error: 'Ausrichtung fehlgeschlagen' }, { status: 500 })
+    return apiErrorResponse(500, 'internal', 'Ausrichtung fehlgeschlagen')
   }
 }
