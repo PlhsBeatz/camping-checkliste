@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ConfigPageLayout } from '@/components/config-page-layout'
+import { BuchungsmailAbsenderCard } from '@/components/integrationen/buchungsmail-absender-card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -696,6 +697,8 @@ export default function IntegrationenPage() {
                 )}
               </CardContent>
             </Card>
+
+            <BuchungsmailAbsenderCard />
         </div>
       </ConfigPageLayout>
 

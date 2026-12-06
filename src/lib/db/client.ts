@@ -16,6 +16,8 @@ export interface CloudflareEnv {
   VAPID_PRIVATE_KEY?: string
   VAPID_SUBJECT?: string
   OPENROUTER_API_KEY?: string
+  /** E-Mail-Versand (#353): `none` (Standard), weitere Adapter siehe `lib/mail/mail-transport.ts` */
+  MAIL_TRANSPORT?: string
   /** Fine-grained PAT für Feedback-Issues (Issues R/W) */
   GITHUB_TOKEN?: string
   /** owner/repo, Default PlhsBeatz/camping-checkliste */

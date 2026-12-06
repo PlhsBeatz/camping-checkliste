@@ -154,5 +154,19 @@
       "directions": "Routen (Directions)",
       "distance_matrix": "Distance Matrix"
     }
+  },
+  "buchungsmailAbsender": {
+    "title": "Buchungsmails: erlaubte Absender",
+    "description": "Nur Mails dieser Absender werden in den Buchungsimport übernommen; alle anderen werden verworfen und protokolliert.",
+    "label": "Absender (eine Angabe pro Zeile)",
+    "placeholder": "buchung@campingplatz.de\n@campingplatz-anbieter.de\nich@gmail.com",
+    "hint": "Volle Adresse oder @domain (gilt auch für Subdomains). Bei automatischer Weiterleitung auch das weiterleitende Postfach eintragen.",
+    "emptyWarning": "Keine Absender eingetragen – derzeit wird jede Mail an die Import-Adresse angenommen.",
+    "invalid": "Ungültige Angaben: {werte}",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert.",
+    "saveFailed": "Speichern fehlgeschlagen.",
+    "loadFailed": "Einstellung konnte nicht geladen werden."
   }
 }
