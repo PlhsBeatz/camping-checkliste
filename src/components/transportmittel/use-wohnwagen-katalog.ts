@@ -6,6 +6,7 @@
  * Aus `transportmittel-manager.tsx` ausgelagert; Verhalten unverändert.
  */
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   TransportVehicle,
 } from '@/lib/db/types'
@@ -26,6 +27,7 @@ export function useWohnwagenKatalog({
   editingVehicle: TransportVehicle | null
   onRefresh: () => void | Promise<void>
 }) {
+  const t = useTranslations('transportmittel.katalog')
   const [katalogHint, setKatalogHint] = useState<string | null>(null)
   const [katalogLoading, setKatalogLoading] = useState(false)
   const [katalogNetLoading, setKatalogNetLoading] = useState(false)
@@ -43,7 +45,7 @@ export function useWohnwagenKatalog({
     const hersteller = form.hersteller.trim()
     const modell = form.modell.trim()
     if (!hersteller || !modell) {
-      setKatalogHint('Bitte Hersteller und Modell eingeben.')
+      setKatalogHint(t('needModel'))
       return
     }
     setKatalogLoading(true)
@@ -62,7 +64,7 @@ export function useWohnwagenKatalog({
       } | null>
       if (!data.success || !data.data) {
         setKatalogHint(
-          'Kein lokaler Katalog-Treffer – „Aus Netz aktualisieren“ oder Maße manuell.'
+          t('noLocalHit')
         )
         return
       }
@@ -76,16 +78,21 @@ export function useWohnwagenKatalog({
       setKatalogImageUrl(data.data.imageUrl ?? null)
       setKatalogHint(
         [
-          `Aus lokalem Katalog: ${data.data.hersteller} ${data.data.modell} (${data.data.laenge_m}×${data.data.breite_m} m)`,
+          t('localHit', {
+            hersteller: data.data.hersteller,
+            modell: data.data.modell,
+            laenge: data.data.laenge_m,
+            breite: data.data.breite_m,
+          }),
           data.data.imageUrl
-            ? 'Bestehendes Bild geladen – bei Bedarf „Bild anpassen“.'
+            ? t('existingLoaded')
             : null,
         ]
           .filter(Boolean)
           .join('\n')
       )
     } catch {
-      setKatalogHint('Katalog-Lookup fehlgeschlagen (offline?).')
+      setKatalogHint(t('lookupFailed'))
     } finally {
       setKatalogLoading(false)
     }
@@ -103,7 +110,7 @@ export function useWohnwagenKatalog({
     const hersteller = form.hersteller.trim()
     const modell = form.modell.trim()
     if (!hersteller || !modell) {
-      setKatalogHint('Bitte Hersteller und Modell eingeben.')
+      setKatalogHint(t('needModel'))
       return
     }
     setKatalogNetLoading(true)
@@ -142,7 +149,7 @@ export function useWohnwagenKatalog({
         katalogId?: string
       }>
       if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? 'Netz-Aktualisierung fehlgeschlagen')
+        setKatalogHint(data.error ?? t('netFailed'))
         return
       }
       const {
@@ -178,7 +185,7 @@ export function useWohnwagenKatalog({
       }
       setKatalogHint(
         [
-          `Aus Netz: ${entry.hersteller} ${entry.modell}`,
+          t('netHit', { hersteller: entry.hersteller, modell: entry.modell }),
           massKlarheit || entry.mass_hinweis,
         ]
           .filter(Boolean)
@@ -186,7 +193,7 @@ export function useWohnwagenKatalog({
       )
       if (editingVehicle?.id) onRefresh()
     } catch {
-      setKatalogHint('Netz-Aktualisierung fehlgeschlagen (offline / API?).')
+      setKatalogHint(t('netFailedOffline'))
     } finally {
       setKatalogNetLoading(false)
     }
@@ -226,19 +233,19 @@ export function useWohnwagenKatalog({
         cleared?: boolean
       }>
       if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? 'Bildübernahme fehlgeschlagen')
+        setKatalogHint(data.error ?? t('applyFailed'))
         return
       }
       if (data.data.skipped) {
         clearImagePicker()
-        setKatalogHint('Auswahl geschlossen – gespeichertes Bild unverändert.')
+        setKatalogHint(t('pickClosed'))
         return
       }
       if (data.data.cleared) {
         clearImagePicker()
         setKatalogImageUrl(null)
         setExistingPickUrl(null)
-        setKatalogHint('Grundriss-Bild gelöscht.')
+        setKatalogHint(t('imageDeleted'))
         if (editingVehicle?.id) onRefresh()
         return
       }
@@ -251,8 +258,8 @@ export function useWohnwagenKatalog({
       setKatalogHint(
         [
           data.data.kept
-            ? 'Bestehendes Grundriss-Bild behalten.'
-            : 'Grundriss-Bild übernommen und am Fahrzeug überschrieben.',
+            ? t('imageKept')
+            : t('imageApplied'),
           data.data.warning,
         ]
           .filter(Boolean)
@@ -260,7 +267,7 @@ export function useWohnwagenKatalog({
       )
       if (editingVehicle?.id) onRefresh()
     } catch {
-      setKatalogHint('Bildübernahme fehlgeschlagen.')
+      setKatalogHint(t('applyFailedDot'))
     } finally {
       setImageApplyLoading(false)
     }
@@ -293,10 +300,10 @@ export function useWohnwagenKatalog({
     setImagePickSelection('keep')
     if (!kid) {
       setKatalogHint(
-        'Kein Katalogeintrag gefunden. Bitte zuerst „Aus Katalog vorschlagen“ oder „Aus Netz aktualisieren“.'
+        t('noEntry')
       )
     } else {
-      setKatalogHint('Bestehendes Bild: behalten oder neu zuschneiden.')
+      setKatalogHint(t('adjustExisting'))
     }
   }
 

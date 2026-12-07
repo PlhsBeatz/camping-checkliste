@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -67,6 +68,8 @@ interface TransportmittelManagerProps {
 }
 
 export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelManagerProps) {
+  const tm = useTranslations('transportmittel')
+  const tc = useTranslations('common')
   const router = useRouter()
   const { canWriteWartung } = useAuth()
   const [showDialog, setShowDialog] = useState(false)
@@ -128,7 +131,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     todayInAppTimezone()
   )
   const deleteVehicleName =
-    vehicles.find((v) => v.id === deleteVehicleId)?.name ?? 'dieses Transportmittel'
+    vehicles.find((v) => v.id === deleteVehicleId)?.name ?? tm('thisVehicle')
 
   const showHaushaltSelect = gruppen.length > 1
   const defaultGruppeId = useMemo(() => {
@@ -136,8 +139,8 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     return standard?.id ?? gruppen[0]?.id ?? ''
   }, [gruppen])
   const standardGruppeName = useMemo(() => {
-    return gruppen.find((g) => g.id === defaultGruppeId)?.name ?? 'Standard-Haushalt'
-  }, [gruppen, defaultGruppeId])
+    return gruppen.find((g) => g.id === defaultGruppeId)?.name ?? tm('standardHousehold')
+  }, [gruppen, defaultGruppeId, tm])
 
   const { standardGrouped, otherHaushalte } = useMemo(() => {
     if (!showHaushaltSelect || !defaultGruppeId) {
@@ -166,7 +169,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     const otherHaushalte = [...byGruppe.entries()]
       .map(([id, list]) => ({
         id,
-        name: list[0]?.gruppe_name ?? gruppen.find((g) => g.id === id)?.name ?? 'Haushalt',
+        name: list[0]?.gruppe_name ?? gruppen.find((g) => g.id === id)?.name ?? tm('household'),
         grouped: groupVehiclesByTyp(list),
       }))
       .sort((a, b) => compareText(a.name, b.name))
@@ -174,7 +177,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
       standardGrouped: groupVehiclesByTyp(standardList),
       otherHaushalte,
     }
-  }, [vehicles, showHaushaltSelect, defaultGruppeId, gruppen])
+  }, [vehicles, showHaushaltSelect, defaultGruppeId, gruppen, tm])
 
   const haushaltPersonen = useMemo(
     () =>
@@ -295,12 +298,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
   const buildPayload = () => {
     const name = form.name.trim()
     const eigen = parseWeightInput(form.eigengewicht)
-    if (!name) return { error: 'Bitte geben Sie einen Namen ein' }
-    if (eigen === null || eigen < 0) return { error: 'Eigengewicht muss 0 oder größer sein' }
+    if (!name) return { error: tm('validation.name') }
+    if (eigen === null || eigen < 0) return { error: tm('validation.eigengewicht') }
 
     if (anbauMode) {
       const trag = parseWeightInput(form.maxTraglast)
-      if (trag === null || trag <= 0) return { error: 'Max. Traglast muss größer als 0 sein' }
+      if (trag === null || trag <= 0) return { error: tm('validation.traglast') }
       return {
         payload: {
           name,
@@ -325,20 +328,20 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     }
 
     const zul = parseWeightInput(form.zulGesamtgewicht)
-    if (zul === null || zul <= 0) return { error: 'Zulässiges Gesamtgewicht muss größer als 0 sein' }
+    if (zul === null || zul <= 0) return { error: tm('validation.zulGesamt') }
     const stuetz = parseWeightInput(form.maxStuetzlast)
     const baujahrRaw = form.baujahr.trim() ? Number(form.baujahr.trim()) : null
     const laengeRaw = form.laengeM.trim() ? Number(form.laengeM.replace(',', '.')) : null
     const breiteRaw = form.breiteM.trim() ? Number(form.breiteM.replace(',', '.')) : null
     if (supportsGrundriss(form.fahrzeugtyp)) {
       if (laengeRaw != null && (!Number.isFinite(laengeRaw) || laengeRaw <= 0 || laengeRaw > 15)) {
-        return { error: 'Länge muss zwischen 0 und 15 m liegen' }
+        return { error: tm('validation.laenge') }
       }
       if (breiteRaw != null && (!Number.isFinite(breiteRaw) || breiteRaw <= 0 || breiteRaw > 15)) {
-        return { error: 'Breite muss zwischen 0 und 15 m liegen' }
+        return { error: tm('validation.breite') }
       }
       if ((laengeRaw == null) !== (breiteRaw == null)) {
-        return { error: 'Länge und Breite bitte beide angeben oder beide leer lassen' }
+        return { error: tm('validation.laengeBreite') }
       }
     }
     return {
@@ -468,11 +471,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create transport vehicle:', error)
-      alert('Fehler beim Erstellen')
+      alert(tm('createFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -510,11 +513,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update transport vehicle:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(tm('updateFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -522,7 +525,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
   const handleReplace = async () => {
     if (!replaceVehicle || !tauschdatum) {
-      alert('Bitte Tauschdatum angeben')
+      alert(tm('tauschdatumRequired'))
       return
     }
     const built = buildPayload()
@@ -549,11 +552,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
       }
     } catch (error) {
       console.error('Failed to replace transport vehicle:', error)
-      alert('Fehler beim Ersetzen')
+      alert(tm('replaceFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -599,7 +602,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+          alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
         }
       } else {
         const res = await fetch(`/api/transport-vehicles?id=${deleteVehicleId}`, {
@@ -610,12 +613,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+          alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
         }
       }
     } catch (error) {
       console.error('Failed to remove transport vehicle:', error)
-      alert(deleteMode === 'inactivate' ? 'Fehler beim Inaktivieren' : 'Fehler beim Löschen')
+      alert(deleteMode === 'inactivate' ? tm('inactivateFailed') : tm('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -748,10 +751,10 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
   }
 
   const dialogTitle = replaceVehicle
-    ? 'Fahrzeug ersetzen'
+    ? tm('dialog.replace')
     : editingVehicle
-      ? 'Transportmittel bearbeiten'
-      : 'Neues Transportmittel'
+      ? tm('dialog.edit')
+      : tm('dialog.new')
 
   return (
     <div className="space-y-6">
@@ -760,8 +763,8 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           <BrandEmptyState
             className="min-h-[36vh] py-10"
             illustration={<TransportEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />}
-            title="Noch keine Transportmittel"
-            description="Legt Fahrzeuge oder Anhänger an – für Gewichte, Packstatus und Wartung."
+            title={tm('emptyTitle')}
+            description={tm('emptyDescription')}
           />
         ) : (
           <div className="space-y-6">
@@ -769,12 +772,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               <div className="flex flex-wrap items-center gap-2 pb-0.5">
                 <p className="text-sm font-semibold text-brand-heading">{standardGruppeName}</p>
                 <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-heading">
-                  Standard
+                  {tm('standardBadge')}
                 </span>
               </div>
             ) : null}
             <VehicleSection
-              title="Fahrzeuge (selbstfahrend)"
+              title={tm('section.zug')}
               vehicles={standardGrouped.zug}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -785,7 +788,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               showHaushalt={false}
             />
             <VehicleSection
-              title="Anhänger / Wohnwagen"
+              title={tm('section.gezogen')}
               vehicles={standardGrouped.gezogen}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -796,7 +799,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               showHaushalt={false}
             />
             <VehicleSection
-              title="Anbauten"
+              title={tm('section.anbau')}
               vehicles={standardGrouped.anbau}
               onEdit={openEdit}
               onDelete={handleDelete}
@@ -809,14 +812,14 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
             {otherHaushalte.length > 0 ? (
               <div className="space-y-5 rounded-xl border border-dashed border-muted-foreground/30 bg-muted/25 px-3 py-4 sm:px-4">
-                <p className="text-sm font-medium text-muted-foreground">Weitere Haushalte</p>
+                <p className="text-sm font-medium text-muted-foreground">{tm('otherHouseholds')}</p>
                 {otherHaushalte.map((haushalt) => (
                   <div key={haushalt.id} className="space-y-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground border-b border-dashed border-muted-foreground/25 pb-1">
                       {haushalt.name}
                     </p>
                     <VehicleSection
-                      title="Fahrzeuge (selbstfahrend)"
+                      title={tm('section.zug')}
                       vehicles={haushalt.grouped.zug}
                       onEdit={openEdit}
                       onDelete={handleDelete}
@@ -828,7 +831,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       isOtherHaushalt
                     />
                     <VehicleSection
-                      title="Anhänger / Wohnwagen"
+                      title={tm('section.gezogen')}
                       vehicles={haushalt.grouped.gezogen}
                       onEdit={openEdit}
                       onDelete={handleDelete}
@@ -840,7 +843,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       isOtherHaushalt
                     />
                     <VehicleSection
-                      title="Anbauten"
+                      title={tm('section.anbau')}
                       vehicles={haushalt.grouped.anbau}
                       onEdit={openEdit}
                       onDelete={handleDelete}
@@ -859,7 +862,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         )}
       </div>
 
-      <BrandFab onClick={openNew} aria-label="Transportmittel hinzufügen" />
+      <BrandFab onClick={openNew} aria-label={tm('add')} />
 
       <ResponsiveModal
         open={showDialog}
@@ -878,28 +881,30 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           {replaceVehicle && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm space-y-2">
               <p>
-                Ersetzt <strong>{replaceVehicle.name}</strong>. Vergangene Urlaube behalten das alte
-                Fahrzeug; zukünftige und die Ausrüstung werden umgestellt.
+                {tm.rich('replaceHint', {
+                  name: replaceVehicle.name,
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
               <div>
-                <Label>Tauschdatum *</Label>
+                <Label>{tm('tauschdatum')}</Label>
                 <CalendarDatePicker
                   value={tauschdatum}
                   onChange={(v) => {
                     setTauschdatum(v)
                     setForm((prev) => ({ ...prev, aktivVon: v }))
                   }}
-                  placeholder="Tauschdatum wählen"
+                  placeholder={tm('tauschdatumPlaceholder')}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Altes Fahrzeug: aktiv bis Vortag · Neues: aktiv ab diesem Datum.
+                  {tm('tauschdatumHint')}
                 </p>
               </div>
             </div>
           )}
 
           <div>
-            <Label>Fahrzeugtyp *</Label>
+            <Label>{tm('fahrzeugtyp')}</Label>
             <Select
               value={form.fahrzeugtyp}
               onValueChange={(v) => {
@@ -928,24 +933,24 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           </div>
 
           <div>
-            <Label htmlFor="vehicle-name">Name *</Label>
+            <Label htmlFor="vehicle-name">{tm('nameLabel')}</Label>
             <Input
               id="vehicle-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="z.B. VW Passat, Knaus Südwind"
+              placeholder={tm('namePlaceholder')}
             />
           </div>
 
           {showHaushaltSelect && (
             <div>
-              <Label>Haushalt</Label>
+              <Label>{tm('household')}</Label>
               <Select
                 value={form.gruppeId || defaultGruppeId}
                 onValueChange={(v) => setForm((prev) => ({ ...prev, gruppeId: v }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Haushalt wählen" />
+                  <SelectValue placeholder={tm('householdPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {gruppen.map((g) => (
@@ -966,15 +971,13 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               className="mt-0.5"
             />
             <Label htmlFor="urlaub-standard" className="cursor-pointer text-sm font-normal">
-              Standardmäßig bei Urlauben vorauswählen
+              {tm('urlaubStandard')}
             </Label>
           </div>
 
           <div>
-            <Label>Icon</Label>
-            <p className="text-xs text-muted-foreground mb-2">
-              Wird beim Typwechsel automatisch gesetzt, kann aber überschrieben werden.
-            </p>
+            <Label>{tm('icon')}</Label>
+            <p className="text-xs text-muted-foreground mb-2">{tm('iconHint')}</p>
             <div className="flex flex-wrap gap-2">
               {TRANSPORT_ICON_OPTIONS.map(({ key, label, Icon }) => (
                 <button
@@ -999,19 +1002,19 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Hersteller</Label>
+              <Label>{tm('hersteller')}</Label>
               <Input
                 value={form.hersteller}
                 onChange={(e) => setForm({ ...form, hersteller: e.target.value })}
-                placeholder="z.B. VW"
+                placeholder={tm('herstellerPlaceholder')}
               />
             </div>
             <div>
-              <Label>Modell</Label>
+              <Label>{tm('modell')}</Label>
               <Input
                 value={form.modell}
                 onChange={(e) => setForm({ ...form, modell: e.target.value })}
-                placeholder="z.B. Passat Variant"
+                placeholder={tm('modellPlaceholder')}
               />
             </div>
           </div>
@@ -1019,41 +1022,39 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           {grundrissMode && (
             <div className="space-y-3 rounded-lg border border-border p-3">
               <p className="text-sm font-medium text-brand-heading">
-                Maße für Sonnenausrichtung (optional)
+                {tm('masse')}
               </p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <Label>Baujahr</Label>
+                  <Label>{tm('baujahr')}</Label>
                   <Input
                     inputMode="numeric"
                     value={form.baujahr}
                     onChange={(e) => setForm({ ...form, baujahr: e.target.value })}
-                    placeholder="z.B. 2021"
+                    placeholder={tm('baujahrPlaceholder')}
                   />
                 </div>
                 <div>
-                  <Label>Länge Aufbau (m)</Label>
+                  <Label>{tm('laengeAufbau')}</Label>
                   <Input
                     inputMode="decimal"
                     value={form.laengeM}
                     onChange={(e) => setForm({ ...form, laengeM: e.target.value })}
-                    placeholder="ohne Deichsel, z.B. 6.79"
+                    placeholder={tm('laengePlaceholder')}
                   />
                 </div>
                 <div>
-                  <Label>Breite (m)</Label>
+                  <Label>{tm('breite')}</Label>
                   <Input
                     inputMode="decimal"
                     value={form.breiteM}
                     onChange={(e) => setForm({ ...form, breiteM: e.target.value })}
-                    placeholder="z.B. 2.52"
+                    placeholder={tm('breitePlaceholder')}
                   />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Für die virtuelle Platzierung zählt die <strong>Aufbaulänge</strong> (Karosserie ohne
-                Deichsel). „Aus Netz aktualisieren“ speichert zusätzlich Gesamtlänge und
-                Maßhinweise, wenn gefunden.
+                {tm.rich('masseHint', { strong: (chunks) => <strong>{chunks}</strong> })}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -1063,7 +1064,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                   disabled={katalogLoading || katalogNetLoading}
                   onClick={() => void applyKatalogLookup()}
                 >
-                  Aus Katalog vorschlagen
+                  {tm('katalogSuggest')}
                 </Button>
                 <Button
                   type="button"
@@ -1072,7 +1073,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                   disabled={katalogLoading || katalogNetLoading}
                   onClick={() => void refreshKatalogFromNet()}
                 >
-                  {katalogNetLoading ? 'Suche im Netz…' : 'Aus Netz aktualisieren'}
+                  {katalogNetLoading ? tm('netSearching') : tm('netRefresh')}
                 </Button>
               </div>
               {katalogHint && (
@@ -1081,10 +1082,9 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
               {(existingPickUrl || imageCandidates.length > 0) && (
                 <div className="rounded-md border border-border bg-muted/30 p-3 space-y-3">
-                  <p className="text-sm font-medium">Grundriss wählen</p>
+                  <p className="text-sm font-medium">{tm('grundrissPick')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Bitte das richtige Bild auswählen. Erst nach „Bild übernehmen“ wird es
-                    gespeichert und zugeschnitten.
+                    {tm('grundrissPickHint')}
                   </p>
                   <RadioGroup
                     value={imagePickSelection ?? undefined}
@@ -1093,20 +1093,20 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                   >
                     {existingPickUrl && (
                       <div className="space-y-2 rounded-md border border-border bg-background p-2">
-                        <p className="text-xs text-muted-foreground">Aktuelles Bild</p>
+                        <p className="text-xs text-muted-foreground">{tm('currentImage')}</p>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={existingPickUrl}
-                          alt="Aktueller Grundriss"
+                          alt={tm('currentImageAlt')}
                           className="max-h-36 w-auto max-w-full object-contain mx-auto"
                         />
                         <label className="flex items-center gap-2 text-sm cursor-pointer">
                           <RadioGroupItem value="keep" />
-                          Bestehendes Bild behalten
+                          {tm('keepImage')}
                         </label>
                         <label className="flex items-center gap-2 text-sm cursor-pointer">
                           <RadioGroupItem value="reprocess" />
-                          Bestehendes Bild neu zuschneiden
+                          {tm('reprocessImage')}
                         </label>
                       </div>
                     )}
@@ -1135,7 +1135,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={previewSrc}
-                                alt="Grundriss-Kandidat"
+                                alt={tm('candidateAlt')}
                                 className="h-24 w-full object-contain bg-muted/40 rounded"
                                 loading="lazy"
                               />
@@ -1147,18 +1147,17 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                     {existingPickUrl && (
                       <label className="flex items-center gap-2 text-sm cursor-pointer text-destructive">
                         <RadioGroupItem value="clear" />
-                        Gespeichertes Bild löschen
+                        {tm('clearImage')}
                       </label>
                     )}
                     <label className="flex items-center gap-2 text-sm cursor-pointer">
                       <RadioGroupItem value="skip" />
-                      Abbrechen (Bild unverändert lassen)
+                      {tm('skipImage')}
                     </label>
                   </RadioGroup>
                   {imageCandidates.length === 0 && (
                     <p className="text-xs text-amber-700 dark:text-amber-400">
-                      Keine neuen Bildvorschläge gefunden. Du kannst das alte Bild löschen und die
-                      Suche erneut starten – oder Hersteller/Modell prüfen.
+                      {tm('noCandidates')}
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
@@ -1169,12 +1168,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       onClick={() => void applySelectedGrundrissImage()}
                     >
                       {imageApplyLoading
-                        ? 'Verarbeite…'
+                        ? tm('processing')
                         : imagePickSelection === 'clear'
-                          ? 'Bild löschen'
+                          ? tm('deleteImage')
                           : imagePickSelection === 'skip'
-                            ? 'Schließen'
-                            : 'Bild übernehmen'}
+                            ? tc('close')
+                            : tm('applyImage')}
                     </Button>
                     <Button
                       type="button"
@@ -1183,7 +1182,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       disabled={imageApplyLoading}
                       onClick={() => clearImagePicker()}
                     >
-                      Auswahl schließen
+                      {tm('closePicker')}
                     </Button>
                   </div>
                 </div>
@@ -1191,11 +1190,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
               {katalogImageUrl && !existingPickUrl && imageCandidates.length === 0 && (
                 <div className="rounded-md border border-border bg-muted/40 p-2 space-y-2">
-                  <p className="text-xs text-muted-foreground mb-1">Grundriss-Bild</p>
+                  <p className="text-xs text-muted-foreground mb-1">{tm('grundrissImage')}</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={katalogImageUrl}
-                    alt="Wohnwagen-Grundriss"
+                    alt={tm('grundrissAlt')}
                     className="max-h-48 w-auto max-w-full object-contain mx-auto"
                   />
                   <div className="flex flex-wrap gap-2">
@@ -1205,7 +1204,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       variant="outline"
                       onClick={() => void openExistingImageAdjust()}
                     >
-                      Bild anpassen
+                      {tm('adjustImage')}
                     </Button>
                     <Button
                       type="button"
@@ -1218,14 +1217,13 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                         setImagePickSelection('clear')
                       }}
                     >
-                      Bild löschen
+                      {tm('deleteImage')}
                     </Button>
                   </div>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                „Aus Netz aktualisieren“ sucht Maße und bis zu 8 Grundriss-Vorschläge (auch von
-                Vergleichsportalen). Du wählst das richtige Bild; erst dann wird es gespeichert.
+                {tm('netHint')}
               </p>
             </div>
           )}
@@ -1233,30 +1231,30 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           {anbauMode ? (
             <>
               <div>
-                <Label>Eigengewicht *</Label>
+                <Label>{tm('eigengewicht')}</Label>
                 <WeightInput
                   value={form.eigengewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, eigengewicht: parsed != null ? String(parsed) : '' })
                   }
-                  placeholder="z.B. 18"
+                  placeholder={tm('placeholderExample', { value: '18' })}
                 />
               </div>
               <div>
-                <Label>Max. Traglast *</Label>
+                <Label>{tm('traglast')}</Label>
                 <WeightInput
                   value={form.maxTraglast}
                   onChange={(_, parsed) =>
                     setForm({ ...form, maxTraglast: parsed != null ? String(parsed) : '' })
                   }
-                  placeholder="z.B. 50"
+                  placeholder={tm('placeholderExample', { value: '50' })}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Beladung wird gegen die Traglast geprüft; Eigengewicht + Beladung zählen am Träger.
+                  {tm('traglastHint')}
                 </p>
               </div>
               <div>
-                <Label>Trägerfahrzeug</Label>
+                <Label>{tm('traeger')}</Label>
                 <Select
                   value={form.traegerTransportId || '__none__'}
                   onValueChange={(v) => {
@@ -1270,10 +1268,10 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Kein Träger" />
+                    <SelectValue placeholder={tm('noTraeger')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">Kein Träger</SelectItem>
+                    <SelectItem value="__none__">{tm('noTraeger')}</SelectItem>
                     {traegerOptions.map((v) => (
                       <SelectItem key={v.id} value={v.id}>
                         {v.name}
@@ -1286,40 +1284,40 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           ) : (
             <>
               <div>
-                <Label>Zulässiges Gesamtgewicht *</Label>
+                <Label>{tm('zulGesamt')}</Label>
                 <WeightInput
                   value={form.zulGesamtgewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, zulGesamtgewicht: parsed != null ? String(parsed) : '' })
                   }
-                  placeholder="z.B. 2000"
+                  placeholder={tm('placeholderExample', { value: '2000' })}
                 />
               </div>
               <div>
-                <Label>Eigengewicht *</Label>
+                <Label>{tm('eigengewicht')}</Label>
                 <WeightInput
                   value={form.eigengewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, eigengewicht: parsed != null ? String(parsed) : '' })
                   }
-                  placeholder="z.B. 1475"
+                  placeholder={tm('placeholderExample', { value: '1475' })}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Nutzlast = Zul. Gesamtgewicht − Eigengewicht
+                  {tm('nutzlastHint')}
                 </p>
               </div>
               {showStuetzlast && (
                 <div>
-                  <Label>Max. Stützlast</Label>
+                  <Label>{tm('stuetzlast')}</Label>
                   <WeightInput
                     value={form.maxStuetzlast}
                     onChange={(_, parsed) =>
                       setForm({ ...form, maxStuetzlast: parsed != null ? String(parsed) : '' })
                     }
-                    placeholder="z.B. 100"
+                    placeholder={tm('placeholderExample', { value: '100' })}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Bei Zugfahrzeug und Wohnwagen: wirksames Limit = Minimum beider Werte.
+                    {tm('stuetzlastHint')}
                   </p>
                 </div>
               )}
@@ -1339,7 +1337,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                     ) : (
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     )}
-                    <span className="text-sm font-medium">Status</span>
+                    <span className="text-sm font-medium">{tm('status')}</span>
                     <span
                       className={cn(
                         'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium',
@@ -1348,56 +1346,56 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                           : 'bg-muted text-muted-foreground'
                       )}
                     >
-                      {formIsActive ? 'Aktiv' : 'Inaktiv'}
+                      {formIsActive ? tm('active') : tm('inactive')}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {aktivDatesExpanded ? 'Zeitraum ausblenden' : 'Zeitraum bearbeiten'}
+                    {aktivDatesExpanded ? tm('hidePeriod') : tm('editPeriod')}
                   </span>
                 </button>
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <div className="space-y-3 border-t bg-muted/20 px-3 py-3">
-                  <p className="text-xs font-medium text-muted-foreground">Aktivitätszeitraum</p>
+                  <p className="text-xs font-medium text-muted-foreground">{tm('period')}</p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <Label>Aktiv von</Label>
+                        <Label>{tm('activeFrom')}</Label>
                         {form.aktivVon ? (
                           <button
                             type="button"
                             className="text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
                             onClick={() => setForm((prev) => ({ ...prev, aktivVon: '' }))}
                           >
-                            Leeren
+                            {tm('clear')}
                           </button>
                         ) : null}
                       </div>
                       <CalendarDatePicker
                         value={form.aktivVon}
                         onChange={(ymd) => setForm((prev) => ({ ...prev, aktivVon: ymd }))}
-                        placeholder="Optional"
-                        dialogTitle="Aktiv von"
+                        placeholder={tm('optional')}
+                        dialogTitle={tm('activeFrom')}
                       />
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <Label>Aktiv bis</Label>
+                        <Label>{tm('activeUntil')}</Label>
                         {form.aktivBis ? (
                           <button
                             type="button"
                             className="text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
                             onClick={() => setForm((prev) => ({ ...prev, aktivBis: '' }))}
                           >
-                            Leeren
+                            {tm('clear')}
                           </button>
                         ) : null}
                       </div>
                       <CalendarDatePicker
                         value={form.aktivBis}
                         onChange={(ymd) => setForm((prev) => ({ ...prev, aktivBis: ymd }))}
-                        placeholder="Optional"
-                        dialogTitle="Aktiv bis"
+                        placeholder={tm('optional')}
+                        dialogTitle={tm('activeUntil')}
                       />
                     </div>
                   </div>
@@ -1408,16 +1406,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
           {editingVehicle && !replaceVehicle && zugfaehigMode && (
             <div className="space-y-2">
-              <Label>Personengewichte</Label>
-              <p className="text-xs text-muted-foreground">
-                Nur bei selbstfahrenden Fahrzeugen. Eine Person zählt nur in einem Auto – nicht bei
-                Wohnwagen oder Anbauten. Stammdaten an der Person; alte „Insassen“-Festgewichte bei
-                Bedarf später manuell entfernen.
-              </p>
+              <Label>{tm('personWeights')}</Label>
+              <p className="text-xs text-muted-foreground">{tm('personWeightsHint')}</p>
               <div className="space-y-2 border rounded-lg p-3">
                 {visiblePersonen.length === 0 ? (
                   <p className="text-sm text-muted-foreground italic">
-                    Keine Personen in diesem Haushalt.
+                    {tm('noPersons')}
                   </p>
                 ) : (
                   visiblePersonen.map((m) => (
@@ -1426,7 +1420,9 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                         {m.name}
                         {form.gruppeId && m.gruppe_id !== form.gruppeId && (
                           <span className="text-muted-foreground/70 text-xs ml-1">
-                            · {m.gruppe_name ?? 'anderer Haushalt'}
+                            {tm('otherHouseholdSuffix', {
+                              name: m.gruppe_name ?? tm('otherHousehold'),
+                            })}
                           </span>
                         )}
                       </span>
@@ -1439,7 +1435,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                           }))
                         }
                         className="w-28"
-                        placeholder="kg"
+                        placeholder={tm('kg')}
                       />
                     </div>
                   ))
@@ -1450,7 +1446,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                     className="text-[11px] text-muted-foreground/60 hover:text-muted-foreground underline-offset-2 hover:underline pt-1"
                     onClick={() => setShowWeiterePersonen(true)}
                   >
-                    Weitere Personen einblenden
+                    {tm('showMorePersons')}
                   </button>
                 )}
                 {showWeiterePersonen && anderePersonen.length > 0 && (
@@ -1459,7 +1455,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                     className="text-[11px] text-muted-foreground/60 hover:text-muted-foreground underline-offset-2 hover:underline pt-1"
                     onClick={() => setShowWeiterePersonen(false)}
                   >
-                    Weitere ausblenden
+                    {tm('hideMorePersons')}
                   </button>
                 )}
               </div>
@@ -1468,18 +1464,17 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Weitere Festgewichte</Label>
+              <Label>{tm('extraWeights')}</Label>
               <Button type="button" variant="outline" size="sm" onClick={addManuellEntry}>
                 <Plus className="h-4 w-4 mr-1" />
-                Hinzufügen
+                {tm('add_')}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              z.B. Tank, Batterie. Nicht für Insassen oder Anbauten nutzen, die bereits als
-              Transportmittel geführt werden.
+              {tm('extraWeightsHint')}
             </p>
             {manuellEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-2">Keine manuellen Einträge</p>
+              <p className="text-sm text-muted-foreground italic py-2">{tm('noManual')}</p>
             ) : (
               <div className="space-y-2 border rounded-lg p-3">
                 {manuellEntries.map((entry, idx) => (
@@ -1487,7 +1482,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                     <Input
                       value={entry.titel}
                       onChange={(e) => updateManuellEntry(idx, 'titel', e.target.value)}
-                      placeholder="z.B. Tank"
+                      placeholder={tm('manualPlaceholder')}
                       className="flex-1"
                     />
                     <WeightInput
@@ -1495,7 +1490,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       onChange={(_, parsed) => updateManuellEntry(idx, 'gewicht', parsed ?? 0)}
                       className="w-28"
                     />
-                    <Button aria-label="Eintrag entfernen"
+                    <Button aria-label={tm('removeEntry')}
                       type="button"
                       variant="ghost"
                       size="icon"
@@ -1518,13 +1513,13 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                 ) : (
                   <ChevronRight className="h-4 w-4" />
                 )}
-                Fest installierte Ausrüstung ({festgewichtEquipment.length} Einträge)
+                {tm('fixedEquipment', { count: festgewichtEquipment.length })}
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <div className="mt-2 border rounded-lg p-3 space-y-2 max-h-40 overflow-y-auto">
                   {festgewichtEquipment.length === 0 ? (
                     <p className="text-sm text-muted-foreground italic">
-                      Keine Ausrüstung mit Status „Fest Installiert“ für dieses Transportmittel.
+                      {tm('noFixedEquipment')}
                     </p>
                   ) : (
                     festgewichtEquipment.map((eq) => (
@@ -1535,11 +1530,15 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                         <span>
                           {eq.was}
                           {eq.standard_anzahl > 1 && (
-                            <span className="text-muted-foreground"> × {eq.standard_anzahl}</span>
+                            <span className="text-muted-foreground">
+                              {tm('times', { count: eq.standard_anzahl })}
+                            </span>
                           )}
                         </span>
                         <span className="text-muted-foreground">
-                          {formatWeightForDisplay(eq.gesamtgewicht ?? eq.einzelgewicht)} kg
+                          {tm('weightKg', {
+                            weight: formatWeightForDisplay(eq.gesamtgewicht ?? eq.einzelgewicht),
+                          })}
                         </span>
                       </div>
                     ))
@@ -1557,12 +1556,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
             className="w-full"
           >
             {isLoading
-              ? 'Wird gespeichert...'
+              ? tm('saving')
               : replaceVehicle
-                ? 'Ersetzen'
+                ? tm('replace')
                 : editingVehicle
-                  ? 'Aktualisieren'
-                  : 'Erstellen'}
+                  ? tm('update')
+                  : tm('create')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -1572,12 +1571,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         onOpenChange={(open) => {
           if (!open) setDeleteVehicleId(null)
         }}
-        title="Transportmittel entfernen"
-        description={`Was soll mit „${deleteVehicleName}“ geschehen?`}
+        title={tm('removeTitle')}
+        description={tm('removeDescription', { name: deleteVehicleName })}
       >
         <div className="space-y-4 pt-1">
           {deleteUsageLoading ? (
-            <p className="text-sm text-muted-foreground">Nutzung wird geprüft…</p>
+            <p className="text-sm text-muted-foreground">{tm('usageChecking')}</p>
           ) : (
             <RadioGroup
               value={deleteMode}
@@ -1592,10 +1591,10 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               >
                 <RadioGroupItem value="inactivate" className="mt-0.5" />
                 <div className="space-y-0.5">
-                  <p className="text-sm font-medium">Inaktivieren</p>
+                  <p className="text-sm font-medium">{tm('inactivate')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Bleibt in der Historie, erscheint aber nicht mehr in neuen Urlauben.
-                    {deleteInUse === true ? ' Empfohlen, weil bereits verwendet.' : ''}
+                    {tm('inactivateHint')}
+                    {deleteInUse === true ? tm('inactivateRecommended') : ''}
                   </p>
                 </div>
               </label>
@@ -1607,10 +1606,10 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               >
                 <RadioGroupItem value="delete" className="mt-0.5" />
                 <div className="space-y-0.5">
-                  <p className="text-sm font-medium">Endgültig löschen</p>
+                  <p className="text-sm font-medium">{tm('deleteForever')}</p>
                   <p className="text-xs text-muted-foreground">
-                    Entfernt Zuordnungen in Ausrüstung und Packlisten.
-                    {deleteInUse === false ? ' Empfohlen, weil noch nicht verwendet.' : ''}
+                    {tm('deleteHint')}
+                    {deleteInUse === false ? tm('deleteRecommended') : ''}
                   </p>
                 </div>
               </label>
@@ -1623,7 +1622,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               disabled={isLoading}
               className="w-full sm:w-auto"
             >
-              Abbrechen
+              {tc('cancel')}
             </Button>
             <Button
               variant={deleteMode === 'delete' ? 'destructive' : 'default'}
@@ -1633,11 +1632,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
             >
               {isLoading
                 ? deleteMode === 'inactivate'
-                  ? 'Wird inaktiviert…'
-                  : 'Wird gelöscht…'
+                  ? tm('inactivating')
+                  : tm('deleting')
                 : deleteMode === 'inactivate'
-                  ? 'Inaktivieren'
-                  : 'Löschen'}
+                  ? tm('inactivate')
+                  : tc('delete')}
             </Button>
           </div>
         </div>
