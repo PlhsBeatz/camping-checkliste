@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth-provider'
 import { Download, Upload, AlertTriangle, ChevronDown, Info } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { BackupPreset } from '@/lib/data-backup'
 import type { Vacation } from '@/lib/db/types'
@@ -21,60 +22,26 @@ import { buildBackupZipInBrowser, uploadR2FilesFromBackup } from '@/lib/data-bac
 /** Presets in der UI (ohne Legacy referenceCore und ohne separates auth-Preset) */
 type UiPresetKey = Exclude<BackupPreset, 'referenceCore' | 'auth'>
 
-const PRESET_META: { id: UiPresetKey; label: string; hint: string; detail?: string }[] = [
-  {
-    id: 'equipment',
-    label: 'Ausrüstung',
-    hint: 'Gegenstände, Links, Tags und Zuordnungen zu Mitreisenden.',
-    detail:
-      'Enthält Ausrüstungsgegenstände mit externen Links, Tag-Zuordnungen, fest zugeordnete Mitreisende je Gegenstand sowie Entweder-oder-Gruppen.',
-  },
-  {
-    id: 'referenceStammdaten',
-    label: 'Packlisten-Grundlagen',
-    hint: 'Kategorien, Transportmittel, Tags, Mitreisende und Vorlagen.',
-    detail:
-      'Haupt- und Unterkategorien der Packliste, Transportmittel inkl. Festgewichte „Fest eingebaut“, Tag-Kategorien und Tags, Mitreisende-Stammdaten sowie Packlisten-Vorlagen mit Einträgen.',
-  },
-  {
-    id: 'vacations',
-    label: 'Urlaube & Packlisten',
-    hint: 'Urlaube inkl. Mitreisenden, Campingplätzen und Packlisten-Einträgen.',
-    detail:
-      'Urlaubsdaten; Zuordnung von Mitreisenden und Campingplätzen; eine Packliste pro Urlaub (Ausrüstung oder temporäre Einträge); Zuordnung Mitreisende je Eintrag (wer / wie viele / welches Transportmittel).',
-  },
-  {
-    id: 'places',
-    label: 'Campingplätze',
-    hint: 'Campingplätze und Foto-Angaben. Die Bilddateien selbst nur mit „Bilder“.',
-    detail:
-      'Campingplatz-Stammdaten, Zuordnung Urlaub↔Campingplatz und Foto-Metadaten. Die eigentlichen Bilddateien nur, wenn zusätzlich „Bilder“ aktiviert ist.',
-  },
-  {
-    id: 'toolsChecklists',
-    label: 'Checklisten & Optimierungen',
-    hint: 'Checklisten unter Tools sowie Optimierungen inkl. Fotos.',
-    detail:
-      'Checklisten unter „Tools“ (Kategorien und Einträge) sowie das Optimierungen-Backlog inkl. Links und Foto-Metadaten.',
-  },
-  {
-    id: 'wartung',
-    label: 'Wartung & Verbrauch',
-    hint: 'Fälligkeiten, Vorlagen und Verbrauchsmessungen.',
-    detail:
-      'Fälligkeiten inkl. Historie, Wartungs-Vorlagen, Verbrauch-Medien und Verbrauchsmessungen. Ohne „Ausrüstung“ ergänzt „Verknüpfungen ergänzen“ die zugeordneten Gegenstände und Transportmittel.',
-  },
+/** Reihenfolge der Bereiche; Texte unter `datensicherung.presets.<id>`. */
+const PRESET_IDS: UiPresetKey[] = [
+  'equipment',
+  'referenceStammdaten',
+  'vacations',
+  'places',
+  'toolsChecklists',
+  'wartung',
 ]
 
 /** Dezentes i-Symbol mit ausführlicherem Hinweis (Popover). */
-function DetailHint({ children, label = 'Mehr Infos' }: { children: ReactNode; label?: string }) {
+function DetailHint({ children, label }: { children: ReactNode; label?: string }) {
+  const t = useTranslations('datensicherung')
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
           className="inline-flex shrink-0 rounded-full p-0.5 text-muted-foreground/60 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={label}
+          aria-label={label ?? t('moreInfo')}
         >
           <Info className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
         </button>
@@ -101,25 +68,32 @@ function emptyUiPresetState(): Record<UiPresetKey, boolean> {
   }
 }
 
-async function parseExportFailureResponse(res: Response): Promise<string> {
+/** Fehlerantwort des Exports; Texte übersetzt der Aufrufer. */
+type ExportFailure =
+  | { kind: 'text'; text: string }
+  | { kind: 'html'; status: number }
+  | { kind: 'status'; status: number }
+
+async function parseExportFailureResponse(res: Response): Promise<ExportFailure> {
   const text = await res.text()
   const trimmed = text.trimStart()
   if (trimmed.startsWith('{')) {
     try {
       const j = JSON.parse(text) as { error?: string }
-      if (typeof j.error === 'string' && j.error.trim()) return j.error.trim()
+      if (typeof j.error === 'string' && j.error.trim()) return { kind: 'text', text: j.error.trim() }
     } catch {
       /* weiter mit Klartext/HTML */
     }
   }
   if (/^<!DOCTYPE\b/i.test(trimmed) || /^<html\b/i.test(trimmed)) {
-    return `Der Server hat unerwartet geantwortet (HTTP ${res.status}). Bei vielen Bildern die Sicherung erneut versuchen; ggf. ohne Bilder exportieren oder in kleineren Schritten.`
+    return { kind: 'html', status: res.status }
   }
   const snippet = text.trim().slice(0, 400)
-  return snippet.length > 0 ? snippet : `Export fehlgeschlagen (${res.status})`
+  return snippet.length > 0 ? { kind: 'text', text: snippet } : { kind: 'status', status: res.status }
 }
 
 export default function DatensicherungPage() {
+  const t = useTranslations('datensicherung')
   const { canAccessSystemAdmin, loading } = useAuth()
   const router = useRouter()
   const [vacations, setVacations] = useState<Vacation[]>([])
@@ -184,7 +158,14 @@ export default function DatensicherungPage() {
         }),
       })
       if (!res.ok) {
-        setMessage(await parseExportFailureResponse(res))
+        const failure = await parseExportFailureResponse(res)
+        setMessage(
+          failure.kind === 'text'
+            ? failure.text
+            : failure.kind === 'html'
+              ? t('exportHtml', { status: failure.status })
+              : t('exportFailedStatus', { status: failure.status })
+        )
         return
       }
       const json = (await res.json()) as {
@@ -194,7 +175,7 @@ export default function DatensicherungPage() {
         error?: string
       }
       if (!json.success || !json.data) {
-        setMessage(json.error ?? 'Export fehlgeschlagen')
+        setMessage(json.error ?? t('exportFailed'))
         return
       }
 
@@ -213,7 +194,10 @@ export default function DatensicherungPage() {
           `camping-backup-${runTs}.json`
         )
         setMessage(
-          `Export OK.${json.warnings?.length ? ` Hinweise: ${json.warnings.slice(0, 3).join(' — ')}` : ''}`
+          t('exportOk') +
+            (json.warnings?.length
+              ? t('exportHints', { list: json.warnings.slice(0, 3).join(' — ') })
+              : '')
         )
         return
       }
@@ -221,28 +205,26 @@ export default function DatensicherungPage() {
       const bundle = json.data
       if (bundle.meta) bundle.meta.options = { ...bundle.meta.options, includeR2Photos: true }
       const result = await buildBackupZipInBrowser(bundle, json.warnings ?? [], (done, total) =>
-        setMessage(`Bilder werden geladen … ${done}/${total}`)
+        setMessage(t('imagesLoading', { done, total }))
       )
       download(new Blob([new Uint8Array(result.zip)], { type: 'application/zip' }), `camping-backup-${runTs}.zip`)
       const fehlend = result.total - result.included
       setMessage(
-        `Export OK: ${result.included}/${result.total} Datei(en) in der ZIP.` +
-          (fehlend > 0
-            ? ` ${fehlend} Datei(en) fehlen – Hinweise in export-meta.json der ZIP.`
-            : '')
+        t('zipOk', { included: result.included, total: result.total }) +
+          (fehlend > 0 ? t('zipMissing', { count: fehlend }) : '')
       )
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
     }
-  }, [selectedPresets, selectedVacationIds, autoClosure, includeAuth, includeR2Photos])
+  }, [selectedPresets, selectedVacationIds, autoClosure, includeAuth, includeR2Photos, t])
 
   const runImport = async (dryRun: boolean, file: File | null) => {
     setImportReport(null)
     setMessage(null)
     if (!file) {
-      setMessage('Bitte zuerst eine Datei wählen (.json oder .zip).')
+      setMessage(t('chooseFile'))
       return
     }
     setBusy(true)
@@ -287,45 +269,54 @@ export default function DatensicherungPage() {
         error?: string
       }
       if (!res.ok) {
-        setMessage(json.error ?? 'Import fehlgeschlagen')
+        setMessage(json.error ?? t('importFailed'))
         return
       }
       const d = json.data
       let r2Line = ''
       if (zipR2 && zipR2.files.size > 0) {
         if (dryRun) {
-          r2Line = `ZIP enthält ${zipR2.files.size} Datei(en) – würden nach dem Daten-Import hochgeladen.`
+          r2Line = t('zipDryRun', { count: zipR2.files.size })
         } else {
           const up = await uploadR2FilesFromBackup(zipR2.files, zipR2.contentTypes, (done, total) =>
-            setMessage(`Bilder werden hochgeladen … ${done}/${total}`)
+            setMessage(t('imagesUploading', { done, total }))
           )
           setMessage(null)
           r2Line =
-            `${up.written}/${zipR2.files.size} Bilddatei(en) übernommen.` +
+            t('imagesApplied', { written: up.written, total: zipR2.files.size }) +
             (up.errors.length
-              ? ` Fehler (${up.errors.length}): ${up.errors.slice(0, 5).join('; ')}`
+              ? t('imagesErrors', {
+                  count: up.errors.length,
+                  list: up.errors.slice(0, 5).join('; '),
+                })
               : '')
         }
       } else if (!dryRun && d?.r2ObjectsWritten !== undefined) {
         r2Line =
           d.r2ObjectsWritten > 0
-            ? `${d.r2ObjectsWritten} Bilddatei(en) übernommen.`
-            : 'Keine Bilddateien übernommen (Sicherung ohne Bilder oder Fehler — siehe Warnungen).'
+            ? t('imagesWritten', { count: d.r2ObjectsWritten })
+            : t('noImagesWritten')
       }
       const lines = [
-        dryRun ? '(Probelauf — keine Schreibvorgänge)' : 'Import ausgeführt.',
-        d?.errors?.length ? `Fehler (${d.errors.length}): ${d.errors.slice(0, 8).join('; ')}` : 'Keine DB-Fehler.',
-        d?.warnings?.length ? `Warnungen (${d.warnings.length}): ${d.warnings.slice(0, 12).join(' | ')}` : '',
+        dryRun ? t('dryRunHeader') : t('importDone'),
+        d?.errors?.length
+          ? t('dbErrors', { count: d.errors.length, list: d.errors.slice(0, 8).join('; ') })
+          : t('noDbErrors'),
+        d?.warnings?.length
+          ? t('warnings', { count: d.warnings.length, list: d.warnings.slice(0, 12).join(' | ') })
+          : '',
         d?.tablesWritten
-          ? `Zeilen je Tabelle: ${Object.entries(d.tablesWritten)
-              .filter(([, n]) => n > 0)
-              .map(([t, n]) => `${t}:${n}`)
-              .join(', ')}`
+          ? t('rowsPerTable', {
+              list: Object.entries(d.tablesWritten)
+                .filter(([, n]) => n > 0)
+                .map(([table, n]) => `${table}:${n}`)
+                .join(', '),
+            })
           : '',
         r2Line,
       ]
       setImportReport(lines.filter(Boolean).join('\n\n'))
-      if (!dryRun && json.success) setMessage('Import abgeschlossen.')
+      if (!dryRun && json.success) setMessage(t('importComplete'))
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e))
     } finally {
@@ -336,7 +327,7 @@ export default function DatensicherungPage() {
   if (loading || !canAccessSystemAdmin) {
     return (
       <ConfigPageLayout>
-        <p className="text-sm text-muted-foreground">Wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{t('loading')}</p>
       </ConfigPageLayout>
     )
   }
@@ -346,7 +337,7 @@ export default function DatensicherungPage() {
       <div className="space-y-6">
       <Card>
             <CardHeader>
-              <CardTitle>Export</CardTitle>
+              <CardTitle>{t('export')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-start gap-2">
@@ -366,39 +357,34 @@ export default function DatensicherungPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <Label htmlFor="full" className="font-medium">
-                      Alles sichern
+                      {t('fullExport')}
                     </Label>
-                    <DetailHint>
-                      Entspricht allen Datenbereichen. Anmeldedaten nur, wenn unten „Anmeldedaten“ aktiviert
-                      ist.
-                    </DetailHint>
+                    <DetailHint>{t('fullExportDetail')}</DetailHint>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Alle Bereiche der App. Anmeldedaten optional (siehe unten).
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('fullExportHint')}</p>
                 </div>
               </div>
 
               {!fullExport && (
                 <div className="space-y-3 pl-1">
-                  <p className="text-sm font-medium">Bereiche wählen</p>
-                  {PRESET_META.map((p) => (
-                    <div key={p.id} className="flex items-start gap-2">
+                  <p className="text-sm font-medium">{t('chooseAreas')}</p>
+                  {PRESET_IDS.map((id) => (
+                    <div key={id} className="flex items-start gap-2">
                       <Checkbox
-                        id={p.id}
-                        checked={presetState[p.id]}
+                        id={id}
+                        checked={presetState[id]}
                         onCheckedChange={(c) =>
-                          setPresetState((s) => ({ ...s, [p.id]: c === true }))
+                          setPresetState((s) => ({ ...s, [id]: c === true }))
                         }
                       />
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <Label htmlFor={p.id} className="font-medium">
-                            {p.label}
+                          <Label htmlFor={id} className="font-medium">
+                            {t(`presets.${id}.label`)}
                           </Label>
-                          {p.detail ? <DetailHint>{p.detail}</DetailHint> : null}
+                          <DetailHint>{t(`presets.${id}.detail`)}</DetailHint>
                         </div>
-                        <p className="text-xs text-muted-foreground">{p.hint}</p>
+                        <p className="text-xs text-muted-foreground">{t(`presets.${id}.hint`)}</p>
                       </div>
                     </div>
                   ))}
@@ -414,19 +400,11 @@ export default function DatensicherungPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <Label htmlFor="inclR2" className="font-medium">
-                      Bilder
+                      {t('images')}
                     </Label>
-                    <DetailHint>
-                      Packt die Dateien (Campingplatz- und Optimierungsfotos, Wohnwagen-Bilder,
-                      Buchungs-Mails) zusammen mit den Textdaten in eine ZIP-Datei. Der Browser lädt die
-                      Bilder einzeln und packt sie selbst – das kann bei vielen Fotos etwas dauern; Seite
-                      bis zum Download geöffnet lassen. Ohne Häkchen erhalten Sie nur die Textdatei. Beim
-                      Einspielen werden ZIP und Textdatei erkannt.
-                    </DetailHint>
+                    <DetailHint>{t('imagesDetail')}</DetailHint>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Campingplatz- und Optimierungsfotos in der Sicherung. Ohne Häkchen nur die Textdaten.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('imagesHint')}</p>
                 </div>
               </div>
 
@@ -440,18 +418,11 @@ export default function DatensicherungPage() {
                   <div className="flex items-center gap-1.5">
                     <Label htmlFor="inclAuth" className="font-medium flex items-center gap-1">
                       <AlertTriangle className="h-4 w-4 text-amber-600" />
-                      Anmeldedaten
+                      {t('auth')}
                     </Label>
-                    <DetailHint>
-                      Enthält Passwort-Hashes und Einladungs-Tokens – Datei wie ein Geheimnis behandeln. Ohne
-                      Häkchen bleiben Login-Konten im Export absichtlich leer; Mitreisende ohne eigenes
-                      Login sind davon nicht betroffen. Es werden nur Konten der aktuell genutzten App-Umgebung
-                      exportiert.
-                    </DetailHint>
+                    <DetailHint>{t('authDetail')}</DetailHint>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Passwörter und Einladungen – Datei wie ein Geheimnis behandeln.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('authHint')}</p>
                 </div>
               </div>
 
@@ -465,8 +436,10 @@ export default function DatensicherungPage() {
                     )}
                   >
                     <span>
-                      Bestimmte Urlaube
-                      {selectedVacationIds.size > 0 ? ` (${selectedVacationIds.size} gewählt)` : ''}
+                      {t('someVacations')}
+                      {selectedVacationIds.size > 0
+                        ? t('selectedCount', { count: selectedVacationIds.size })
+                        : ''}
                     </span>
                     <ChevronDown
                       className={cn(
@@ -477,17 +450,12 @@ export default function DatensicherungPage() {
                   </CollapsibleTrigger>
                   <CollapsibleContent className="space-y-2 pt-3">
                     <div className="flex items-start gap-1.5">
-                      <p className="text-xs text-muted-foreground">
-                        Begrenzt die Sicherung auf die gewählten Urlaube und deren Packlisten.
-                      </p>
-                      <DetailHint>
-                        Ohne „Packlisten-Grundlagen“ oder „Ausrüstung“ ergänzt „Verknüpfungen ergänzen“ die
-                        nötigen Stammdaten automatisch, damit der Import vollständig bleibt.
-                      </DetailHint>
+                      <p className="text-xs text-muted-foreground">{t('vacationsHint')}</p>
+                      <DetailHint>{t('vacationsDetail')}</DetailHint>
                     </div>
                     <div className="max-h-40 overflow-y-auto border rounded-md p-2 space-y-2 text-sm">
                       {vacations.length === 0 ? (
-                        <span className="text-muted-foreground">Keine Urlaube geladen.</span>
+                        <span className="text-muted-foreground">{t('noVacations')}</span>
                       ) : (
                         vacations.map((v) => (
                           <div key={v.id} className="flex items-center gap-2">
@@ -517,28 +485,21 @@ export default function DatensicherungPage() {
                 <div>
                   <div className="flex items-center gap-1.5">
                     <Label htmlFor="closure" className="font-medium">
-                      Verknüpfungen ergänzen
+                      {t('closure')}
                     </Label>
-                    <DetailHint>
-                      Wenn Sie nur einzelne Urlaube sichern und weder „Packlisten-Grundlagen“ noch
-                      „Ausrüstung“ anhaken, werden fehlende referenzierte Daten automatisch mitgeliefert.
-                      Dasselbe gilt für „Wartung &amp; Verbrauch“: zugeordnete Gegenstände und
-                      Transportmittel werden mit exportiert.
-                    </DetailHint>
+                    <DetailHint>{t('closureDetail')}</DetailHint>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Ergänzt nötige Ausrüstung und Struktur, wenn Sie nur einzelne Urlaube sichern.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('closureHint')}</p>
                 </div>
               </div>
 
               <Button onClick={runExport} disabled={busy} className="gap-2">
                 <Download className="h-4 w-4" />
                 {busy
-                  ? 'Export…'
+                  ? t('exporting')
                   : includeR2Photos
-                    ? 'Sicherung mit Bildern laden'
-                    : 'Sicherung herunterladen'}
+                    ? t('downloadWithImages')
+                    : t('download')}
               </Button>
             </CardContent>
           </Card>
@@ -546,17 +507,10 @@ export default function DatensicherungPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-1.5">
-                <CardTitle>Camping-Fotos verkleinern</CardTitle>
-                <DetailHint>
-                  Vorhandene Fotos werden neu komprimiert (WebP, kleinere Kantenlänge). Sehr große Bilder
-                  können übersprungen werden. Neue Uploads bleiben unverändert bei höherer Qualität. Der
-                  Probelauf zählt nur Einträge; die echte Komprimierung läuft in mehreren Schritten und
-                  kann etwas dauern.
-                </DetailHint>
+                <CardTitle>{t('reoptimizeTitle')}</CardTitle>
+                <DetailHint>{t('reoptimizeDetail')}</DetailHint>
               </div>
-              <CardDescription>
-                Vorhandene Campingplatz-Fotos neu komprimieren, um Speicherplatz zu sparen.
-              </CardDescription>
+              <CardDescription>{t('reoptimizeDescription')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ReoptimizeFotosButton disabled={busy} />
@@ -566,16 +520,10 @@ export default function DatensicherungPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-1.5">
-                <CardTitle>Import</CardTitle>
-                <DetailHint>
-                  Technisch: Zusammenführung per ID (bestehende Zeilen werden überschrieben, fehlende
-                  ergänzt). Es werden keine Zeilen automatisch gelöscht. ZIP mit Bildern und reine
-                  Textdatei werden automatisch erkannt.
-                </DetailHint>
+                <CardTitle>{t('import')}</CardTitle>
+                <DetailHint>{t('importDetail')}</DetailHint>
               </div>
-              <CardDescription>
-                Vorhandene Einträge mit gleicher ID werden aktualisiert; nichts wird automatisch gelöscht.
-              </CardDescription>
+              <CardDescription>{t('importDescription')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <ImportFileControls
@@ -584,9 +532,7 @@ export default function DatensicherungPage() {
                 onImport={(file) => {
                   if (
                     typeof window !== 'undefined' &&
-                    !window.confirm(
-                      'Import wirklich ausführen? Überschreibt Datensätze mit gleicher ID.'
-                    )
+                    !window.confirm(t('importConfirm'))
                   ) {
                     return
                   }
@@ -609,32 +555,39 @@ export default function DatensicherungPage() {
   )
 }
 
+/** Fehler beim JSON-Lesen; Texte übersetzt der Aufrufer. */
+type FetchJsonFailure =
+  | { ok: false; kind: 'html'; status: number }
+  | { ok: false; kind: 'notJson'; status: number; snippet: string }
+  | { ok: false; kind: 'invalidJson'; error: string }
+
 async function parseFetchJson(
   res: Response
-): Promise<{ ok: true; json: Record<string, unknown> } | { ok: false; message: string }> {
+): Promise<{ ok: true; json: Record<string, unknown> } | FetchJsonFailure> {
   const ct = res.headers.get('content-type') || ''
   const text = await res.text()
   if (!ct.includes('application/json')) {
     const htmlish = /<!\s*DOCTYPE/i.test(text)
-    return {
-      ok: false,
-      message: htmlish
-        ? `Die Server-Antwort ist HTML (${res.status}), kein JSON — oft Worker-Zeitüberschreitung, Routing oder eine zwischengeschaltete Zwischenspeicherung (z. B. Service Worker). Ein Neuladen ohne Cache kann helfen; nach Deploy die neue Service-Worker-Version abwarten.`
-        : `Unerwartete Antwort (${res.status}), kein JSON: ${text.slice(0, 200)}`,
-    }
+    return htmlish
+      ? { ok: false, kind: 'html', status: res.status }
+      : { ok: false, kind: 'notJson', status: res.status, snippet: text.slice(0, 200) }
   }
   try {
     return { ok: true, json: JSON.parse(text) as Record<string, unknown> }
   } catch (e) {
-    return {
-      ok: false,
-      message: `Antwort ist kein gültiges JSON: ${e instanceof Error ? e.message : String(e)}`,
-    }
+    return { ok: false, kind: 'invalidJson', error: e instanceof Error ? e.message : String(e) }
   }
 }
 
 function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
+  const t = useTranslations('datensicherung')
   const [loading, setLoading] = useState(false)
+  const failureMessage = (f: FetchJsonFailure) =>
+    f.kind === 'html'
+      ? t('responseHtml', { status: f.status })
+      : f.kind === 'notJson'
+        ? t('responseNotJson', { status: f.status, snippet: f.snippet })
+        : t('responseInvalidJson', { error: f.error })
   const [report, setReport] = useState<string | null>(null)
 
   const runDry = async () => {
@@ -650,13 +603,13 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
       })
       const parsed = await parseFetchJson(res)
       if (!parsed.ok) {
-        setReport(parsed.message)
+        setReport(failureMessage(parsed))
         return
       }
       const root = parsed.json
       const err = typeof root.error === 'string' ? root.error : null
       if (!res.ok) {
-        setReport(err ?? `Fehler (${res.status})`)
+        setReport(err ?? t('errorStatus', { status: res.status }))
         return
       }
       const data = root.data as Record<string, unknown> | undefined
@@ -666,16 +619,16 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
       const enc = data?.reoptimizeEncode as { maxEdge?: number; webpQuality?: number } | undefined
       const encTxt =
         enc && typeof enc.maxEdge === 'number' && typeof enc.webpQuality === 'number'
-          ? ` WebP für den Nachlauf: max. ${enc.maxEdge}px, Qualität ${enc.webpQuality}%.`
+          ? t('encInfo', { maxEdge: enc.maxEdge, quality: enc.webpQuality })
           : ''
       const mpLim = typeof data?.maxDecodeMegapixels === 'number' ? data.maxDecodeMegapixels : undefined
       const mpTxt =
         typeof mpLim === 'number'
-          ? ` Dekodierung: große JPG/PNG über ~${mpLim} MP werden übersprungen.`
+          ? t('mpInfo', { mp: mpLim })
           : ''
       const note = typeof data?.note === 'string' ? data.note : ''
       setReport(
-        `Probelauf: ${total} Fotos gefunden. Geschätzt ${batchesNeeded} Schritt(e) à bis zu ${batchSize} Foto(s).${encTxt}${mpTxt} ${note}`
+        `${t('dryReport', { total, batches: batchesNeeded, batchSize })}${encTxt}${mpTxt} ${note}`
       )
     } catch (e) {
       setReport(e instanceof Error ? e.message : String(e))
@@ -687,9 +640,7 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
   const runFull = async () => {
     if (
       typeof window !== 'undefined' &&
-      !window.confirm(
-        'Alle vorhandenen Camping-Fotos in mehreren Schritten neu komprimieren? Bestehende Bilddateien werden überschrieben.'
-      )
+      !window.confirm(t('reoptimizeConfirm'))
     ) {
       return
     }
@@ -713,17 +664,19 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
         })
         const parsed = await parseFetchJson(res)
         if (!parsed.ok) {
-          setReport(parsed.message)
+          setReport(failureMessage(parsed))
           return
         }
         const root = parsed.json
         if (!res.ok) {
-          setReport(typeof root.error === 'string' ? root.error : `Fehler (${res.status})`)
+          setReport(
+            typeof root.error === 'string' ? root.error : t('errorStatus', { status: res.status })
+          )
           return
         }
         const data = root.data as Record<string, unknown> | undefined
         if (!data) {
-          setReport('Antwort ohne data-Feld.')
+          setReport(t('noDataField'))
           return
         }
         processedSum += typeof data.processedInBatch === 'number' ? data.processedInBatch : 0
@@ -737,7 +690,11 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
         const totalRows = typeof data.total === 'number' ? data.total : 0
         rounds++
         setReport(
-          `Komprimierung … Schritt ${rounds}. Bereits erfolgreich optimiert (Summe): ${processedSum}${totalRows ? ` von maximal ${totalRows} Einträgen` : ''}.`
+          t('progress', {
+            round: rounds,
+            processed: processedSum,
+            max: totalRows ? t('progressMax', { total: totalRows }) : '',
+          })
         )
         const complete = data.complete === true
         const nextRaw = data.nextBatchOffset
@@ -753,17 +710,29 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
       const errPreview = 25
       const errTail =
         errAcc.length > 0
-          ? ` Hinweise (${errAcc.length}): ${errAcc.slice(0, errPreview).join('; ')}${
-              errAcc.length > errPreview ? ` … und ${errAcc.length - errPreview} weitere.` : ''
-            }`
+          ? t('errTail', {
+              count: errAcc.length,
+              list: errAcc.slice(0, errPreview).join('; '),
+              more:
+                errAcc.length > errPreview
+                  ? t('errMore', { count: errAcc.length - errPreview })
+                  : '',
+            })
           : ''
       const noneWritten =
         processedSum === 0 && rounds > 0
-          ? ' Kein Bild wurde erfolgreich nach WebP geschrieben — alle Einträge wurden übersprungen oder sind fehlgeschlagen (Details in den Hinweisen).'
+          ? t('noneWritten')
           : ''
 
       setReport(
-        `Fertig nach ${rounds} Schritt(en). Optimiert: ${processedSum}.${noneWritten} Größe vorher: ${bytesBeforeSum} Bytes → nachher: ${bytesAfterSum} Bytes.${errTail}`
+        t('finished', {
+          rounds,
+          processed: processedSum,
+          none: noneWritten,
+          before: bytesBeforeSum,
+          after: bytesAfterSum,
+          errors: errTail,
+        })
       )
     } catch (e) {
       setReport(e instanceof Error ? e.message : String(e))
@@ -776,10 +745,10 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={disabled || loading} onClick={() => void runDry()}>
-          Probelauf
+          {t('dryRun')}
         </Button>
         <Button type="button" disabled={disabled || loading} onClick={() => void runFull()}>
-          Bestand neu komprimieren
+          {t('recompress')}
         </Button>
       </div>
       {report && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{report}</p>}
@@ -796,11 +765,12 @@ function ImportFileControls({
   onDryRun: (file: File | null) => void
   onImport: (file: File | null) => void
 }) {
+  const t = useTranslations('datensicherung')
   const [file, setFile] = useState<File | null>(null)
   return (
     <div className="flex flex-wrap gap-3 items-center">
       <label className="flex items-center gap-2 cursor-pointer">
-        <span className="text-sm sr-only">Backup-Datei</span>
+        <span className="text-sm sr-only">{t('backupFile')}</span>
         <input
           type="file"
           accept="application/json,.json,application/zip,.zip"
@@ -815,10 +785,10 @@ function ImportFileControls({
         onClick={() => onDryRun(file)}
       >
         <Upload className="h-4 w-4" />
-        Probelauf
+        {t('dryRun')}
       </Button>
       <Button variant="default" disabled={busy} className="gap-2" onClick={() => onImport(file)}>
-        Importieren
+        {t('doImport')}
       </Button>
     </div>
   )
