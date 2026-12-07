@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState, useEffect, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { useRegelKurzLabel } from '@/hooks/use-equipment-labels'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -9,7 +11,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import {
   berechneAnzahl,
-  regelKurzLabel,
   type MengenRegel,
   type MengenRegelTyp,
   type SchwellwertStufe,
@@ -19,20 +20,15 @@ import {
  * Presets decken die häufigsten Camping-Szenarien ab und werden als Chips
  * über dem Regel-Editor angeboten – ein Klick füllt die Felder.
  */
-const PRESETS: Array<{ label: string; build: () => MengenRegel }> = [
-  { label: 'Pro Tag +2 Reserve, max 16', build: () => ({ typ: 'pro_tag', proTag: 1, reserve: 2, max: 16 }) },
-  { label: 'Alle 3 Tage (max 4)', build: () => ({ typ: 'pro_n_tage', n: 3, max: 4 }) },
-  { label: 'Wöchentlich 1', build: () => ({ typ: 'pro_woche', proWoche: 1 }) },
-  { label: 'Ab 7 Tagen 1', build: () => ({ typ: 'schwellwert', stufen: [{ abTage: 0, menge: 0 }, { abTage: 7, menge: 1 }] }) },
-]
+const PRESETS = [
+  { key: 'proTag', build: () => ({ typ: 'pro_tag', proTag: 1, reserve: 2, max: 16 }) },
+  { key: 'alle3', build: () => ({ typ: 'pro_n_tage', n: 3, max: 4 }) },
+  { key: 'woechentlich', build: () => ({ typ: 'pro_woche', proWoche: 1 }) },
+  { key: 'ab7', build: () => ({ typ: 'schwellwert', stufen: [{ abTage: 0, menge: 0 }, { abTage: 7, menge: 1 }] }) },
+] as const satisfies ReadonlyArray<{ key: string; build: () => MengenRegel }>
 
-const TYP_LABELS: Record<MengenRegelTyp, string> = {
-  fest: 'Fest',
-  pro_tag: 'Pro Tag (+ Reserve)',
-  pro_n_tage: 'Pro angefangene N Tage',
-  pro_woche: 'Pro angefangene Woche',
-  schwellwert: 'Nach Reisedauer (Stufen)',
-}
+/** Reihenfolge der Regeltypen; Texte unter `equipment.regelEditor.typ.*`. */
+const TYP_ORDER: MengenRegelTyp[] = ['fest', 'pro_tag', 'pro_n_tage', 'pro_woche', 'schwellwert']
 
 const PREVIEW_DAYS = [3, 7, 14]
 
@@ -66,6 +62,8 @@ export function MengenRegelEditor({
   leading,
   trailing,
 }: MengenRegelEditorProps) {
+  const tr = useTranslations('equipment.regelEditor')
+  const regelKurzLabel = useRegelKurzLabel()
   const [showKind, setShowKind] = useState<boolean>(!!value?.kind)
   // Editor ist standardmäßig eingeklappt. Wird er bereits mit einer Regel
   // geladen (z.B. Bearbeiten-Dialog), starten wir trotzdem kollabiert – der
@@ -85,7 +83,9 @@ export function MengenRegelEditor({
   }
 
   const kurzLabel = regelKurzLabel(value)
-  const triggerLabel = value ? `Mengenregel · ${kurzLabel}` : 'Mengenregel · optional'
+  const triggerLabel = value
+    ? tr('triggerWithRule', { rule: kurzLabel })
+    : tr('triggerOptional')
 
   const fields = (
         <div
@@ -99,12 +99,12 @@ export function MengenRegelEditor({
       <div className="flex flex-wrap gap-1.5">
         {PRESETS.map((p) => (
           <button
-            key={p.label}
+            key={p.key}
             type="button"
             onClick={() => onChange(p.build())}
             className="text-xs px-2 py-1 rounded-full border border-border/60 bg-background hover:bg-muted"
           >
-            {p.label}
+            {tr(`preset.${p.key}`)}
           </button>
         ))}
         {value && (
@@ -116,22 +116,22 @@ export function MengenRegelEditor({
             }}
             className="text-xs px-2 py-1 rounded-full border border-border/60 bg-background hover:bg-muted text-muted-foreground"
           >
-            Regel entfernen
+            {tr('removeRule')}
           </button>
         )}
       </div>
 
       {/* Typ-Auswahl */}
       <div>
-        <Label className="text-xs">Regeltyp</Label>
+        <Label className="text-xs">{tr('regelTyp')}</Label>
         <Select value={typ} onValueChange={(v) => handleTypChange(v as MengenRegelTyp)}>
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(Object.keys(TYP_LABELS) as MengenRegelTyp[]).map((t) => (
-              <SelectItem key={t} value={t}>
-                {TYP_LABELS[t]}
+            {TYP_ORDER.map((typKey) => (
+              <SelectItem key={typKey} value={typKey}>
+                {tr(`typ.${typKey}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -151,16 +151,15 @@ export function MengenRegelEditor({
             >
               <span className="flex items-center gap-1.5">
                 {showKind ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                Für Kinder abweichend
+                {tr('kindOverride')}
               </span>
-              {value.kind && <span className="text-[10px] italic">aktiv</span>}
+              {value.kind && <span className="text-[10px] italic">{tr('kindActive')}</span>}
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="mt-2 space-y-2 border-l-2 border-border/60 pl-3">
               <p className="text-[11px] text-muted-foreground">
-                Nur die Felder setzen, die bei Kindern abweichen. Nicht gesetzte Werte nutzen die
-                Erwachsenen-Regel.
+                {tr('kindHint')}
               </p>
               <RegelFelder value={value} onChange={onChange} isKind={true} />
               {value.kind && (
@@ -174,7 +173,7 @@ export function MengenRegelEditor({
                     onChange(rest as MengenRegel)
                   }}
                 >
-                  Kind-Werte entfernen
+                  {tr('removeKind')}
                 </Button>
               )}
             </div>
@@ -249,11 +248,13 @@ export function MengenRegelEditor({
             ) : (
               <ChevronRight className="h-4 w-4 flex-shrink-0" />
             )}
-            <span className="text-sm font-medium">Mengenregel</span>
+            <span className="text-sm font-medium">{tr('title')}</span>
             {value ? (
-              <span className="text-xs text-muted-foreground truncate">· {kurzLabel}</span>
+              <span className="text-xs text-muted-foreground truncate">
+                {tr('withRule', { rule: kurzLabel })}
+              </span>
             ) : (
-              <span className="text-xs text-muted-foreground truncate">· optional</span>
+              <span className="text-xs text-muted-foreground truncate">{tr('optional')}</span>
             )}
           </span>
         </button>
@@ -287,6 +288,9 @@ function RegelFelder({
   onChange: (v: MengenRegel) => void
   isKind: boolean
 }) {
+  const tr = useTranslations('equipment.regelEditor')
+  const asAdult = (base: number | undefined) =>
+    base !== undefined ? tr('asAdult', { value: base }) : tr('asAdultNoValue')
   // Im Kind-Modus werden Änderungen in value.kind geschrieben; sonst direkt.
   const update = (patch: Partial<MengenRegel>) => {
     if (!isKind) {
@@ -305,9 +309,15 @@ function RegelFelder({
       return (
         <div className="grid grid-cols-2 gap-2">
           <NumberField
-            label="Anzahl"
+            label={tr('anzahl')}
             value={v.anzahl}
-            placeholder={isKind ? `wie Erwachsene (${(value as Extract<MengenRegel, {typ:'fest'}>).anzahl})` : undefined}
+            placeholder={
+              isKind
+                ? tr('asAdultLong', {
+                    value: (value as Extract<MengenRegel, { typ: 'fest' }>).anzahl,
+                  })
+                : undefined
+            }
             onChange={(n) => update({ anzahl: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
@@ -320,24 +330,24 @@ function RegelFelder({
       return (
         <div className="grid grid-cols-3 gap-2">
           <NumberField
-            label="pro Tag"
+            label={tr('proTag')}
             step={0.5}
             value={v.proTag}
-            placeholder={isKind ? `wie Erw. (${base.proTag})` : undefined}
+            placeholder={isKind ? asAdult(base.proTag) : undefined}
             onChange={(n) => update({ proTag: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Reserve"
+            label={tr('reserve')}
             value={v.reserve}
-            placeholder={isKind ? `wie Erw. (${base.reserve})` : undefined}
+            placeholder={isKind ? asAdult(base.reserve) : undefined}
             onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Max"
+            label={tr('max')}
             value={v.max}
-            placeholder={isKind ? `wie Erw.${base.max !== undefined ? ` (${base.max})` : ''}` : 'kein Max'}
+            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
             onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
             allowEmpty
           />
@@ -350,23 +360,23 @@ function RegelFelder({
       return (
         <div className="grid grid-cols-3 gap-2">
           <NumberField
-            label="alle N Tage 1"
+            label={tr('alleNTage')}
             value={v.n}
-            placeholder={isKind ? `wie Erw. (${base.n})` : undefined}
+            placeholder={isKind ? asAdult(base.n) : undefined}
             onChange={(n) => update({ n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Reserve"
+            label={tr('reserve')}
             value={v.reserve}
-            placeholder={isKind ? `wie Erw. (${base.reserve ?? 0})` : '0'}
+            placeholder={isKind ? asAdult(base.reserve ?? 0) : '0'}
             onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Max"
+            label={tr('max')}
             value={v.max}
-            placeholder={isKind ? `wie Erw.${base.max !== undefined ? ` (${base.max})` : ''}` : 'kein Max'}
+            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
             onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
             allowEmpty
           />
@@ -379,23 +389,23 @@ function RegelFelder({
       return (
         <div className="grid grid-cols-3 gap-2">
           <NumberField
-            label="pro Woche"
+            label={tr('proWoche')}
             value={v.proWoche}
-            placeholder={isKind ? `wie Erw. (${base.proWoche})` : undefined}
+            placeholder={isKind ? asAdult(base.proWoche) : undefined}
             onChange={(n) => update({ proWoche: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Reserve"
+            label={tr('reserve')}
             value={v.reserve}
-            placeholder={isKind ? `wie Erw. (${base.reserve ?? 0})` : '0'}
+            placeholder={isKind ? asAdult(base.reserve ?? 0) : '0'}
             onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
             allowEmpty={isKind}
           />
           <NumberField
-            label="Max"
+            label={tr('max')}
             value={v.max}
-            placeholder={isKind ? `wie Erw.${base.max !== undefined ? ` (${base.max})` : ''}` : 'kein Max'}
+            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
             onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
             allowEmpty
           />
@@ -415,14 +425,14 @@ function RegelFelder({
       }
       return (
         <div className="space-y-2">
-          <Label className="text-xs">Stufen</Label>
+          <Label className="text-xs">{tr('stufen')}</Label>
           {stufen.length === 0 && isKind && (
-            <p className="text-[11px] text-muted-foreground">Keine abweichenden Kind-Stufen – Erwachsenen-Stufen gelten.</p>
+            <p className="text-[11px] text-muted-foreground">{tr('noKindStufen')}</p>
           )}
           {stufen.map((stufe, idx) => (
             <div key={idx} className="flex items-end gap-2">
               <NumberField
-                label={idx === 0 ? 'ab Tag' : undefined}
+                label={idx === 0 ? tr('abTag') : undefined}
                 value={stufe.abTage}
                 onChange={(n) => {
                   const next = stufen.map((s, i) => (i === idx ? { ...s, abTage: n ?? 0 } : s))
@@ -430,7 +440,7 @@ function RegelFelder({
                 }}
               />
               <NumberField
-                label={idx === 0 ? 'Menge' : undefined}
+                label={idx === 0 ? tr('menge') : undefined}
                 value={stufe.menge}
                 onChange={(n) => {
                   const next = stufen.map((s, i) => (i === idx ? { ...s, menge: n ?? 0 } : s))
@@ -443,7 +453,7 @@ function RegelFelder({
                 size="icon"
                 onClick={() => setStufen(stufen.filter((_, i) => i !== idx))}
                 className="h-9 w-9"
-                aria-label="Stufe entfernen"
+                aria-label={tr('removeStufe')}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -459,7 +469,7 @@ function RegelFelder({
             }}
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Stufe hinzufügen
+            {tr('addStufe')}
           </Button>
         </div>
       )
@@ -508,6 +518,7 @@ function NumberField({
 }
 
 function RegelVorschau({ regel }: { regel: MengenRegel }) {
+  const tr = useTranslations('equipment.regelEditor')
   const rows = useMemo(() => {
     return PREVIEW_DAYS.map((tage) => ({
       tage,
@@ -520,11 +531,11 @@ function RegelVorschau({ regel }: { regel: MengenRegel }) {
 
   return (
     <div className="rounded-md bg-background border border-border/60 p-2">
-      <div className="text-[11px] font-medium text-muted-foreground mb-1">Vorschau</div>
+      <div className="text-[11px] font-medium text-muted-foreground mb-1">{tr('vorschau')}</div>
       <div className="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-0.5 text-xs">
-        <div className="text-muted-foreground">Tage</div>
-        <div className="text-muted-foreground">Erwachsener</div>
-        <div className="text-muted-foreground">{hasKind ? 'Kind' : ''}</div>
+        <div className="text-muted-foreground">{tr('tage')}</div>
+        <div className="text-muted-foreground">{tr('erwachsener')}</div>
+        <div className="text-muted-foreground">{hasKind ? tr('kind') : ''}</div>
         {rows.map((r) => (
           <div key={r.tage} className="contents">
             <div>{r.tage}</div>

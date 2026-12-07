@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EQUIPMENT_CHIP_CHECKBOX_CLASS } from '@/components/equipment/individuelle-mitreisende-auswahl'
@@ -21,10 +22,11 @@ export function EquipmentTagsBlock({
   idPrefix,
   disabled = false,
 }: EquipmentTagsBlockProps) {
+  const t = useTranslations('equipment.tags')
   return (
     <div className={cn('space-y-4', disabled && 'opacity-60')}>
       {groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Noch keine Tags angelegt.</p>
+        <p className="text-sm text-muted-foreground">{t('empty')}</p>
       ) : (
         groups.map(({ kat, tags: catTags }) => (
           <div key={kat.id} className="space-y-2">

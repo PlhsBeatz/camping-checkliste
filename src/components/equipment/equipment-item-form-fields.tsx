@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { useEquipmentStatusLabel } from '@/hooks/use-equipment-labels'
+import { EQUIPMENT_STATUS_VALUES } from '@/lib/equipment-import'
 import { Plus, Star, X } from 'lucide-react'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { todayInAppTimezone } from '@/lib/app-timezone'
@@ -37,8 +40,7 @@ import {
   updateEquipmentLinkField,
   hasPauschaleForCategory,
   getEquipmentStatusFieldLocks,
-  MITREISENDEN_TYP_TRIGGER_LABELS,
-  MITREISENDEN_TYP_OPTIONS,
+  MITREISENDEN_TYPEN_FORM,
   type EquipmentFormValues,
   type MitreisendenZeile,
   type TagGroupForEquipment,
@@ -118,6 +120,24 @@ export function EquipmentItemFormFields({
   lifecycleSessionKey = '',
   notesExtra,
 }: EquipmentItemFormFieldsProps) {
+  const tf = useTranslations('equipment.form')
+  const tmt = useTranslations('equipment.mitreisendenTyp')
+  const tc = useTranslations('common')
+  const statusLabel = useEquipmentStatusLabel()
+  const relatedLink = (item: { id: string; was: string }) =>
+    function RelatedLink(chunks: ReactNode) {
+      return onOpenRelatedItem ? (
+        <button
+          type="button"
+          className="underline underline-offset-2 hover:text-foreground"
+          onClick={() => onOpenRelatedItem(item.id)}
+        >
+          {chunks}
+        </button>
+      ) : (
+        chunks
+      )
+    }
   const setField = <K extends keyof EquipmentFormValues>(key: K, fieldValue: EquipmentFormValues[K]) => {
     onChange({ ...value, [key]: fieldValue })
   }
@@ -165,19 +185,19 @@ export function EquipmentItemFormFields({
   return (
     <div className="space-y-8">
       {showCore && (
-        <FormSection title="Gegenstand">
+        <FormSection title={tf('sectionItem')}>
           <div>
-            <Label htmlFor={`${idPrefix}-was`}>Was *</Label>
+            <Label htmlFor={`${idPrefix}-was`}>{tf('was')}</Label>
             <Input
               id={`${idPrefix}-was`}
               value={value.was}
               onChange={(e) => setField('was', e.target.value)}
-              placeholder="z.B. Zelt, Schlafsack..."
+              placeholder={tf('wasPlaceholder')}
             />
           </div>
 
           <div>
-            <Label htmlFor={`${idPrefix}-kategorie`}>Kategorie *</Label>
+            <Label htmlFor={`${idPrefix}-kategorie`}>{tf('kategorie')}</Label>
             {categorySelectMode === 'grouped' ? (
               <CategoryGroupedSelectField
                 triggerId={`${idPrefix}-kategorie`}
@@ -193,7 +213,7 @@ export function EquipmentItemFormFields({
                 onValueChange={(v) => setField('kategorie_id', v)}
               >
                 <SelectTrigger id={`${idPrefix}-kategorie`}>
-                  <SelectValue placeholder="Kategorie wählen" />
+                  <SelectValue placeholder={tf('kategoriePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   <CategorySelectGroupedItems categories={categories} mainCategories={mainCategories} />
@@ -204,7 +224,7 @@ export function EquipmentItemFormFields({
         </FormSection>
       )}
 
-      <FormSection title="Menge & Gewicht">
+      <FormSection title={tf('sectionMenge')}>
         <MengenRegelEditor
           variant="compact"
           value={value.mengenregel}
@@ -212,7 +232,7 @@ export function EquipmentItemFormFields({
           kindOverrideDisabled={value.mitreisenden_typ === 'pauschal'}
           leading={
             <div className="min-w-0">
-              <Label htmlFor={`${idPrefix}-anzahl`}>Anzahl</Label>
+              <Label htmlFor={`${idPrefix}-anzahl`}>{tf('anzahl')}</Label>
               <Input
                 id={`${idPrefix}-anzahl`}
                 type="number"
@@ -226,7 +246,7 @@ export function EquipmentItemFormFields({
           trailing={
             <div className="min-w-0 space-y-2">
               <div>
-                <Label htmlFor={`${idPrefix}-gewicht`}>Gewicht</Label>
+                <Label htmlFor={`${idPrefix}-gewicht`}>{tf('gewicht')}</Label>
                 <WeightInput
                   id={`${idPrefix}-gewicht`}
                   value={inPauschale ? '' : value.einzelgewicht}
@@ -253,7 +273,7 @@ export function EquipmentItemFormFields({
                     htmlFor={`${idPrefix}-in-pauschale`}
                     className="cursor-pointer text-sm font-normal"
                   >
-                    In Pauschale
+                    {tf('inPauschale')}
                   </Label>
                 </div>
               )}
@@ -262,18 +282,18 @@ export function EquipmentItemFormFields({
         />
       </FormSection>
 
-      <FormSection title="Mitnahme">
+      <FormSection title={tf('sectionMitnahme')}>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label htmlFor={`${idPrefix}-transport`}>
-              Transport{statusLocks.transportRequired ? ' *' : ''}
+              {statusLocks.transportRequired ? tf('transportRequired') : tf('transport')}
             </Label>
             <Select value={value.transport_id} onValueChange={(v) => setField('transport_id', v)}>
               <SelectTrigger id={`${idPrefix}-transport`}>
-                <SelectValue placeholder="Kein Transport" />
+                <SelectValue placeholder={tf('noTransport')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Kein Transport</SelectItem>
+                <SelectItem value="none">{tf('noTransport')}</SelectItem>
                 {transportVehicles.map((tv) => (
                   <SelectItem key={tv.id} value={tv.id}>
                     {tv.name}
@@ -284,7 +304,7 @@ export function EquipmentItemFormFields({
           </div>
 
           <div>
-            <Label htmlFor={`${idPrefix}-status`}>Status</Label>
+            <Label htmlFor={`${idPrefix}-status`}>{tf('status')}</Label>
             <Select
               value={value.status}
               onValueChange={(v) => onChange(applyEquipmentStatusChange(value, v))}
@@ -293,10 +313,11 @@ export function EquipmentItemFormFields({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Normal">Normal</SelectItem>
-                <SelectItem value="Immer gepackt">Immer gepackt</SelectItem>
-                <SelectItem value="Fest Installiert">Fest Installiert</SelectItem>
-                <SelectItem value="Ausgemustert">Ausgemustert</SelectItem>
+                {EQUIPMENT_STATUS_VALUES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {statusLabel(status)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -306,14 +327,14 @@ export function EquipmentItemFormFields({
           <div className="space-y-3">
             {showDateField ? (
               <div>
-                <Label>Anschaffungsdatum</Label>
+                <Label>{tf('anschaffungsdatum')}</Label>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <div className="min-w-[12rem] flex-1">
                     <CalendarDatePicker
                       value={value.anschaffungsdatum}
                       onChange={(ymd) => setField('anschaffungsdatum', ymd)}
-                      placeholder="Optional"
-                      dialogTitle="Anschaffungsdatum"
+                      placeholder={tc('optional')}
+                      dialogTitle={tf('anschaffungsdatum')}
                     />
                   </div>
                   <Button
@@ -322,7 +343,7 @@ export function EquipmentItemFormFields({
                     size="sm"
                     onClick={() => setField('anschaffungsdatum', todayInAppTimezone())}
                   >
-                    Heute
+                    {tf('today')}
                   </Button>
                   {value.anschaffungsdatum ? (
                     <Button
@@ -334,7 +355,7 @@ export function EquipmentItemFormFields({
                         if (ageRelevance.decision !== 'show') setDateFieldRevealed(false)
                       }}
                     >
-                      Entfernen
+                      {tf('remove')}
                     </Button>
                   ) : null}
                 </div>
@@ -344,7 +365,7 @@ export function EquipmentItemFormFields({
                     className="mt-1 text-[11px] text-muted-foreground hover:text-foreground"
                     onClick={() => setDateFieldRevealed(false)}
                   >
-                    Ausblenden
+                    {tf('hide')}
                   </button>
                 ) : null}
               </div>
@@ -354,68 +375,52 @@ export function EquipmentItemFormFields({
                 className="text-[11px] text-muted-foreground hover:text-foreground"
                 onClick={() => setDateFieldRevealed(true)}
               >
-                Anschaffungsdatum · optional
+                {tf('anschaffungsdatumOptional')}
               </button>
             )}
             {value.status === 'Ausgemustert' && (
               <div>
-                <Label>Ausgemustert am</Label>
+                <Label>{tf('ausgemustertAm')}</Label>
                 <div className="mt-1 min-w-[12rem] max-w-sm">
                   <CalendarDatePicker
                     value={value.ausgemustert_am}
                     onChange={(ymd) => setField('ausgemustert_am', ymd)}
-                    placeholder="Datum"
-                    dialogTitle="Ausgemustert am"
+                    placeholder={tf('datePlaceholder')}
+                    dialogTitle={tf('ausgemustertAm')}
                   />
                 </div>
               </div>
             )}
             {ersetztDurch && (
               <p className="text-sm text-muted-foreground">
-                Ersetzt durch{' '}
-                {onOpenRelatedItem ? (
-                  <button
-                    type="button"
-                    className="underline underline-offset-2 hover:text-foreground"
-                    onClick={() => onOpenRelatedItem(ersetztDurch.id)}
-                  >
-                    {ersetztDurch.was}
-                  </button>
-                ) : (
-                  ersetztDurch.was
-                )}
+                {tf.rich('ersetztDurch', {
+                  name: ersetztDurch.was,
+                  link: relatedLink(ersetztDurch),
+                })}
               </p>
             )}
             {vorgaenger && (
               <p className="text-sm text-muted-foreground">
-                Nachfolger von{' '}
-                {onOpenRelatedItem ? (
-                  <button
-                    type="button"
-                    className="underline underline-offset-2 hover:text-foreground"
-                    onClick={() => onOpenRelatedItem(vorgaenger.id)}
-                  >
-                    {vorgaenger.was}
-                  </button>
-                ) : (
-                  vorgaenger.was
-                )}
+                {tf.rich('nachfolgerVon', {
+                  name: vorgaenger.was,
+                  link: relatedLink(vorgaenger),
+                })}
               </p>
             )}
           </div>
         )}
       </FormSection>
 
-      <FormSection title="Packen">
+      <FormSection title={tf('sectionPacken')}>
         {statusLocks.transportRequired && (
           <p className="text-xs text-muted-foreground">
-            Fest installiert zählt zum Fahrzeuggewicht, nicht zur Packliste.
+            {tf('festInstalliertHint')}
           </p>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-4">
             <div>
-              <Label htmlFor={`${idPrefix}-mitreisenden-typ`}>Gepackt für</Label>
+              <Label htmlFor={`${idPrefix}-mitreisenden-typ`}>{tf('gepacktFuer')}</Label>
               <Select
                 value={value.mitreisenden_typ}
                 disabled={statusLocks.gepacktFuerLocked}
@@ -424,15 +429,15 @@ export function EquipmentItemFormFields({
                 }
               >
                 <SelectTrigger id={`${idPrefix}-mitreisenden-typ`}>
-                  <SelectValue>{MITREISENDEN_TYP_TRIGGER_LABELS[value.mitreisenden_typ]}</SelectValue>
+                  <SelectValue>{tmt(`${value.mitreisenden_typ}.label`)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {MITREISENDEN_TYP_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
+                  {MITREISENDEN_TYPEN_FORM.map((typ) => (
+                    <SelectItem key={typ} value={typ} textValue={tmt(`${typ}.label`)}>
                       <div className="flex flex-col items-start gap-0.5 py-0.5">
-                        <span>{opt.label}</span>
+                        <span>{tmt(`${typ}.label`)}</span>
                         <span className="text-xs text-muted-foreground font-normal">
-                          {opt.description}
+                          {tmt(`${typ}.description`)}
                         </span>
                       </div>
                     </SelectItem>
@@ -500,7 +505,7 @@ export function EquipmentItemFormFields({
                 className="h-4 w-4"
                 style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
               />
-              <span>Als Standard</span>
+              <span>{tf('alsStandard')}</span>
             </Label>
           </div>
           <div
@@ -525,26 +530,26 @@ export function EquipmentItemFormFields({
                 statusLocks.erstAbreisetagLocked ? 'cursor-not-allowed' : 'cursor-pointer'
               }
             >
-              Erst am Abreisetag packen
+              {tf('erstAbreisetag')}
             </Label>
           </div>
         </div>
       </FormSection>
 
-      <FormSection title="Notizen">
+      <FormSection title={tf('sectionNotizen')}>
         <div>
-          <Label htmlFor={`${idPrefix}-details`}>Details</Label>
+          <Label htmlFor={`${idPrefix}-details`}>{tf('details')}</Label>
           <Textarea
             id={`${idPrefix}-details`}
             value={value.details}
             onChange={(e) => setField('details', e.target.value)}
-            placeholder="Zusätzliche Informationen..."
+            placeholder={tf('detailsPlaceholder')}
             rows={2}
           />
         </div>
 
         <div className="flex flex-col items-start gap-1.5">
-          <Label>Links</Label>
+          <Label>{tf('links')}</Label>
           {value.links.map((link, idx) => (
             <div key={idx} className="flex w-full items-center gap-1.5">
               <Input
@@ -555,7 +560,7 @@ export function EquipmentItemFormFields({
               />
               <button
                 type="button"
-                aria-label="Link entfernen"
+                aria-label={tf('removeLink')}
                 onClick={() => onChange(removeEquipmentLinkField(value, idx))}
                 className="shrink-0 rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
               >
@@ -569,7 +574,7 @@ export function EquipmentItemFormFields({
             className="inline-flex items-center gap-1 pt-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
-            Link hinzufügen
+            {tf('addLink')}
           </button>
         </div>
         {notesExtra}

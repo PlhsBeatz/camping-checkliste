@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -31,15 +32,16 @@ export function EquipmentFaelligkeitDispositionDialog({
   onConfirm,
   isLoading = false,
 }: EquipmentFaelligkeitDispositionDialogProps) {
+  const t = useTranslations('equipment.wartungDisposition')
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Zugeordnete Wartung"
+      title={t('title')}
       description={
         mode === 'replace'
-          ? `„${sourceName}“ hat offene Fälligkeiten. Was soll mit ihnen passieren?`
-          : `„${sourceName}“ wird ausgemustert und hat offene Fälligkeiten.`
+          ? t('replaceDescription', { name: sourceName })
+          : t('retireDescription', { name: sourceName })
       }
       contentClassName="max-w-lg"
     >
@@ -50,7 +52,7 @@ export function EquipmentFaelligkeitDispositionDialog({
               <span className="font-medium">{item.name}</span>
               {item.naechste_faelligkeit ? (
                 <span className="block text-xs text-muted-foreground">
-                  Nächste Fälligkeit {item.naechste_faelligkeit}
+                  {t('next', { date: item.naechste_faelligkeit })}
                 </span>
               ) : null}
             </li>
@@ -58,7 +60,7 @@ export function EquipmentFaelligkeitDispositionDialog({
         </ul>
 
         <div className="space-y-2">
-          <Label>Auswahl</Label>
+          <Label>{t('choice')}</Label>
           <div className="flex flex-col gap-2">
             {mode === 'replace' && (
               <Button
@@ -67,7 +69,7 @@ export function EquipmentFaelligkeitDispositionDialog({
                 onClick={() => onConfirm('transfer')}
                 disabled={isLoading}
               >
-                Auf den neuen Eintrag umhängen (Historie bleibt)
+                {t('transfer')}
               </Button>
             )}
             {mode === 'replace' && (
@@ -78,7 +80,7 @@ export function EquipmentFaelligkeitDispositionDialog({
                 onClick={() => onConfirm('archive_and_create')}
                 disabled={isLoading}
               >
-                Alte archivieren und gleiche Fälligkeit am Nachfolger neu anlegen
+                {t('archiveAndCreate')}
               </Button>
             )}
             {mode === 'retire' && (
@@ -88,7 +90,7 @@ export function EquipmentFaelligkeitDispositionDialog({
                 onClick={() => onConfirm('archive')}
                 disabled={isLoading}
               >
-                Fälligkeiten archivieren
+                {t('archive')}
               </Button>
             )}
             <Button
@@ -98,13 +100,12 @@ export function EquipmentFaelligkeitDispositionDialog({
               onClick={() => onConfirm('keep')}
               disabled={isLoading}
             >
-              Am alten Eintrag belassen
+              {t('keep')}
             </Button>
           </div>
           {mode === 'replace' && (
             <p className="text-xs text-muted-foreground">
-              Am alten Eintrag belassene Fälligkeiten können im Heute-Hub weiter erscheinen, bis sie
-              archiviert sind.
+              {t('keepHint')}
             </p>
           )}
         </div>

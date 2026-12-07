@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/select'
 import { CategoryGroupedSelectField } from '@/components/category-select-grouped'
 import { formatWeight, formatWeightForDisplay } from '@/lib/utils'
-import { regelKurzLabel } from '@/lib/packing-quantity'
+import { useRegelKurzLabel } from '@/hooks/use-equipment-labels'
 import type { EquipmentItem, MainCategory, PackingItem, TransportVehicle } from '@/lib/db/types'
 import type { CategoryWithMain } from '../_hooks/use-packliste-stammdaten'
 import type { PackingItemFormState } from '../_lib/packing-item-form'
@@ -54,6 +54,7 @@ export function EditPackingItemDialog({
   handleResetPackEntryWeight,
   handleUpdatePackingItem,
 }: EditPackingItemDialogProps) {
+  const regelKurzLabel = useRegelKurzLabel()
   return (
     <ResponsiveModal
       open={open}

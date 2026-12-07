@@ -413,11 +413,8 @@ export function completeValueMaps(
 // ---------------------------------------------------------------------------
 
 export type DuplicateMode = 'skip' | 'update' | 'create'
-export const DUPLICATE_MODE_LABELS: Record<DuplicateMode, string> = {
-  skip: 'Überspringen',
-  update: 'Aktualisieren',
-  create: 'Neu anlegen',
-}
+/** Reihenfolge der Dubletten-Optionen; Texte unter `equipment.import.duplicateMode.*`. */
+export const DUPLICATE_MODES: DuplicateMode[] = ['skip', 'update', 'create']
 
 export interface ExistingItemRef {
   id: string
@@ -447,14 +444,38 @@ export interface ResolvedItem {
 
 export type PreviewState = 'new' | 'update' | 'skip' | 'error'
 
+/** Hinweis zu einer Importzeile; den Text setzt die Oberfläche (`equipment.import.issue.*`). */
+export type ImportIssueCode =
+  | 'wasMissing'
+  | 'wasTooLong'
+  | 'kategorieMissing'
+  | 'weightInvalid'
+  | 'anzahlInvalid'
+  | 'dateUnknown'
+  | 'mitreisendeUnknown'
+  | 'noMitreisende'
+  | 'tagUnknown'
+  | 'invalidLinks'
+  | 'duplicateInFile'
+  | 'alreadyExists'
+
+export interface ImportIssue {
+  code: ImportIssueCode
+  /** Betroffener Rohwert (Name, Zahl, Datum) */
+  value?: string
+}
+
 export interface PreviewRow {
   line: number
   state: PreviewState
-  messages: string[]
-  warnings: string[]
+  messages: ImportIssue[]
+  warnings: ImportIssue[]
   /** Bei Dublette: vorhandener Gegenstand */
   duplicateOf: ExistingItemRef | null
+  /** „Hauptkategorie › Kategorie“ */
   kategorieLabel: string
+  /** Kategorie wird beim Import neu angelegt */
+  kategorieNeu: boolean
   item: ResolvedItem | null
 }
 
@@ -553,15 +574,16 @@ export function resolveImport(
   }
 
   const preview: PreviewRow[] = rows.map((r) => {
-    const messages: string[] = []
-    const warnings: string[] = []
+    const messages: ImportIssue[] = []
+    const warnings: ImportIssue[] = []
     const was = r.was.trim()
-    if (!was) messages.push('Gegenstand fehlt')
-    else if (was.length > 300) messages.push('Gegenstand zu lang (max. 300 Zeichen)')
+    if (!was) messages.push({ code: 'wasMissing' })
+    else if (was.length > 300) messages.push({ code: 'wasTooLong' })
 
     // Kategorie
     let kategorie: Ref | null = null
     let kategorieLabel = ''
+    let kategorieNeu = false
     let kategorieDupKey = ''
     // Ohne Kategorie-Spalte: alles in eine Sammelkategorie (Import › Sonstiges)
     const noKatColumn = !f.has('kategorie') && !f.has('hauptkategorie')
@@ -584,11 +606,12 @@ export function resolveImport(
           })
         }
         kategorie = { ref: newKat.get(key)! }
-        kategorieLabel = `${choice.hauptkategorie} › ${choice.titel} (neu)`
+        kategorieLabel = `${choice.hauptkategorie} › ${choice.titel}`
+        kategorieNeu = true
         kategorieDupKey = `new:${key}`
       }
     }
-    if (!kategorie) messages.push('Kategorie fehlt')
+    if (!kategorie) messages.push({ code: 'kategorieMissing' })
 
     const item: ResolvedItem = { was, kategorie: kategorie ?? { id: '' } }
 
@@ -616,13 +639,13 @@ export function resolveImport(
     if (f.has('einzelgewicht') && r.einzelgewicht.trim()) {
       const raw = r.einzelgewicht.trim()
       const n = parseWeightInput(raw.replace(/\s*kg$/i, ''))
-      if (n == null || n < 0 || n > 100_000) messages.push(`Gewicht „${raw}“ ungültig`)
+      if (n == null || n < 0 || n > 100_000) messages.push({ code: 'weightInvalid', value: raw })
       else item.einzelgewicht = n
     }
     if (f.has('standard_anzahl') && r.standard_anzahl.trim()) {
       const raw = r.standard_anzahl.trim()
       const n = Number(raw.replace(',', '.'))
-      if (!Number.isInteger(n) || n < 0 || n > 100_000) messages.push(`Anzahl „${raw}“ ungültig`)
+      if (!Number.isInteger(n) || n < 0 || n > 100_000) messages.push({ code: 'anzahlInvalid', value: raw })
       else item.standard_anzahl = n
     }
     if (f.has('status')) {
@@ -639,7 +662,7 @@ export function resolveImport(
       for (const name of splitList(r.mitreisende)) {
         const id = personByName.get(normalizeText(name))
         if (id) ids.add(id)
-        else warnings.push(`Mitreisende/r „${name}“ unbekannt – ignoriert`)
+        else warnings.push({ code: 'mitreisendeUnknown', value: name })
       }
       const typRaw = r.mitreisenden_typ.trim()
       let typ: MitreisendenTyp = typRaw
@@ -648,7 +671,7 @@ export function resolveImport(
           ? 'ausgewaehlte'
           : 'pauschal'
       if (typ === 'ausgewaehlte' && ids.size === 0) {
-        warnings.push('Keine Mitreisenden markiert – als „Pauschal“ übernommen')
+        warnings.push({ code: 'noMitreisende' })
         typ = 'pauschal'
       }
       item.mitreisenden_typ = typ
@@ -667,14 +690,14 @@ export function resolveImport(
             payload.newTags.push({ titel: name })
           }
           refs.push({ ref: newTag.get(n)! })
-        } else warnings.push(`Tag „${name}“ unbekannt – ignoriert`)
+        } else warnings.push({ code: 'tagUnknown', value: name })
       }
       item.tags = refs
     }
     if (f.has('links')) {
       const links = splitList(r.links.replace(/\s+/g, ','))
       const valid = links.filter((l) => /^https?:\/\/\S+$/i.test(l))
-      if (valid.length < links.length) warnings.push('Ungültige Links ignoriert (nur http/https)')
+      if (valid.length < links.length) warnings.push({ code: 'invalidLinks' })
       item.links = valid.slice(0, 20)
     }
     if (f.has('anschaffungsdatum')) {
@@ -682,13 +705,13 @@ export function resolveImport(
       if (!raw) item.anschaffungsdatum = null
       else {
         const d = parseImportDate(raw)
-        if (!d) messages.push(`Datum „${raw}“ unbekannt (z. B. 2024-05-01 oder 01.05.2024)`)
+        if (!d) messages.push({ code: 'dateUnknown', value: raw })
         else item.anschaffungsdatum = d
       }
     }
 
     if (messages.length > 0) {
-      return { line: r.line, state: 'error', messages, warnings, duplicateOf: null, kategorieLabel, item: null }
+      return { line: r.line, state: 'error', messages, warnings, duplicateOf: null, kategorieLabel, kategorieNeu, item: null }
     }
 
     // Dubletten: gleicher Name + Kategorie (vorhanden oder doppelt in der Datei)
@@ -697,10 +720,11 @@ export function resolveImport(
       return {
         line: r.line,
         state: 'skip',
-        messages: ['Doppelt in der Datei – übersprungen'],
+        messages: [{ code: 'duplicateInFile' }],
         warnings,
         duplicateOf: null,
         kategorieLabel,
+        kategorieNeu,
         item: null,
       }
     }
@@ -709,15 +733,15 @@ export function resolveImport(
     if (dup) {
       const mode = ctx.rowModes?.[r.line] ?? ctx.duplicateMode
       if (mode === 'skip') {
-        return { line: r.line, state: 'skip', messages: ['Bereits vorhanden'], warnings, duplicateOf: dup, kategorieLabel, item }
+        return { line: r.line, state: 'skip', messages: [{ code: 'alreadyExists' }], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
       }
       if (mode === 'update') {
         payload.update.push({ ...item, id: dup.id })
-        return { line: r.line, state: 'update', messages: [], warnings, duplicateOf: dup, kategorieLabel, item }
+        return { line: r.line, state: 'update', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
       }
     }
     payload.create.push(item)
-    return { line: r.line, state: 'new', messages: [], warnings, duplicateOf: dup, kategorieLabel, item }
+    return { line: r.line, state: 'new', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
   })
 
   return { preview, payload }

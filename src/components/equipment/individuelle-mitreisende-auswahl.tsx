@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Label } from '@/components/ui/label'
@@ -30,6 +31,7 @@ export function IndividuelleMitreisendeAuswahl({
   onExtraOpenChange,
   disabled = false,
 }: IndividuelleMitreisendeAuswahlProps) {
+  const t = useTranslations('equipment.mitreisende')
   const standardMit = useMemo(
     () =>
       sortMitreisendeNachRolleUndName(mitreisende.filter((m) => m.urlaub_standard_mitnehmen)),
@@ -78,7 +80,7 @@ export function IndividuelleMitreisendeAuswahl({
 
   return (
     <div>
-      <Label>Mitreisende</Label>
+      <Label>{t('label')}</Label>
       {renderChips(anzuzeigen)}
       {kannEinklappen && (
         <Collapsible open={extraOpen} onOpenChange={onExtraOpenChange}>
@@ -93,7 +95,7 @@ export function IndividuelleMitreisendeAuswahl({
               <ChevronDown
                 className={cn('h-3.5 w-3.5 shrink-0 transition-transform', extraOpen && 'rotate-180')}
               />
-              {extraOpen ? 'Weniger anzeigen' : `Weitere (${weitereMit.length})`}
+              {extraOpen ? t('showLess') : t('more', { count: weitereMit.length })}
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>{renderChips(weitereMit)}</CollapsibleContent>

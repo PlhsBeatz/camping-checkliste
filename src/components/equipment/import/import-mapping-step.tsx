@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /** Schritt „Zuordnung“ des Ausrüstungsimports (#324): Spalten → Felder, eigene Werte → Stammdaten. */
 import { useMemo } from 'react'
 import { Label } from '@/components/ui/label'
@@ -16,7 +17,6 @@ import {
   EQUIPMENT_STATUS_VALUES,
   IMPORT_FIELDS,
   MITREISENDEN_TYPEN,
-  MITREISENDEN_TYP_LABELS,
   distinctKategorien,
   distinctValues,
   encodeTarget,
@@ -34,6 +34,7 @@ import {
   type ValueMaps,
 } from '@/lib/equipment-import'
 import { compareText } from '@/lib/i18n/format'
+import { useEquipmentStatusLabel } from '@/hooks/use-equipment-labels'
 
 type Props = {
   table: ParsedTable
@@ -84,6 +85,9 @@ export function ImportMappingStep({
   transports,
   mitreisende,
 }: Props) {
+  const tm = useTranslations('equipment.import.mapping')
+  const tmt = useTranslations('equipment.mitreisendenTyp')
+  const statusLabel = useEquipmentStatusLabel()
   const usedFields = new Set(targets.flatMap((t) => (t.kind === 'field' ? [t.field] : [])))
   const kategorieGroups = useMemo(() => {
     const groups = new Map<string, KategorieRef[]>()
@@ -121,32 +125,29 @@ export function ImportMappingStep({
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-brand-heading">Spalten zuordnen</h3>
-        <p className="text-xs text-muted-foreground">
-          Vorbelegt anhand der Überschriften. Spalten mit Personennamen und „x“ lassen sich einem
-          Mitreisenden zuordnen.
-        </p>
+        <h3 className="text-sm font-semibold text-brand-heading">{tm('columnsTitle')}</h3>
+        <p className="text-xs text-muted-foreground">{tm('columnsHint')}</p>
         <div className="rounded-xl border border-subtle px-3">
           {table.headers.map((h, col) => (
             <MapRow key={`${h}-${col}`} label={h}>
               <div className="min-w-0 space-y-0.5">
                 <Select value={encodeTarget(targets[col] ?? { kind: 'ignore' })} onValueChange={(v) => setTarget(col, v)}>
-                  <SelectTrigger className="h-9" aria-label={`Ziel für Spalte „${h}“`}>
+                  <SelectTrigger className="h-9" aria-label={tm('targetFor', { column: h })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ignore">– nicht importieren –</SelectItem>
+                    <SelectItem value="ignore">{tm('ignore')}</SelectItem>
                     <SelectGroup>
-                      <SelectLabel>Felder</SelectLabel>
+                      <SelectLabel>{tm('fields')}</SelectLabel>
                       {IMPORT_FIELDS.map((f) => (
                         <SelectItem key={f.key} value={`field:${f.key}`}>
-                          {f.label}
+                          {tm(`field.${f.key}`)}
                         </SelectItem>
                       ))}
                     </SelectGroup>
                     {mitreisende.length > 0 && (
                       <SelectGroup>
-                        <SelectLabel>Mitreisende (Spalte mit „x“)</SelectLabel>
+                        <SelectLabel>{tm('personColumns')}</SelectLabel>
                         {mitreisende.map((m) => (
                           <SelectItem key={m.id} value={`person:${m.id}`}>
                             {m.name}
@@ -156,25 +157,23 @@ export function ImportMappingStep({
                     )}
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground truncate">{sampleValues(table, col) || '(leer)'}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{sampleValues(table, col) || tm('empty')}</p>
               </div>
             </MapRow>
           ))}
         </div>
         {(!hasWas || !hasKat) && (
           <p className="text-xs text-destructive-text">
-            {!hasWas ? 'Bitte eine Spalte als „Gegenstand“ zuordnen. ' : ''}
-            {!hasKat ? 'Ohne Kategorie-Spalte landet alles in „Import › Sonstiges“.' : ''}
+            {!hasWas ? tm('needWas') : ''}
+            {!hasKat ? tm('noKategorie') : ''}
           </p>
         )}
       </section>
 
       {katValues.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-brand-heading">Kategorien</h3>
-          <p className="text-xs text-muted-foreground">
-            Eigene Begriffe einer vorhandenen Kategorie zuordnen oder neu anlegen lassen.
-          </p>
+          <h3 className="text-sm font-semibold text-brand-heading">{tm('kategorienTitle')}</h3>
+          <p className="text-xs text-muted-foreground">{tm('kategorienHint')}</p>
           <div className="rounded-xl border border-subtle px-3">
             {katValues.map(({ key, hk, k }) => {
               const c = maps.kategorien[key]
@@ -197,7 +196,7 @@ export function ImportMappingStep({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NEW}>Neu anlegen: {k || hk}</SelectItem>
+                        <SelectItem value={NEW}>{tm('createNew', { name: k || hk })}</SelectItem>
                         {kategorieGroups.map(([hkTitel, list]) => (
                           <SelectGroup key={hkTitel}>
                             <SelectLabel>{hkTitel}</SelectLabel>
@@ -212,12 +211,12 @@ export function ImportMappingStep({
                     </Select>
                     {c?.kind === 'new' && (
                       <div className="flex items-center gap-2">
-                        <Label className="text-[11px] text-muted-foreground shrink-0">in</Label>
+                        <Label className="text-[11px] text-muted-foreground shrink-0">{tm('in')}</Label>
                         <Select
                           value={c.hauptkategorie}
                           onValueChange={(v) => setKat(key, { ...c, hauptkategorie: v })}
                         >
-                          <SelectTrigger className="h-8 text-xs" aria-label="Hauptkategorie für neue Kategorie">
+                          <SelectTrigger className="h-8 text-xs" aria-label={tm('hauptkategorieFor')}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -225,7 +224,7 @@ export function ImportMappingStep({
                               <SelectItem key={name} value={name}>
                                 {hauptkategorien.some((h) => normalizeText(h.name) === normalizeText(name))
                                   ? name
-                                  : `${name} (neu)`}
+                                  : tm('nameNew', { name })}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -242,7 +241,7 @@ export function ImportMappingStep({
 
       {trValues.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-brand-heading">Transportmittel</h3>
+          <h3 className="text-sm font-semibold text-brand-heading">{tm('transportTitle')}</h3>
           <div className="rounded-xl border border-subtle px-3">
             {trValues.map((raw) => {
               const key = normalizeText(raw)
@@ -268,8 +267,8 @@ export function ImportMappingStep({
                           {t.name}
                         </SelectItem>
                       ))}
-                      <SelectItem value={NONE}>Kein Transportmittel</SelectItem>
-                      <SelectItem value={NEW}>Neu anlegen: {raw}</SelectItem>
+                      <SelectItem value={NONE}>{tm('noTransport')}</SelectItem>
+                      <SelectItem value={NEW}>{tm('createNew', { name: raw })}</SelectItem>
                     </SelectContent>
                   </Select>
                 </MapRow>
@@ -281,7 +280,7 @@ export function ImportMappingStep({
 
       {statusValues.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-brand-heading">Status</h3>
+          <h3 className="text-sm font-semibold text-brand-heading">{tm('statusTitle')}</h3>
           <div className="rounded-xl border border-subtle px-3">
             {statusValues.map((raw) => {
               const key = normalizeText(raw)
@@ -299,7 +298,7 @@ export function ImportMappingStep({
                     <SelectContent>
                       {EQUIPMENT_STATUS_VALUES.map((s) => (
                         <SelectItem key={s} value={s}>
-                          {s}
+                          {statusLabel(s)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -313,7 +312,7 @@ export function ImportMappingStep({
 
       {typValues.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-brand-heading">Mitreisenden-Typ</h3>
+          <h3 className="text-sm font-semibold text-brand-heading">{tm('typTitle')}</h3>
           <div className="rounded-xl border border-subtle px-3">
             {typValues.map((raw) => {
               const key = normalizeText(raw)
@@ -334,7 +333,7 @@ export function ImportMappingStep({
                     <SelectContent>
                       {MITREISENDEN_TYPEN.map((t) => (
                         <SelectItem key={t} value={t}>
-                          {MITREISENDEN_TYP_LABELS[t]}
+                          {tmt(`${t}.title`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -347,8 +346,7 @@ export function ImportMappingStep({
       )}
 
       <p className="text-xs text-muted-foreground">
-        „Immer dabei“, „Erst am Abreisetag“ und Personen-Spalten gelten als gesetzt bei „x“, „ja“,
-        „1“ oder „✓“.
+        {tm('checkedHint')}
       </p>
     </div>
   )
