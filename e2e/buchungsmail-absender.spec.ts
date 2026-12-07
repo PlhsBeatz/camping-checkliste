@@ -35,7 +35,7 @@ test('Buchungsmail-Absender: Route und Einstellungskarte', async ({ page, reques
   // Über die Oberfläche leeren
   await feld.fill('')
   await page.getByRole('button', { name: 'Speichern', exact: true }).click()
-  await expect(page.getByText('Gespeichert.')).toBeVisible()
+  await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible()
   expect((await (await request.get(URL)).json()).data.absender).toEqual([])
   expect(errors).toEqual([])
 })
