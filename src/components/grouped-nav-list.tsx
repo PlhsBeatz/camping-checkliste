@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 export type GroupedNavItem = {
@@ -32,8 +33,10 @@ export function GroupedNavList({
   groups,
   onNavigate,
   className,
-  'aria-label': ariaLabel = 'Navigation',
+  'aria-label': ariaLabelProp,
 }: GroupedNavListProps) {
+  const tc = useTranslations('common')
+  const ariaLabel = ariaLabelProp ?? tc('navigation')
   return (
     <nav aria-label={ariaLabel} className={cn('space-y-5', className)}>
       {groups.map((group) => (

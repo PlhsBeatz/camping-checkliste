@@ -28,7 +28,9 @@
     "dragToSort": "Zum Sortieren ziehen",
     "done": "Fertig",
     "remove": "Entfernen",
-    "creating": "Anlegen…"
+    "creating": "Anlegen…",
+    "closeMenu": "Menü schließen",
+    "navigation": "Navigation"
   },
   "nav": {
     "appSubtitle": "Deine Packliste",
@@ -1050,7 +1052,8 @@
       "saveFailed": "Heimatadresse konnte nicht gespeichert werden.",
       "saved": "Heimatadresse gespeichert. Routen-Caches werden beim nächsten Aufruf neu berechnet.",
       "saving": "Speichert…",
-      "save": "Heimatadresse speichern"
+      "save": "Heimatadresse speichern",
+      "placeholderDefault": "Heimatadresse eingeben"
     }
   },
   "push": {
@@ -1115,5 +1118,11 @@
       "deviceActive": "Push auf diesem Gerät aktiv",
       "saved": "Einstellungen gespeichert."
     }
+  },
+  "kategorien": {
+    "fabAria": "Neue Hauptkategorie oder neue Kategorie",
+    "fabCategory": "Neue Kategorie",
+    "fabCategoryDisabled": "Zuerst eine Hauptkategorie anlegen.",
+    "fabMainCategory": "Neue Hauptkategorie"
   }
 }
