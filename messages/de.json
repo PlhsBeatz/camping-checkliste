@@ -5,7 +5,27 @@
     "cancel": "Abbrechen",
     "emptyValue": "—",
     "days": "{count, plural, one {# Tag} other {# Tage}}",
-    "dayWord": "{count, plural, one {Tag} other {Tage}}"
+    "dayWord": "{count, plural, one {Tag} other {Tage}}",
+    "actions": "Aktionen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "save": "Speichern",
+    "saving": "Speichern…",
+    "create": "Anlegen",
+    "close": "Schließen",
+    "noMatches": "Keine Treffer",
+    "unknownError": "Unbekannter Fehler",
+    "networkError": "Netzwerkfehler",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "deleted": "Gelöscht",
+    "saved": "Gespeichert",
+    "optional": "Optional",
+    "pageLoading": "Wird geladen…",
+    "apply": "Übernehmen",
+    "pickDate": "Datum wählen",
+    "moreActions": "Weitere Aktionen",
+    "dragToSort": "Zum Sortieren ziehen"
   },
   "nav": {
     "appSubtitle": "Deine Packliste",
@@ -304,5 +324,180 @@
       "linkRemove": "Link entfernen",
       "linkAdd": "Link hinzufügen"
     }
+  },
+  "wartung": {
+    "rhythmus": {
+      "taggenau": "Taggenau",
+      "monatsende": "Zum Monatsende"
+    },
+    "kategorie": {
+      "sicherheit": "Sicherheit",
+      "fahrzeug": "Fahrzeug",
+      "ausruestung": "Ausrüstung",
+      "versicherung": "Versicherung",
+      "sonstiges": "Sonstiges"
+    },
+    "typ": {
+      "festes_datum": "Festes Datum",
+      "intervall": "Intervall",
+      "alter_anzeige": "Alter / Gültigkeit"
+    },
+    "ampel": {
+      "ok": "OK",
+      "bald_faellig": "Bald fällig",
+      "ueberfaellig": "Überfällig",
+      "nur_info": "Info"
+    },
+    "einheit": {
+      "tage": "{count, plural, one {# Tag} other {# Tage}}",
+      "monate": "{count, plural, one {# Monat} other {# Monate}}",
+      "jahre": "{count, plural, one {# Jahr} other {# Jahre}}"
+    },
+    "einheitName": {
+      "tage": "Tage",
+      "monate": "Monate",
+      "jahre": "Jahre"
+    },
+    "timeBlock": {
+      "ueberfaellig": "Überfällig",
+      "this_month": "Diesen Monat fällig",
+      "next_month": "Nächsten Monat fällig",
+      "this_year": "Dieses Jahr fällig",
+      "next_year": "Nächstes Jahr fällig",
+      "later": "Später",
+      "info": "Information"
+    },
+    "card": {
+      "faellig": "Fällig: {datum}",
+      "alter": "Alter: ca. {count, plural, one {# Jahr} other {# Jahre}}",
+      "quittieren": "Quittieren",
+      "historie": "Historie"
+    },
+    "empty": {
+      "title": "Noch keine Fälligkeiten",
+      "filtered": "Für diese Zuordnung gibt es gerade keine Fälligkeiten.",
+      "admin": "Legt einen Eintrag an oder wählt eine Vorlage – dann behaltet ihr Wartung und Verbrauch im Blick.",
+      "reader": "Sobald Fälligkeiten erfasst sind, erscheinen sie hier."
+    },
+    "title": "Wartung",
+    "loading": "Wartung wird geladen",
+    "filtered": "Gefiltert:",
+    "filterTransportFallback": "Transportmittel",
+    "removeFilter": "Filter entfernen",
+    "create": "Neue Fälligkeit",
+    "confirmDelete": {
+      "title": "Fälligkeit löschen?",
+      "description": "„{name}\" wird unwiderruflich gelöscht (inkl. Historie)."
+    },
+    "zuordnung": {
+      "title": "Zuordnung wählen",
+      "typ": {
+        "none": "Keine",
+        "equipment": "Ausrüstung",
+        "transport": "Transportmittel"
+      },
+      "transportLabel": "Transportmittel",
+      "transportPlaceholder": "Transportmittel wählen…",
+      "searchPlaceholder": "Suche nach Gegenständen…",
+      "noResults": "Keine Gegenstände gefunden",
+      "noEquipment": "Keine Ausrüstung vorhanden",
+      "categoryCount": "{name} ({count})",
+      "labelEquipment": "Ausrüstung: {name}",
+      "labelEquipmentFallback": "Ausrüstung",
+      "labelTransport": "Transport: {name}",
+      "labelTransportFallback": "Transportmittel"
+    },
+    "quittierung": {
+      "title": "Quittieren: {name}",
+      "introAlter": "Bei „Erledigt / getauscht“ tragen Sie die Daten des neuen Gegenstands ein (z. B. neuer Feuerlöscher oder Reifen).",
+      "intro": "Bestätigen Sie, dass die Maßnahme erledigt wurde oder die Warnung zur Kenntnis genommen wurde.",
+      "datum": "Quittierungsdatum",
+      "alterHint": "Nur bei „Erledigt / getauscht“ – mindestens eines der Felder ausfüllen.",
+      "bezugDatum": "Kauf-/Herstell-Datum",
+      "gueltigBis": "Gültig bis",
+      "notiz": "Notiz (optional)",
+      "alterRequired": "Bitte Kauf-/Herstell-Datum oder Gültig bis angeben.",
+      "quittiert": "Zur Kenntnis genommen",
+      "erledigt": "Erledigt / getauscht"
+    },
+    "historie": {
+      "title": "Historie: {name}",
+      "empty": "Noch keine Einträge.",
+      "ereignis": {
+        "erledigt": "Erledigt",
+        "quittiert": "Quittiert",
+        "notiz": "Notiz"
+      },
+      "ereignisLabel": "Ereignis",
+      "datum": "Datum",
+      "notiz": "Notiz",
+      "initialdaten": "Initialdaten",
+      "detailTyp": "Typ: {typ}",
+      "detailBezug": "Kauf-/Herstell-Datum: {datum}",
+      "detailErsteErledigung": "Erste Erledigung: {datum}",
+      "detailGueltigBis": "Gültig bis: {datum}",
+      "detailIntervall": "Intervall: {intervall}",
+      "loadFailed": "Historie konnte nicht geladen werden",
+      "saveNetworkError": "Netzwerkfehler beim Speichern",
+      "deleteNetworkError": "Netzwerkfehler beim Löschen",
+      "confirmDelete": {
+        "title": "Historieneintrag löschen?",
+        "description": "Der Eintrag wird unwiderruflich entfernt. Bei Quittierungen/Erledigungen wird die Fälligkeit neu berechnet."
+      }
+    },
+    "form": {
+      "titleEdit": "Fälligkeit bearbeiten",
+      "titleCreate": "Fälligkeit anlegen",
+      "vorlage": "Aus Vorlage",
+      "vorlagePlaceholder": "Optional: Vorlage wählen…",
+      "hinweis": "Rechtlicher / fachlicher Hinweis",
+      "name": "Name",
+      "nameRequired": "Name ist erforderlich",
+      "typ": "Typ",
+      "keineZuordnung": "Keine Zuordnung",
+      "aendern": "Ändern",
+      "zuordnen": "Zuordnen",
+      "bezugDatum": "Kauf-/Herstell-Datum",
+      "faelligAm": "Fällig am",
+      "gueltigBis": "Gültig bis",
+      "faelligkeitsdatumWaehlen": "Fälligkeitsdatum wählen",
+      "rhythmusTitle": "Fälligkeitsrhythmus",
+      "letzteErledigung": "Letzte Erledigung",
+      "intervall": "Intervall",
+      "rhythmus": "Rhythmus",
+      "warnung": "Warnung",
+      "tageVorher": "Tage vorher",
+      "sicherheitsrelevant": "Sicherheitsrelevant",
+      "quittierungErforderlich": "Quittierung erforderlich",
+      "notizen": "Notizen"
+    }
+  },
+  "wartungVorlagen": {
+    "summaryWarnung": "Warnung {count, plural, one {# Tag} other {# Tage}}",
+    "summarySeparator": " · ",
+    "name": "Name",
+    "nameRequired": "Name ist erforderlich",
+    "typ": "Typ",
+    "kategorie": "Kategorie (intern)",
+    "intervall": "Intervall",
+    "einheit": "Einheit",
+    "rhythmus": "Rhythmus",
+    "warnung": "Warnung (Tage vorher)",
+    "sicherheitsrelevant": "Sicherheitsrelevant",
+    "quittierungErforderlich": "Quittierung erforderlich",
+    "notizen": "Standard-Notizen",
+    "hinweis": "Hinweis (nur in Vorlagen-Verwaltung)",
+    "hinweisPlaceholder": "Optionaler Hinweis für die Konfiguration…",
+    "intro": "Vorlagen erscheinen beim Anlegen neuer Fälligkeiten unter Wartung. Die Reihenfolge legen Sie per Ziehen am Griff-Symbol fest.",
+    "emptyTitle": "Noch keine Vorlagen",
+    "emptyDescription": "Vorlagen beschleunigen neue Fälligkeiten – einmal anlegen, immer wieder nutzen.",
+    "fabAria": "Vorlage hinzufügen",
+    "create": "Neue Vorlage",
+    "titleEdit": "Vorlage bearbeiten",
+    "confirmDelete": {
+      "title": "Vorlage löschen?",
+      "description": "„{name}\" wirklich löschen? Bereits angelegte Fälligkeiten bleiben erhalten."
+    },
+    "loading": "Wartungs-Vorlagen werden geladen"
   }
 }

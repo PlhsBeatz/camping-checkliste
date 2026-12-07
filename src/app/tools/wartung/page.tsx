@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -53,6 +54,8 @@ async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
 }
 
 function WartungPageContent() {
+  const t = useTranslations('wartung')
+  const tCommon = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canReadWartung, canWriteWartung, loading: authLoading } = useAuth()
@@ -187,25 +190,25 @@ function WartungPageContent() {
   if (authLoading || !canReadWartung) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-sm">Wird geladen…</p>
+        <p className="text-muted-foreground text-sm">{tCommon('pageLoading')}</p>
       </div>
     )
   }
 
   return (
     <PageShell containerClassName="space-y-6">
-      <PageHeader title="Wartung" />
+      <PageHeader title={t('title')} />
 
           {loading ? (
-            <CardGridSkeleton label="Wartung wird geladen" />
+            <CardGridSkeleton label={t('loading')} />
           ) : dashboard ? (
             <>
               {filterTransportId && (
                 <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
                   <span>
-                    Gefiltert:{' '}
+                    {t('filtered')}{' '}
                     <span className="font-medium">
-                      {filterTransportName ?? 'Transportmittel'}
+                      {filterTransportName ?? t('filterTransportFallback')}
                     </span>
                   </span>
                   <Button
@@ -216,7 +219,7 @@ function WartungPageContent() {
                     onClick={() => router.replace('/tools/wartung', { scroll: false })}
                   >
                     <X className="h-4 w-4 mr-1" />
-                    Filter entfernen
+                    {t('removeFilter')}
                   </Button>
                 </div>
               )}
@@ -233,7 +236,7 @@ function WartungPageContent() {
           ) : null}
 
           {canWriteWartung && (
-            <BrandFab onClick={handleNew} aria-label="Neue Fälligkeit" />
+            <BrandFab onClick={handleNew} aria-label={t('create')} />
           )}
 
       <FaelligkeitFormDialog
@@ -270,12 +273,8 @@ function WartungPageContent() {
       <ConfirmDialog
         open={!!deleteItem}
         onOpenChange={(o) => !o && setDeleteItem(null)}
-        title="Fälligkeit löschen?"
-        description={
-          deleteItem
-            ? `„${deleteItem.name}" wird unwiderruflich gelöscht (inkl. Historie).`
-            : ''
-        }
+        title={t('confirmDelete.title')}
+        description={deleteItem ? t('confirmDelete.description', { name: deleteItem.name }) : ''}
         onConfirm={() => void handleDelete()}
       />
     </PageShell>

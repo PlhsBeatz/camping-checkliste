@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db/wartung'
 import { FaelligkeitStatusIndicator } from '@/components/wartung/faelligkeit-ampel-badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { computeAlterJahre } from '@/lib/faelligkeit-status'
 import {
-  FAELLIGKEIT_TIME_BLOCK_LABELS,
   flattenFaelligkeitDashboard,
   groupFaelligkeitenByDuePeriod,
   type FaelligkeitTimeBlock,
@@ -27,9 +27,10 @@ import {
 } from '@/components/brand-empty-illustrations'
 
 function TimeBlockHeading({ block, count }: { block: FaelligkeitTimeBlock; count: number }) {
+  const t = useTranslations('wartung.timeBlock')
   return (
     <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1">
-      {FAELLIGKEIT_TIME_BLOCK_LABELS[block]}
+      {t(block)}
       <span className="font-normal normal-case tracking-normal text-muted-foreground/80">
         {' '}
         · {count}
@@ -57,6 +58,8 @@ function FaelligkeitCard({
   onEdit: (item: Faelligkeit) => void
   onDelete: (item: Faelligkeit) => void
 }) {
+  const t = useTranslations('wartung.card')
+  const tCommon = useTranslations('common')
   const alter =
     item.typ === 'alter_anzeige' && item.bezug_datum && !item.gueltig_bis
       ? computeAlterJahre(item.bezug_datum)
@@ -79,12 +82,12 @@ function FaelligkeitCard({
           )}
           <div className="mt-1.5 text-sm text-muted-foreground">
             {item.naechste_faelligkeit && (
-              <span>Fällig: {item.naechste_faelligkeit.slice(0, 10)}</span>
+              <span>{t('faellig', { datum: item.naechste_faelligkeit.slice(0, 10) })}</span>
             )}
             {alter != null && (
               <span>
                 {item.naechste_faelligkeit ? ' · ' : ''}
-                Alter: ca. {alter} Jahre
+                {t('alter', { count: alter })}
               </span>
             )}
           </div>
@@ -100,7 +103,7 @@ function FaelligkeitCard({
           onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}
         >
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Aktionen">
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={tCommon('actions')}>
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -113,7 +116,7 @@ function FaelligkeitCard({
                 }}
               >
                 <CheckCircle2 className="h-4 w-4 mr-2" />
-                Quittieren
+                {t('quittieren')}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
@@ -123,7 +126,7 @@ function FaelligkeitCard({
               }}
             >
               <History className="h-4 w-4 mr-2" />
-              Historie
+              {t('historie')}
             </DropdownMenuItem>
             {canAdmin && (
               <>
@@ -134,7 +137,7 @@ function FaelligkeitCard({
                   }}
                 >
                   <Pencil className="h-4 w-4 mr-2" />
-                  Bearbeiten
+                  {tCommon('edit')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-destructive"
@@ -144,7 +147,7 @@ function FaelligkeitCard({
                   }}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Löschen
+                  {tCommon('delete')}
                 </DropdownMenuItem>
               </>
             )}
@@ -174,6 +177,8 @@ export function FaelligkeitDashboardView({
   onEdit: (item: Faelligkeit) => void
   onDelete: (item: Faelligkeit) => void
 }) {
+  const t = useTranslations('wartung.empty')
+  const tCommon = useTranslations('common')
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
 
   const filteredDashboard = useMemo(() => {
@@ -204,14 +209,8 @@ export function FaelligkeitDashboardView({
             <MaintenanceEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
           )
         }
-        title={filtered ? 'Keine Treffer' : 'Noch keine Fälligkeiten'}
-        description={
-          filtered
-            ? 'Für diese Zuordnung gibt es gerade keine Fälligkeiten.'
-            : canAdmin
-              ? 'Legt einen Eintrag an oder wählt eine Vorlage – dann behaltet ihr Wartung und Verbrauch im Blick.'
-              : 'Sobald Fälligkeiten erfasst sind, erscheinen sie hier.'
-        }
+        title={filtered ? tCommon('noMatches') : t('title')}
+        description={filtered ? t('filtered') : canAdmin ? t('admin') : t('reader')}
       />
     )
   }

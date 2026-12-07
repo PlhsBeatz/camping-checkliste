@@ -264,28 +264,16 @@ export function computePersistedFaelligkeitFields(
   return { gueltig_bis, naechste_faelligkeit }
 }
 
-export const FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS: Record<FaelligkeitIntervallRhythmus, string> = {
-  taggenau: 'Taggenau',
-  monatsende: 'Zum Monatsende',
-}
+// Anzeigenamen liegen in messages/de.json (`wartung.rhythmus`, `wartung.kategorie`, `wartung.typ`,
+// `wartung.ampel`, `wartung.einheit`) – hier nur die Reihenfolge für Auswahllisten (#350).
+export const FAELLIGKEIT_INTERVALL_RHYTHMEN: FaelligkeitIntervallRhythmus[] = ['taggenau', 'monatsende']
 
-export const FAELLIGKEIT_KATEGORIE_LABELS: Record<FaelligkeitKategorie, string> = {
-  sicherheit: 'Sicherheit',
-  fahrzeug: 'Fahrzeug',
-  ausruestung: 'Ausrüstung',
-  versicherung: 'Versicherung',
-  sonstiges: 'Sonstiges',
-}
+export const FAELLIGKEIT_KATEGORIEN: FaelligkeitKategorie[] = [
+  'sicherheit',
+  'fahrzeug',
+  'ausruestung',
+  'versicherung',
+  'sonstiges',
+]
 
-export const FAELLIGKEIT_TYP_LABELS: Record<FaelligkeitTyp, string> = {
-  festes_datum: 'Festes Datum',
-  intervall: 'Intervall',
-  alter_anzeige: 'Alter / Gültigkeit',
-}
-
-export const FAELLIGKEIT_AMPEL_LABELS: Record<FaelligkeitAmpelStatus, string> = {
-  ok: 'OK',
-  bald_faellig: 'Bald fällig',
-  ueberfaellig: 'Überfällig',
-  nur_info: 'Info',
-}
+export const FAELLIGKEIT_TYPEN: FaelligkeitTyp[] = ['festes_datum', 'intervall', 'alter_anzeige']

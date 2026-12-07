@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -23,6 +24,8 @@ export function FaelligkeitQuittierungDialog({
   item: Faelligkeit | null
   onDone: () => void
 }) {
+  const t = useTranslations('wartung.quittierung')
+  const tCommon = useTranslations('common')
   const [notiz, setNotiz] = useState('')
   const [datum, setDatum] = useState(todayYmd)
   const [bezugDatum, setBezugDatum] = useState('')
@@ -46,7 +49,7 @@ export function FaelligkeitQuittierungDialog({
     if (!item) return
 
     if (isAlterAnzeige && typ === 'erledigt' && !bezugDatum && !gueltigBis) {
-      setError('Bitte Kauf-/Herstell-Datum oder Gültig bis angeben.')
+      setError(t('alterRequired'))
       return
     }
 
@@ -72,13 +75,13 @@ export function FaelligkeitQuittierungDialog({
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Speichern fehlgeschlagen')
+        setError(data.error ?? tCommon('saveFailed'))
         return
       }
       onDone()
       onOpenChange(false)
     } catch {
-      setError('Netzwerkfehler')
+      setError(tCommon('networkError'))
     } finally {
       setSaving(false)
     }
@@ -87,45 +90,43 @@ export function FaelligkeitQuittierungDialog({
   if (!item) return null
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange} title={`Quittieren: ${item.name}`}>
+    <ResponsiveModal open={open} onOpenChange={onOpenChange} title={t('title', { name: item.name })}>
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          {isAlterAnzeige
-            ? 'Bei „Erledigt / getauscht“ tragen Sie die Daten des neuen Gegenstands ein (z. B. neuer Feuerlöscher oder Reifen).'
-            : 'Bestätigen Sie, dass die Maßnahme erledigt wurde oder die Warnung zur Kenntnis genommen wurde.'}
+          {isAlterAnzeige ? t('introAlter') : t('intro')}
         </p>
 
         <div className="space-y-2">
-          <Label>Quittierungsdatum</Label>
-          <CalendarDatePicker value={datum} onChange={setDatum} dialogTitle="Datum wählen" />
+          <Label>{t('datum')}</Label>
+          <CalendarDatePicker value={datum} onChange={setDatum} dialogTitle={tCommon('pickDate')} />
         </div>
 
         {isAlterAnzeige && (
           <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-3">
             <p className="text-xs text-muted-foreground">
-              Nur bei „Erledigt / getauscht“ – mindestens eines der Felder ausfüllen.
+              {t('alterHint')}
             </p>
             <div className="space-y-2">
-              <Label>Kauf-/Herstell-Datum</Label>
+              <Label>{t('bezugDatum')}</Label>
               <CalendarDatePicker
                 value={bezugDatum}
                 onChange={setBezugDatum}
-                dialogTitle="Kauf-/Herstell-Datum"
+                dialogTitle={t('bezugDatum')}
               />
             </div>
             <div className="space-y-2">
-              <Label>Gültig bis</Label>
+              <Label>{t('gueltigBis')}</Label>
               <CalendarDatePicker
                 value={gueltigBis}
                 onChange={setGueltigBis}
-                dialogTitle="Gültig bis"
+                dialogTitle={t('gueltigBis')}
               />
             </div>
           </div>
         )}
 
         <div className="space-y-2">
-          <Label>Notiz (optional)</Label>
+          <Label>{t('notiz')}</Label>
           <Textarea value={notiz} onChange={(e) => setNotiz(e.target.value)} rows={2} />
         </div>
 
@@ -133,17 +134,17 @@ export function FaelligkeitQuittierungDialog({
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {tCommon('cancel')}
           </Button>
           <Button
             variant="secondary"
             disabled={saving}
             onClick={() => void handleSubmit('quittiert')}
           >
-            Zur Kenntnis genommen
+            {t('quittiert')}
           </Button>
           <Button disabled={saving} onClick={() => void handleSubmit('erledigt')}>
-            Erledigt / getauscht
+            {t('erledigt')}
           </Button>
         </div>
       </div>

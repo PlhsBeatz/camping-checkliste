@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,8 @@ export function FaelligkeitZuordnungDialog({
   transportId: string | null
   onConfirm: (equipmentId: string | null, transportId: string | null) => void
 }) {
+  const t = useTranslations('wartung.zuordnung')
+  const tCommon = useTranslations('common')
   const [typ, setTyp] = useState<FaelligkeitZuordnungTyp>('none')
   const [selectedEquipmentId, setSelectedEquipmentId] = useState<string | null>(null)
   const [selectedTransportId, setSelectedTransportId] = useState<string | null>(null)
@@ -80,16 +83,10 @@ export function FaelligkeitZuordnungDialog({
   }
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange} title="Zuordnung wählen">
+    <ResponsiveModal open={open} onOpenChange={onOpenChange} title={t('title')}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ['none', 'Keine'],
-              ['equipment', 'Ausrüstung'],
-              ['transport', 'Transportmittel'],
-            ] as const
-          ).map(([value, label]) => (
+          {(['none', 'equipment', 'transport'] as const).map((value) => (
             <Button
               key={value}
               type="button"
@@ -97,25 +94,25 @@ export function FaelligkeitZuordnungDialog({
               variant={typ === value ? 'default' : 'outline'}
               onClick={() => setTyp(value)}
             >
-              {label}
+              {t(`typ.${value}`)}
             </Button>
           ))}
         </div>
 
         {typ === 'transport' && (
           <div className="space-y-2">
-            <Label>Transportmittel</Label>
+            <Label>{t('transportLabel')}</Label>
             <Select
               value={selectedTransportId ?? '__none__'}
               onValueChange={(v) => setSelectedTransportId(v === '__none__' ? null : v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Transportmittel wählen…" />
+                <SelectValue placeholder={t('transportPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
-                {transports.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
+                {transports.map((tr) => (
+                  <SelectItem key={tr.id} value={tr.id}>
+                    {tr.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -128,7 +125,7 @@ export function FaelligkeitZuordnungDialog({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Suche nach Gegenständen…"
+                placeholder={t('searchPlaceholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -137,7 +134,7 @@ export function FaelligkeitZuordnungDialog({
             <div className="max-h-[45vh] overflow-y-auto rounded-lg border border-border">
               {grouped.length === 0 ? (
                 <p className="p-4 text-sm text-muted-foreground text-center">
-                  {search ? 'Keine Gegenstände gefunden' : 'Keine Ausrüstung vorhanden'}
+                  {search ? t('noResults') : t('noEquipment')}
                 </p>
               ) : (
                 <div className="space-y-4 p-2">
@@ -152,7 +149,7 @@ export function FaelligkeitZuordnungDialog({
                           className="border-x border-b last:rounded-b-md"
                         >
                           <div className="bg-muted/50 px-3 py-1.5 text-xs font-semibold">
-                            {cat.name} ({cat.items.length})
+                            {t('categoryCount', { name: cat.name, count: cat.items.length })}
                           </div>
                           <div className="divide-y divide-border">
                             {cat.items.map((item) => (
@@ -181,13 +178,13 @@ export function FaelligkeitZuordnungDialog({
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {tCommon('cancel')}
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={typ === 'equipment' && !selectedEquipmentId}
           >
-            Übernehmen
+            {tCommon('apply')}
           </Button>
         </div>
       </div>
@@ -195,19 +192,26 @@ export function FaelligkeitZuordnungDialog({
   )
 }
 
-export function formatFaelligkeitZuordnung(
-  equipmentId: string | null,
-  transportId: string | null,
-  equipment: EquipmentItem[],
-  transports: TransportVehicle[]
-): string | null {
-  if (equipmentId) {
-    const eq = equipment.find((e) => e.id === equipmentId)
-    return eq ? `Ausrüstung: ${eq.was}` : 'Ausrüstung'
-  }
-  if (transportId) {
-    const tr = transports.find((t) => t.id === transportId)
-    return tr ? `Transport: ${tr.name}` : 'Transportmittel'
-  }
-  return null
+/** Übersetzte Kurzbeschreibung der Zuordnung („Ausrüstung: …“ / „Transport: …“) */
+export function useFaelligkeitZuordnungLabel() {
+  const t = useTranslations('wartung.zuordnung')
+  return useCallback(
+    (
+      equipmentId: string | null,
+      transportId: string | null,
+      equipment: EquipmentItem[],
+      transports: TransportVehicle[]
+    ): string | null => {
+      if (equipmentId) {
+        const eq = equipment.find((e) => e.id === equipmentId)
+        return eq ? t('labelEquipment', { name: eq.was }) : t('labelEquipmentFallback')
+      }
+      if (transportId) {
+        const tr = transports.find((x) => x.id === transportId)
+        return tr ? t('labelTransport', { name: tr.name }) : t('labelTransportFallback')
+      }
+      return null
+    },
+    [t]
+  )
 }
