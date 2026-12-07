@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -7,6 +8,7 @@ import type { TempPromoteEquipmentDialogState } from '@/hooks/use-temp-promote-e
 
 /** Identischer Drawer/Dialog wie auf der Vorschläge-Seite – nur Darstellung, State im Hook. */
 export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipmentDialogState }) {
+  const t = useTranslations('vorschlaege.promote')
   const {
     open,
     onOpenChange,
@@ -34,10 +36,10 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
     <EquipmentAddDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Neuen Gegenstand hinzufügen"
+      title={t('title')}
       description={
         suggestion
-          ? `Aus temporären Packlisteneinträgen „${String(suggestion.payload.was ?? '')}“.`
+          ? t('description', { was: String(suggestion.payload.was ?? '') })
           : undefined
       }
       value={form}
@@ -67,10 +69,10 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
               htmlFor="replace-temp-in-future-packlists"
               className="cursor-pointer text-sm font-normal"
             >
-              Auf zukünftigen Packlisten den temporären Eintrag durch die Ausrüstung ersetzen
+              {t('replaceLabel')}
             </Label>
             <p className="text-xs text-muted-foreground">
-              Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.
+              {t('replaceHint')}
             </p>
           </div>
         </div>
@@ -78,11 +80,11 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
       afterFields={
         <>
           {categoryLoading && (
-            <p className="text-xs text-muted-foreground">Kategorie wird vorgeschlagen…</p>
+            <p className="text-xs text-muted-foreground">{t('categoryLoading')}</p>
           )}
           {categorySuggestion?.duplicate && (
             <p className="text-xs text-amber-800 dark:text-amber-200">
-              Ähnlich zu vorhandener Ausrüstung „{categorySuggestion.duplicate.was}“.
+              {t('duplicate', { was: categorySuggestion.duplicate.was })}
             </p>
           )}
           {categorySuggestion && !categorySuggestion.duplicate && !form.kategorie_id && (

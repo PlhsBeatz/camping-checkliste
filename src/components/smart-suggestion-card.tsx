@@ -2,29 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Check, ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { suggestionHref, type SmartSuggestion } from '@/lib/smart-suggestions'
 import { suggestionDomId } from '@/lib/smart-suggestion-focus'
-import {
-  acceptButtonLabel,
-  acceptConsequence,
-  displayBegruendung,
-  packingAddSeasonHint,
-  packingTargetVacation,
-  platzplanChoices,
-} from '@/lib/smart-suggestion-copy'
-
-const KIND_LABEL: Record<string, string> = {
-  packing_add: 'Packliste',
-  packing_copack: 'Packliste',
-  temp_promote: 'Ausrüstung',
-  xor_candidate: 'Alternative',
-  platzplan: 'Platzplan',
-  place_gap: 'Campingplatz',
-  place_update: 'Campingplatz',
-}
+import { displayBegruendung, platzplanChoices } from '@/lib/smart-suggestion-copy'
+import { useSmartSuggestionCopy } from '@/hooks/use-smart-suggestion-copy'
 
 export function SmartSuggestionCard({
   suggestion,
@@ -40,6 +25,8 @@ export function SmartSuggestionCard({
   canCreateEquipment?: boolean
   onAct: (action: 'accept' | 'dismiss' | 'snooze', extra?: { url?: string }) => void
 }) {
+  const t = useTranslations('vorschlaege.card')
+  const copy = useSmartSuggestionCopy()
   const choices = useMemo(() => platzplanChoices(suggestion), [suggestion])
   const [chosenUrl, setChosenUrl] = useState(choices[0]?.url ?? '')
   useEffect(() => {
@@ -52,17 +39,17 @@ export function SmartSuggestionCard({
   const xorNames = Array.isArray(suggestion.payload.names)
     ? suggestion.payload.names.map(String)
     : []
-  const vacationName = packingTargetVacation(suggestion)
-  const seasonHint = packingAddSeasonHint(suggestion)
+  const vacationName = copy.targetVacation(suggestion)
+  const seasonHint = copy.seasonHint(suggestion)
 
   const primaryLabel =
     suggestion.kind === 'temp_promote' && !canCreateEquipment
-      ? 'Erledigt markieren'
-      : acceptButtonLabel(suggestion)
+      ? t('accept.markDone')
+      : copy.acceptLabel(suggestion)
   const consequenceText =
     suggestion.kind === 'temp_promote' && !canCreateEquipment
-      ? 'Markiert den Hinweis als erledigt. Anlegen in der Ausrüstung ist nur für Admins möglich.'
-      : acceptConsequence(suggestion)
+      ? t('consequence.markDone')
+      : copy.consequence(suggestion)
 
   return (
     <Card
@@ -75,7 +62,7 @@ export function SmartSuggestionCard({
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2 flex-wrap min-w-0">
           <span className="text-[10px] uppercase tracking-wide text-muted-foreground border rounded px-1.5 py-0.5 shrink-0">
-            {KIND_LABEL[suggestion.kind] ?? suggestion.kind}
+            {copy.kindLabel(suggestion)}
           </span>
           <span className="min-w-0 break-words">{suggestion.titel}</span>
         </CardTitle>
@@ -88,14 +75,18 @@ export function SmartSuggestionCard({
 
         {suggestion.kind === 'xor_candidate' && xorNames.length >= 2 && (
           <p className="text-sm">
-            Entweder <strong>{xorNames[0]}</strong> oder <strong>{xorNames[1]}</strong>
-            {xorNames[1]?.includes(' und ') ? ' (zusammen).' : '.'}
+            {t.rich('xorEither', {
+              a: xorNames[0] ?? '',
+              b: xorNames[1] ?? '',
+              together: xorNames[1]?.includes(' und ') ? 'yes' : 'no',
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </p>
         )}
 
         {vacationName && (
           <div className="rounded-lg border border-primary/20 bg-[rgb(237,242,233)] dark:bg-[rgb(38,48,34)] px-3 py-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Packliste</p>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{t('packliste')}</p>
             <p className="text-sm font-medium text-brand-heading">{vacationName}</p>
           </div>
         )}
@@ -103,10 +94,10 @@ export function SmartSuggestionCard({
         {suggestion.kind === 'platzplan' && (
           <div className="space-y-2 min-w-0">
             {choices.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine URL zum Prüfen.</p>
+              <p className="text-sm text-muted-foreground">{t('noUrl')}</p>
             ) : (
-              <div role="radiogroup" aria-label="Platzplan wählen" className="space-y-2 min-w-0">
-                <p className="text-xs font-medium text-brand-heading">URL prüfen und wählen</p>
+              <div role="radiogroup" aria-label={t('platzplanAria')} className="space-y-2 min-w-0">
+                <p className="text-xs font-medium text-brand-heading">{t('platzplanPick')}</p>
                 {choices.map((c) => {
                   const selected = chosenUrl === c.url
                   return (
@@ -157,7 +148,7 @@ export function SmartSuggestionCard({
                           </span>
                           {c.isRecommended && (
                             <span className="shrink-0 text-[10px] uppercase tracking-wide border rounded px-1.5 py-0.5 text-muted-foreground">
-                              Vorschlag
+                              {t('recommended')}
                             </span>
                           )}
                         </div>
@@ -167,12 +158,12 @@ export function SmartSuggestionCard({
                         href={c.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Im neuen Tab öffnen"
+                        title={t('openNewTab')}
                         onClick={(e) => e.stopPropagation()}
                         className="shrink-0 text-brand-heading pt-0.5"
                       >
                         <ExternalLink className="h-4 w-4" />
-                        <span className="sr-only">Link öffnen</span>
+                        <span className="sr-only">{t('openLink')}</span>
                       </a>
                     </div>
                   )
@@ -209,10 +200,10 @@ export function SmartSuggestionCard({
             size="sm"
             variant="outline"
             disabled={busy}
-            title="Blendet den Vorschlag für 7 Tage aus, danach erscheint er wieder."
+            title={t('snoozeTitle')}
             onClick={() => void onAct('snooze')}
           >
-            Später
+            {t('snooze')}
           </Button>
           <Button
             size="sm"
@@ -220,7 +211,7 @@ export function SmartSuggestionCard({
             disabled={busy}
             onClick={() => void onAct('dismiss')}
           >
-            Verwerfen
+            {t('dismiss')}
           </Button>
         </div>
       </CardContent>

@@ -715,5 +715,71 @@
       "nurOffenes": "Nur Offenes",
       "pageLoading": "Druckansicht wird geladen"
     }
+  },
+  "vorschlaege": {
+    "card": {
+      "kind": {
+        "packing_add": "Packliste",
+        "packing_copack": "Packliste",
+        "temp_promote": "Ausrüstung",
+        "xor_candidate": "Alternative",
+        "platzplan": "Platzplan",
+        "place_gap": "Campingplatz",
+        "place_update": "Campingplatz"
+      },
+      "currentVacation": "Aktueller bzw. nächster Urlaub",
+      "accept": {
+        "packing": "Auf die Packliste",
+        "temp_promote": "In Ausrüstung anlegen",
+        "platzplan": "Platzplan speichern",
+        "place_update": "Prüfen",
+        "xor_candidate": "Als Alternative speichern",
+        "default": "Übernehmen",
+        "markDone": "Erledigt markieren"
+      },
+      "consequence": {
+        "packingNoVacation": "„{was}“ kann gerade nicht auf eine Packliste, weil kein Urlaub zugeordnet ist.",
+        "packingNoVacationGeneric": "Der Gegenstand kann gerade nicht auf eine Packliste, weil kein Urlaub zugeordnet ist.",
+        "packing": "Wie beim Packlisten-Generator: Zuordnung und Menge kommen aus der Ausrüstung, nicht aus dem gerade gewählten Packprofil. Die Ausrüstung selbst bleibt unverändert.",
+        "temp_promote": "Öffnet den Dialog zum Anlegen von Ausrüstung. Gewicht, Anzahl, Kategorie und Transport kommen aus den temporären Einträgen (bei Abweichungen die zuletzt genutzten Werte). Optional werden zukünftige Packlisten umgestellt. Nach dem Speichern ist der Vorschlag erledigt.",
+        "markDone": "Markiert den Hinweis als erledigt. Anlegen in der Ausrüstung ist nur für Admins möglich.",
+        "xorPair": "„{a}“ oder „{b}“",
+        "xorPairFallback": "die beiden Seiten",
+        "xorBundle": "Speichert {pair} als Entweder-oder in der Ausrüstung. Die zweite Seite kann mehrere Teile umfassen, die zusammen gehören (z. B. Sofa und Hocker). Beim Packen erscheint ein Hinweis, wenn Gegenstände aus beiden Seiten auf der Liste stehen – nicht, wenn nur die zusammengehörigen Teile drauf sind.",
+        "xor": "Speichert {pair} als Entweder-oder-Gruppe in der Ausrüstung. Beim Packen erscheint ein Hinweis, wenn beide gleichzeitig auf der Liste stehen. Es wird nichts von der Packliste entfernt oder hinzugefügt.",
+        "platzplan": "Speichert die gewählte URL als Platzplan am Campingplatz. Vorher kannst du den Link prüfen.",
+        "place_update": "Öffnet den Campingplatz zum Prüfen. Geänderte Felder sind hervorgehoben; der alte Wert steht hinter dem Verlauf-Symbol. Speichern übernimmt deine Auswahl, Verwerfen ändert nichts.",
+        "default": "Übernehmen markiert den Vorschlag als erledigt."
+      },
+      "season": "Saison: {seasons}",
+      "seasonBucket": {
+        "sommer": "Sommer",
+        "winter": "Winter",
+        "uebergang": "Übergang"
+      },
+      "xorEither": "Entweder <strong>{a}</strong> oder <strong>{b}</strong>{together, select, yes { (zusammen).} other {.}}",
+      "packliste": "Packliste",
+      "noUrl": "Keine URL zum Prüfen.",
+      "platzplanAria": "Platzplan wählen",
+      "platzplanPick": "URL prüfen und wählen",
+      "recommended": "Vorschlag",
+      "openNewTab": "Im neuen Tab öffnen",
+      "openLink": "Link öffnen",
+      "snoozeTitle": "Blendet den Vorschlag für 7 Tage aus, danach erscheint er wieder.",
+      "snooze": "Später",
+      "dismiss": "Verwerfen"
+    },
+    "title": "Vorschläge",
+    "subtitle": "Muster aus euren Packlisten und Campingplätzen – nichts wird still gespeichert. „Später“ blendet einen Hinweis für 7 Tage aus.",
+    "emptyTitle": "Alles im Lot",
+    "emptyDescription": "Gerade gibt es nichts zu prüfen. Sobald sich Muster aus euren Packlisten oder Campingplätzen ergeben, erscheinen die Hinweise hier.",
+    "promote": {
+      "title": "Neuen Gegenstand hinzufügen",
+      "description": "Aus temporären Packlisteneinträgen „{was}“.",
+      "replaceLabel": "Auf zukünftigen Packlisten den temporären Eintrag durch die Ausrüstung ersetzen",
+      "replaceHint": "Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.",
+      "categoryLoading": "Kategorie wird vorgeschlagen…",
+      "duplicate": "Ähnlich zu vorhandener Ausrüstung „{was}“."
+    }
   }
 }

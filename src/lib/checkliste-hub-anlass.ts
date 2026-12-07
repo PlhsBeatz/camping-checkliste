@@ -8,13 +8,7 @@ export const CHECKLISTE_HUB_ANLAESSE = [
 
 export type ChecklisteHubAnlass = (typeof CHECKLISTE_HUB_ANLAESSE)[number]
 
-export const HUB_ANLASS_LABEL: Record<ChecklisteHubAnlass, string> = {
-  keine: 'Nicht im Hub',
-  abfahrt: 'Abfahrt',
-  ankunft: 'Ankunft',
-  einwintern: 'Einwintern',
-  auswintern: 'Auswintern',
-}
+// Anzeigenamen: messages/de.json → checklisten.hubAnlass (#350)
 
 export function isChecklisteHubAnlass(v: unknown): v is ChecklisteHubAnlass {
   return (

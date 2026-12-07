@@ -13,15 +13,7 @@ export type FaelligkeitTimeBlock =
   | 'later'
   | 'info'
 
-export const FAELLIGKEIT_TIME_BLOCK_LABELS: Record<FaelligkeitTimeBlock, string> = {
-  ueberfaellig: 'Überfällig',
-  this_month: 'Diesen Monat fällig',
-  next_month: 'Nächsten Monat fällig',
-  this_year: 'Dieses Jahr fällig',
-  next_year: 'Nächstes Jahr fällig',
-  later: 'Später',
-  info: 'Information',
-}
+// Anzeigenamen: messages/de.json → wartung.timeBlock (#350)
 
 const BLOCK_ORDER: FaelligkeitTimeBlock[] = [
   'ueberfaellig',
