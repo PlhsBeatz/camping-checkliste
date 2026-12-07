@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Camera,
   Link2,
@@ -13,7 +14,11 @@ import {
 import type { Optimierung, OptimierungFoto, Vacation } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { prepareCampingplatzUploadFile } from '@/lib/compress-upload-image'
-import { computeFaelligAm, describeFaelligkeit } from '@/lib/optimierung-faelligkeit'
+import {
+  computeFaelligAm,
+  describeFaelligkeit,
+  FAELLIGKEIT_MODI,
+} from '@/lib/optimierung-faelligkeit'
 import { useToast } from '@/hooks/use-toast'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { isOffline, showQueuedToast } from '@/lib/offline-toast'
@@ -33,16 +38,15 @@ import { cn } from '@/lib/utils'
 import { PhotoLightbox } from '@/components/photo-lightbox'
 import {
   emptyOptimierungForm,
-  FAELLIGKEIT_OPTIONS,
   formFromOptimierung,
   isWorkflowStatus,
-  PRIO_OPTIONS,
+  PRIO_ORDER,
   SegmentedButtons,
   showsFaelligkeitFields,
-  STATUS_LABEL,
-  STATUS_WORKFLOW_OPTIONS,
+  STATUS_WORKFLOW_ORDER,
   type OptimierungEditForm,
   optimierungFotoSrc,
+  useFaelligkeitTexte,
 } from '@/components/optimierung-shared'
 
 export type OptimierungCreatePrefill = {
@@ -70,8 +74,22 @@ export function OptimierungEditDialog({
   onDeleted?: (id: string) => Promise<void> | void
   createPrefill?: OptimierungCreatePrefill | null
 }) {
+  const t = useTranslations('optimierungen')
+  const tEdit = useTranslations('optimierungen.edit')
+  const tToast = useTranslations('optimierungen.toast')
+  const tConfirm = useTranslations('optimierungen.confirm')
+  const { hinweisText, modusLabel } = useFaelligkeitTexte()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
+
+  const statusOptions = useMemo(
+    () => STATUS_WORKFLOW_ORDER.map((value) => ({ value, label: t(`status.${value}`) })),
+    [t]
+  )
+  const prioOptions = useMemo(
+    () => PRIO_ORDER.map((value) => ({ value, label: t(`prio.${value}`) })),
+    [t]
+  )
 
   const [form, setForm] = useState<OptimierungEditForm>(emptyOptimierungForm)
   const [saving, setSaving] = useState(false)
@@ -150,7 +168,7 @@ export function OptimierungEditDialog({
       })
       if (!res.ok) {
         const json = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(json.error || 'Foto-Upload fehlgeschlagen')
+        throw new Error(json.error || tToast('uploadFailed'))
       }
     }
   }
@@ -160,7 +178,7 @@ export function OptimierungEditDialog({
     if (!isCreate && !item) return
     const titel = form.titel.trim()
     if (!titel) {
-      toast({ title: 'Titel erforderlich', variant: 'destructive' })
+      toast({ title: tToast('titleRequired'), variant: 'destructive' })
       return
     }
 
@@ -190,8 +208,8 @@ export function OptimierungEditDialog({
         })
         if (!result.ok && !result.queued) {
           toast({
-            title: 'Anlegen fehlgeschlagen',
-            description: result.error || 'Unbekannter Fehler',
+            title: tToast('createFailed'),
+            description: result.error || t('unknownError'),
             variant: 'destructive',
           })
           return
@@ -208,8 +226,8 @@ export function OptimierungEditDialog({
         })
         if (!result.ok && !result.queued) {
           toast({
-            title: 'Speichern fehlgeschlagen',
-            description: result.error || 'Unbekannter Fehler',
+            title: tToast('saveFailed'),
+            description: result.error || t('unknownError'),
             variant: 'destructive',
           })
           return
@@ -221,8 +239,8 @@ export function OptimierungEditDialog({
       if (pendingFiles.length > 0 && newId) {
         if (isOffline() || queued) {
           toast({
-            title: queued ? 'Offline gespeichert' : 'Eintrag gespeichert',
-            description: 'Fotos können erst online hochgeladen werden.',
+            title: queued ? tToast('savedOffline') : tToast('savedEntry'),
+            description: tToast('fotosOnlineOnly'),
           })
           close()
           await onSaved(isCreate ? { createdId: newId } : undefined)
@@ -233,8 +251,8 @@ export function OptimierungEditDialog({
         } catch (e) {
           console.error(e)
           toast({
-            title: 'Eintrag gespeichert, Foto-Upload fehlgeschlagen',
-            description: e instanceof Error ? e.message : 'Unbekannter Fehler',
+            title: tToast('savedUploadFailed'),
+            description: e instanceof Error ? e.message : t('unknownError'),
             variant: 'destructive',
           })
           close()
@@ -246,20 +264,18 @@ export function OptimierungEditDialog({
       close()
       if (!queued) {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
-        toast({ title: isCreate ? 'Optimierung angelegt' : 'Gespeichert' })
+        toast({ title: isCreate ? tToast('created') : tToast('saved') })
       } else {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
         showQueuedToast({
-          description: isCreate
-            ? 'Die Optimierung wird synchronisiert, sobald Sie online sind.'
-            : undefined,
+          description: isCreate ? tToast('createQueued') : undefined,
         })
       }
     } catch (e) {
       console.error(e)
       toast({
-        title: isCreate ? 'Anlegen fehlgeschlagen' : 'Speichern fehlgeschlagen',
-        description: 'Netzwerkfehler',
+        title: isCreate ? tToast('createFailed') : tToast('saveFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -278,8 +294,8 @@ export function OptimierungEditDialog({
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: 'Löschen fehlgeschlagen',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('deleteFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return
@@ -287,13 +303,13 @@ export function OptimierungEditDialog({
       setDeleteOpen(false)
       close()
       await onDeleted?.(item.id)
-      if (result.queued) showQueuedToast({ description: 'Löschen wird bei Verbindung synchronisiert.' })
-      else toast({ title: 'Gelöscht' })
+      if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
+      else toast({ title: tToast('deleted') })
     } catch (e) {
       console.error(e)
       toast({
-        title: 'Löschen fehlgeschlagen',
-        description: 'Netzwerkfehler',
+        title: tToast('deleteFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -313,8 +329,8 @@ export function OptimierungEditDialog({
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: 'Verwerfen fehlgeschlagen',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('discardFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return
@@ -323,12 +339,12 @@ export function OptimierungEditDialog({
       close()
       await onSaved()
       if (result.queued) showQueuedToast()
-      else toast({ title: 'Als verworfen markiert' })
+      else toast({ title: tToast('discarded') })
     } catch (e) {
       console.error(e)
       toast({
-        title: 'Verwerfen fehlgeschlagen',
-        description: 'Netzwerkfehler',
+        title: tToast('discardFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -355,13 +371,13 @@ export function OptimierungEditDialog({
       await loadFotos(item.id)
       await onSaved()
       toast({
-        title: compressed.length === 1 ? 'Foto hinzugefügt' : `${compressed.length} Fotos hinzugefügt`,
+        title: tToast('fotosAdded', { count: compressed.length }),
       })
     } catch (err) {
       console.error(err)
       toast({
-        title: 'Foto-Upload fehlgeschlagen',
-        description: err instanceof Error ? err.message : 'Unbekannter Fehler',
+        title: tToast('uploadFailed'),
+        description: err instanceof Error ? err.message : t('unknownError'),
         variant: 'destructive',
       })
     } finally {
@@ -380,8 +396,8 @@ export function OptimierungEditDialog({
       const json = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !json.success) {
         toast({
-          title: 'Foto konnte nicht gelöscht werden',
-          description: json.error || 'Unbekannter Fehler',
+          title: tToast('fotoDeleteFailed'),
+          description: json.error || t('unknownError'),
           variant: 'destructive',
         })
         return
@@ -391,8 +407,8 @@ export function OptimierungEditDialog({
     } catch (e) {
       console.error(e)
       toast({
-        title: 'Foto konnte nicht gelöscht werden',
-        description: 'Netzwerkfehler',
+        title: tToast('fotoDeleteFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -408,11 +424,11 @@ export function OptimierungEditDialog({
           if (!next) close()
           else onOpenChange(true)
         }}
-        title={isCreate ? 'Neue Optimierung' : 'Optimierung bearbeiten'}
+        title={isCreate ? tEdit('titleCreate') : tEdit('titleEdit')}
       >
         <div className="flex flex-col gap-4">
           <div>
-            <Label htmlFor="opt-titel">Titel</Label>
+            <Label htmlFor="opt-titel">{tEdit('titel')}</Label>
             <Input
               id="opt-titel"
               className="mt-1"
@@ -422,26 +438,26 @@ export function OptimierungEditDialog({
             />
           </div>
           <div>
-            <Label htmlFor="opt-notiz">Notiz</Label>
+            <Label htmlFor="opt-notiz">{tEdit('notiz')}</Label>
             <Textarea
               id="opt-notiz"
               className="mt-1 min-h-[80px]"
               value={form.notiz}
               onChange={(e) => setForm((f) => ({ ...f, notiz: e.target.value }))}
-              placeholder="Optional"
+              placeholder={tEdit('optional')}
             />
           </div>
           <div>
-            <Label>Status</Label>
+            <Label>{tEdit('status')}</Label>
             {!isCreate && !isWorkflowStatus(form.status) ? (
               <p className="mt-1 text-xs text-muted-foreground">
-                Aktuell: {STATUS_LABEL[form.status]}. Zum Wiederöffnen einen Status wählen.
+                {tEdit('currentStatus', { status: t(`status.${form.status}`) })}
               </p>
             ) : null}
             <SegmentedButtons
-              ariaLabel="Status"
+              ariaLabel={tEdit('status')}
               value={isWorkflowStatus(form.status) ? form.status : ''}
-              options={STATUS_WORKFLOW_OPTIONS}
+              options={statusOptions}
               onChange={(v) => {
                 setForm((f) => ({
                   ...f,
@@ -452,29 +468,29 @@ export function OptimierungEditDialog({
             />
           </div>
           <div>
-            <Label>Priorität</Label>
+            <Label>{tEdit('prio')}</Label>
             <SegmentedButtons
-              ariaLabel="Priorität"
+              ariaLabel={tEdit('prio')}
               value={form.prioritaet}
-              options={PRIO_OPTIONS}
+              options={prioOptions}
               onChange={(v) => setForm((f) => ({ ...f, prioritaet: v }))}
             />
           </div>
 
           {showsFaelligkeitFields(form.status) ? (
             <div>
-              <Label>Fälligkeit</Label>
+              <Label>{tEdit('faelligkeit')}</Label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {FAELLIGKEIT_OPTIONS.map((opt) => {
-                  const selected = form.faelligkeit_modus === opt.value
+                {FAELLIGKEIT_MODI.map((modus) => {
+                  const selected = form.faelligkeit_modus === modus
                   return (
                     <button
-                      key={opt.value}
+                      key={modus}
                       type="button"
                       onClick={() =>
                         setForm((f) => ({
                           ...f,
-                          faelligkeit_modus: selected ? '' : opt.value,
+                          faelligkeit_modus: selected ? '' : modus,
                         }))
                       }
                       className={cn(
@@ -484,7 +500,7 @@ export function OptimierungEditDialog({
                           : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60'
                       )}
                     >
-                      {opt.label}
+                      {modusLabel(modus)}
                     </button>
                   )
                 })}
@@ -505,12 +521,12 @@ export function OptimierungEditDialog({
                     const faelligAm = computeFaelligAm(modus, vacations, {
                       bezugYmd,
                     })
-                    return describeFaelligkeit(modus, faelligAm, vacations)
+                    return hinweisText(describeFaelligkeit(modus, faelligAm, vacations))
                   })()}
                 </p>
               ) : (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Optional — für spätere Erinnerungen ein Chip wählen.
+                  {tEdit('faelligkeitHint')}
                 </p>
               )}
             </div>
@@ -518,7 +534,7 @@ export function OptimierungEditDialog({
 
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Label className="mb-0">Anhänge & Links</Label>
+              <Label className="mb-0">{tEdit('attachments')}</Label>
               <Paperclip className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
             </div>
@@ -550,7 +566,7 @@ export function OptimierungEditDialog({
                     type="button"
                     className="h-full w-full"
                     onClick={() => setLightboxId(f.id)}
-                    aria-label="Foto groß anzeigen"
+                    aria-label={tEdit('fotoZoom')}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -563,7 +579,7 @@ export function OptimierungEditDialog({
                     type="button"
                     disabled={fotoBusy || isCreate}
                     onClick={() => void deleteFoto(f.id)}
-                    aria-label="Foto löschen"
+                    aria-label={tEdit('fotoDelete')}
                     className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-red-600 text-white shadow-sm disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -586,7 +602,7 @@ export function OptimierungEditDialog({
                     onClick={() =>
                       setPendingFiles((prev) => prev.filter((_, idx) => idx !== i))
                     }
-                    aria-label="Ausstehendes Foto entfernen"
+                    aria-label={tEdit('pendingRemove')}
                     className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-red-600 text-white shadow-sm"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -598,7 +614,7 @@ export function OptimierungEditDialog({
                   <button
                     type="button"
                     disabled={fotoBusy || saving}
-                    aria-label="Foto hinzufügen"
+                    aria-label={tEdit('fotoAdd')}
                     className={cn(
                       'aspect-square rounded-lg border border-dashed border-input',
                       'bg-muted/30 text-muted-foreground',
@@ -609,7 +625,7 @@ export function OptimierungEditDialog({
                   >
                     <Plus className="h-6 w-6" strokeWidth={2} />
                     <span className="text-[10px] font-medium leading-tight text-center">
-                      Foto hinzufügen
+                      {tEdit('fotoAdd')}
                     </span>
                   </button>
                 </DropdownMenuTrigger>
@@ -619,21 +635,21 @@ export function OptimierungEditDialog({
                     onSelect={() => cameraInputRef.current?.click()}
                   >
                     <Camera className="h-4 w-4 mr-2" />
-                    Foto aufnehmen
+                    {tEdit('fotoCamera')}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={fotoBusy || saving}
                     onSelect={() => galleryInputRef.current?.click()}
                   >
                     <Upload className="h-4 w-4 mr-2" />
-                    Aus Galerie wählen
+                    {tEdit('fotoGallery')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
             {isCreate ? (
               <p className="text-xs text-muted-foreground">
-                Fotos werden nach dem Anlegen hochgeladen.
+                {tEdit('fotosAfterCreate')}
               </p>
             ) : null}
 
@@ -649,12 +665,12 @@ export function OptimierungEditDialog({
                         return { ...f, links: next }
                       })
                     }
-                    placeholder="https://…"
+                    placeholder={tEdit('linkPlaceholder')}
                     className="h-9"
                   />
                   <button
                     type="button"
-                    aria-label="Link entfernen"
+                    aria-label={tEdit('linkRemove')}
                     onClick={() =>
                       setForm((f) => {
                         const next = f.links.filter((_, i) => i !== idx)
@@ -673,7 +689,7 @@ export function OptimierungEditDialog({
                 className="inline-flex items-center gap-1 pt-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Link hinzufügen
+                {tEdit('linkAdd')}
               </button>
             </div>
           </div>
@@ -690,7 +706,7 @@ export function OptimierungEditDialog({
                     onClick={() => setDiscardOpen(true)}
                     disabled={saving || discarding}
                   >
-                    Verwerfen
+                    {t('actions.discard')}
                   </Button>
                 ) : null}
                 <Button
@@ -700,8 +716,8 @@ export function OptimierungEditDialog({
                   className="h-9 w-9 shrink-0"
                   onClick={() => setDeleteOpen(true)}
                   disabled={saving}
-                  aria-label="Löschen"
-                  title="Löschen"
+                  aria-label={t('actions.delete')}
+                  title={t('actions.delete')}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -709,7 +725,7 @@ export function OptimierungEditDialog({
             ) : null}
             <div className="ml-auto flex min-w-0 gap-2">
               <Button type="button" variant="outline" size="sm" onClick={close} disabled={saving}>
-                Abbrechen
+                {t('actions.cancel')}
               </Button>
               <Button
                 type="button"
@@ -717,7 +733,7 @@ export function OptimierungEditDialog({
                 onClick={() => void handleSave()}
                 disabled={saving || fotoBusy}
               >
-                {saving ? 'Speichern…' : isCreate ? 'Anlegen' : 'Speichern'}
+                {saving ? t('actions.saving') : isCreate ? t('actions.create') : t('actions.save')}
               </Button>
             </div>
           </div>
@@ -734,13 +750,13 @@ export function OptimierungEditDialog({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Optimierung löschen?"
+        title={tConfirm('deleteTitle')}
         description={
           item
-            ? `„${item.titel}“ wird unwiderruflich gelöscht.`
-            : 'Eintrag wird unwiderruflich gelöscht.'
+            ? tConfirm('deleteDescription', { titel: item.titel })
+            : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel="Löschen"
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         isLoading={deleting}
       />
@@ -748,13 +764,13 @@ export function OptimierungEditDialog({
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title="Optimierung verwerfen?"
+        title={tConfirm('discardTitle')}
         description={
           item
-            ? `„${item.titel}“ wird als verworfen markiert und aus den offenen Listen ausgeblendet.`
-            : 'Eintrag wird als verworfen markiert.'
+            ? tConfirm('discardDescription', { titel: item.titel })
+            : tConfirm('discardDescriptionFallback')
         }
-        confirmLabel="Verwerfen"
+        confirmLabel={t('actions.discard')}
         variant="default"
         onConfirm={handleDiscard}
         isLoading={discarding}

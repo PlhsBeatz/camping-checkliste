@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import type {
   Optimierung,
   OptimierungPrioritaet,
@@ -50,7 +51,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -60,7 +60,6 @@ import {
   Globe2,
   MoreVertical,
   Pencil,
-  Plus,
   Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -69,14 +68,13 @@ import {
   type OptimierungCreatePrefill,
 } from '@/components/optimierung-edit-dialog'
 import {
-  formatFaelligkeitListLine,
   formatLinkMenuLabel,
   openExternalUrl,
   OPT_CHECKBOX_CLASS,
   PrioritaetIcon,
-  STATUS_LABEL,
   STATUS_LIST_ORDER,
   truncateForUndoToast,
+  useFaelligkeitTexte,
 } from '@/components/optimierung-shared'
 import { ListSkeleton } from '@/components/list-skeleton'
 
@@ -94,6 +92,12 @@ export function OptimierungenTool({
   createPrefill = null,
   onCreatePrefillConsumed,
 }: OptimierungenToolProps) {
+  const t = useTranslations('optimierungen')
+  const tList = useTranslations('optimierungen.list')
+  const tToast = useTranslations('optimierungen.toast')
+  const tConfirm = useTranslations('optimierungen.confirm')
+  const tCommon = useTranslations('common')
+  const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const {
@@ -110,7 +114,7 @@ export function OptimierungenTool({
     cacheRead: async () => {
       const cached = await getCachedOptimierungen()
       if (cached.length > 0) {
-        showOfflineToast({ description: 'Optimierungen werden aus dem lokalen Cache angezeigt.' })
+        showOfflineToast({ description: t('cachedList') })
       }
       return cached
     },
@@ -146,11 +150,11 @@ export function OptimierungenTool({
   useEffect(() => {
     if (!loadFailed) return
     toast({
-      title: 'Laden fehlgeschlagen',
-      description: 'Optimierungen konnten nicht geladen werden.',
+      title: tCommon('loadFailed'),
+      description: t('loadFailed'),
       variant: 'destructive',
     })
-  }, [loadFailed, toast])
+  }, [loadFailed, toast, t, tCommon])
 
   const load = useCallback(async () => {
     await refetchItems()
@@ -229,8 +233,8 @@ export function OptimierungenTool({
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: 'Löschen fehlgeschlagen',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('deleteFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return
@@ -246,14 +250,14 @@ export function OptimierungenTool({
       } catch {
         /* ignore */
       }
-      if (result.queued) showQueuedToast({ description: 'Löschen wird bei Verbindung synchronisiert.' })
-      else toast({ title: 'Gelöscht' })
+      if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
+      else toast({ title: tToast('deleted') })
       if (!isOffline()) await load()
     } catch (e) {
       console.error(e)
       toast({
-        title: 'Löschen fehlgeschlagen',
-        description: 'Netzwerkfehler',
+        title: tToast('deleteFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -279,8 +283,8 @@ export function OptimierungenTool({
           )
         )
         toast({
-          title: 'Status konnte nicht gespeichert werden',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('statusFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return false
@@ -295,7 +299,7 @@ export function OptimierungenTool({
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItems, toast]
+    [mutate, setItems, toast, t, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -308,7 +312,7 @@ export function OptimierungenTool({
         const textPart = truncateForUndoToast(item.titel, 72)
         setUndoToast({
           visible: true,
-          message: `„${textPart}“ erledigt`,
+          message: tToast('doneUndo', { titel: textPart }),
           action: () => {
             void patchStatus(item.id, previousStatus, 'erledigt')
           },
@@ -319,7 +323,7 @@ export function OptimierungenTool({
       if (item.status !== 'erledigt') return
       await patchStatus(item.id, 'idee', 'erledigt')
     },
-    [patchStatus]
+    [patchStatus, tToast]
   )
 
   const headerTrailingEl = headerMenuMounted ? headerTrailingRef?.current ?? null : null
@@ -332,7 +336,7 @@ export function OptimierungenTool({
             variant="ghost"
             size="icon"
             className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-            aria-label="Weitere Aktionen"
+            aria-label={tList('moreActions')}
           >
             <MoreVertical className="h-5 w-5" />
           </Button>
@@ -345,22 +349,15 @@ export function OptimierungenTool({
             {nurOffene ? (
               <>
                 <Eye className="h-4 w-4 shrink-0" />
-                Erledigte / Verworfene zeigen
+                {tList('showClosed')}
               </>
             ) : (
               <>
                 <EyeOff className="h-4 w-4 shrink-0" />
-                Nur offene anzeigen
+                {tList('onlyOpen')}
               </>
             )}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {canWrite ? (
-            <DropdownMenuItem className="cursor-pointer gap-2" onSelect={openCreate}>
-              <Plus className="h-4 w-4 shrink-0" />
-              Neue Optimierung
-            </DropdownMenuItem>
-          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     ) : null
@@ -377,20 +374,20 @@ export function OptimierungenTool({
           onValueChange={(v) => setFilterPrio(v as OptimierungPrioritaet | 'alle' | 'ohne')}
         >
           <SelectTrigger className="w-[140px] h-8 text-xs">
-            <SelectValue placeholder="Priorität" />
+            <SelectValue placeholder={tList('prioPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="alle">Alle Prioritäten</SelectItem>
-            <SelectItem value="hoch">Hoch</SelectItem>
-            <SelectItem value="mittel">Mittel</SelectItem>
-            <SelectItem value="niedrig">Niedrig</SelectItem>
-            <SelectItem value="ohne">Ohne Priorität</SelectItem>
+            <SelectItem value="alle">{tList('prioAll')}</SelectItem>
+            <SelectItem value="hoch">{t('prio.hoch')}</SelectItem>
+            <SelectItem value="mittel">{t('prio.mittel')}</SelectItem>
+            <SelectItem value="niedrig">{t('prio.niedrig')}</SelectItem>
+            <SelectItem value="ohne">{tList('prioNone')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {loading ? (
-        <ListSkeleton label="Optimierungen werden geladen" />
+        <ListSkeleton label={t('loading')} />
       ) : grouped.length === 0 ? (
         <BrandEmptyState
           className="min-h-[40vh]"
@@ -401,11 +398,9 @@ export function OptimierungenTool({
               <SearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
             )
           }
-          title={items.length === 0 ? 'Noch keine Ideen' : 'Keine Treffer'}
+          title={items.length === 0 ? tList('emptyTitle') : tList('noMatchTitle')}
           description={
-            items.length === 0
-              ? 'Mit dem Plus-Button unten rechts eine Optimierung erfassen – fürs Fahrzeug, Zubehör oder die Reise.'
-              : 'Mit den aktuellen Filtern ist gerade nichts sichtbar. Priorität oder „nur offene“ anpassen hilft.'
+            items.length === 0 ? tList('emptyDescription') : tList('noMatchDescription')
           }
         />
       ) : (
@@ -413,11 +408,11 @@ export function OptimierungenTool({
           {grouped.map(({ status, items: groupItems }) => (
             <div key={status}>
               <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1">
-                {STATUS_LABEL[status]}
+                {t(`status.${status}`)}
               </h3>
               <ul className="flex flex-col gap-2">
                 {groupItems.map((item) => {
-                  const faelligLine = formatFaelligkeitListLine(item, vacations)
+                  const faelligLine = faelligkeitListLine(item, vacations)
                   const isErledigt = item.status === 'erledigt'
                   const linkCount = item.links?.length ?? 0
                   const fotoCount = item.foto_count ?? 0
@@ -442,7 +437,7 @@ export function OptimierungenTool({
                               void handleToggleErledigt(item, v === true)
                             }}
                             className={OPT_CHECKBOX_CLASS}
-                            aria-label={`${item.titel} als erledigt markieren`}
+                            aria-label={tList('markDoneAria', { titel: item.titel })}
                           />
                         </div>
                         <div className="flex-grow min-w-0">
@@ -470,7 +465,7 @@ export function OptimierungenTool({
                                 {fotoCount > 0 ? (
                                   <span
                                     className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums"
-                                    aria-label={`${fotoCount} Fotos`}
+                                    aria-label={tList('fotosAria', { count: fotoCount })}
                                   >
                                     {fotoCount}
                                   </span>
@@ -498,8 +493,8 @@ export function OptimierungenTool({
                                   <button
                                     type="button"
                                     className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-slate-100 px-1.5 text-slate-700 hover:bg-slate-200 transition-colors"
-                                    title={`${linkCount} Link${linkCount === 1 ? '' : 's'}`}
-                                    aria-label={`${linkCount} Links öffnen`}
+                                    title={tList('linksTitle', { count: linkCount })}
+                                    aria-label={tList('linksAria', { count: linkCount })}
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <Globe2 className="h-3 w-3" />
@@ -532,7 +527,7 @@ export function OptimierungenTool({
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 shrink-0 -mt-1"
-                                  aria-label="Aktionen"
+                                  aria-label={tList('actions')}
                                 >
                                   <MoreVertical className="h-4 w-4" />
                                 </Button>
@@ -545,7 +540,7 @@ export function OptimierungenTool({
                                   }}
                                 >
                                   <Pencil className="h-4 w-4 mr-2" />
-                                  Bearbeiten
+                                  {t('actions.edit')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() => {
@@ -555,7 +550,7 @@ export function OptimierungenTool({
                                   className="text-destructive focus:text-destructive"
                                 >
                                   <Trash2 className="h-4 w-4 mr-2" />
-                                  Löschen
+                                  {t('actions.delete')}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -574,7 +569,7 @@ export function OptimierungenTool({
       )}
 
       {canWrite ? (
-        <BrandFab onClick={openCreate} aria-label="Neue Optimierung" />
+        <BrandFab onClick={openCreate} aria-label={tList('create')} />
       ) : null}
 
       <OptimierungEditDialog
@@ -619,13 +614,13 @@ export function OptimierungenTool({
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        title="Optimierung löschen?"
+        title={tConfirm('deleteTitle')}
         description={
           deleteTarget
-            ? `„${deleteTarget.titel}“ wird unwiderruflich gelöscht.`
-            : 'Eintrag wird unwiderruflich gelöscht.'
+            ? tConfirm('deleteDescription', { titel: deleteTarget.titel })
+            : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel="Löschen"
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         isLoading={deleting}
       />

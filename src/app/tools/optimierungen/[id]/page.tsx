@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BackLink } from '@/components/back-link'
@@ -47,17 +48,16 @@ import { useToast } from '@/hooks/use-toast'
 import { OptimierungEditDialog } from '@/components/optimierung-edit-dialog'
 import { PhotoLightbox } from '@/components/photo-lightbox'
 import {
-  formatFaelligkeitListLine,
   formatLinkMenuLabel,
   openExternalUrl,
   optimierungFotoSrc,
   PrioritaetIcon,
-  PRIO_LABEL,
-  STATUS_LABEL,
   truncateForUndoToast,
+  useFaelligkeitTexte,
 } from '@/components/optimierung-shared'
 
 function StatusHeader({ item }: { item: Optimierung }) {
+  const t = useTranslations('optimierungen')
   const isClosed = item.status === 'erledigt' || item.status === 'verworfen'
   return (
     <div
@@ -68,7 +68,7 @@ function StatusHeader({ item }: { item: Optimierung }) {
           : 'bg-primary text-white'
       )}
     >
-      <p className="text-lg font-bold tracking-tight md:text-2xl">{STATUS_LABEL[item.status]}</p>
+      <p className="text-lg font-bold tracking-tight md:text-2xl">{t(`status.${item.status}`)}</p>
       {item.prioritaet ? (
         <p
           className={cn(
@@ -76,16 +76,11 @@ function StatusHeader({ item }: { item: Optimierung }) {
             isClosed ? 'opacity-80' : 'text-white/85'
           )}
         >
-          Priorität {PRIO_LABEL[item.prioritaet]}
+          {t('detail.prioLine', { prio: t(`prio.${item.prioritaet}`) })}
         </p>
       ) : null}
     </div>
   )
-}
-
-function statusSubtitle(status: OptimierungStatus | undefined): string {
-  if (!status) return 'Details'
-  return STATUS_LABEL[status]
 }
 
 const EMPTY_FOTOS: OptimierungFoto[] = []
@@ -93,7 +88,7 @@ const EMPTY_FOTOS: OptimierungFoto[] = []
 /**
  * Optimierung laden; bei Fehler/offline aus IndexedDB. `null` = nicht gefunden.
  */
-async function loadOptimierung(id: string): Promise<Optimierung | null> {
+async function loadOptimierung(id: string, cachedHint: string): Promise<Optimierung | null> {
   try {
     const res = await fetch(`/api/optimierungen/${encodeURIComponent(id)}`, { cache: 'no-store' })
     const json = (await res.json()) as ApiResponse<Optimierung>
@@ -106,7 +101,7 @@ async function loadOptimierung(id: string): Promise<Optimierung | null> {
   }
   const hit = (await getCachedOptimierungen().catch(() => [])).find((o) => o.id === id) ?? null
   if (hit) {
-    showOfflineToast({ description: 'Optimierung wird aus dem lokalen Cache angezeigt.' })
+    showOfflineToast({ description: cachedHint })
   }
   return hit
 }
@@ -115,6 +110,12 @@ export default function OptimierungDetailPage() {
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
+  const t = useTranslations('optimierungen')
+  const tDetail = useTranslations('optimierungen.detail')
+  const tToast = useTranslations('optimierungen.toast')
+  const tConfirm = useTranslations('optimierungen.confirm')
+  const tCommon = useTranslations('common')
+  const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const { canReadOptimierung, canWriteOptimierung, loading: authLoading } = useAuth()
@@ -123,7 +124,7 @@ export default function OptimierungDetailPage() {
   const itemQuery = useQuery({
     queryKey: detailKey,
     enabled: !!id,
-    queryFn: () => loadOptimierung(id),
+    queryFn: () => loadOptimierung(id, t('cachedItem')),
   })
   const item = itemQuery.data ?? null
   const notFound = itemQuery.isSuccess && itemQuery.data === null
@@ -192,8 +193,8 @@ export default function OptimierungDetailPage() {
           prev && prev.id === id ? { ...prev, status: previousStatus } : prev
         )
         toast({
-          title: 'Status konnte nicht gespeichert werden',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('statusFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return false
@@ -207,7 +208,7 @@ export default function OptimierungDetailPage() {
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItem, toast]
+    [mutate, setItem, toast, t, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -221,7 +222,7 @@ export default function OptimierungDetailPage() {
         const textPart = truncateForUndoToast(item.titel, 72)
         setUndoToast({
           visible: true,
-          message: `„${textPart}“ erledigt`,
+          message: tToast('doneUndo', { titel: textPart }),
           action: () => {
             void patchStatus(item.id, previousStatus, 'erledigt')
           },
@@ -231,7 +232,7 @@ export default function OptimierungDetailPage() {
       if (item.status !== 'erledigt') return
       await patchStatus(item.id, 'idee', 'erledigt')
     },
-    [canWriteOptimierung, item, patchStatus]
+    [canWriteOptimierung, item, patchStatus, tToast]
   )
 
   const handleDelete = async () => {
@@ -245,8 +246,8 @@ export default function OptimierungDetailPage() {
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: 'Löschen fehlgeschlagen',
-          description: result.error || 'Unbekannter Fehler',
+          title: tToast('deleteFailed'),
+          description: result.error || t('unknownError'),
           variant: 'destructive',
         })
         return
@@ -259,14 +260,14 @@ export default function OptimierungDetailPage() {
         /* ignore */
       }
       if (result.queued) {
-        showQueuedToast({ description: 'Löschen wird bei Verbindung synchronisiert.' })
+        showQueuedToast({ description: tToast('deleteQueued') })
       }
       router.push('/tools/optimierungen')
     } catch (e) {
       console.error(e)
       toast({
-        title: 'Löschen fehlgeschlagen',
-        description: 'Netzwerkfehler',
+        title: tToast('deleteFailed'),
+        description: t('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -277,15 +278,15 @@ export default function OptimierungDetailPage() {
 
   if (!id) return null
 
-  const faelligLine = item ? formatFaelligkeitListLine(item, vacations) : null
+  const faelligLine = item ? faelligkeitListLine(item, vacations) : null
   const links = item?.links ?? []
-  const subtitle = item ? statusSubtitle(item.status) : '—'
+  const subtitle = item ? t(`status.${item.status}`) : tCommon('emptyValue')
   const showContentLoading = loading || authLoading || !canReadOptimierung
 
   return (
     <PageShell containerClassName="space-y-6">
       <PageHeader
-        title={item?.titel ?? 'Optimierung'}
+        title={item?.titel ?? t('itemFallbackTitle')}
         subtitle={subtitle}
         actions={
           canWriteOptimierung && item ? (
@@ -296,7 +297,7 @@ export default function OptimierungDetailPage() {
                   variant="ghost"
                   size="icon"
                   className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-                  aria-label="Weitere Aktionen"
+                  aria-label={t('list.moreActions')}
                 >
                   <MoreVertical className="h-5 w-5" />
                 </Button>
@@ -307,7 +308,7 @@ export default function OptimierungDetailPage() {
                   onClick={() => setEditOpen(true)}
                 >
                   <Pencil className="h-4 w-4" />
-                  Bearbeiten
+                  {t('actions.edit')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -315,7 +316,7 @@ export default function OptimierungDetailPage() {
                   onClick={() => setShowDeleteConfirm(true)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Löschen
+                  {t('actions.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -324,12 +325,12 @@ export default function OptimierungDetailPage() {
       />
 
           {showContentLoading ? (
-            <div className="flex justify-center py-16 text-muted-foreground">Laden…</div>
+            <div className="flex justify-center py-16 text-muted-foreground">{tCommon('loading')}</div>
           ) : notFound || !item ? (
             <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">
-              Eintrag nicht gefunden.{' '}
+              {tDetail('notFound')}{' '}
               <Link href="/tools/optimierungen" className="underline">
-                Zurück zur Liste
+                {tDetail('backToList')}
               </Link>
             </div>
           ) : (
@@ -339,7 +340,7 @@ export default function OptimierungDetailPage() {
                   href="/tools/optimierungen"
                   visible="always"
                   variant="labeled"
-                  label="Zur Liste"
+                  label={tDetail('toList')}
                 />
               </div>
 
@@ -347,22 +348,22 @@ export default function OptimierungDetailPage() {
                 <StatusHeader item={item} />
                 <CardContent className="space-y-6 p-4 pt-4 md:p-6 md:pt-6">
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">Details</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{tDetail('details')}</h2>
                     <dl className="space-y-2 text-sm">
                       <div className="flex flex-wrap items-center gap-x-2">
-                        <dt className="text-muted-foreground shrink-0">Status:</dt>
-                        <dd>{STATUS_LABEL[item.status]}</dd>
+                        <dt className="text-muted-foreground shrink-0">{tDetail('statusLabel')}</dt>
+                        <dd>{t(`status.${item.status}`)}</dd>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2">
-                        <dt className="text-muted-foreground shrink-0">Priorität:</dt>
+                        <dt className="text-muted-foreground shrink-0">{tDetail('prioLabel')}</dt>
                         <dd className="inline-flex items-center gap-1.5">
                           <PrioritaetIcon prio={item.prioritaet ?? 'mittel'} />
-                          {item.prioritaet ? PRIO_LABEL[item.prioritaet] : 'Mittel'}
+                          {t(`prio.${item.prioritaet ?? 'mittel'}`)}
                         </dd>
                       </div>
                       {faelligLine ? (
                         <div className="flex flex-wrap gap-x-2">
-                          <dt className="text-muted-foreground shrink-0">Fälligkeit:</dt>
+                          <dt className="text-muted-foreground shrink-0">{tDetail('faelligkeitLabel')}</dt>
                           <dd>{faelligLine}</dd>
                         </div>
                       ) : null}
@@ -371,14 +372,14 @@ export default function OptimierungDetailPage() {
 
                   {item.notiz ? (
                     <section className="space-y-3">
-                      <h2 className="text-sm font-semibold text-brand-heading">Notiz</h2>
+                      <h2 className="text-sm font-semibold text-brand-heading">{tDetail('notiz')}</h2>
                       <p className="text-sm whitespace-pre-wrap">{item.notiz}</p>
                     </section>
                   ) : null}
 
                   {links.length > 0 ? (
                     <section className="space-y-3">
-                      <h2 className="text-sm font-semibold text-brand-heading">Links</h2>
+                      <h2 className="text-sm font-semibold text-brand-heading">{tDetail('links')}</h2>
                       <ul className="flex flex-col gap-2">
                         {links.map((link) => (
                           <li key={link.id}>
@@ -397,9 +398,9 @@ export default function OptimierungDetailPage() {
                   ) : null}
 
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">Fotos</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{tDetail('fotos')}</h2>
                     {fotos.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Keine Fotos gespeichert.</p>
+                      <p className="text-sm text-muted-foreground">{tDetail('noFotos')}</p>
                     ) : (
                       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                         {fotos.map((f) => (
@@ -408,7 +409,7 @@ export default function OptimierungDetailPage() {
                             type="button"
                             className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border bg-muted text-left outline-none ring-offset-2 transition hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary"
                             onClick={() => setLightboxId(f.id)}
-                            aria-label="Foto groß anzeigen"
+                            aria-label={tDetail('fotoZoom')}
                           >
                             <Image
                               src={optimierungFotoSrc(f.id)}
@@ -440,8 +441,8 @@ export default function OptimierungDetailPage() {
                       >
                         <CheckCircle2 className="h-4 w-4 mr-2" />
                         {item.status === 'erledigt'
-                          ? 'Erledigt rückgängig'
-                          : 'Als erledigt markieren'}
+                          ? tDetail('undoDone')
+                          : tDetail('markDone')}
                       </Button>
                     </div>
                   ) : null}
@@ -480,13 +481,13 @@ export default function OptimierungDetailPage() {
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="Optimierung löschen?"
+        title={tConfirm('deleteTitle')}
         description={
           item
-            ? `„${item.titel}“ wird unwiderruflich gelöscht.`
-            : 'Eintrag wird unwiderruflich gelöscht.'
+            ? tConfirm('deleteDescription', { titel: item.titel })
+            : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel="Löschen"
+        confirmLabel={t('actions.delete')}
         onConfirm={handleDelete}
         isLoading={deleteBusy}
       />

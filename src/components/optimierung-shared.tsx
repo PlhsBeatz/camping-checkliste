@@ -11,11 +11,14 @@ import type {
   OptimierungStatus,
   Vacation,
 } from '@/lib/db/types'
+import { useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import {
-  FAELLIGKEIT_MODUS_LABEL,
   describeFaelligkeit,
+  type FaelligkeitHinweis,
   type OptimierungFaelligkeitModus,
 } from '@/lib/optimierung-faelligkeit'
+import { formatDate } from '@/lib/i18n/format'
 import { cn } from '@/lib/utils'
 
 export const OPT_CHECKBOX_CLASS =
@@ -29,37 +32,11 @@ export const STATUS_LIST_ORDER: OptimierungStatus[] = [
   'verworfen',
 ]
 
-export const STATUS_WORKFLOW_OPTIONS: { value: OptimierungStatus; label: string }[] = [
-  { value: 'idee', label: 'Idee' },
-  { value: 'geplant', label: 'Konkret geplant' },
-  { value: 'in_arbeit', label: 'In Arbeit' },
-]
+/** Status, die im Bearbeiten-Dialog wählbar sind (Anzeigenamen: `optimierungen.status`) */
+export const STATUS_WORKFLOW_ORDER: OptimierungStatus[] = ['idee', 'geplant', 'in_arbeit']
 
-export const PRIO_OPTIONS: { value: OptimierungPrioritaet; label: string }[] = [
-  { value: 'niedrig', label: 'Niedrig' },
-  { value: 'mittel', label: 'Mittel' },
-  { value: 'hoch', label: 'Hoch' },
-]
-
-export const STATUS_LABEL: Record<OptimierungStatus, string> = {
-  idee: 'Idee',
-  geplant: 'Konkret geplant',
-  in_arbeit: 'In Arbeit',
-  erledigt: 'Erledigt',
-  verworfen: 'Verworfen',
-}
-
-export const PRIO_LABEL: Record<OptimierungPrioritaet, string> = {
-  niedrig: 'Niedrig',
-  mittel: 'Mittel',
-  hoch: 'Hoch',
-}
-
-export const FAELLIGKEIT_OPTIONS: { value: OptimierungFaelligkeitModus; label: string }[] = [
-  { value: 'naechster_urlaub', label: FAELLIGKEIT_MODUS_LABEL.naechster_urlaub },
-  { value: 'saisonstart', label: FAELLIGKEIT_MODUS_LABEL.saisonstart },
-  { value: 'irgendwann', label: FAELLIGKEIT_MODUS_LABEL.irgendwann },
-]
+/** Prioritäten in Anzeige-Reihenfolge (Anzeigenamen: `optimierungen.prio`) */
+export const PRIO_ORDER: OptimierungPrioritaet[] = ['niedrig', 'mittel', 'hoch']
 
 export type OptimierungEditForm = {
   titel: string
@@ -101,18 +78,39 @@ export function showsFaelligkeitFields(status: OptimierungStatus): boolean {
   return status !== 'idee' && status !== 'verworfen'
 }
 
-export function formatFaelligkeitListLine(
-  item: Optimierung,
-  vacations: Vacation[]
-): string | null {
-  if (!item.faelligkeit_modus) return null
-  const label = FAELLIGKEIT_MODUS_LABEL[item.faelligkeit_modus]
-  const detail = describeFaelligkeit(
-    item.faelligkeit_modus,
-    item.faellig_am,
-    vacations
+/** Übersetzte Texte zur Fälligkeit (Hinweis unter dem Chip, Zeile in Liste/Detail) */
+export function useFaelligkeitTexte() {
+  const t = useTranslations('optimierungen.faelligkeit')
+
+  const hinweisText = useCallback(
+    (hinweis: FaelligkeitHinweis | null): string | null => {
+      if (!hinweis) return null
+      if (hinweis.kind === 'keinUrlaub') return t('keinUrlaub')
+      return t('faelligAm', {
+        datum: formatDate(hinweis.datum, { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      })
+    },
+    [t]
   )
-  return detail ? `${label} · ${detail}` : label
+
+  const listLine = useCallback(
+    (item: Optimierung, vacations: Vacation[]): string | null => {
+      if (!item.faelligkeit_modus) return null
+      const label = t(`modus.${item.faelligkeit_modus}`)
+      const detail = hinweisText(
+        describeFaelligkeit(item.faelligkeit_modus, item.faellig_am, vacations)
+      )
+      return detail ? t('line', { label, detail }) : label
+    },
+    [t, hinweisText]
+  )
+
+  const modusLabel = useCallback(
+    (modus: OptimierungFaelligkeitModus) => t(`modus.${modus}`),
+    [t]
+  )
+
+  return { hinweisText, listLine, modusLabel }
 }
 
 export function truncateForUndoToast(s: string, maxLen: number): string {
@@ -180,7 +178,8 @@ export function SegmentedButtons<T extends string>({
 }
 
 export function PrioritaetIcon({ prio }: { prio: OptimierungPrioritaet }) {
-  const label = `Priorität ${PRIO_LABEL[prio]}`
+  const t = useTranslations('optimierungen')
+  const label = t('prioAria', { prio: t(`prio.${prio}`) })
   const base =
     'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1'
 
