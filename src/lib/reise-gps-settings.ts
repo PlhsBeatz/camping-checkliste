@@ -1,27 +1,8 @@
 /** GPS-/Reise-Modus: wann Standortverfolgung aktiv ist */
 export type ReiseGpsMode = 'auto' | 'on' | 'off'
 
-export const REISE_GPS_MODE_OPTIONS: Array<{
-  value: ReiseGpsMode
-  label: string
-  description: string
-}> = [
-  {
-    value: 'auto',
-    label: 'Automatisch',
-    description: 'GPS nur an Reisetagen (Abfahrt und Tage zwischen Campingplätzen).',
-  },
-  {
-    value: 'on',
-    label: 'Ein',
-    description: 'Standortverfolgung dauerhaft aktiv (auch außerhalb von Urlauben).',
-  },
-  {
-    value: 'off',
-    label: 'Aus',
-    description: 'GPS dauerhaft deaktiviert – keine Rastplatz-Hinweise unterwegs.',
-  },
-]
+/** Reihenfolge der Auswahl; Texte: messages/de.json → standort.reiseGps.mode (#350) */
+export const REISE_GPS_MODES: ReiseGpsMode[] = ['auto', 'on', 'off']
 
 export const DEFAULT_REISE_GPS_MODE: ReiseGpsMode = 'auto'
 

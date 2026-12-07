@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -12,36 +13,51 @@ import { ConfigPageLayout } from '@/components/config-page-layout'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/password-policy'
+import { PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 
-const schemaNormal = z
-  .object({
-    currentPassword: z.string().min(1, 'Aktuelles Passwort erforderlich'),
-    newPassword: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
-    newPasswordConfirm: z.string(),
-  })
-  .refine((d) => d.newPassword === d.newPasswordConfirm, {
-    message: 'Passwörter stimmen nicht überein',
-    path: ['newPasswordConfirm'],
-  })
+/** Meldungen für Pflicht-/Abgleich-Fehler; „Mindestens n Zeichen“ kommt aus der zentralen zod-Map */
+type SchemaTexts = { currentRequired: string; mismatch: string }
 
-const schemaMustChange = z
-  .object({
-    newPassword: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
-    newPasswordConfirm: z.string(),
-  })
-  .refine((d) => d.newPassword === d.newPasswordConfirm, {
-    message: 'Passwörter stimmen nicht überein',
-    path: ['newPasswordConfirm'],
-  })
+function createSchemaNormal(texts: SchemaTexts) {
+  return z
+    .object({
+      currentPassword: z.string().min(1, texts.currentRequired),
+      newPassword: z.string().min(PASSWORD_MIN_LENGTH),
+      newPasswordConfirm: z.string(),
+    })
+    .refine((d) => d.newPassword === d.newPasswordConfirm, {
+      message: texts.mismatch,
+      path: ['newPasswordConfirm'],
+    })
+}
 
-type FormNormal = z.infer<typeof schemaNormal>
-type FormMustChange = z.infer<typeof schemaMustChange>
+function createSchemaMustChange(texts: SchemaTexts) {
+  return z
+    .object({
+      newPassword: z.string().min(PASSWORD_MIN_LENGTH),
+      newPasswordConfirm: z.string(),
+    })
+    .refine((d) => d.newPassword === d.newPasswordConfirm, {
+      message: texts.mismatch,
+      path: ['newPasswordConfirm'],
+    })
+}
+
+type FormNormal = z.infer<ReturnType<typeof createSchemaNormal>>
+type FormMustChange = z.infer<ReturnType<typeof createSchemaMustChange>>
 
 export default function PasswortAendernPage() {
   const { user, loading, refetch } = useAuth()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const t = useTranslations('passwort')
+  const tc = useTranslations('common')
+  const schemaTexts = useMemo(
+    () => ({ currentRequired: t('currentRequired'), mismatch: t('mismatch') }),
+    [t]
+  )
+  const schemaNormal = useMemo(() => createSchemaNormal(schemaTexts), [schemaTexts])
+  const schemaMustChange = useMemo(() => createSchemaMustChange(schemaTexts), [schemaTexts])
 
   const mustChange = user?.must_change_password === true
 
@@ -70,7 +86,7 @@ export default function PasswortAendernPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? 'Passwort konnte nicht geändert werden')
+      setError(json.error ?? t('changeFailed'))
       return
     }
     await refetch()
@@ -87,7 +103,7 @@ export default function PasswortAendernPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? 'Passwort konnte nicht geändert werden')
+      setError(json.error ?? t('changeFailed'))
       return
     }
     await refetch()
@@ -101,11 +117,11 @@ export default function PasswortAendernPage() {
         <Card className="border-subtle">
           <CardHeader>
             <CardTitle className="text-base">
-              {mustChange ? 'Neues Passwort festlegen' : 'Passwort ändern'}
+              {mustChange ? t('setNew') : t('change')}
             </CardTitle>
             {mustChange && (
               <p className="text-sm text-muted-foreground">
-                Ihr Passwort wurde zurückgesetzt. Bitte legen Sie ein neues Passwort fest.
+                {t('resetHint')}
               </p>
             )}
           </CardHeader>
@@ -122,7 +138,7 @@ export default function PasswortAendernPage() {
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="newPassword">Neues Passwort</Label>
+                  <Label htmlFor="newPassword">{t('new')}</Label>
                   <Input
                     id="newPassword"
                     type="password"
@@ -136,7 +152,7 @@ export default function PasswortAendernPage() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="newPasswordConfirm">Passwort bestätigen</Label>
+                  <Label htmlFor="newPasswordConfirm">{t('confirm')}</Label>
                   <Input
                     id="newPasswordConfirm"
                     type="password"
@@ -154,9 +170,7 @@ export default function PasswortAendernPage() {
                   className="w-full"
                   disabled={formMustChange.formState.isSubmitting}
                 >
-                  {formMustChange.formState.isSubmitting
-                    ? 'Wird gespeichert…'
-                    : 'Passwort speichern'}
+                  {formMustChange.formState.isSubmitting ? t('saving') : t('save')}
                 </Button>
               </form>
             ) : (
@@ -167,7 +181,7 @@ export default function PasswortAendernPage() {
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Aktuelles Passwort</Label>
+                  <Label htmlFor="currentPassword">{t('current')}</Label>
                   <Input
                     id="currentPassword"
                     type="password"
@@ -181,7 +195,7 @@ export default function PasswortAendernPage() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="newPassword">Neues Passwort</Label>
+                  <Label htmlFor="newPassword">{t('new')}</Label>
                   <Input
                     id="newPassword"
                     type="password"
@@ -195,7 +209,7 @@ export default function PasswortAendernPage() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="newPasswordConfirm">Passwort bestätigen</Label>
+                  <Label htmlFor="newPasswordConfirm">{t('confirm')}</Label>
                   <Input
                     id="newPasswordConfirm"
                     type="password"
@@ -210,12 +224,10 @@ export default function PasswortAendernPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button type="submit" disabled={formNormal.formState.isSubmitting}>
-                    {formNormal.formState.isSubmitting
-                      ? 'Wird gespeichert…'
-                      : 'Passwort ändern'}
+                    {formNormal.formState.isSubmitting ? t('saving') : t('change')}
                   </Button>
                   <Button variant="outline" asChild>
-                    <Link href="/einstellungen/konto">Abbrechen</Link>
+                    <Link href="/einstellungen/konto">{tc('cancel')}</Link>
                   </Button>
                 </div>
               </form>

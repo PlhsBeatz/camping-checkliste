@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Bell, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -39,6 +40,7 @@ export function PushDeviceActivatePrompt({
   className,
   onActivated,
 }: PushDeviceActivatePromptProps) {
+  const t = useTranslations('push.device')
   const [activating, setActivating] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -56,7 +58,7 @@ export function PushDeviceActivatePrompt({
       window.dispatchEvent(new CustomEvent(PUSH_DEVICE_SUBSCRIBED_EVENT))
       onActivated?.()
     } else {
-      setLocalError(activateError ?? 'Aktivierung fehlgeschlagen.')
+      setLocalError(activateError ?? t('activateFailed'))
     }
     setActivating(false)
   }
@@ -72,8 +74,7 @@ export function PushDeviceActivatePrompt({
         <div className="flex items-start gap-2 min-w-0 flex-1">
           <Smartphone className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
           <p className="text-amber-900 dark:text-amber-100">
-            Push ist in deinem Profil aktiv, aber auf <strong>diesem Gerät</strong> noch nicht
-            eingerichtet.
+            {t.rich('bannerText', { strong: (chunks) => <strong>{chunks}</strong> })}
           </p>
         </div>
         <Button
@@ -84,7 +85,7 @@ export function PushDeviceActivatePrompt({
           disabled={activating}
           onClick={() => void handleActivate()}
         >
-          {activating ? 'Wird eingerichtet…' : 'Jetzt aktivieren'}
+          {activating ? t('activating') : t('activateNow')}
         </Button>
         {displayError && (
           <p className="text-xs text-destructive sm:basis-full">{displayError}</p>
@@ -104,11 +105,10 @@ export function PushDeviceActivatePrompt({
         <Smartphone className="h-5 w-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p className="text-sm font-medium text-amber-950 dark:text-amber-50">
-            Push auf diesem Gerät einrichten
+            {t('title')}
           </p>
           <p className="text-xs text-amber-900/90 dark:text-amber-100/90">
-            In deinem Profil sind Benachrichtigungen aktiv (gilt für dein Konto). Dieses Gerät
-            braucht noch ein eigenes Abo – der Browser fragt einmalig nach Erlaubnis.
+            {t('text')}
           </p>
         </div>
       </div>
@@ -120,15 +120,17 @@ export function PushDeviceActivatePrompt({
         className="w-full sm:w-auto"
       >
         <Bell className="h-4 w-4 mr-2" />
-        {activating ? 'Wird eingerichtet…' : 'Push auf diesem Gerät aktivieren'}
+        {activating ? t('activating') : t('activate')}
       </Button>
       {displayError && <p className="text-sm text-destructive">{displayError}</p>}
       <p className="text-xs text-muted-foreground">
-        Einstellungen für alle Geräte unter{' '}
-        <Link href="/einstellungen/benachrichtigungen" className="underline underline-offset-2">
-          Profil → Benachrichtigungen
-        </Link>
-        .
+        {t.rich('allDevices', {
+          link: (chunks) => (
+            <Link href="/einstellungen/benachrichtigungen" className="underline underline-offset-2">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   )

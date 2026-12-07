@@ -144,7 +144,20 @@
     "unsentDescription": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht an den Server gesendet und {count, plural, one {geht} other {gehen}} beim Abmelden verloren. Gehen Sie am besten zuerst online, damit sie übertragen {count, plural, one {wird} other {werden}}.",
     "unsentConfirm": "Trotzdem abmelden",
     "loggingOut": "Wird abgemeldet…",
-    "unsentLogoutAllHint": "{count, plural, one {# ungesendete Änderung geht} other {# ungesendete Änderungen gehen}} dabei verloren."
+    "unsentLogoutAllHint": "{count, plural, one {# ungesendete Änderung geht} other {# ungesendete Änderungen gehen}} dabei verloren.",
+    "logoutAllFailed": "Abmelden auf allen Geräten fehlgeschlagen",
+    "noConnection": "Keine Verbindung – bitte online erneut versuchen",
+    "credentials": "Zugangsdaten",
+    "email": "E-Mail",
+    "role": "Rolle",
+    "changePassword": "Passwort ändern",
+    "endSession": "Sitzung beenden",
+    "logout": "Abmelden",
+    "logoutAllHint": "Gerät verloren oder woanders noch angemeldet? Damit werden alle Sitzungen beendet – auch diese.",
+    "logoutAll": "Auf allen Geräten abmelden",
+    "logoutAllTitle": "Auf allen Geräten abmelden?",
+    "logoutAllDescription": "Alle Geräte, auf denen Sie angemeldet sind, werden abgemeldet – auch dieses. Danach müssen Sie sich überall neu anmelden.",
+    "logoutAllConfirm": "Überall abmelden"
   },
   "apiNutzung": {
     "intro": "Aufrufe kostenpflichtiger Dienste je Monat. OpenRouter meldet Token und Kosten selbst; bei Google wird nur die Zahl der Aufrufe je Abrechnungsposten (SKU) gezählt – die Kosten stehen in der Google Cloud Console.",
@@ -949,6 +962,158 @@
     "type": {
       "bug": "Fehler",
       "enhancement": "Verbesserung"
+    },
+    "mineLoadFailed": "Eigene Meldungen konnten nicht geladen werden.",
+    "detailLoadFailed": "Meldung konnte nicht geladen werden.",
+    "sendFailed": "Meldung konnte nicht gesendet werden.",
+    "thanksNumber": "Danke! Deine Meldung wurde erfasst (#{number}).",
+    "thanks": "Danke! Deine Meldung wurde erfasst.",
+    "form": {
+      "title": "Fehler oder Idee melden",
+      "intro": "Beschreibe einen Fehler oder schlage eine Verbesserung vor.",
+      "kind": "Art",
+      "titleLabel": "Titel",
+      "titlePlaceholder": "Kurz und klar",
+      "description": "Beschreibung",
+      "bugPlaceholder": "Was ist passiert? Was hättest du erwartet?",
+      "enhancementPlaceholder": "Was fehlt oder könnte besser laufen? Welchen Nutzen hättest du davon?",
+      "sending": "Wird gesendet…",
+      "submit": "Absenden"
+    },
+    "mine": {
+      "title": "Meine Meldungen",
+      "empty": "Noch keine Meldungen.",
+      "issueNumber": "#{number}"
+    },
+    "detail": {
+      "fallbackTitle": "Meldung",
+      "meta": "#{number} · eingereicht am {date}",
+      "yourText": "Dein Text",
+      "noText": "Kein Beschreibungstext gespeichert."
+    },
+    "prompt": {
+      "title": "Status-Benachrichtigungen?",
+      "description": "Möchtest du informiert werden, wenn sich der Bearbeitungsstand deiner Meldung ändert?",
+      "notNow": "Nicht jetzt",
+      "enabling": "Wird aktiviert…",
+      "enable": "Benachrichtigungen aktivieren"
+    }
+  },
+  "mitreisende": {
+    "fabAria": "Neue Person oder neuer Haushalt",
+    "fabPerson": "Neue Person",
+    "fabGroup": "Neuer Haushalt",
+    "pageTitle": "Personen-Verwaltung",
+    "pageDescription": "Erstellen und verwalten Sie Personen und Haushalte für Ihre Urlaube"
+  },
+  "passwort": {
+    "currentRequired": "Aktuelles Passwort erforderlich",
+    "mismatch": "Passwörter stimmen nicht überein",
+    "changeFailed": "Passwort konnte nicht geändert werden",
+    "setNew": "Neues Passwort festlegen",
+    "change": "Passwort ändern",
+    "resetHint": "Ihr Passwort wurde zurückgesetzt. Bitte legen Sie ein neues Passwort fest.",
+    "new": "Neues Passwort",
+    "confirm": "Passwort bestätigen",
+    "current": "Aktuelles Passwort",
+    "saving": "Wird gespeichert…",
+    "save": "Passwort speichern"
+  },
+  "standort": {
+    "reiseGps": {
+      "title": "Standort / Unterwegs",
+      "intro": "Steuert, wann die App deinen Standort für Rastplatz-Hinweise und die Route nutzt. Beim ersten Mal fragt der Browser nach Standortfreigabe.",
+      "loadFailed": "Einstellungen konnten nicht geladen werden.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "saved": "Einstellung gespeichert.",
+      "mode": {
+        "auto": {
+          "label": "Automatisch",
+          "description": "GPS nur an Reisetagen (Abfahrt und Tage zwischen Campingplätzen)."
+        },
+        "on": {
+          "label": "Ein",
+          "description": "Standortverfolgung dauerhaft aktiv (auch außerhalb von Urlauben)."
+        },
+        "off": {
+          "label": "Aus",
+          "description": "GPS dauerhaft deaktiviert – keine Rastplatz-Hinweise unterwegs."
+        }
+      }
+    },
+    "heimat": {
+      "title": "Heimatadresse",
+      "intro": "Für Entfernung & Fahrzeit.",
+      "address": "Adresse",
+      "placeholder": "z.B. Musterstraße 1, 12345 Musterstadt",
+      "loadFailed": "Heimatadresse konnte nicht geladen werden.",
+      "saveFailed": "Heimatadresse konnte nicht gespeichert werden.",
+      "saved": "Heimatadresse gespeichert. Routen-Caches werden beim nächsten Aufruf neu berechnet.",
+      "saving": "Speichert…",
+      "save": "Heimatadresse speichern"
+    }
+  },
+  "push": {
+    "device": {
+      "activateFailed": "Aktivierung fehlgeschlagen.",
+      "bannerText": "Push ist in deinem Profil aktiv, aber auf <strong>diesem Gerät</strong> noch nicht eingerichtet.",
+      "activating": "Wird eingerichtet…",
+      "activateNow": "Jetzt aktivieren",
+      "title": "Push auf diesem Gerät einrichten",
+      "text": "In deinem Profil sind Benachrichtigungen aktiv (gilt für dein Konto). Dieses Gerät braucht noch ein eigenes Abo – der Browser fragt einmalig nach Erlaubnis.",
+      "activate": "Push auf diesem Gerät aktivieren",
+      "allDevices": "Einstellungen für alle Geräte unter <link>Profil → Benachrichtigungen</link>."
+    },
+    "option": {
+      "rastplatzNearby": {
+        "label": "Rastplatz-Empfehlungen unterwegs",
+        "description": "Hinweis, wenn du auf der Route in der Nähe einer Empfehlung aus der Rastplatz-Sammlung bist."
+      },
+      "optimierungFaelligkeit": {
+        "label": "Optimierungen",
+        "description": "Erinnerung 4 und 2 Wochen vor dem Fälligkeitsdatum geplanter Optimierungen."
+      },
+      "wartungFaelligkeit": {
+        "label": "Wartung & Fälligkeiten",
+        "description": "Erinnerung, wenn Wartungs- oder Ablaufdaten fällig oder überfällig sind."
+      },
+      "restzahlungFaelligkeit": {
+        "label": "Restzahlungen",
+        "description": "Erinnerung 30 Tage vor dem Fälligkeitsdatum offener Restzahlungen."
+      },
+      "verbrauchEndstand": {
+        "label": "Verbrauchs-Endstände",
+        "description": "Erinnerung nach der Heimkehr, wenn Startstände (z. B. Petroleum/Gas) noch ohne Endstand sind."
+      },
+      "feedbackMeldungen": {
+        "label": "Eigene Feedback-Meldungen",
+        "description": "Benachrichtigung zum Bearbeitungsstand deiner eingereichten Fehler und Ideen."
+      }
+    },
+    "feedbackMode": {
+      "done": {
+        "label": "Nur bei Fertigstellung",
+        "description": "Einmal, sobald deine Meldung erledigt ist."
+      },
+      "all": {
+        "label": "Bei jeder Statusänderung",
+        "description": "Bei jedem Fortschritt, z. B. In Arbeit, In Test oder Erledigt."
+      },
+      "off": "Benachrichtigungen aus"
+    },
+    "settings": {
+      "title": "Benachrichtigungen",
+      "loadFailed": "Einstellungen konnten nicht geladen werden.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "unsupported": "Push wird von diesem Browser nicht unterstützt.",
+      "subscribeFailed": "Browser-Benachrichtigung konnte nicht aktiviert werden.",
+      "unsupportedLong": "Push-Benachrichtigungen werden in diesem Browser nicht unterstützt.",
+      "intro": "Einstellungen gelten für dein Konto auf allen Geräten. Beim ersten Aktivieren fragt der Browser nach Erlaubnis – pro Gerät einmal nötig.",
+      "master": "Push-Benachrichtigungen",
+      "masterHint": "Grundsätzlich Benachrichtigungen von dieser App erhalten",
+      "types": "Arten von Benachrichtigungen",
+      "deviceActive": "Push auf diesem Gerät aktiv",
+      "saved": "Einstellungen gespeichert."
     }
   }
 }

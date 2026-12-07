@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,7 @@ import type { ApiResponse } from '@/lib/api-types'
 import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
 import {
   FEEDBACK_PUSH_SETTINGS_HREF,
-  formatFeedbackNotifySummary,
+  feedbackNotifySummaryKey,
   type FeedbackNotifyMode,
   type UserPushSettings,
 } from '@/lib/push-settings'
@@ -71,6 +72,9 @@ async function savePushSettings(next: UserPushSettings): Promise<PushSettingsDat
 const EMPTY_MINE: MineItem[] = []
 
 export function FeedbackPage() {
+  const t = useTranslations('feedback')
+  const tPush = useTranslations('push')
+  const tc = useTranslations('common')
   const pushSubscribe = usePushSubscribe()
   const [type, setType] = useState<FeedbackType>('bug')
   const [title, setTitle] = useState('')
@@ -86,7 +90,7 @@ export function FeedbackPage() {
   })
   const mine = mineQuery.data ?? EMPTY_MINE
   const mineLoading = mineQuery.isFetching && !mineQuery.data
-  const mineError = mineQuery.isError ? 'Eigene Meldungen konnten nicht geladen werden.' : null
+  const mineError = mineQuery.isError ? t('mineLoadFailed') : null
 
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
@@ -128,12 +132,12 @@ export function FeedbackPage() {
       })
       const json = (await res.json()) as ApiResponse<DetailItem>
       if (!json.success || !json.data) {
-        setDetailError(json.error ?? 'Meldung konnte nicht geladen werden.')
+        setDetailError(json.error ?? t('detailLoadFailed'))
         return
       }
       setDetail(json.data)
     } catch {
-      setDetailError('Meldung konnte nicht geladen werden.')
+      setDetailError(t('detailLoadFailed'))
     } finally {
       setDetailLoading(false)
     }
@@ -175,13 +179,13 @@ export function FeedbackPage() {
       })
       const json = (await res.json()) as ApiResponse<{ issueNumber: number }>
       if (!res.ok || !json.success) {
-        setFormError(json.error ?? 'Meldung konnte nicht gesendet werden.')
+        setFormError(json.error ?? t('sendFailed'))
         return
       }
       setPageSuccess(
         json.data?.issueNumber
-          ? `Danke! Deine Meldung wurde erfasst (#${json.data.issueNumber}).`
-          : 'Danke! Deine Meldung wurde erfasst.'
+          ? t('thanksNumber', { number: json.data.issueNumber })
+          : t('thanks')
       )
       resetForm()
       await loadMine()
@@ -191,7 +195,7 @@ export function FeedbackPage() {
         setNotifyPromptOpen(true)
       }
     } catch {
-      setFormError('Meldung konnte nicht gesendet werden.')
+      setFormError(t('sendFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -204,7 +208,7 @@ export function FeedbackPage() {
 
   const enableNotifyFromPrompt = async () => {
     if (!pushSettings) {
-      setPromptError('Einstellungen konnten nicht geladen werden.')
+      setPromptError(tPush('settings.loadFailed'))
       return
     }
     setPromptSaving(true)
@@ -218,7 +222,7 @@ export function FeedbackPage() {
 
       if (!pushSettings.enabled) {
         if (!pushSubscribe.supported) {
-          setPromptError('Push wird von diesem Browser nicht unterstützt.')
+          setPromptError(tPush('settings.unsupported'))
           setPromptSaving(false)
           return
         }
@@ -226,8 +230,7 @@ export function FeedbackPage() {
           pushSubscribe.subscribed || (await pushSubscribe.subscribe())
         if (!subscribed) {
           setPromptError(
-            pushSubscribe.lastError ??
-              'Browser-Benachrichtigung konnte nicht aktiviert werden.'
+            pushSubscribe.lastError ?? tPush('settings.subscribeFailed')
           )
           setPromptSaving(false)
           return
@@ -237,34 +240,39 @@ export function FeedbackPage() {
 
       const saved = await savePushSettings(next)
       if (!saved) {
-        setPromptError('Speichern fehlgeschlagen.')
+        setPromptError(tPush('settings.saveFailed'))
         return
       }
       setPushSettings(saved)
       setNotifyPromptOpen(false)
     } catch {
-      setPromptError('Speichern fehlgeschlagen.')
+      setPromptError(tPush('settings.saveFailed'))
     } finally {
       setPromptSaving(false)
     }
   }
 
+  const notifySummaryKey = pushSettings != null ? feedbackNotifySummaryKey(pushSettings) : null
   const notifySummary =
-    pushSettings != null ? formatFeedbackNotifySummary(pushSettings) : null
+    notifySummaryKey == null
+      ? null
+      : notifySummaryKey === 'off'
+        ? tPush('feedbackMode.off')
+        : tPush(`feedbackMode.${notifySummaryKey}.label`)
 
   return (
     <div className="space-y-6">
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle>Fehler oder Idee melden</CardTitle>
+          <CardTitle>{t('form.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Beschreibe einen Fehler oder schlage eine Verbesserung vor.
+              {t('form.intro')}
             </p>
             <div className="space-y-2">
-              <Label>Art</Label>
+              <Label>{t('form.kind')}</Label>
               <RadioGroup
                 value={type}
                 onValueChange={(v) => setType(v as FeedbackType)}
@@ -272,27 +280,27 @@ export function FeedbackPage() {
               >
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <RadioGroupItem value="bug" id="feedback-bug" />
-                  Fehler
+                  {t('type.bug')}
                 </label>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <RadioGroupItem value="enhancement" id="feedback-enhancement" />
-                  Verbesserung
+                  {t('type.enhancement')}
                 </label>
               </RadioGroup>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="feedback-title">Titel</Label>
+              <Label htmlFor="feedback-title">{t('form.titleLabel')}</Label>
               <Input
                 id="feedback-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={120}
-                placeholder="Kurz und klar"
+                placeholder={t('form.titlePlaceholder')}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="feedback-description">Beschreibung</Label>
+              <Label htmlFor="feedback-description">{t('form.description')}</Label>
               <Textarea
                 id="feedback-description"
                 value={description}
@@ -301,8 +309,8 @@ export function FeedbackPage() {
                 rows={5}
                 placeholder={
                   type === 'bug'
-                    ? 'Was ist passiert? Was hättest du erwartet?'
-                    : 'Was fehlt oder könnte besser laufen? Welchen Nutzen hättest du davon?'
+                    ? t('form.bugPlaceholder')
+                    : t('form.enhancementPlaceholder')
                 }
                 required
               />
@@ -311,7 +319,7 @@ export function FeedbackPage() {
             {pageSuccess && <p className="text-sm text-emerald-700">{pageSuccess}</p>}
             <div className="flex justify-end pt-1">
               <Button type="submit" disabled={submitting}>
-                {submitting ? 'Wird gesendet…' : 'Absenden'}
+                {submitting ? t('form.sending') : t('form.submit')}
               </Button>
             </div>
           </form>
@@ -320,7 +328,7 @@ export function FeedbackPage() {
 
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle>Meine Meldungen</CardTitle>
+          <CardTitle>{t('mine.title')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {notifySummary && mine.length > 0 && (
@@ -334,12 +342,10 @@ export function FeedbackPage() {
             </Link>
           )}
 
-          {mineLoading && (
-            <p className="text-sm text-muted-foreground">Wird geladen…</p>
-          )}
+          {mineLoading && <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>}
           {mineError && <p className="text-sm text-red-600">{mineError}</p>}
           {!mineLoading && !mineError && mine.length === 0 && (
-            <p className="text-sm text-muted-foreground">Noch keine Meldungen.</p>
+            <p className="text-sm text-muted-foreground">{t('mine.empty')}</p>
           )}
           <ul className="space-y-1">
             {mine.map((item) => (
@@ -352,7 +358,7 @@ export function FeedbackPage() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        #{item.issueNumber}
+                        {t('mine.issueNumber', { number: item.issueNumber })}
                       </span>
                       <FeedbackStatusBadge status={item.status} label={item.statusLabel} />
                       <FeedbackTypeLabel type={item.type} />
@@ -370,17 +376,18 @@ export function FeedbackPage() {
       <ResponsiveModal
         open={detailOpen}
         onOpenChange={handleDetailOpenChange}
-        title={detail?.title ?? 'Meldung'}
+        title={detail?.title ?? t('detail.fallbackTitle')}
         description={
           detail
-            ? `#${detail.issueNumber} · eingereicht am ${formatCreatedAt(detail.createdAt)}`
+            ? t('detail.meta', {
+                number: detail.issueNumber,
+                date: formatCreatedAt(detail.createdAt),
+              })
             : undefined
         }
       >
         <div className="space-y-4 p-1">
-          {detailLoading && (
-            <p className="text-sm text-muted-foreground">Wird geladen…</p>
-          )}
+          {detailLoading && <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>}
           {detailError && <p className="text-sm text-red-600">{detailError}</p>}
           {detail && !detailLoading && (
             <>
@@ -390,13 +397,13 @@ export function FeedbackPage() {
               </div>
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Dein Text
+                  {t('detail.yourText')}
                 </p>
                 <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2.5">
                   <p className="text-sm whitespace-pre-wrap break-words text-foreground">
                     {detail.description?.trim()
                       ? detail.description
-                      : 'Kein Beschreibungstext gespeichert.'}
+                      : t('detail.noText')}
                   </p>
                 </div>
               </div>
@@ -411,8 +418,8 @@ export function FeedbackPage() {
           if (!open) dismissNotifyPrompt()
           else setNotifyPromptOpen(true)
         }}
-        title="Status-Benachrichtigungen?"
-        description="Möchtest du informiert werden, wenn sich der Bearbeitungsstand deiner Meldung ändert?"
+        title={t('prompt.title')}
+        description={t('prompt.description')}
       >
         <div className="space-y-4 p-1">
           <FeedbackNotifyModeRadios
@@ -430,14 +437,14 @@ export function FeedbackPage() {
               disabled={promptSaving}
               onClick={dismissNotifyPrompt}
             >
-              Nicht jetzt
+              {t('prompt.notNow')}
             </Button>
             <Button
               type="button"
               disabled={promptSaving || !pushSettings}
               onClick={() => void enableNotifyFromPrompt()}
             >
-              {promptSaving ? 'Wird aktiviert…' : 'Benachrichtigungen aktivieren'}
+              {promptSaving ? t('prompt.enabling') : t('prompt.enable')}
             </Button>
           </div>
         </div>

@@ -49,11 +49,11 @@ export default function MeinKontoPage() {
       const res = await fetch('/api/auth/logout-all', { method: 'POST' })
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
-        setLogoutAllError(data.error ?? 'Abmelden auf allen Geräten fehlgeschlagen')
+        setLogoutAllError(data.error ?? t('logoutAllFailed'))
         return
       }
     } catch {
-      setLogoutAllError('Keine Verbindung – bitte online erneut versuchen')
+      setLogoutAllError(t('noConnection'))
       return
     }
     await logout()
@@ -64,15 +64,15 @@ export default function MeinKontoPage() {
       <div className="space-y-6">
         <Card className="min-w-0 overflow-hidden">
           <CardHeader>
-            <CardTitle>Zugangsdaten</CardTitle>
+            <CardTitle>{t('credentials')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <p className="text-sm text-muted-foreground">E-Mail</p>
+              <p className="text-sm text-muted-foreground">{t('email')}</p>
               <p className="font-medium">{user?.email}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Rolle</p>
+              <p className="text-sm text-muted-foreground">{t('role')}</p>
               <p className="font-medium capitalize">{user?.role}</p>
             </div>
             <Button
@@ -85,7 +85,7 @@ export default function MeinKontoPage() {
                 className="flex items-center gap-2"
               >
                 <KeyRound className="h-4 w-4" />
-                Passwort ändern
+                {t('changePassword')}
               </Link>
             </Button>
           </CardContent>
@@ -93,7 +93,7 @@ export default function MeinKontoPage() {
 
         <Card className="min-w-0 overflow-hidden border-subtle">
           <CardHeader>
-            <CardTitle>Sitzung beenden</CardTitle>
+            <CardTitle>{t('endSession')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('sessionHint')}</p>
@@ -104,11 +104,10 @@ export default function MeinKontoPage() {
               onClick={() => void handleLogout()}
             >
               <LogOut className="h-4 w-4 mr-2" />
-              Abmelden
+              {t('logout')}
             </Button>
             <p className="text-sm text-muted-foreground pt-2">
-              Gerät verloren oder woanders noch angemeldet? Damit werden alle Sitzungen
-              beendet – auch diese.
+              {t('logoutAllHint')}
             </p>
             <Button
               type="button"
@@ -117,7 +116,7 @@ export default function MeinKontoPage() {
               onClick={() => void openLogoutAll()}
             >
               <MonitorSmartphone className="h-4 w-4 mr-2" />
-              Auf allen Geräten abmelden
+              {t('logoutAll')}
             </Button>
             {logoutAllError && (
               <p className="text-sm text-destructive">{logoutAllError}</p>
@@ -128,10 +127,10 @@ export default function MeinKontoPage() {
         <ConfirmDialog
           open={logoutAllOpen}
           onOpenChange={setLogoutAllOpen}
-          title="Auf allen Geräten abmelden?"
-          description={`Alle Geräte, auf denen Sie angemeldet sind, werden abgemeldet – auch dieses. Danach müssen Sie sich überall neu anmelden.${unsent > 0 ? ` ${t('unsentLogoutAllHint', { count: unsent })}` : ''}`}
-          confirmLabel="Überall abmelden"
-          loadingLabel="Wird abgemeldet..."
+          title={t('logoutAllTitle')}
+          description={`${t('logoutAllDescription')}${unsent > 0 ? ` ${t('unsentLogoutAllHint', { count: unsent })}` : ''}`}
+          confirmLabel={t('logoutAllConfirm')}
+          loadingLabel={t('loggingOut')}
           onConfirm={handleLogoutAll}
         />
 
