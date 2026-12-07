@@ -781,5 +781,113 @@
       "categoryLoading": "Kategorie wird vorgeschlagen…",
       "duplicate": "Ähnlich zu vorhandener Ausrüstung „{was}“."
     }
+  },
+  "sonnen": {
+    "title": "Sonnen-Ausrichtung",
+    "gps": {
+      "unsupported": "GPS wird von diesem Browser nicht unterstützt.",
+      "denied": "Standortzugriff wurde verweigert.",
+      "unavailable": "Standort konnte nicht ermittelt werden.",
+      "other": "Standortfehler: {message}",
+      "locating": "Standort wird ermittelt…",
+      "notAvailable": "GPS nicht verfügbar",
+      "hint": "Hinweis: {message}"
+    },
+    "saveFailed": "Speichern fehlgeschlagen",
+    "saveFailedOffline": "Speichern fehlgeschlagen (offline?)",
+    "orient": {
+      "source": {
+        "osm": "OSM-Wege/Hecken",
+        "map": "Kartenlinien",
+        "satellite": "Satellit",
+        "osmImage": "OSM + Bild",
+        "mapSatellite": "Karte + Satellit",
+        "other": "Umgebung"
+      },
+      "success": "Ausgerichtet auf {heading}° ({source}, {percent} % klar). Bei Bedarf mit 90°-Buttons nachjustieren.",
+      "detecting": "Parzellen-Ausrichtung wird erkannt (OSM, ggf. Satellit)…",
+      "noDirectionRetry": "Keine klare Richtung gefunden – bitte manuell drehen (Auto erneut versuchen).",
+      "noDirection": "Keine klare Richtung gefunden – bitte manuell drehen.",
+      "failed": "Ausrichtung fehlgeschlagen – bitte manuell drehen.",
+      "placeFirst": "Zuerst Wohnwagen auf der Karte platzieren.",
+      "rotate": "Drehen",
+      "left": "90° nach links",
+      "leftAria": "90° nach links drehen",
+      "right": "90° nach rechts",
+      "rightAria": "90° nach rechts drehen",
+      "autoTitle": "Ausrichtung anhand OSM-Wege, Karte und Satellit erkennen",
+      "autoBusy": "Erkenne…",
+      "auto": "Auto",
+      "degrees": "{deg}°"
+    },
+    "summary": {
+      "pickVacation": "Urlaub wählen",
+      "pitchShort": " · Pl. {nr}",
+      "campingplatz": "Campingplatz"
+    },
+    "mode": {
+      "live": "Live (GPS)",
+      "planung": "Planung"
+    },
+    "display": {
+      "karte": "Karte",
+      "kompass": "Kompass"
+    },
+    "basemap": {
+      "satellite": "Satellit",
+      "osm": "Karte"
+    },
+    "satellite": {
+      "tileBroken": "Satelliten-Kachel fehlerhaft",
+      "offlineNotCached": "Satellitenbild offline nicht im Cache",
+      "notLoadable": "Satellitenbild nicht ladbar",
+      "unavailable": "Satellitenbild nicht verfügbar"
+    },
+    "picker": {
+      "trigger": "Urlaub · Platz · Datum",
+      "title": "Auswahl",
+      "description": "Urlaub, Campingplatz und Datum für die Sonnenvorschau",
+      "vacation": "Urlaub",
+      "vacationRange": "({start}–{end})",
+      "stay": "Campingplatz / Aufenthalt",
+      "stayPlaceholder": "Aufenthalt wählen",
+      "stayPitch": " · Platz {nr}",
+      "bookedPitch": "Gebuchter Platz:",
+      "notSet": "nicht hinterlegt",
+      "platzplan": "Platzplan",
+      "date": "Datum (Sonnenstand)",
+      "gpsAsPitch": "GPS als Stellplatz",
+      "clearPin": "Pin löschen",
+      "tapHint": "Tippe auf die Karte, um den Stellplatz-Pin zu setzen."
+    },
+    "caravan": {
+      "label": "Wohnwagen",
+      "none": "Kein Wohnwagen",
+      "size": " ({length}×{width} m)",
+      "noSize": " (ohne Maße)",
+      "move": "Verschieben",
+      "noDimensions": "Keine Maße hinterlegt.",
+      "noDimensionsLink": "Unter Transportmittel Länge/Breite ergänzen"
+    },
+    "compass": {
+      "enableTitle": "Kompass aktivieren",
+      "enableText": "Für die dynamische Ausrichtung wird die absolute Kompass-Orientierung benötigt."
+    },
+    "noCoordinates": "Für diesen Campingplatz fehlen Koordinaten. Bitte im Campingplatz bearbeiten oder einen Stellplatz-Pin setzen (nach GPS vor Ort).",
+    "map": {
+      "sunrise": "Aufgang {time}",
+      "sunset": "Untergang {time}",
+      "noon": "Mittag {time}",
+      "now": "Jetzt {time}",
+      "dragHint": "Wohnwagen ziehen · Karte vorübergehend fixiert"
+    },
+    "compassView": {
+      "north": "N",
+      "sunrise": "Sonnenaufgang",
+      "noon": "Mittagssonne",
+      "sunset": "Sonnenuntergang",
+      "polarDay": "Sonne 24h sichtbar (Polartag)",
+      "polarNight": "Sonne nicht sichtbar (Polarnacht)"
+    }
   }
 }
