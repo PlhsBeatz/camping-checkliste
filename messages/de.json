@@ -1626,5 +1626,53 @@
     "backupFile": "Backup-Datei",
     "doImport": "Importieren",
     "loading": "Wird geladen…"
+  },
+  "appInfos": {
+    "versionHeading": "Version {version}",
+    "plannedUntil": "geplant bis {date}",
+    "progress": "{closed} von {total} fertig",
+    "inPlanning": "In Planung",
+    "noEntries": "Noch keine Einträge.",
+    "published": "veröffentlicht {date}",
+    "installed": "installiert",
+    "prerelease": "Vorabversion",
+    "roadmapFailed": "Roadmap konnte nicht geladen werden.",
+    "releasesFailed": "Releases konnten nicht geladen werden.",
+    "releasesTitle": "Releases",
+    "releaseNotes": "Release-Hinweise",
+    "listHint": "Tippe einen Eintrag für die Release-Notizen.",
+    "version": "Version",
+    "build": "Build {id}",
+    "showReleases": "Release-Hinweise und frühere Versionen anzeigen",
+    "roadmap": "Roadmap",
+    "roadmapIntro": "Was in den nächsten Versionen geplant ist und woran gerade gearbeitet wird.",
+    "loading": "Wird geladen…",
+    "noCurrentEntries": "Aktuell keine Einträge.",
+    "unscheduled": "Ohne feste Version",
+    "unscheduledHint": "In Arbeit, Version noch offen",
+    "whatsNew": "Was ist neu",
+    "doneInVersion": "Umgesetzt in Version {version}",
+    "retry": "Erneut versuchen",
+    "noRelease": "Zur installierten Version {version} liegt noch kein GitHub-Release vor.",
+    "noNotes": "Keine Release-Notizen hinterlegt.",
+    "otherVersions": "Andere Versionen",
+    "noReleases": "Noch keine GitHub-Releases vorhanden.",
+    "toOverview": "Zur Übersicht",
+    "backToNotes": "Zurück zu den Notizen",
+    "noReleasesLoaded": "Keine Releases geladen.",
+    "loadingMore": "Weitere werden geladen…",
+    "allLoaded": "Alle Releases geladen."
+  },
+  "releaseMarkdown": {
+    "details": "Details",
+    "alert": {
+      "note": "Hinweis",
+      "tip": "Tipp",
+      "important": "Wichtig",
+      "warning": "Warnung",
+      "caution": "Achtung"
+    },
+    "taskDone": "Erledigt",
+    "taskOpen": "Offen"
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -77,21 +78,22 @@ function RoadmapItemList({ items }: { items: RoadmapIssue[] }) {
 }
 
 function RoadmapVersionSection({ version }: { version: RoadmapVersion }) {
+  const t = useTranslations('appInfos')
   const total = version.openIssues + version.closedIssues
   const due = formatPublishedAt(version.dueOn)
   return (
     <div className="space-y-3">
       <div className="space-y-0.5">
         <h3 className="text-sm font-semibold text-brand-heading tabular-nums">
-          Version {version.version}
+          {t('versionHeading', { version: version.version })}
         </h3>
         <p className="text-xs text-muted-foreground">
           {[
-            due ? `geplant bis ${due}` : null,
-            total > 0 ? `${version.closedIssues} von ${total} fertig` : null,
+            due ? t('plannedUntil', { date: due }) : null,
+            total > 0 ? t('progress', { closed: version.closedIssues, total }) : null,
           ]
             .filter(Boolean)
-            .join(' · ') || 'In Planung'}
+            .join(' · ') || t('inPlanning')}
         </p>
         {version.description ? (
           <p className="text-sm text-muted-foreground">{version.description}</p>
@@ -100,7 +102,7 @@ function RoadmapVersionSection({ version }: { version: RoadmapVersion }) {
       {version.items.length > 0 ? (
         <RoadmapItemList items={version.items} />
       ) : (
-        <p className="text-sm text-muted-foreground">Noch keine Einträge.</p>
+        <p className="text-sm text-muted-foreground">{t('noEntries')}</p>
       )}
     </div>
   )
@@ -113,14 +115,15 @@ function ReleaseMetaLine({
   release: AppReleaseInfo
   installed?: boolean
 }) {
+  const t = useTranslations('appInfos')
   const dateLabel = formatPublishedAt(release.publishedAt)
   return (
     <p className="text-xs text-muted-foreground">
       {[
         release.tag,
-        dateLabel ? `veröffentlicht ${dateLabel}` : null,
-        installed ? 'installiert' : null,
-        release.prerelease ? 'Vorabversion' : null,
+        dateLabel ? t('published', { date: dateLabel }) : null,
+        installed ? t('installed') : null,
+        release.prerelease ? t('prerelease') : null,
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -129,6 +132,7 @@ function ReleaseMetaLine({
 }
 
 export function AppInfosPage() {
+  const t = useTranslations('appInfos')
   const roadmapQuery = useQuery({
     queryKey: queryKeys.feedback.roadmap,
     queryFn: async () => {
@@ -146,7 +150,7 @@ export function AppInfosPage() {
   const roadmapError = roadmapQuery.isError
     ? roadmapQuery.error instanceof Error && roadmapQuery.error.message
       ? roadmapQuery.error.message
-      : 'Roadmap konnte nicht geladen werden.'
+      : t('roadmapFailed')
     : null
 
   const [releasesOpen, setReleasesOpen] = useState(false)
@@ -176,10 +180,10 @@ export function AppInfosPage() {
     })
     const json = (await res.json()) as ApiResponse<ReleasesPagePayload>
     if (!json.success || !json.data) {
-      throw new Error(json.error ?? 'Releases konnten nicht geladen werden.')
+      throw new Error(json.error ?? t('releasesFailed'))
     }
     return json.data
-  }, [])
+  }, [t])
 
   const loadInitialReleases = useCallback(async () => {
     setReleasesLoading(true)
@@ -196,7 +200,7 @@ export function AppInfosPage() {
       setReleaseView(initial ? 'detail' : 'list')
     } catch (err) {
       setReleasesError(
-        err instanceof Error ? err.message : 'Releases konnten nicht geladen werden.'
+        err instanceof Error ? err.message : t('releasesFailed')
       )
       setReleases([])
       setCurrentRelease(null)
@@ -206,7 +210,7 @@ export function AppInfosPage() {
     } finally {
       setReleasesLoading(false)
     }
-  }, [fetchReleasesPage])
+  }, [fetchReleasesPage, t])
 
   const loadMoreReleases = useCallback(async () => {
     if (!hasMore || loadingMoreRef.current || releasesLoading) return
@@ -279,20 +283,20 @@ export function AppInfosPage() {
 
   const modalTitle =
     releaseView === 'list'
-      ? 'Releases'
-      : selectedRelease?.name ?? 'Release-Hinweise'
+      ? t('releasesTitle')
+      : selectedRelease?.name ?? t('releaseNotes')
 
   const modalDescription =
     releaseView === 'list'
-      ? 'Tippe einen Eintrag für die Release-Notizen.'
+      ? t('listHint')
       : selectedRelease
         ? [
             selectedRelease.tag,
             formatPublishedAt(selectedRelease.publishedAt)
-              ? `veröffentlicht ${formatPublishedAt(selectedRelease.publishedAt)}`
+              ? t('published', { date: formatPublishedAt(selectedRelease.publishedAt) ?? '' })
               : null,
-            isCurrentSelected ? 'installiert' : null,
-            selectedRelease.prerelease ? 'Vorabversion' : null,
+            isCurrentSelected ? t('installed') : null,
+            selectedRelease.prerelease ? t('prerelease') : null,
           ]
             .filter(Boolean)
             .join(' · ')
@@ -302,7 +306,7 @@ export function AppInfosPage() {
     <div className="space-y-6">
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle>Version</CardTitle>
+          <CardTitle>{t('version')}</CardTitle>
         </CardHeader>
         <CardContent>
           <button
@@ -316,11 +320,11 @@ export function AppInfosPage() {
               </p>
               {APP_BUILD_ID ? (
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  Build {APP_BUILD_ID}
+                  {t('build', { id: APP_BUILD_ID })}
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">
-                Release-Hinweise und frühere Versionen anzeigen
+                {t('showReleases')}
               </p>
             </div>
             <ChevronRight
@@ -333,18 +337,18 @@ export function AppInfosPage() {
 
       <Card className="min-w-0 overflow-hidden">
         <CardHeader>
-          <CardTitle>Roadmap</CardTitle>
+          <CardTitle>{t('roadmap')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            Was in den nächsten Versionen geplant ist und woran gerade gearbeitet wird.
+            {t('roadmapIntro')}
           </p>
           {roadmapLoading && (
-            <p className="text-sm text-muted-foreground">Wird geladen…</p>
+            <p className="text-sm text-muted-foreground">{t('loading')}</p>
           )}
           {roadmapError && <p className="text-sm text-red-600">{roadmapError}</p>}
           {!roadmapLoading && !roadmapError && !hasActiveRoadmap && (
-            <p className="text-sm text-muted-foreground">Aktuell keine Einträge.</p>
+            <p className="text-sm text-muted-foreground">{t('noCurrentEntries')}</p>
           )}
           {!roadmapLoading &&
             !roadmapError &&
@@ -354,8 +358,8 @@ export function AppInfosPage() {
           {!roadmapLoading && !roadmapError && roadmap.unscheduled.length > 0 && (
             <div className="space-y-3">
               <div className="space-y-0.5">
-                <h3 className="text-sm font-semibold text-brand-heading">Ohne feste Version</h3>
-                <p className="text-xs text-muted-foreground">In Arbeit, Version noch offen</p>
+                <h3 className="text-sm font-semibold text-brand-heading">{t('unscheduled')}</h3>
+                <p className="text-xs text-muted-foreground">{t('unscheduledHint')}</p>
               </div>
               <RoadmapItemList items={roadmap.unscheduled} />
             </div>
@@ -366,14 +370,14 @@ export function AppInfosPage() {
       {!roadmapLoading && !roadmapError && lastReleased && lastReleased.items.length > 0 && (
         <Card className="min-w-0 overflow-hidden">
           <CardHeader>
-            <CardTitle>Was ist neu</CardTitle>
+            <CardTitle>{t('whatsNew')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {[
-                `Umgesetzt in Version ${lastReleased.version}`,
+                t('doneInVersion', { version: lastReleased.version }),
                 formatPublishedAt(lastReleased.closedAt)
-                  ? `veröffentlicht ${formatPublishedAt(lastReleased.closedAt)}`
+                  ? t('published', { date: formatPublishedAt(lastReleased.closedAt) ?? '' })
                   : null,
               ]
                 .filter(Boolean)
@@ -395,7 +399,7 @@ export function AppInfosPage() {
       >
         <div ref={contentTopRef} className="space-y-4 p-1">
           {releasesLoading && (
-            <p className="text-sm text-muted-foreground">Wird geladen…</p>
+            <p className="text-sm text-muted-foreground">{t('loading')}</p>
           )}
           {releasesError && (
             <div className="space-y-3">
@@ -406,7 +410,7 @@ export function AppInfosPage() {
                 size="sm"
                 onClick={() => void loadInitialReleases()}
               >
-                Erneut versuchen
+                {t('retry')}
               </Button>
             </div>
           )}
@@ -415,8 +419,7 @@ export function AppInfosPage() {
             <>
               {!currentRelease && selectedRelease && (
                 <p className="text-xs text-amber-800 dark:text-amber-200">
-                  Zur installierten Version {formatAppVersionLabel(APP_VERSION)} liegt noch kein
-                  GitHub-Release vor.
+                  {t('noRelease', { version: formatAppVersionLabel(APP_VERSION) })}
                 </p>
               )}
 
@@ -428,7 +431,7 @@ export function AppInfosPage() {
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      Keine Release-Notizen hinterlegt.
+                      {t('noNotes')}
                     </p>
                   )}
 
@@ -438,16 +441,16 @@ export function AppInfosPage() {
                     className="w-full sm:w-auto"
                     onClick={() => setReleaseView('list')}
                   >
-                    Andere Versionen
+                    {t('otherVersions')}
                   </Button>
                 </div>
               ) : (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    Noch keine GitHub-Releases vorhanden.
+                    {t('noReleases')}
                   </p>
                   <Button type="button" variant="outline" onClick={() => setReleaseView('list')}>
-                    Zur Übersicht
+                    {t('toOverview')}
                   </Button>
                 </div>
               )}
@@ -462,11 +465,11 @@ export function AppInfosPage() {
                 className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden />
-                Zurück zu den Notizen
+                {t('backToNotes')}
               </button>
 
               {releases.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Keine Releases geladen.</p>
+                <p className="text-sm text-muted-foreground">{t('noReleasesLoaded')}</p>
               ) : (
                 <ul className="space-y-1">
                   {releases.map((release) => {
@@ -502,10 +505,10 @@ export function AppInfosPage() {
 
               <div ref={loadMoreSentinelRef} className="h-4" aria-hidden />
               {releasesLoadingMore && (
-                <p className="text-xs text-muted-foreground text-center">Weitere werden geladen…</p>
+                <p className="text-xs text-muted-foreground text-center">{t('loadingMore')}</p>
               )}
               {!hasMore && releases.length > 0 && (
-                <p className="text-xs text-muted-foreground text-center">Alle Releases geladen.</p>
+                <p className="text-xs text-muted-foreground text-center">{t('allLoaded')}</p>
               )}
             </div>
           )}
