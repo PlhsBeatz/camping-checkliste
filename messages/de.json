@@ -25,7 +25,10 @@
     "apply": "Übernehmen",
     "pickDate": "Datum wählen",
     "moreActions": "Weitere Aktionen",
-    "dragToSort": "Zum Sortieren ziehen"
+    "dragToSort": "Zum Sortieren ziehen",
+    "done": "Fertig",
+    "remove": "Entfernen",
+    "creating": "Anlegen…"
   },
   "nav": {
     "appSubtitle": "Deine Packliste",
@@ -499,5 +502,138 @@
       "description": "„{name}\" wirklich löschen? Bereits angelegte Fälligkeiten bleiben erhalten."
     },
     "loading": "Wartungs-Vorlagen werden geladen"
+  },
+  "verbrauch": {
+    "title": "Verbrauch",
+    "loading": "Verbrauch wird geladen",
+    "noMedien": "Noch keine Verbrauch-Medien aktiv. Aktiviere sie unter Konfiguration → Verbrauch-Medien.",
+    "toMedien": "Zu Verbrauch-Medien",
+    "uebersicht": {
+      "proTag": "{einheit}/Tag",
+      "reisen": "{count, plural, one {# Reise} other {# Reisen}}",
+      "jahre": " · {count} J.",
+      "keineMessungen": "Noch keine abgeschlossenen Messungen"
+    },
+    "chart": {
+      "title": "Vergleich",
+      "proTag": "pro Tag",
+      "ohneUrlaub": "Ohne Urlaub"
+    },
+    "gewicht": {
+      "title": "Liter aus Gewicht (Dichte {dichte} kg/l)",
+      "brutto": "Brutto (kg)",
+      "bruttoPlaceholder": "z. B. 18,5",
+      "leer": "Leergewicht (kg)",
+      "leerPlaceholder": "Kanister leer",
+      "ergebnis": "≈ <b>{liter} l</b>"
+    },
+    "messung": {
+      "dialog": {
+        "start": "Anfangsstand erfassen",
+        "ende": "Endstand erfassen",
+        "auffuellungEdit": "Auffüllung bearbeiten",
+        "auffuellungNew": "Auffüllung / Kauf",
+        "edit": "Messung bearbeiten",
+        "auffuellungHint": "z. B. 11 {einheit} {name} nachgekauft / aufgefüllt.",
+        "vorschlag": "Vorschlag: Endwert letzter Urlaub ({wert})"
+      },
+      "empty": "Noch keine Messung. Starte mit dem Wiegen/Messen vor der Abreise.",
+      "ohneUrlaub": "Ohne Urlaub",
+      "zeitraum": "{start} – {ende}",
+      "gesamt": "· {wert}",
+      "proTag": "({wert}/Tag)",
+      "offen": "· Offen",
+      "endeErfassen": "Ende erfassen",
+      "auffuellung": "Auffüllung",
+      "start": "Start",
+      "ende": "Ende",
+      "endeAb": "Ende ab {datum}",
+      "endeAusstehend": "Ende ausstehend",
+      "urlaub": "Urlaub",
+      "urlaubPlaceholder": "Urlaub wählen…",
+      "wertMitEinheit": "{label} ({einheit})",
+      "menge": "Menge ({einheit})",
+      "mengePlaceholder": "z. B. 11 {einheit}",
+      "datum": "Datum",
+      "auffuelldatum": "Auffülldatum",
+      "startEinheit": "Start ({einheit})",
+      "endeEinheit": "Ende ({einheit})",
+      "optional": "optional",
+      "endeErstAmLetztenTag": "Erst am letzten Urlaubstag oder danach.",
+      "notiz": "Notiz",
+      "confirmDeleteMessung": {
+        "title": "Messung löschen?",
+        "description": "Die gesamte Timeline inkl. Auffüllungen wird gelöscht."
+      },
+      "confirmDeleteEreignis": {
+        "title": "Auffüllung löschen?",
+        "description": "Der Verbrauch wird neu berechnet."
+      }
+    }
+  },
+  "verbrauchMedien": {
+    "messmodus": {
+      "zunahme": "Zähler",
+      "abnahme": "Tank/Flasche"
+    },
+    "messmodusLong": {
+      "abnahme": "Tank/Flasche (Abnahme)",
+      "zunahme": "Zähler (Zunahme)"
+    },
+    "summarySeparator": " · ",
+    "summaryDichte": "ρ {dichte} kg/l",
+    "summaryLeergewicht": "Leergewicht {kg} kg",
+    "ausruestungList": "Ausrüstung: {liste}",
+    "linkFest": "{was} (fest)",
+    "chipFest": " · fest",
+    "keineAusruestung": "Keine Ausrüstung zugeordnet",
+    "deaktiviert": "Deaktiviert",
+    "deaktivieren": "Deaktivieren",
+    "aktivieren": "Aktivieren",
+    "ausruestung": {
+      "label": "Zugeordnete Ausrüstung",
+      "hint": "Verknüpfe z. B. Gastank oder Wassertank. Das Medium erscheint im Urlaub nur, wenn eines dieser Teile gepackt oder fest installiert ist.",
+      "vorschlaege": "Vorschläge – mit Klick übernehmen",
+      "searchPlaceholder": "Namen suchen…",
+      "keinTreffer": "Kein Treffer.",
+      "keineVorhanden": "Keine Ausrüstung vorhanden."
+    },
+    "intro": "Typische Medien schnell aktivieren. Nur aktive Medien erscheinen unter Tools → Verbrauch.",
+    "emptyTitle": "Noch keine Medien",
+    "emptyDescription": "Aktiviere Einträge aus dem Katalog oder lege ein eigenes Medium an – über den Plus-Button.",
+    "sectionAktiv": "Aktiv",
+    "keineAktiv": "Noch keine Medien aktiv.",
+    "sectionDeaktiviert": "Deaktiviert",
+    "katalog": {
+      "title": "Aus Katalog aktivieren",
+      "description": "Wähle ein vordefiniertes Medium. Es erscheint anschließend in der Liste und kann dort angepasst werden.",
+      "leer": "Keine weiteren Katalog-Medien verfügbar."
+    },
+    "custom": {
+      "title": "Eigenes Medium",
+      "name": "Name",
+      "namePlaceholder": "z. B. Benzin",
+      "einheit": "Einheit",
+      "einheitPlaceholder": "l",
+      "messmodus": "Messmodus",
+      "dichte": "Dichte (kg/l)",
+      "dichtePlaceholder": "z. B. 0,75",
+      "leergewicht": "Leergewicht (kg)",
+      "optional": "optional"
+    },
+    "edit": {
+      "title": "„{name}“ bearbeiten",
+      "titleFallback": "Medium bearbeiten",
+      "dichtePlaceholder": "z. B. 0,80",
+      "leergewichtKanister": "Leergewicht Kanister (kg)"
+    },
+    "confirmDelete": {
+      "title": "Medium löschen?",
+      "description": "Das Medium wird entfernt. Bestehende Messungen bleiben erhalten, sind aber keinem aktiven Medium mehr zugeordnet."
+    },
+    "fabAria": "Medium hinzufügen",
+    "fabKatalog": "Aus Katalog",
+    "fabKatalogDisabled": "Alle Katalog-Medien sind bereits angelegt.",
+    "loading": "Verbrauch-Medien werden geladen"
   }
 }

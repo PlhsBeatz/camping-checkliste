@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useId, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { formatVerbrauch, scaleVerbrauchAnzeige } from '@/lib/verbrauch-format'
 import {
@@ -26,6 +27,7 @@ function UebersichtKarte({
   selected: boolean
   onSelect: () => void
 }) {
+  const t = useTranslations('verbrauch.uebersicht')
   const uid = useId().replace(/:/g, '')
   const { medium, durchschnittProTag, punkte, tripCount } = stats
   const hasSpark = punkte.length >= 2
@@ -68,15 +70,14 @@ function UebersichtKarte({
                     : 2
                 )}
                 <span className="ml-1 text-sm sm:text-base font-semibold text-muted-foreground">
-                  {avgAnzeige.einheit}/Tag
+                  {t('proTag', { einheit: avgAnzeige.einheit })}
                 </span>
               </p>
               <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-                {tripCount} {tripCount === 1 ? 'Reise' : 'Reisen'}
+                {t('reisen', { count: tripCount })}
                 {punkte.length > 0 ? (
                   <span className="text-muted-foreground/70">
-                    {' '}
-                    · {VERBRAUCH_UEBERSICHT_JAHRE} J.
+                    {t('jahre', { count: VERBRAUCH_UEBERSICHT_JAHRE })}
                   </span>
                 ) : null}
               </p>
@@ -87,7 +88,7 @@ function UebersichtKarte({
                 —
               </p>
               <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-                Noch keine abgeschlossenen Messungen
+                {t('keineMessungen')}
               </p>
             </>
           )}

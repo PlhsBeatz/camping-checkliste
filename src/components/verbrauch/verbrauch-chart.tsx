@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { formatVerbrauchMitEinheit, verbrauchDifferenz } from '@/lib/verbrauch-format'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,7 @@ export function VerbrauchChart({
   medium: VerbrauchMedium
   messungen: VerbrauchMessung[]
 }) {
+  const t = useTranslations('verbrauch.chart')
   const bars = useMemo(() => {
     const completed = messungen
       .filter(
@@ -30,7 +32,7 @@ export function VerbrauchChart({
         const proTag = m.verbrauch_pro_tag
         return {
           id: m.id,
-          label: m.urlaub_titel?.trim() || 'Ohne Urlaub',
+          label: m.urlaub_titel?.trim() || t('ohneUrlaub'),
           gesamt,
           proTag,
         }
@@ -44,7 +46,7 @@ export function VerbrauchChart({
       ...b,
       pct: Math.round(((b.proTag ?? 0) / max) * 100),
     }))
-  }, [messungen, medium])
+  }, [messungen, medium, t])
 
   if (bars.length < 2) {
     return null
@@ -54,9 +56,9 @@ export function VerbrauchChart({
     <div className="rounded-lg border bg-card px-3 py-2.5 space-y-2">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Vergleich
+          {t('title')}
         </h3>
-        <span className="text-xs text-muted-foreground">pro Tag</span>
+        <span className="text-xs text-muted-foreground">{t('proTag')}</span>
       </div>
       <ul className="space-y-2">
         {bars.map((b) => (

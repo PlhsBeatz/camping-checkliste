@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,8 +49,9 @@ import {
 } from '@/lib/verbrauch-reichweite'
 import { canEnterVerbrauchEndstand } from '@/lib/verbrauch-endstand'
 
-function formatDate(d: string | null | undefined): string {
-  if (!d) return '—'
+/** Rohes Kalenderdatum (YYYY-MM-DD) oder Platzhalter */
+function formatDate(d: string | null | undefined, empty: string): string {
+  if (!d) return empty
   return d.slice(0, 10)
 }
 
@@ -127,6 +129,9 @@ export function VerbrauchMessungSection({
   onMessungDeleted: (id: string) => void
   onRefresh: () => void
 }) {
+  const t = useTranslations('verbrauch.messung')
+  const tCommon = useTranslations('common')
+  const empty = tCommon('emptyValue')
   const supportsAuffuellung = medium.messmodus === 'abnahme'
   const showGewichtHilfe = supportsGewichtZuLiter(medium)
 
@@ -424,24 +429,26 @@ export function VerbrauchMessungSection({
 
   const dialogTitle =
     dialog?.kind === 'start'
-      ? 'Anfangsstand erfassen'
+      ? t('dialog.start')
       : dialog?.kind === 'ende'
-        ? 'Endstand erfassen'
+        ? t('dialog.ende')
         : dialog?.kind === 'auffuellung'
           ? dialog.ereignis
-            ? 'Auffüllung bearbeiten'
-            : 'Auffüllung / Kauf'
+            ? t('dialog.auffuellungEdit')
+            : t('dialog.auffuellungNew')
           : dialog?.kind === 'edit'
-            ? 'Messung bearbeiten'
+            ? t('dialog.edit')
             : ''
 
   const dialogDescription =
     dialog?.kind === 'auffuellung' && !dialog.ereignis
-      ? `z.\u00a0B. 11\u00a0${medium.einheit} ${medium.name} nachgekauft / aufgefüllt.`
+      ? t('dialog.auffuellungHint', { einheit: medium.einheit, name: medium.name })
       : dialog?.kind === 'start' &&
           isNextFutureSelected &&
           suggestedStart != null
-        ? `Vorschlag: Endwert letzter Urlaub (${formatVerbrauchMitEinheit(suggestedStart, medium.einheit, 1)})`
+        ? t('dialog.vorschlag', {
+            wert: formatVerbrauchMitEinheit(suggestedStart, medium.einheit, 1),
+          })
         : undefined
 
   return (
@@ -452,7 +459,7 @@ export function VerbrauchMessungSection({
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-          Noch keine Messung. Starte mit dem Wiegen/Messen vor der Abreise.
+          {t('empty')}
         </div>
       ) : (
         <ul className="space-y-3">
@@ -505,30 +512,34 @@ export function VerbrauchMessungSection({
                           !expanded && '-rotate-90'
                         )}
                       />
-                      <span className="truncate">{m.urlaub_titel ?? 'Ohne Urlaub'}</span>
+                      <span className="truncate">{m.urlaub_titel ?? t('ohneUrlaub')}</span>
                     </p>
                     <p className="text-xs text-muted-foreground pl-[22px]">
-                      {formatDate(m.messdatum_start)} – {formatDate(m.messdatum_ende)}
+                      {t('zeitraum', {
+                        start: formatDate(m.messdatum_start, empty),
+                        ende: formatDate(m.messdatum_ende, empty),
+                      })}
                       {complete ? (
                         <span className="ml-2 text-foreground">
-                          · {formatVerbrauchMitEinheit(gesamt, medium.einheit, 1)}
+                          {t('gesamt', { wert: formatVerbrauchMitEinheit(gesamt, medium.einheit, 1) })}
                           {m.verbrauch_pro_tag != null && (
                             <>
                               {' '}
-                              ({formatVerbrauchMitEinheit(m.verbrauch_pro_tag, medium.einheit, 2)}
-                              /Tag)
+                              {t('proTag', {
+                                wert: formatVerbrauchMitEinheit(m.verbrauch_pro_tag, medium.einheit, 2),
+                              })}
                             </>
                           )}
                         </span>
                       ) : (
-                        <span className="ml-2 text-[rgb(230,126,34)] font-medium">· Offen</span>
+                        <span className="ml-2 text-[rgb(230,126,34)] font-medium">{t('offen')}</span>
                       )}
                     </p>
                   </button>
                   {canAdmin && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button aria-label="Weitere Aktionen"
+                        <Button aria-label={tCommon('moreActions')}
                           variant="ghost"
                           size="sm"
                           className="h-8 w-8 p-0 flex-shrink-0"
@@ -540,14 +551,14 @@ export function VerbrauchMessungSection({
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onSelect={() => openDialog({ kind: 'edit', messung: m })}>
                           <Pencil className="h-4 w-4 mr-2" />
-                          Bearbeiten
+                          {tCommon('edit')}
                         </DropdownMenuItem>
                         {!complete && endstandAllowed && (
                           <DropdownMenuItem
                             onSelect={() => openDialog({ kind: 'ende', messung: m })}
                           >
                             <Flag className="h-4 w-4 mr-2" />
-                            Ende erfassen
+                            {t('endeErfassen')}
                           </DropdownMenuItem>
                         )}
                         {supportsAuffuellung && (
@@ -555,7 +566,7 @@ export function VerbrauchMessungSection({
                             onSelect={() => openDialog({ kind: 'auffuellung', messung: m })}
                           >
                             <Fuel className="h-4 w-4 mr-2" />
-                            Auffüllung
+                            {t('auffuellung')}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
@@ -563,7 +574,7 @@ export function VerbrauchMessungSection({
                           className="text-destructive focus:text-destructive"
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
-                          Löschen
+                          {tCommon('delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -580,13 +591,13 @@ export function VerbrauchMessungSection({
                 <ol className="relative px-3 py-3 space-y-0">
                   <TimelineRow
                     icon={<CircleDot className="h-3.5 w-3.5" />}
-                    label="Start"
+                    label={t('start')}
                     value={
                       m.wert_start != null
                         ? formatVerbrauchMitEinheit(m.wert_start, medium.einheit, 1)
-                        : '—'
+                        : empty
                     }
-                    meta={formatDate(m.messdatum_start)}
+                    meta={formatDate(m.messdatum_start, empty)}
                     isLast={ereignisse.length === 0 && complete}
                   />
 
@@ -594,9 +605,9 @@ export function VerbrauchMessungSection({
                     <TimelineRow
                       key={e.id}
                       icon={<Fuel className="h-3.5 w-3.5" />}
-                      label="Auffüllung"
+                      label={t('auffuellung')}
                       value={`+${formatVerbrauchMitEinheit(e.menge, medium.einheit, 1)}`}
-                      meta={formatDate(e.datum)}
+                      meta={formatDate(e.datum, empty)}
                       note={e.notizen?.trim() || undefined}
                       accent
                       isLast={idx === ereignisse.length - 1 && complete}
@@ -604,7 +615,7 @@ export function VerbrauchMessungSection({
                         canAdmin ? (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <Button aria-label={tCommon('moreActions')} variant="ghost" size="sm" className="h-7 w-7 p-0">
                                 <MoreVertical className="h-3.5 w-3.5" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -615,7 +626,7 @@ export function VerbrauchMessungSection({
                                 }
                               >
                                 <Pencil className="h-4 w-4 mr-2" />
-                                Bearbeiten
+                                {tCommon('edit')}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onSelect={() =>
@@ -624,7 +635,7 @@ export function VerbrauchMessungSection({
                                 className="text-destructive focus:text-destructive"
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Löschen
+                                {tCommon('delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -636,13 +647,13 @@ export function VerbrauchMessungSection({
                   {complete ? (
                     <TimelineRow
                       icon={<Flag className="h-3.5 w-3.5" />}
-                      label="Ende"
+                      label={t('ende')}
                       value={
                         m.wert_ende != null
                           ? formatVerbrauchMitEinheit(m.wert_ende, medium.einheit, 1)
-                          : '—'
+                          : empty
                       }
-                      meta={formatDate(m.messdatum_ende)}
+                      meta={formatDate(m.messdatum_ende, empty)}
                       isLast
                     />
                   ) : (
@@ -658,12 +669,13 @@ export function VerbrauchMessungSection({
                               variant="outline"
                               onClick={() => openDialog({ kind: 'ende', messung: m })}
                             >
-                              Ende erfassen
+                              {t('endeErfassen')}
                             </Button>
                           ) : (
                             <span className="text-sm text-muted-foreground">
-                              Ende ab{' '}
-                              {formatDate(vacation?.enddatum ?? m.messdatum_ende)}
+                              {t('endeAb', {
+                                datum: formatDate(vacation?.enddatum ?? m.messdatum_ende, empty),
+                              })}
                             </span>
                           )}
                           {supportsAuffuellung && (
@@ -673,15 +685,17 @@ export function VerbrauchMessungSection({
                               onClick={() => openDialog({ kind: 'auffuellung', messung: m })}
                             >
                               <Fuel className="mr-1 h-3.5 w-3.5" />
-                              Auffüllung
+                              {t('auffuellung')}
                             </Button>
                           )}
                         </div>
                       ) : (
                         <span className="text-sm text-muted-foreground">
                           {endstandAllowed
-                            ? 'Ende ausstehend'
-                            : `Ende ab ${formatDate(vacation?.enddatum ?? m.messdatum_ende)}`}
+                            ? t('endeAusstehend')
+                            : t('endeAb', {
+                                datum: formatDate(vacation?.enddatum ?? m.messdatum_ende, empty),
+                              })}
                         </span>
                       )}
                     </li>
@@ -706,10 +720,10 @@ export function VerbrauchMessungSection({
             {dialog?.kind === 'start' && (
               <>
                 <div className="space-y-1.5">
-                  <Label>Urlaub</Label>
+                  <Label>{t('urlaub')}</Label>
                   <Select value={urlaubId} onValueChange={onAnfangsstandUrlaubChange}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Urlaub wählen…" />
+                      <SelectValue placeholder={t('urlaubPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {availableVacations.map((v) => (
@@ -722,7 +736,7 @@ export function VerbrauchMessungSection({
                 </div>
                 <div className="space-y-1.5">
                   <Label>
-                    {medium.label_wert_start} ({medium.einheit})
+                    {t('wertMitEinheit', { label: medium.label_wert_start, einheit: medium.einheit })}
                   </Label>
                   <Input
                     type="number"
@@ -777,7 +791,7 @@ export function VerbrauchMessungSection({
               <>
                 <div className="space-y-1.5">
                   <Label>
-                    {medium.label_wert_ende} ({medium.einheit})
+                    {t('wertMitEinheit', { label: medium.label_wert_ende, einheit: medium.einheit })}
                   </Label>
                   <Input
                     type="number"
@@ -801,13 +815,13 @@ export function VerbrauchMessungSection({
             {dialog?.kind === 'auffuellung' && (
               <>
                 <div className="space-y-1.5">
-                  <Label>Menge ({medium.einheit})</Label>
+                  <Label>{t('menge', { einheit: medium.einheit })}</Label>
                   <Input
                     type="number"
                     step="0.1"
                     value={menge}
                     onChange={(e) => setMenge(e.target.value)}
-                    placeholder={`z. B. 11 ${medium.einheit}`}
+                    placeholder={t('mengePlaceholder', { einheit: medium.einheit })}
                     autoFocus
                   />
                 </div>
@@ -820,12 +834,12 @@ export function VerbrauchMessungSection({
                   />
                 )}
                 <div className="space-y-1.5">
-                  <Label>Datum</Label>
+                  <Label>{t('datum')}</Label>
                   <CalendarDatePicker
                     value={datum}
                     onChange={setDatum}
-                    dialogTitle="Auffülldatum"
-                    placeholder="Datum wählen"
+                    dialogTitle={t('auffuelldatum')}
+                    placeholder={tCommon('pickDate')}
                   />
                 </div>
               </>
@@ -834,10 +848,10 @@ export function VerbrauchMessungSection({
             {dialog?.kind === 'edit' && (
               <>
                 <div className="space-y-1.5">
-                  <Label>Urlaub</Label>
+                  <Label>{t('urlaub')}</Label>
                   <Select value={urlaubId} onValueChange={setUrlaubId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Urlaub wählen…" />
+                      <SelectValue placeholder={t('urlaubPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {vacations.map((v) => (
@@ -850,7 +864,7 @@ export function VerbrauchMessungSection({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
-                    <Label>Start ({medium.einheit})</Label>
+                    <Label>{t('startEinheit', { einheit: medium.einheit })}</Label>
                     <Input
                       type="number"
                       step="0.1"
@@ -859,18 +873,18 @@ export function VerbrauchMessungSection({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Ende ({medium.einheit})</Label>
+                    <Label>{t('endeEinheit', { einheit: medium.einheit })}</Label>
                     <Input
                       type="number"
                       step="0.1"
                       value={menge}
                       onChange={(e) => setMenge(e.target.value)}
-                      placeholder="optional"
+                      placeholder={t('optional')}
                       disabled={!editEndstandAllowed}
                     />
                     {!editEndstandAllowed && (
                       <p className="text-xs text-muted-foreground">
-                        Erst am letzten Urlaubstag oder danach.
+                        {t('endeErstAmLetztenTag')}
                       </p>
                     )}
                   </div>
@@ -879,17 +893,17 @@ export function VerbrauchMessungSection({
             )}
 
             <div className="space-y-1.5">
-              <Label>Notiz</Label>
+              <Label>{t('notiz')}</Label>
               <Input
                 value={notizen}
                 onChange={(e) => setNotizen(e.target.value)}
-                placeholder="optional"
+                placeholder={t('optional')}
               />
             </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setDialog(null)}>
-              Abbrechen
+              {tCommon('cancel')}
             </Button>
             <Button
               onClick={() => void handleSubmit()}
@@ -900,7 +914,7 @@ export function VerbrauchMessungSection({
                 (dialog?.kind === 'auffuellung' && (!menge || !(Number(menge) > 0)))
               }
             >
-              Speichern
+              {tCommon('save')}
             </Button>
           </div>
         </div>
@@ -909,22 +923,22 @@ export function VerbrauchMessungSection({
       <ConfirmDialog
         open={!!deleteMessungId}
         onOpenChange={(o) => !o && setDeleteMessungId(null)}
-        title="Messung löschen?"
-        description="Die gesamte Timeline inkl. Auffüllungen wird gelöscht."
+        title={t('confirmDeleteMessung.title')}
+        description={t('confirmDeleteMessung.description')}
         onConfirm={() => void handleDeleteMessung()}
       />
       <ConfirmDialog
         open={!!deleteEreignis}
         onOpenChange={(o) => !o && setDeleteEreignis(null)}
-        title="Auffüllung löschen?"
-        description="Der Verbrauch wird neu berechnet."
+        title={t('confirmDeleteEreignis.title')}
+        description={t('confirmDeleteEreignis.description')}
         onConfirm={() => void handleDeleteEreignis()}
       />
 
       {canAdmin && availableVacations.length > 0 && (
         <BrandFab
           onClick={() => openDialog({ kind: 'start' })}
-          aria-label="Anfangsstand erfassen"
+          aria-label={t('dialog.start')}
         />
       )}
     </div>
