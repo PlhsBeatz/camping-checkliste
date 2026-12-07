@@ -496,6 +496,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const t = useTranslations('checklisten')
   const tc = useTranslations('common')
   const tCommon = useTranslations('common')
+  const tPrint = useTranslations('print')
   const { canAccessConfig } = useAuth()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
@@ -1033,7 +1034,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
             <DropdownMenuItem className="cursor-pointer gap-2" asChild>
               <Link href={`/tools/checklisten/druck?id=${encodeURIComponent(detailId)}`}>
                 <Printer className="h-4 w-4 shrink-0" aria-hidden />
-                {t('print')}
+                {tPrint('print')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

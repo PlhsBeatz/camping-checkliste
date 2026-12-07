@@ -70,16 +70,34 @@ export const BUILTIN_PACKLISTE_PRESETS: PrintPreset<PacklistePrintOptions>[] = [
   },
 ]
 
-export const ABREISETAG_SECTION = 'Am Abreisetag'
-export const GEMEINSAM_SECTION = 'Gemeinsam'
-export const FEST_INSTALLIERT_SECTION = 'Fest installiert'
-const OHNE_TRANSPORT = 'Ohne Transportmittel'
+/** Abschnittsnamen im Druck – die Seite reicht übersetzte Texte herein; Standard für Tests/Fallback */
+export interface PacklistePrintLabels {
+  abreisetag: string
+  gemeinsam: string
+  festInstalliert: string
+  ohneTransport: string
+  sonstiges: string
+}
+
+export const DEFAULT_PACKLISTE_PRINT_LABELS: PacklistePrintLabels = {
+  abreisetag: 'Am Abreisetag',
+  gemeinsam: 'Gemeinsam',
+  festInstalliert: 'Fest installiert',
+  ohneTransport: 'Ohne Transportmittel',
+  sonstiges: 'Sonstiges',
+}
+
+export const ABREISETAG_SECTION = DEFAULT_PACKLISTE_PRINT_LABELS.abreisetag
+export const GEMEINSAM_SECTION = DEFAULT_PACKLISTE_PRINT_LABELS.gemeinsam
+export const FEST_INSTALLIERT_SECTION = DEFAULT_PACKLISTE_PRINT_LABELS.festInstalliert
 
 export interface PacklistePrintContext {
   /** Mitreisender → Gruppe (für den Gruppenfilter bei Personen-Einträgen) */
   personGruppe?: Map<string, string | null | undefined>
   /** Ausrüstung mit Status „Fest Installiert“ (steht nicht auf der Packliste) */
   festInstalliert?: EquipmentItem[]
+  /** Übersetzte Abschnittsnamen */
+  labels?: PacklistePrintLabels
 }
 
 function sortItems(items: PackingItem[]): PackingItem[] {
@@ -94,7 +112,7 @@ function sortItems(items: PackingItem[]): PackingItem[] {
     .map((x) => x.item)
 }
 
-const label = (s: string | null | undefined, fallback = 'Sonstiges') => {
+const label = (s: string | null | undefined, fallback: string) => {
   const t = s?.trim()
   return t && t !== '—' ? t : fallback
 }
@@ -125,7 +143,8 @@ function pauschalInGruppe(item: PackingItem, gruppeId: string): boolean {
 export function packlisteGruppen(
   items: PackingItem[],
   personGruppe?: Map<string, string | null | undefined>,
-  gruppenNamen?: Map<string, string>
+  gruppenNamen?: Map<string, string>,
+  fallbackName = 'Gruppe'
 ): { id: string; name: string }[] {
   const out = new Map<string, string>()
   for (const item of items) {
@@ -139,7 +158,7 @@ export function packlisteGruppen(
     }
   }
   return [...out.entries()]
-    .map(([id, name]) => ({ id, name: name || gruppenNamen?.get(id) || 'Gruppe' }))
+    .map(([id, name]) => ({ id, name: name || gruppenNamen?.get(id) || fallbackName }))
     .sort((a, b) => compareText(a.name, b.name))
 }
 
@@ -169,6 +188,7 @@ export function buildPacklistePrint(
   ctx: PacklistePrintContext = {}
 ): PrintDocument {
   const o = options
+  const L = ctx.labels ?? DEFAULT_PACKLISTE_PRINT_LABELS
   const units: Unit[] = []
 
   for (const item of sortItems(items)) {
@@ -217,12 +237,12 @@ export function buildPacklistePrint(
       }
     }
     const target = o.abreisetag === 'abschnitt' && isAbreise ? abreise : main
-    const hk = label(u.item.hauptkategorie)
-    const k = label(u.item.kategorie)
+    const hk = label(u.item.hauptkategorie, L.sonstiges)
+    const k = label(u.item.kategorie, L.sonstiges)
     const note = u.item.bemerkung?.trim() || null
 
     if (target === abreise) {
-      target.add(ABREISETAG_SECTION, k, entryFor(u, personen, note))
+      target.add(L.abreisetag, k, entryFor(u, personen, note))
       continue
     }
 
@@ -230,18 +250,18 @@ export function buildPacklistePrint(
       target.add(hk, k, entryFor(u, personen, note))
     } else if (o.groupBy === 'transport') {
       if (!personen) {
-        target.add(label(u.item.transport_name, OHNE_TRANSPORT), hk, entryFor(u, null, note))
+        target.add(label(u.item.transport_name, L.ohneTransport), hk, entryFor(u, null, note))
       } else {
         // Pro-Person-Transport kann abweichen → Eintrag ggf. in mehreren Fahrzeugen
         const byTransport = new Map<string, PackingItemMitreisender[]>()
         for (const p of personen) {
-          const t = label(p.transport_name ?? u.item.transport_name, OHNE_TRANSPORT)
+          const t = label(p.transport_name ?? u.item.transport_name, L.ohneTransport)
           byTransport.set(t, [...(byTransport.get(t) ?? []), p])
         }
         for (const [t, ps] of byTransport) target.add(t, hk, entryFor(u, ps, note))
       }
     } else if (!personen) {
-      target.add(GEMEINSAM_SECTION, k, entryFor(u, null, note))
+      target.add(L.gemeinsam, k, entryFor(u, null, note))
     } else {
       for (const p of personen) {
         target.add(p.mitreisender_name, k, {
@@ -257,16 +277,16 @@ export function buildPacklistePrint(
 
   const sortSections =
     o.groupBy === 'transport'
-      ? lastSorter(OHNE_TRANSPORT)
+      ? lastSorter(L.ohneTransport)
       : o.groupBy === 'person'
-        ? lastSorter(GEMEINSAM_SECTION)
+        ? lastSorter(L.gemeinsam)
         : undefined
   const sections: PrintSection[] = main.toSections(sortSections)
 
   if (o.showFestInstalliert && o.abreisetag !== 'nur' && !o.personId) {
     const fest = new PrintSectionCollector()
     for (const e of ctx.festInstalliert ?? []) {
-      fest.add(FEST_INSTALLIERT_SECTION, label(e.kategorie_titel), {
+      fest.add(L.festInstalliert, label(e.kategorie_titel, L.sonstiges), {
         text: e.was,
         anzahl: e.standard_anzahl || 1,
         done: false,
@@ -282,7 +302,7 @@ export function buildPacklistePrint(
   return {
     title: vacation.titel,
     subtitle: `${formatDe(vacation.startdatum)} – ${formatDe(vacation.enddatum)}`,
-    doneLabel: 'gepackt',
+    kind: 'packliste',
     total,
     done,
     sections,

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,7 +12,7 @@ import { buildPackProfileGroups } from '@/lib/pack-profile-groups'
 import { PackProfilePersonGroups } from '@/components/pack-profile-person-groups'
 import type { PauschalGruppenFilter } from '@/lib/pauschal-gruppen'
 import {
-  formatPacklistDateDe,
+  formatPacklistDate,
   type PacklistHideReason,
   type PacklistSearchHit,
 } from '@/lib/packlist-visibility'
@@ -97,17 +98,6 @@ function SegmentToggle({
   )
 }
 
-function hideReasonLabel(reason: PacklistHideReason): string {
-  switch (reason) {
-    case 'dauerausstattung':
-      return 'Dauerausstattung'
-    case 'abreisetag':
-      return 'Erst am Abreisetag'
-    case 'gepackt':
-      return 'Bereits gepackt'
-  }
-}
-
 function primaryHideReason(hit: PacklistSearchHit): PacklistHideReason | null {
   if (hit.hideReasons.includes('dauerausstattung')) return 'dauerausstattung'
   if (hit.hideReasons.includes('abreisetag')) return 'abreisetag'
@@ -128,7 +118,7 @@ export function PackingSettingsSidebar({
   listDisplayMode,
   onListDisplayModeChange,
   showAlleOption = true,
-  alleOptionHint = 'Übersicht',
+  alleOptionHint,
   profilesLoading = false,
   showPauschalGruppenFilter = false,
   pauschalGruppenFilter = 'alle',
@@ -139,6 +129,10 @@ export function PackingSettingsSidebar({
   searchHits = [],
   onSearchHitSelect,
 }: PackingSettingsSidebarProps) {
+  const t = useTranslations('packliste.sidebar')
+  const tc = useTranslations('common')
+  const tp = useTranslations('packliste.profile')
+  const tb = useTranslations('packliste.pauschalBadge')
   const { ownGroup, otherGroups } = useMemo(
     () => buildPackProfileGroups(vacationMitreisende, ownGruppeId),
     [vacationMitreisende, ownGruppeId]
@@ -149,12 +143,12 @@ export function PackingSettingsSidebar({
 
   const pauschalHelpText =
     pauschalGruppenFilter === 'alle'
-      ? 'Alle pauschalen Einträge aller Haushalte'
+      ? t('pauschalHelp.alle')
       : pauschalGruppenFilter === 'eigene'
-        ? 'Eigene und gemeinsame Einträge'
+        ? t('pauschalHelp.eigene')
         : unassignedPauschalCount > 0
-          ? `${unassignedPauschalCount} nicht zugeordnet – Badge tippen zum Zuweisen`
-          : 'Keine nicht zugeordneten Einträge'
+          ? t('pauschalHelp.offen', { count: unassignedPauschalCount })
+          : t('pauschalHelp.keineOffen')
 
   const handleRevealForHit = (hit: PacklistSearchHit, reason: PacklistHideReason) => {
     if (reason === 'dauerausstattung') {
@@ -186,7 +180,7 @@ export function PackingSettingsSidebar({
       >
         <div className="p-6 bg-primary text-white flex-shrink-0">
           <div className="flex items-start justify-between mb-3">
-            <h2 className="text-lg font-bold">WER PACKT?</h2>
+            <h2 className="text-lg font-bold">{t('title')}</h2>
             <Button
               variant="ghost"
               size="icon"
@@ -195,7 +189,7 @@ export function PackingSettingsSidebar({
                 'text-white hover:bg-white/20 -mr-2',
                 pinnedOnDesktop && 'lg:hidden'
               )}
-              aria-label="Schließen"
+              aria-label={tc('close')}
             >
               <X className="h-5 w-5" />
             </Button>
@@ -220,11 +214,13 @@ export function PackingSettingsSidebar({
                     <div
                       className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-primary text-white"
                     >
-                      <span className="material-icons">groups</span>
+                      <span className="material-icons">{'groups'}</span>
                     </div>
                     <div className="text-left">
-                      <div className="font-semibold text-foreground">Übersicht</div>
-                      <div className="text-xs text-muted-foreground tracking-wide">{alleOptionHint}</div>
+                      <div className="font-semibold text-foreground">{t('overview')}</div>
+                      <div className="text-xs text-muted-foreground tracking-wide">
+                        {alleOptionHint ?? t('overview')}
+                      </div>
                     </div>
                   </div>
                 </button>
@@ -232,7 +228,7 @@ export function PackingSettingsSidebar({
 
               {profilesLoading && vacationMitreisende.length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-2">
-                  Profile werden geladen…
+                  {t('profilesLoading')}
                 </p>
               )}
 
@@ -247,17 +243,17 @@ export function PackingSettingsSidebar({
             </div>
 
             <div className="mt-6 pt-5 border-t-2 border-border/80 space-y-4 rounded-lg bg-muted/20 px-3 pb-3 -mx-1 dark:bg-muted/10">
-              <SectionLabel>Ansicht</SectionLabel>
+              <SectionLabel>{t('view')}</SectionLabel>
 
               {onSearchQueryChange && (
                 <div>
-                  <SectionLabel>Suche</SectionLabel>
+                  <SectionLabel>{t('search')}</SectionLabel>
                   <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                     <Input
                       value={searchQuery}
                       onChange={(e) => onSearchQueryChange(e.target.value)}
-                      placeholder="Gegenstand suchen…"
+                      placeholder={tc('searchItem')}
                       className="pl-8 pr-8 h-9 bg-card"
                       autoComplete="off"
                     />
@@ -266,7 +262,7 @@ export function PackingSettingsSidebar({
                         type="button"
                         onClick={() => onSearchQueryChange('')}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        aria-label="Suche leeren"
+                        aria-label={tc('clearSearch')}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -277,7 +273,7 @@ export function PackingSettingsSidebar({
                     <div className="mt-2 rounded-lg border border-border/80 bg-card overflow-hidden">
                       {searchHits.length === 0 ? (
                         <p className="px-3 py-2.5 text-xs text-muted-foreground">
-                          Kein Eintrag gefunden
+                          {t('noHit')}
                         </p>
                       ) : (
                         <ul className="max-h-56 overflow-y-auto divide-y divide-border/60">
@@ -295,7 +291,7 @@ export function PackingSettingsSidebar({
                                       {hit.was}
                                     </div>
                                     <div className="text-xs text-muted-foreground mt-0.5">
-                                      sichtbar · {hit.kategorie}
+                                      {t('visible', { kategorie: hit.kategorie })}
                                     </div>
                                   </button>
                                 ) : (
@@ -304,15 +300,16 @@ export function PackingSettingsSidebar({
                                       {hit.was}
                                     </div>
                                     <div className="text-xs text-muted-foreground mt-0.5">
-                                      ausgeblendet
-                                      {reason ? ` · ${hideReasonLabel(reason)}` : ''}
-                                      {!reason ? ` · ${hit.kategorie}` : ''}
+                                      {t('hidden')}
+                                      {t('hiddenDetail', {
+                                        detail: reason ? t(`hideReason.${reason}`) : hit.kategorie,
+                                      })}
                                     </div>
                                     {reason === 'abreisetag' && (
                                       <p className="text-xs text-muted-foreground mt-1 leading-tight">
                                         {hit.abreiseDatumYmd
-                                          ? `Erst am ${formatPacklistDateDe(hit.abreiseDatumYmd)}`
-                                          : 'Erst am Abreisetag'}
+                                          ? t('abreiseAm', { date: formatPacklistDate(hit.abreiseDatumYmd) })
+                                          : t('hideReason.abreisetag')}
                                       </p>
                                     )}
                                     {(reason === 'dauerausstattung' || reason === 'gepackt') && (
@@ -322,8 +319,8 @@ export function PackingSettingsSidebar({
                                         onClick={() => handleRevealForHit(hit, reason)}
                                       >
                                         {reason === 'dauerausstattung'
-                                          ? 'Dauerausstattung anzeigen'
-                                          : 'Gepacktes anzeigen'}
+                                          ? t('showDauer')
+                                          : t('showPacked')}
                                       </button>
                                     )}
                                   </div>
@@ -340,19 +337,19 @@ export function PackingSettingsSidebar({
 
               {showPauschalGruppenFilter && onPauschalGruppenFilterChange && (
                 <div>
-                  <SectionLabel>Gemeinsame Einträge</SectionLabel>
+                  <SectionLabel>{t('gemeinsameEintraege')}</SectionLabel>
                   <SegmentToggle
                     multiline
                     options={[
                       {
                         id: 'alle',
-                        label: 'Alle Haushalte',
+                        label: tb('alleHaushalte'),
                         active: pauschalGruppenFilter === 'alle',
                         onClick: () => onPauschalGruppenFilterChange('alle'),
                       },
                       {
                         id: 'eigene',
-                        label: 'Mein Haushalt',
+                        label: tp('ownGroup'),
                         active: pauschalGruppenFilter === 'eigene',
                         onClick: () => onPauschalGruppenFilterChange('eigene'),
                       },
@@ -360,7 +357,7 @@ export function PackingSettingsSidebar({
                         ? [
                             {
                               id: 'offen',
-                              label: `Nicht zugeordnet (${unassignedPauschalCount})`,
+                              label: t('unassigned', { count: unassignedPauschalCount }),
                               active: pauschalGruppenFilter === 'offen',
                               onClick: () => onPauschalGruppenFilterChange('offen'),
                             },
@@ -375,18 +372,18 @@ export function PackingSettingsSidebar({
               )}
 
               <div>
-                <SectionLabel>Dauerausstattung</SectionLabel>
+                <SectionLabel>{t('dauerausstattung')}</SectionLabel>
                 <SegmentToggle
                   options={[
                     {
                       id: 'show-dauer',
-                      label: 'Anzeigen',
+                      label: t('show'),
                       active: listDisplayMode === 'alles',
                       onClick: () => onListDisplayModeChange('alles'),
                     },
                     {
                       id: 'hide-dauer',
-                      label: 'Ausblenden',
+                      label: t('hide'),
                       active: listDisplayMode === 'packliste',
                       onClick: () => onListDisplayModeChange('packliste'),
                     },
@@ -394,24 +391,24 @@ export function PackingSettingsSidebar({
                 />
                 {listDisplayMode === 'packliste' && (
                   <p className="text-xs text-muted-foreground mt-1.5 leading-tight">
-                    Abreise-Einträge erscheinen am Abreisetag.
+                    {t('abreiseHint')}
                   </p>
                 )}
               </div>
 
               <div>
-                <SectionLabel>Gepacktes</SectionLabel>
+                <SectionLabel>{t('gepacktes')}</SectionLabel>
                 <SegmentToggle
                   options={[
                     {
                       id: 'show-packed',
-                      label: 'Anzeigen',
+                      label: t('show'),
                       active: !hidePackedItems,
                       onClick: () => onHidePackedChange(false),
                     },
                     {
                       id: 'hide-packed',
-                      label: 'Ausblenden',
+                      label: t('hide'),
                       active: hidePackedItems,
                       onClick: () => onHidePackedChange(true),
                     },

@@ -323,7 +323,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
       await invalidateStamm()
       onImported?.()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : ti('importFailed'))
+      toast.error(e instanceof Error ? e.message : tc('importFailed'))
     } finally {
       setBusy(false)
     }
@@ -486,7 +486,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                         onClick={() => void undo(imp.id)}
                       >
                         <Undo2 className="h-4 w-4 mr-1.5" aria-hidden />
-                        {ti('undo')}
+                        {tc('undo')}
                       </Button>
                     )}
                   </li>

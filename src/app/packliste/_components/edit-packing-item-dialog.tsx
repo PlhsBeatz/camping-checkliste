@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /** Dialog „Packlisten-Eintrag bearbeiten“ (#245): Anzahl, Gewicht, Bemerkung, Transport. */
 import type { Dispatch, SetStateAction } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -55,6 +56,8 @@ export function EditPackingItemDialog({
   handleUpdatePackingItem,
 }: EditPackingItemDialogProps) {
   const regelKurzLabel = useRegelKurzLabel()
+  const t = useTranslations('packliste.editItem')
+  const tc = useTranslations('common')
   return (
     <ResponsiveModal
       open={open}
@@ -62,10 +65,10 @@ export function EditPackingItemDialog({
       title={
         editingForMitreisenderId &&
         editItem?.is_temporaer
-          ? 'Packlisten-Eintrag bearbeiten'
+          ? t('title')
           : editingForMitreisenderId
-            ? 'Anzahl für Mitreisenden anpassen'
-            : 'Packlisten-Eintrag bearbeiten'
+            ? t('titlePerson')
+            : t('title')
       }
     >
       <div className="space-y-4">
@@ -74,16 +77,16 @@ export function EditPackingItemDialog({
           return (
             <>
               <div>
-                <Label htmlFor="edit-was">Bezeichnung</Label>
+                <Label htmlFor="edit-was">{t('was')}</Label>
                 <Input
                   id="edit-was"
                   value={packingItemForm.was}
                   onChange={(e) => setPackingItemForm({ ...packingItemForm, was: e.target.value })}
-                  placeholder="Name des Gegenstands"
+                  placeholder={t('wasPlaceholder')}
                 />
               </div>
               <div>
-                <Label htmlFor="edit-kategorie">Kategorie</Label>
+                <Label htmlFor="edit-kategorie">{t('kategorie')}</Label>
                 <CategoryGroupedSelectField
                   triggerId="edit-kategorie"
                   value={packingItemForm.kategorieId}
@@ -96,7 +99,7 @@ export function EditPackingItemDialog({
           )
         })()}
         <div>
-          <Label htmlFor="edit-anzahl">Anzahl</Label>
+          <Label htmlFor="edit-anzahl">{t('anzahl')}</Label>
           <Input
             id="edit-anzahl"
             type="number"
@@ -111,7 +114,7 @@ export function EditPackingItemDialog({
             if (!eq?.mengenregel) return null
             return (
               <p className="text-[11px] text-muted-foreground mt-1">
-                Aus Regel: {regelKurzLabel(eq.mengenregel)}
+                {t('fromRule', { rule: regelKurzLabel(eq.mengenregel) })}
               </p>
             )
           })()}
@@ -148,8 +151,8 @@ export function EditPackingItemDialog({
               <div>
                 <Label htmlFor="edit-gewicht">
                   {isProfileEdit
-                    ? 'Gewicht für diese Person (Stück)'
-                    : 'Gewicht für diesen Urlaub (Stück)'}
+                    ? t('weightPerson')
+                    : t('weightVacation')}
                 </Label>
                 <WeightInput
                   id="edit-gewicht"
@@ -167,7 +170,7 @@ export function EditPackingItemDialog({
                   equipWeight != null &&
                   equipWeight > 0 && (
                     <p className="text-xs text-muted-foreground mt-1.5">
-                      Ausrüstung: {formatWeight(equipWeight, 1)}
+                      {t('equipmentWeight', { weight: formatWeight(equipWeight, 1) })}
                     </p>
                   )}
               </div>
@@ -176,11 +179,11 @@ export function EditPackingItemDialog({
                   <p className="text-xs text-amber-800 dark:text-amber-200">
                     {isProfileEdit
                       ? inheritedWeight != null && inheritedWeight > 0
-                        ? `Gewicht weicht vom Standard (${formatWeight(inheritedWeight, 1)}) ab.`
-                        : 'Für diese Person ist ein eigenes Gewicht gesetzt.'
+                        ? t('overrideFromStandard', { weight: formatWeight(inheritedWeight, 1) })
+                        : t('overridePerson')
                       : equipWeight != null && equipWeight > 0
-                        ? `Gewicht weicht von der Ausrüstung (${formatWeight(equipWeight, 1)}) ab.`
-                        : 'Für diesen Urlaub ist ein eigenes Gewicht gesetzt.'}
+                        ? t('overrideFromEquipment', { weight: formatWeight(equipWeight, 1) })
+                        : t('overrideVacation')}
                   </p>
                   <Button
                     type="button"
@@ -190,7 +193,7 @@ export function EditPackingItemDialog({
                     disabled={isLoading}
                     onClick={handleResetPackEntryWeight}
                   >
-                    {isProfileEdit ? 'Auf Standard zurücksetzen' : 'Auf Ausrüstungswert zurücksetzen'}
+                    {isProfileEdit ? t('resetStandard') : t('resetEquipment')}
                   </Button>
                 </div>
               )}
@@ -199,17 +202,17 @@ export function EditPackingItemDialog({
         })()}
         {!editingForMitreisenderId && (
         <div>
-          <Label htmlFor="edit-bemerkung">Bemerkung (optional)</Label>
+          <Label htmlFor="edit-bemerkung">{t('bemerkung')}</Label>
           <Input
             id="edit-bemerkung"
-            placeholder="z.B. nur für Wanderungen"
+            placeholder={t('bemerkungPlaceholder')}
             value={packingItemForm.bemerkung}
             onChange={(e) => setPackingItemForm({ ...packingItemForm, bemerkung: e.target.value })}
           />
         </div>
         )}
         <div>
-          <Label htmlFor="edit-transport">Transport</Label>
+          <Label htmlFor="edit-transport">{t('transport')}</Label>
           <Select
             value={packingItemForm.transportId || undefined}
             onValueChange={(v) =>
@@ -220,7 +223,7 @@ export function EditPackingItemDialog({
             }
           >
             <SelectTrigger id="edit-transport">
-              <SelectValue placeholder="Kein Transport" />
+              <SelectValue placeholder={t('noTransport')} />
             </SelectTrigger>
             <SelectContent>
               {transportVehicles.map((tv) => (
@@ -232,12 +235,12 @@ export function EditPackingItemDialog({
           </Select>
           {!packingItemForm.transportId && (
             <p className="text-xs text-muted-foreground mt-1">
-              Beim Anlegen/Generieren ohne Zuordnung – bitte ein Transportmittel wählen.
+              {t('noTransportHint')}
             </p>
           )}
         </div>
         <Button onClick={handleUpdatePackingItem} disabled={isLoading} className="w-full">
-          {isLoading ? 'Wird aktualisiert...' : 'Aktualisieren'}
+          {isLoading ? t('updating') : tc('updateSubmit')}
         </Button>
       </div>
     </ResponsiveModal>

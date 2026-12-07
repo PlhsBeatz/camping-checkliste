@@ -47,7 +47,15 @@
     "disable": "Deaktivieren",
     "details": "Details",
     "weightKg": "{weight} kg",
-    "withDetail": "{message}: {detail}"
+    "withDetail": "{message}: {detail}",
+    "searchItem": "Gegenstand suchen…",
+    "clearSearch": "Suche leeren",
+    "saveError": "Fehler beim Speichern",
+    "undo": "Rückgängig",
+    "resetError": "Fehler beim Zurücksetzen",
+    "importFailed": "Import fehlgeschlagen",
+    "replaceError": "Fehler beim Ersetzen",
+    "notNow": "Nicht jetzt"
   },
   "nav": {
     "appSubtitle": "Deine Packliste",
@@ -677,7 +685,6 @@
     "deletedKategorie": "Kategorie gelöscht",
     "showDone": "Zeige abgehakte Einträge",
     "hideDone": "Abgehakte Einträge ausblenden",
-    "print": "Drucken / PDF",
     "reset": "Zurücksetzen",
     "toOverview": "Zur Übersicht",
     "deleteList": "Liste löschen",
@@ -719,9 +726,7 @@
       "loading": "Checkliste wird geladen",
       "leer": "Die Checkliste ist noch leer.",
       "allesErledigt": "Alles erledigt.",
-      "back": "Zur Checkliste",
-      "nurOffenes": "Nur Offenes",
-      "pageLoading": "Druckansicht wird geladen"
+      "back": "Zur Checkliste"
     }
   },
   "vorschlaege": {
@@ -956,7 +961,6 @@
       "laengeBreite": "Länge und Breite bitte beide angeben oder beide leer lassen"
     },
     "tauschdatumRequired": "Bitte Tauschdatum angeben",
-    "replaceFailed": "Fehler beim Ersetzen",
     "inactivateFailed": "Fehler beim Inaktivieren",
     "dialog": {
       "replace": "Fahrzeug ersetzen",
@@ -1131,7 +1135,6 @@
     "prompt": {
       "title": "Status-Benachrichtigungen?",
       "description": "Möchtest du informiert werden, wenn sich der Bearbeitungsstand deiner Meldung ändert?",
-      "notNow": "Nicht jetzt",
       "enabling": "Wird aktiviert…",
       "enable": "Benachrichtigungen aktivieren"
     }
@@ -1158,7 +1161,6 @@
     "inviteFailed": "Fehler beim Erstellen der Einladung",
     "linkCopied": "Link kopiert!",
     "resetFailed": "Passwort konnte nicht zurückgesetzt werden",
-    "resetError": "Fehler beim Zurücksetzen",
     "shareText": "Neues Passwort für {email}:\n\n{password}\n\nBitte nach dem ersten Login unter „Mein Profil“ → „Passwort ändern“ ein eigenes Passwort setzen.",
     "passwordReset": "Passwort zurückgesetzt",
     "householdDefault": "Dieser Haushalt wird bei neuen Urlauben automatisch vorausgewählt",
@@ -1353,7 +1355,6 @@
     "noLabelsInCategory": "Keine Labels in dieser Kategorie",
     "titleAndCategoryRequired": "Bitte Titel und Kategorie wählen",
     "titleRequired": "Bitte einen Titel eingeben",
-    "saveFailed": "Fehler beim Speichern",
     "emptyStructure": "Noch keine Label-Kategorien. Legen Sie die erste Kategorie über den runden Button unten und „Neue Kategorie“ an.",
     "emptyLabels": "Noch keine Labels vorhanden. Über den runden Button unten: „Neues Label“ anlegen – Kategorien sortieren Sie per Ziehen am Griff-Symbol.",
     "fabAria": "Neue Label-Kategorie oder neues Label",
@@ -1504,7 +1505,6 @@
     "zipOk": "Export OK: {included}/{total} Datei(en) in der ZIP.",
     "zipMissing": " {count} Datei(en) fehlen – Hinweise in export-meta.json der ZIP.",
     "chooseFile": "Bitte zuerst eine Datei wählen (.json oder .zip).",
-    "importFailed": "Import fehlgeschlagen",
     "zipDryRun": "ZIP enthält {count} Datei(en) – würden nach dem Daten-Import hochgeladen.",
     "imagesUploading": "Bilder werden hochgeladen … {done}/{total}",
     "imagesApplied": "{written}/{total} Bilddatei(en) übernommen.",
@@ -1616,11 +1616,8 @@
   "ausruestung": {
     "title": "Ausrüstung",
     "angelegt": "Angelegt {date}",
-    "replaceFailed": "Fehler beim Ersetzen",
     "replaceQueued": "Ersetzen wird synchronisiert, sobald die Verbindung wieder steht.",
-    "saveError": "Fehler beim Speichern",
     "deleteItemError": "Fehler beim Löschen des Gegenstands",
-    "groupDeleteFailed": "Gruppe konnte nicht gelöscht werden",
     "altGroups": "Entweder-oder-Gruppen",
     "altGroupsDescription": "Beim Packen: nur eine Seite wählen.",
     "importExcel": "Aus Excel importieren",
@@ -1634,7 +1631,6 @@
     "replaceInFuture": "Auf zukünftigen Packlisten durch den Nachfolger ersetzen",
     "replaceInFutureHint": "Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.",
     "categorySuggesting": "Kategorie wird vorgeschlagen…",
-    "similarTo": "Ähnlich zu vorhandener Ausrüstung „{name}“.",
     "groupsLoading": "Gruppen werden geladen…",
     "noGroups": "Noch keine Entweder-oder-Gruppen. Sie können eine Gruppe beim Bearbeiten eines Gegenstands anlegen.",
     "deleteGroup": "Gruppe löschen",
@@ -1812,7 +1808,12 @@
       "links": "Links",
       "removeLink": "Link entfernen",
       "addLink": "Link hinzufügen",
-      "kategorieShort": "Kategorie"
+      "kategorieShort": "Kategorie",
+      "validation": {
+        "required": "Bitte füllen Sie alle Pflichtfelder aus",
+        "festInstalliertTransport": "Bei Status „Fest Installiert“ muss ein Transportmittel gewählt werden"
+      },
+      "similarTo": "Ähnlich zu vorhandener Ausrüstung „{name}“."
     },
     "addDialog": {
       "title": "Neuen Gegenstand hinzufügen",
@@ -1839,7 +1840,6 @@
     },
     "alternative": {
       "groupTitle": "{item} oder {others}",
-      "othersJoin": " und ",
       "saveFailed": "Alternative konnte nicht gespeichert werden",
       "groupDeleteFailed": "Gruppe konnte nicht gelöscht werden",
       "optional": "optional",
@@ -1891,7 +1891,6 @@
       "templateFileName": "CampCheck-Ausruestung-Vorlage.xlsx",
       "prefilledFileName": "CampCheck-Ausruestung-vorbefuellt.xlsx",
       "templateFailed": "Vorlage konnte nicht erstellt werden",
-      "importFailed": "Import fehlgeschlagen",
       "undoDone": "Import rückgängig gemacht: {deleted} entfernt, {restored} zurückgesetzt",
       "undoKept": " – {count} stehen schon auf Packlisten und bleiben",
       "undoFailed": "Rückgängig fehlgeschlagen",
@@ -1922,7 +1921,6 @@
       "recentSource": " · {name}",
       "recentUpdated": ", {count} aktualisiert",
       "undone": "rückgängig gemacht",
-      "undo": "Rückgängig",
       "rememberProfile": "Zuordnung für Dateien mit diesen Spalten merken",
       "back": "Zurück",
       "toTemplate": "In Vorlage übernehmen",
@@ -1993,6 +1991,416 @@
     },
     "tags": {
       "empty": "Noch keine Tags angelegt."
+    }
+  },
+  "packliste": {
+    "fremdeGruppe": {
+      "title": "Fremder Haushalt",
+      "description": "Dieser Eintrag ist <strong>{gruppe}</strong> zugeordnet. {action}",
+      "question": {
+        "edit": "Trotzdem bearbeiten?",
+        "delete": "Trotzdem entfernen?",
+        "assign": "Trotzdem zuordnen?",
+        "pack": "Trotzdem abhaken?",
+        "unpack": "Trotzdem Haken entfernen?"
+      },
+      "confirm": {
+        "edit": "Trotzdem bearbeiten",
+        "delete": "Trotzdem entfernen",
+        "assign": "Trotzdem zuordnen",
+        "pack": "Trotzdem abhaken",
+        "unpack": "Trotzdem entfernen"
+      },
+      "dontAskAgain": "In diesem Urlaub nicht mehr fragen"
+    },
+    "bulkDelete": {
+      "person": {
+        "title": "{count, plural, one {# Eintrag entfernen?} other {# Einträge entfernen?}}",
+        "description": "Die Zuordnung wird für die gewählten Personen aufgehoben. Einträge können für andere Personen auf der Packliste bleiben.",
+        "confirmCheckbox": "Ich verstehe, dass {count} Zuordnungen aufgehoben werden.",
+        "confirmButton": "{count} entfernen"
+      },
+      "mixed": {
+        "title": "{count, plural, one {# Eintrag entfernen?} other {# Einträge entfernen?}}",
+        "description": "Ganze Einträge werden gelöscht. Bei personenbezogenen Einträgen wird nur die Zuordnung für die gewählten Personen aufgehoben.",
+        "confirmCheckbox": "Ich verstehe die Auswirkungen für {count} ausgewählte Einträge.",
+        "confirmButton": "{count} bestätigen"
+      },
+      "whole": {
+        "title": "{count, plural, one {# Eintrag löschen?} other {# Einträge löschen?}}",
+        "description": "Diese Einträge werden aus der Packliste entfernt.",
+        "confirmCheckbox": "Ich verstehe, dass {count} Einträge gelöscht werden.",
+        "confirmButton": "{count} löschen"
+      },
+      "more": "… und {count} weitere",
+      "typeCount": "Zur Bestätigung „{count}“ eingeben",
+      "processing": "Wird verarbeitet…"
+    },
+    "selection": {
+      "end": "Auswahl beenden",
+      "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+      "select": "Einträge auswählen",
+      "assign": "Zuordnen",
+      "deleteCount": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
+    },
+    "markAll": {
+      "itemLabel": "„{name}\"",
+      "title": {
+        "edit": "Für wen bearbeiten?",
+        "delete": "Für wen von der Packliste entfernen?",
+        "unmark": "Für alle zurücksetzen?",
+        "mark": "Für alle abhaken?"
+      },
+      "description": {
+        "edit": "{item, select, none {Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.} other {{item}: Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.}}",
+        "delete": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.} other {{item} – wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.}}",
+        "unmark": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.} other {{item}: Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.}}",
+        "mark": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt\" markiert werden soll.} other {{item}: Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt\" markiert werden soll.}}"
+      },
+      "confirm": {
+        "edit": "Weiter ({count})",
+        "delete": "Entfernen ({count})",
+        "unmark": "Zurücksetzen ({count})",
+        "mark": "Abhaken ({count})"
+      },
+      "alreadyPackedHint": "Bei einigen Personen ist der Eintrag bereits als gepackt oder vorgemerkt markiert. Diese sind standardmäßig nicht ausgewählt.",
+      "packed": "Gepackt",
+      "vorgemerkt": "Vorgemerkt"
+    },
+    "profile": {
+      "ownGroup": "Mein Haushalt",
+      "otherGroups": "Weitere Haushalte"
+    },
+    "pauschalAssign": {
+      "titleBulk": "{count} Einträge – Zuordnung",
+      "title": "{name} – Zuordnung",
+      "descriptionBulk": "Haushalt(e) für alle ausgewählten pauschalen Einträge wählen.",
+      "description": "Haushalt(e) auswählen.",
+      "confirm": "{count, plural, one {# Eintrag zuordnen} other {# Einträge zuordnen}}"
+    },
+    "tempPromote": {
+      "preparing": "Ausrüstungs-Dialog wird vorbereitet…",
+      "incomplete": "Vorschlag unvollständig – Name oder Kategorie fehlt.",
+      "notFound": "Vorschlag nicht gefunden.",
+      "loadFailed": "Vorschlag konnte nicht geladen werden.",
+      "acceptFailed": "Ausrüstung gespeichert, aber Vorschlag konnte nicht als erledigt markiert werden."
+    },
+    "undo": {
+      "packed": "{name} als gepackt markiert"
+    },
+    "xor": {
+      "keepAll": "{count, plural, =2 {Trotzdem beides mitnehmen} other {Trotzdem alle behalten}}",
+      "addFailed": "Die Alternative konnte nicht auf die Packliste.",
+      "applyFailed": "Die Auswahl konnte nicht übernommen werden.",
+      "ignoreFailed": "Die Bestätigung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+      "title": "Beides mitnehmen?",
+      "step": "{step} von {total}",
+      "hint": "Du nimmst normalerweise nur eines davon mit. Wähle aus, was auf der Packliste bleiben soll.",
+      "preselected": " Der gerade hinzugefügte Eintrag ist vorausgewählt.",
+      "willRemove": "Wird von der Packliste entfernt",
+      "willKeep": "Bleibt auf der Packliste",
+      "next": "Weiter",
+      "replacementTitle": "Alternative ergänzen?",
+      "replacementDescription": "„{name}“ ist nicht mehr auf der Packliste.",
+      "together": "Diese Teile gehören zusammen und werden gemeinsam aufgenommen:",
+      "instead": "Stattdessen aufnehmen:",
+      "adding": "Fügt hinzu…",
+      "add": "Auf die Packliste"
+    },
+    "druck": {
+      "keineAuswahl": "Kein Urlaub ausgewählt.",
+      "loadFailed": "Packliste konnte nicht geladen werden.",
+      "loading": "Packliste wird geladen",
+      "leer": "Die Packliste ist noch leer.",
+      "allesGepackt": "Nichts Offenes mehr.",
+      "back": "Zur Packliste",
+      "groupBy": "Gruppieren nach",
+      "groupByOption": {
+        "kategorie": "Kategorie",
+        "transport": "Transportmittel",
+        "person": "Person"
+      },
+      "mitreisende": "Mitreisende",
+      "alle": "Alle",
+      "gruppe": "Verantwortliche Gruppe",
+      "alleGruppen": "Alle Gruppen",
+      "gruppeFallback": "Gruppe",
+      "abreisetag": "Erst am Abreisetag",
+      "abreisetagOption": {
+        "abschnitt": "Eigener Abschnitt",
+        "gemischt": "In der Liste",
+        "nur": "Nur Abreisetag"
+      },
+      "hideImmerGepackt": "„Immer gepackt“ ausblenden",
+      "showFestInstalliert": "Fest Installiertes anhängen",
+      "section": {
+        "abreisetag": "Am Abreisetag",
+        "gemeinsam": "Gemeinsam",
+        "festInstalliert": "Fest installiert",
+        "ohneTransport": "Ohne Transportmittel"
+      }
+    },
+    "pauschalBadge": {
+      "offen": "Nicht zugeordnet",
+      "alleHaushalte": "Alle Haushalte",
+      "gemeinsam": "Gemeinsam"
+    },
+    "item": {
+      "ausgemustertHint": {
+        "successorOnListRemove": "Ausgemustert – Ersatz „{name}“ ist bereits auf der Liste. Diesen Eintrag von der Packliste entfernen.",
+        "successorWasOnList": "Ausgemustert – Ersatz „{name}“ war bereits auf der Liste.",
+        "successor": "Ausgemustert – Ersatz in der Ausrüstung: „{name}“.",
+        "remove": "Ausgemustert – von der Packliste entfernen."
+      },
+      "packedPerPerson": "Gepackt pro Person",
+      "clickToConfirm": "Klicken zum Abhaken",
+      "deselect": "Auswahl aufheben",
+      "selectForBulk": "Für Mehrfach-Zuordnung auswählen",
+      "tempOnly": "Nur für diese Packliste",
+      "ausgemustertActive": "Ausgemustert – für diesen Urlaub noch auf der Packliste",
+      "ausgemustertHistoric": "In der Ausrüstung ausgemustert (historischer Eintrag)",
+      "ausgemustert": "Ausgemustert",
+      "forPerson": "Für {name}",
+      "personCount": "{packed}/{total} Personen",
+      "toCheck": " (Prüfen: {names})",
+      "showPersonStatus": "Gepackt-Status pro Person anzeigen",
+      "removeVorgemerkt": "Vormerkung entfernen",
+      "weightOverride": "Gewicht",
+      "replaceWith": "Durch „{name}“ ersetzen",
+      "quantity": "({count}x)"
+    },
+    "list": {
+      "itemWithPersons": "{item} ({persons})",
+      "assignedCount": "{count, plural, one {# Eintrag zugeordnet} other {# Einträge zugeordnet}}",
+      "entriesCount": "{count} Einträge",
+      "active": "(aktiv)",
+      "allPacked": "Alles gepackt",
+      "progress": "{packed} von {total} erledigt",
+      "stillOpen": "Noch offen",
+      "toCheck": "{count} zu kontrollieren",
+      "progressToggleTitle": {
+        "all": "Klicken: Fortschritt nur eigene Einträge",
+        "own": "Klicken: Fortschritt alle berechtigten Einträge"
+      },
+      "progressToggleLabel": {
+        "all": "Fortschritt umschalten auf nur eigene Einträge",
+        "own": "Fortschritt umschalten auf alle berechtigten Einträge"
+      },
+      "showUnassigned": "Nicht zugeordnet anzeigen",
+      "unassignedHint": "<strong>{count}</strong> {count, plural, one {pauschaler Eintrag} other {pauschale Einträge}} nicht zugeordnet – Badge tippen zum Zuordnen",
+      "allPackedFor": "Alles gepackt für {name}!",
+      "allPackedTitle": "Alles gepackt!",
+      "othersOpen": "Andere Mitreisende haben noch offene Einträge.",
+      "mitreisende": "Mitreisende",
+      "allTravelersDone": "Alle Mitreisenden haben ihre Einträge abgehakt.",
+      "allDoneOwnView": "Aus Ihrer aktuellen Sicht sind alle Einträge abgehakt.",
+      "haveFun": "Schönen Urlaub!",
+      "noMatches": "Keine Treffer",
+      "noMatchesText": "Zu „{query}“ ist in der aktuellen Ansicht nichts zu sehen.",
+      "noMatchesHint": "Ausgeblendete Einträge und Filtergründe finden Sie in der Seitenleiste.",
+      "searchChange": "Suchbegriff ändern",
+      "searchClose": "Suche schließen",
+      "searchSidebarHint": "Den Suchbegriff können Sie rechts in der Seitenleiste ändern oder leeren."
+    },
+    "sidebar": {
+      "hideReason": {
+        "dauerausstattung": "Dauerausstattung",
+        "abreisetag": "Erst am Abreisetag",
+        "gepackt": "Bereits gepackt"
+      },
+      "pauschalHelp": {
+        "alle": "Alle pauschalen Einträge aller Haushalte",
+        "eigene": "Eigene und gemeinsame Einträge",
+        "offen": "{count} nicht zugeordnet – Badge tippen zum Zuweisen",
+        "keineOffen": "Keine nicht zugeordneten Einträge"
+      },
+      "title": "WER PACKT?",
+      "overview": "Übersicht",
+      "profilesLoading": "Profile werden geladen…",
+      "view": "Ansicht",
+      "search": "Suche",
+      "noHit": "Kein Eintrag gefunden",
+      "visible": "sichtbar · {kategorie}",
+      "hidden": "ausgeblendet",
+      "hiddenDetail": " · {detail}",
+      "abreiseAm": "Erst am {date}",
+      "showDauer": "Dauerausstattung anzeigen",
+      "showPacked": "Gepacktes anzeigen",
+      "gemeinsameEintraege": "Gemeinsame Einträge",
+      "unassigned": "Nicht zugeordnet ({count})",
+      "dauerausstattung": "Dauerausstattung",
+      "show": "Anzeigen",
+      "hide": "Ausblenden",
+      "abreiseHint": "Abreise-Einträge erscheinen am Abreisetag.",
+      "gepacktes": "Gepacktes"
+    },
+    "generator": {
+      "noneSelected": "Keine Gegenstände ausgewählt",
+      "failed": "Fehler beim Generieren der Packliste",
+      "title": "Packliste automatisch generieren",
+      "standardTitle": "Standard-Gegenstände",
+      "includeStandard": "Standard-Gegenstände immer einschließen",
+      "tagsTitle": "Tags auswählen",
+      "noTags": "Noch keine Tags vorhanden. Erstellen Sie zuerst Tags im Tab „Tags“.",
+      "recentTitle": "Aus euren letzten Reisen",
+      "count": "({count}×)",
+      "tempRepeat": "„{name}“ war {count}× nur temporär – in die Ausrüstung übernehmen?",
+      "previewTitle": "Vorschau ({count} Gegenstände)",
+      "previewEmpty": "Wählen Sie Tags aus, um eine Vorschau zu sehen",
+      "generating": "Wird generiert...",
+      "add": "{count} Gegenstände hinzufügen"
+    },
+    "sonstiges": "Sonstiges",
+    "addItem": {
+      "nameRequired": "Bitte einen Namen eingeben.",
+      "kategorieRequired": "Bitte eine Kategorie wählen.",
+      "equipmentCreateFailed": "Fehler beim Anlegen in der Ausrüstung: {error}",
+      "packAddFailed": "Fehler beim Hinzufügen zur Packliste: {error}",
+      "personRequired": "Bitte mindestens eine Person auswählen.",
+      "addFailed": "Fehler beim Hinzufügen: {error}",
+      "title": "Gegenstand hinzufügen",
+      "was": "Bezeichnung *",
+      "wasPlaceholder": "z. B. Hummus, Brot...",
+      "menge": "Menge",
+      "kategorie": "Kategorie *",
+      "kategorieSuggesting": "Kategorie wird vorgeschlagen…",
+      "onPacklist": "Auf der Packliste",
+      "onlyFor": "Nur für {name}",
+      "thisProfile": "dieses Packprofil",
+      "pauschal": "Pauschal",
+      "forPersons": "Für folgende Personen",
+      "noPersons": "Keine Personen für diesen Urlaub hinterlegt.",
+      "saveToEquipment": "In Ausrüstung speichern"
+    },
+    "bulkEdit": {
+      "title": "{count, plural, one {# Eintrag bearbeiten} other {# Einträge bearbeiten}}",
+      "description": "Nur aktivierte Felder werden geändert. Alle anderen Werte bleiben pro Eintrag unverändert.",
+      "changeTransport": "Transport ändern",
+      "noTransport": "Kein Transport",
+      "changeBemerkung": "Bemerkung ändern",
+      "bemerkungMixed": "Bemerkungen gelten nur für pauschale bzw. ganze Einträge, nicht für personenbezogene Zeilen in der Auswahl.",
+      "bemerkungPlaceholder": "Neue Bemerkung (leer = entfernen)",
+      "changeAnzahl": "Anzahl ändern",
+      "anzahlHint": "Setzt für alle ausgewählten Einträge dieselbe Anzahl – individuelle Werte gehen verloren.",
+      "apply": "Änderungen übernehmen"
+    },
+    "editItem": {
+      "title": "Packlisten-Eintrag bearbeiten",
+      "titlePerson": "Anzahl für Mitreisenden anpassen",
+      "was": "Bezeichnung",
+      "wasPlaceholder": "Name des Gegenstands",
+      "kategorie": "Kategorie",
+      "anzahl": "Anzahl",
+      "fromRule": "Aus Regel: {rule}",
+      "weightPerson": "Gewicht für diese Person (Stück)",
+      "weightVacation": "Gewicht für diesen Urlaub (Stück)",
+      "equipmentWeight": "Ausrüstung: {weight}",
+      "overrideFromStandard": "Gewicht weicht vom Standard ({weight}) ab.",
+      "overridePerson": "Für diese Person ist ein eigenes Gewicht gesetzt.",
+      "overrideFromEquipment": "Gewicht weicht von der Ausrüstung ({weight}) ab.",
+      "overrideVacation": "Für diesen Urlaub ist ein eigenes Gewicht gesetzt.",
+      "resetStandard": "Auf Standard zurücksetzen",
+      "resetEquipment": "Auf Ausrüstungswert zurücksetzen",
+      "bemerkung": "Bemerkung (optional)",
+      "bemerkungPlaceholder": "z.B. nur für Wanderungen",
+      "transport": "Transport",
+      "noTransport": "Kein Transport",
+      "noTransportHint": "Beim Anlegen/Generieren ohne Zuordnung – bitte ein Transportmittel wählen.",
+      "updating": "Wird aktualisiert..."
+    },
+    "addEquipment": {
+      "title": "Gegenstände hinzufügen",
+      "new": "Neu",
+      "searchPlaceholder": "Suche nach Gegenständen...",
+      "noMatches": "Keine Gegenstände gefunden",
+      "allOnList": "Alle Gegenstände sind bereits auf der Packliste",
+      "createNew": "Neu anlegen",
+      "categoryCount": "{name} ({count})",
+      "adding": "Wird hinzugefügt...",
+      "add": "{count, plural, one {# Gegenstand hinzufügen} other {# Gegenstände hinzufügen}}"
+    },
+    "header": {
+      "profile": "Packprofil",
+      "recommendation": "Empfehlung{distance}: <strong>{name}</strong>",
+      "distance": " in ca. {km} km"
+    },
+    "page": {
+      "alleOptionHint": "Übersicht Ihres Haushalts",
+      "fallbackTitle": "Packliste",
+      "allAlreadyOnList": "Alle ausgewählten Gegenstände sind bereits in der Packliste.",
+      "noVacationSelected": "Kein Urlaub gewählt",
+      "nothingToAdd": "Keine Gegenstände zum Ergänzen",
+      "notInEquipment": "Gegenstand nicht in der Ausrüstung gefunden",
+      "allSuggestedOnList": "Alle vorgeschlagenen Gegenstände sind bereits auf der Packliste.",
+      "alternativeNotSaved": "Die Alternative wurde nicht auf der Packliste gespeichert.",
+      "removeFailed": "Entfernen fehlgeschlagen",
+      "bulkEditFailed": "Bearbeitung fehlgeschlagen – Anzeige wurde aktualisiert",
+      "bulkDeleteFailed": "Löschen fehlgeschlagen – Anzeige wurde aktualisiert",
+      "bulkDeleteUndo": "{count, plural, one {# Eintrag von der Packliste entfernt} other {# Einträge von der Packliste entfernt}}",
+      "deleteUndo": "„{name}\" von der Packliste entfernt",
+      "assignFailed": "Zuordnung fehlgeschlagen",
+      "confirmError": "Fehler beim Bestätigen",
+      "weightOffline": "Gewicht wird synchronisiert, sobald Sie online sind.",
+      "weightSaveError": "Fehler beim Speichern des Gewichts",
+      "nameRequired": "Bitte eine Bezeichnung eingeben.",
+      "nameUpdateError": "Fehler beim Aktualisieren der Bezeichnung",
+      "replaceFailed": "Ersatz konnte nicht übernommen werden",
+      "pauschalOnlyInAll": "Pauschale Einträge können nur im Packprofil „Alle\" entfernt werden.",
+      "removeError": "Fehler beim Entfernen",
+      "addItemsError": "Fehler beim Hinzufügen der Gegenstände",
+      "loading": "Lädt…",
+      "emptyTitle": "Packliste noch leer",
+      "emptyDescriptionPlanner": "Startet mit automatischen Vorschlägen oder fügt Gegenstände manuell hinzu – dann könnt ihr entspannt abhaken.",
+      "emptyDescription": "Sobald die Liste befüllt ist, erscheinen hier eure Gegenstände zum Abhaken.",
+      "generate": "Automatisch generieren",
+      "noVacations": "Keine Urlaube vorhanden. Erstellen Sie einen neuen Urlaub über die Navigation!",
+      "deleteConfirm": {
+        "titleProfile": "Eintrag entfernen",
+        "title": "Eintrag löschen",
+        "profileNamed": "„{name}\" nur für diesen Mitreisenden von der Packliste entfernen?",
+        "named": "Möchten Sie „{name}\" wirklich aus der Packliste entfernen?",
+        "profile": "Diesen Eintrag nur für diesen Mitreisenden entfernen?",
+        "plain": "Möchten Sie diesen Eintrag wirklich aus der Packliste entfernen?"
+      }
+    }
+  },
+  "photoLightbox": {
+    "title": "Foto Vollansicht",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto"
+  },
+  "print": {
+    "print": "Drucken / PDF",
+    "options": "Druckoptionen",
+    "preset": "Voreinstellung",
+    "customSelection": "Eigene Auswahl",
+    "deletePreset": "Voreinstellung „{name}“ löschen",
+    "presetName": "Name",
+    "savePreset": "Als Voreinstellung speichern",
+    "builtinPreset": {
+      "standard": "Standard",
+      "beladen": "Beladen",
+      "kinder": "Kinder",
+      "abreisetag": "Abreisetag",
+      "abhaken": "Zum Abhaken"
+    },
+    "columns": "Spalten",
+    "oneColumn": "Einspaltig",
+    "twoColumns": "Zweispaltig",
+    "blankLines": "Leerzeilen je Abschnitt",
+    "none": "Keine",
+    "large": "Große Schrift",
+    "personCheckboxes": "Checkbox pro Person",
+    "onlyOpen": "Nur Offenes",
+    "pageLoading": "Druckansicht wird geladen",
+    "view": {
+      "page": "Seite",
+      "empty": "Nichts zu drucken.",
+      "stand": "Stand {date}",
+      "progress": {
+        "packliste": "{done} von {total} gepackt ({percent} %)",
+        "checkliste": "{done} von {total} erledigt ({percent} %)"
+      }
     }
   }
 }

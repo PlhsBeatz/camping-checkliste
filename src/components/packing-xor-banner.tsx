@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,10 +18,6 @@ import {
   type XorConflict,
 } from '@/lib/packing-alternatives'
 import { fetchAndCacheAlternativeGroups } from '@/lib/offline-sync'
-
-function keepBothLabel(optionCount: number): string {
-  return optionCount <= 2 ? 'Trotzdem beides mitnehmen' : 'Trotzdem alle behalten'
-}
 
 const IGNORE_STORAGE_PREFIX = 'camping:packliste-xor-ignoriert:'
 
@@ -73,7 +70,7 @@ async function postXorIgnore(vacationId: string, gruppeId: string): Promise<void
   })
   const json = (await res.json()) as { success?: boolean; error?: string }
   if (!res.ok || json.success === false) {
-    throw new Error(json.error ?? 'Ignorieren fehlgeschlagen')
+    throw new Error(json.error ?? '')
   }
 }
 
@@ -85,7 +82,7 @@ async function deleteXorIgnore(vacationId: string, gruppeId: string): Promise<vo
   })
   const json = (await res.json()) as { success?: boolean; error?: string }
   if (!res.ok || json.success === false) {
-    throw new Error(json.error ?? 'Ignorieren konnte nicht zurückgesetzt werden')
+    throw new Error(json.error ?? '')
   }
 }
 
@@ -104,6 +101,8 @@ export function PackingXorBanner({
   onRemoveGegenstandIds?: (gegenstandIds: string[]) => Promise<void> | void
   onDismissReplacement?: () => void
 }) {
+  const t = useTranslations('packliste.xor')
+  const tc = useTranslations('common')
   const [groups, setGroups] = useState<AlternativeGroup[]>([])
   const [groupsReady, setGroupsReady] = useState(false)
   const [ignoredIds, setIgnoredIds] = useState<string[]>([])
@@ -401,9 +400,7 @@ export function PackingXorBanner({
     } catch (error) {
       console.error('XOR-Alternative hinzufügen:', error)
       setAddError(
-        error instanceof Error
-          ? error.message
-          : 'Die Alternative konnte nicht auf die Packliste.'
+        error instanceof Error && error.message ? error.message : t('addFailed')
       )
     } finally {
       setAdding(false)
@@ -453,7 +450,7 @@ export function PackingXorBanner({
     } catch (error) {
       console.error('XOR-Auswahl anwenden:', error)
       setResolveError(
-        error instanceof Error ? error.message : 'Die Auswahl konnte nicht übernommen werden.'
+        error instanceof Error && error.message ? error.message : t('applyFailed')
       )
     } finally {
       setResolving(false)
@@ -484,9 +481,7 @@ export function PackingXorBanner({
       setIndex(previousIndex)
       setResolverOpen(true)
       setResolveError(
-        error instanceof Error
-          ? error.message
-          : 'Die Bestätigung konnte nicht gespeichert werden. Bitte erneut versuchen.'
+        error instanceof Error && error.message ? error.message : t('ignoreFailed')
       )
     } finally {
       setResolving(false)
@@ -511,17 +506,14 @@ export function PackingXorBanner({
         onOpenChange={(open) => {
           if (!open) skipRemainingThisVisit()
         }}
-        title="Beides mitnehmen?"
-        description={total > 1 ? `${step} von ${total}` : undefined}
+        title={t('title')}
+        description={total > 1 ? t('step', { step, total }) : undefined}
       >
         {current && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Du nimmst normalerweise nur eines davon mit. Wähle aus, was auf der Packliste bleiben
-              soll.
-              {current.suggestedKeepOptionIndex != null ? (
-                <> Der gerade hinzugefügte Eintrag ist vorausgewählt.</>
-              ) : null}
+              {t('hint')}
+              {current.suggestedKeepOptionIndex != null ? t('preselected') : null}
             </p>
             <ul className="space-y-2">
               {current.options.map((option) => {
@@ -581,7 +573,7 @@ export function PackingXorBanner({
                             <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
                           ) : null}
                           <span className="min-w-0 truncate">
-                            {willRemove ? 'Wird von der Packliste entfernt' : 'Bleibt auf der Packliste'}
+                            {willRemove ? t('willRemove') : t('willKeep')}
                           </span>
                         </span>
                       </label>
@@ -603,7 +595,7 @@ export function PackingXorBanner({
                 disabled={resolving || !canKeepAll}
                 onClick={() => void ignoreCurrent()}
               >
-                {keepBothLabel(current.options.length)}
+                {t('keepAll', { count: current.options.length })}
               </Button>
               <Button
                 type="button"
@@ -611,7 +603,7 @@ export function PackingXorBanner({
                 disabled={resolving || !canContinue || !onRemoveGegenstandIds}
                 onClick={() => void applyKeepSelection()}
               >
-                {resolving ? 'Speichert…' : isLast ? 'Fertig' : 'Weiter'}
+                {resolving ? tc('saving') : isLast ? tc('done') : t('next')}
               </Button>
             </div>
           </div>
@@ -623,10 +615,10 @@ export function PackingXorBanner({
         onOpenChange={(open) => {
           if (!open) closeReplacement()
         }}
-        title="Alternative ergänzen?"
+        title={t('replacementTitle')}
         description={
           replacement
-            ? `„${replacement.removed_was}“ ist nicht mehr auf der Packliste.`
+            ? t('replacementDescription', { name: replacement.removed_was })
             : undefined
         }
       >
@@ -634,8 +626,8 @@ export function PackingXorBanner({
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
               {replacement.suggest.length > 1
-                ? 'Diese Teile gehören zusammen und werden gemeinsam aufgenommen:'
-                : 'Stattdessen aufnehmen:'}
+                ? t('together')
+                : t('instead')}
             </p>
             <ul className="rounded-lg border bg-muted/30 divide-y">
               {replacement.suggest.map((s) => (
@@ -657,7 +649,7 @@ export function PackingXorBanner({
                 disabled={adding}
                 onClick={closeReplacement}
               >
-                Nicht jetzt
+                {tc('notNow')}
               </Button>
               <Button
                 type="button"
@@ -665,7 +657,7 @@ export function PackingXorBanner({
                 disabled={adding || !onAddEquipmentIds}
                 onClick={() => void addReplacement()}
               >
-                {adding ? 'Fügt hinzu…' : 'Auf die Packliste'}
+                {adding ? t('adding') : t('add')}
               </Button>
             </div>
           </div>

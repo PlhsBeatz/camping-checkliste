@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /**
  * Druckansicht der Packliste (#257, #325): /packliste/druck?urlaub=<id>
  * Ohne App-Menü (bewusste Ausnahme wie Login) – Optionen mit Live-Vorschau,
@@ -28,6 +29,7 @@ import {
   BUILTIN_PACKLISTE_PRESETS,
   DEFAULT_PACKLISTE_PRINT_OPTIONS,
   buildPacklistePrint,
+  type PacklistePrintLabels,
   packlisteGruppen,
   packlistePersonen,
   type AbreisetagMode,
@@ -38,6 +40,9 @@ import type { PackingItem } from '@/lib/db/types'
 const ALLE = '__alle__'
 
 function DruckInner() {
+  const t = useTranslations('packliste.druck')
+  const tp = useTranslations('print')
+  const tpl = useTranslations('packliste')
   const vacationId = useSearchParams().get('urlaub')
   const vacationsQuery = useVacationsQuery()
   const mitreisendeQuery = useMitreisendeQuery()
@@ -74,8 +79,8 @@ function DruckInner() {
   }, [mitreisendeQuery.data])
   const personen = useMemo(() => (items ? packlistePersonen(items) : []), [items])
   const gruppen = useMemo(
-    () => (items ? packlisteGruppen(items, personGruppe, gruppenNamen) : []),
-    [items, personGruppe, gruppenNamen]
+    () => (items ? packlisteGruppen(items, personGruppe, gruppenNamen, t('gruppeFallback')) : []),
+    [items, personGruppe, gruppenNamen, t]
   )
   // Gespeicherte Filter auf Personen/Gruppen anderer Urlaube ignorieren
   const personId = o.personId && personen.some((p) => p.id === o.personId) ? o.personId : null
@@ -87,6 +92,17 @@ function DruckInner() {
     [equipmentQuery.data]
   )
 
+  const labels = useMemo<PacklistePrintLabels>(
+    () => ({
+      abreisetag: t('section.abreisetag'),
+      gemeinsam: t('section.gemeinsam'),
+      festInstalliert: t('section.festInstalliert'),
+      ohneTransport: t('section.ohneTransport'),
+      sonstiges: tpl('sonstiges'),
+    }),
+    [t, tpl]
+  )
+
   const doc = useMemo(
     () =>
       vacation && items
@@ -94,10 +110,10 @@ function DruckInner() {
             vacation,
             items,
             { ...o, personId, gruppeId },
-            { personGruppe, festInstalliert }
+            { personGruppe, festInstalliert, labels }
           )
         : null,
-    [vacation, items, o, personId, gruppeId, personGruppe, festInstalliert]
+    [vacation, items, o, personId, gruppeId, personGruppe, festInstalliert, labels]
   )
 
   const backHref = vacationId
@@ -106,17 +122,17 @@ function DruckInner() {
 
   let content: React.ReactNode
   if (!vacationId) {
-    content = <p className="text-sm text-muted-foreground">Kein Urlaub ausgewählt.</p>
+    content = <p className="text-sm text-muted-foreground">{t('keineAuswahl')}</p>
   } else if (itemsQuery.isError || (vacationsQuery.isFetched && !vacation)) {
-    content = <p className="text-sm text-destructive">Packliste konnte nicht geladen werden.</p>
+    content = <p className="text-sm text-destructive">{t('loadFailed')}</p>
   } else if (!doc) {
-    content = <ListSkeleton rows={8} label="Packliste wird geladen" />
+    content = <ListSkeleton rows={8} label={t('loading')} />
   } else {
     content = (
       <PrintDocumentView
         doc={doc}
         layout={o}
-        emptyText={doc.total === 0 ? 'Die Packliste ist noch leer.' : 'Nichts Offenes mehr.'}
+        emptyText={doc.total === 0 ? t('leer') : t('allesGepackt')}
       />
     )
   }
@@ -126,7 +142,7 @@ function DruckInner() {
       <div className="mx-auto max-w-4xl px-4 py-4 space-y-6 print:p-0 print:max-w-none">
         <PrintControls
           backHref={backHref}
-          backLabel="Zur Packliste"
+          backLabel={t('back')}
           presets={presets.presets}
           activePresetId={presets.activePresetId}
           onApplyPreset={presets.applyPreset}
@@ -137,65 +153,65 @@ function DruckInner() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <PrintSelect<PacklisteGroupBy>
               id="print-group"
-              label="Gruppieren nach"
+              label={t('groupBy')}
               value={o.groupBy}
               onChange={(groupBy) => presets.setOptions({ groupBy })}
               options={[
-                { value: 'kategorie', label: 'Kategorie' },
-                { value: 'transport', label: 'Transportmittel' },
-                { value: 'person', label: 'Person' },
+                { value: 'kategorie', label: t('groupByOption.kategorie') },
+                { value: 'transport', label: t('groupByOption.transport') },
+                { value: 'person', label: t('groupByOption.person') },
               ]}
             />
             <PrintSelect
               id="print-person"
-              label="Mitreisende"
+              label={t('mitreisende')}
               value={personId ?? ALLE}
               onChange={(v) => presets.setOptions({ personId: v === ALLE ? null : v })}
               options={[
-                { value: ALLE, label: 'Alle' },
+                { value: ALLE, label: t('alle') },
                 ...personen.map((p) => ({ value: p.id, label: p.name })),
               ]}
             />
             {gruppen.length > 1 && (
               <PrintSelect
                 id="print-gruppe"
-                label="Verantwortliche Gruppe"
+                label={t('gruppe')}
                 value={gruppeId ?? ALLE}
                 onChange={(v) => presets.setOptions({ gruppeId: v === ALLE ? null : v })}
                 options={[
-                  { value: ALLE, label: 'Alle Gruppen' },
+                  { value: ALLE, label: t('alleGruppen') },
                   ...gruppen.map((g) => ({ value: g.id, label: g.name })),
                 ]}
               />
             )}
             <PrintSelect<AbreisetagMode>
               id="print-abreise"
-              label="Erst am Abreisetag"
+              label={t('abreisetag')}
               value={o.abreisetag}
               onChange={(abreisetag) => presets.setOptions({ abreisetag })}
               options={[
-                { value: 'abschnitt', label: 'Eigener Abschnitt' },
-                { value: 'gemischt', label: 'In der Liste' },
-                { value: 'nur', label: 'Nur Abreisetag' },
+                { value: 'abschnitt', label: t('abreisetagOption.abschnitt') },
+                { value: 'gemischt', label: t('abreisetagOption.gemischt') },
+                { value: 'nur', label: t('abreisetagOption.nur') },
               ]}
             />
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <PrintSwitch
               id="print-open"
-              label="Nur Offenes"
+              label={tp('onlyOpen')}
               checked={o.onlyOpen}
               onChange={(onlyOpen) => presets.setOptions({ onlyOpen })}
             />
             <PrintSwitch
               id="print-immer"
-              label="„Immer gepackt“ ausblenden"
+              label={t('hideImmerGepackt')}
               checked={o.hideImmerGepackt}
               onChange={(hideImmerGepackt) => presets.setOptions({ hideImmerGepackt })}
             />
             <PrintSwitch
               id="print-fest"
-              label="Fest Installiertes anhängen"
+              label={t('showFestInstalliert')}
               checked={o.showFestInstalliert}
               onChange={(showFestInstalliert) => presets.setOptions({ showFestInstalliert })}
             />
@@ -216,8 +232,9 @@ function DruckInner() {
 }
 
 export default function PacklisteDruckPage() {
+  const tp = useTranslations('print')
   return (
-    <Suspense fallback={<BrandSpinner label="Druckansicht wird geladen" />}>
+    <Suspense fallback={<BrandSpinner label={tp('pageLoading')} />}>
       <DruckInner />
     </Suspense>
   )

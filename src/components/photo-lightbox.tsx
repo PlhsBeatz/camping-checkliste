@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   useCallback,
   useEffect,
@@ -45,6 +46,8 @@ export function PhotoLightbox({
   onOpenIdChange: (id: string | null) => void
   imageSrc: (fotoId: string) => string
 }) {
+  const t = useTranslations('photoLightbox')
+  const tc = useTranslations('common')
   const lightboxTouchRef = useRef<{ x: number; y: number } | null>(null)
   const lightboxSwipeNavRef = useRef<'next' | 'prev' | null>(null)
   /** h/v = Wischen (Navigation/Schließen), zoom = Pinch bzw. Verschieben im Zoom */
@@ -294,7 +297,7 @@ export function PhotoLightbox({
         }}
         onPointerDownOutside={(e) => e.preventDefault()}
       >
-        <DialogTitle className="sr-only">Foto Vollansicht</DialogTitle>
+        <DialogTitle className="sr-only">{t('title')}</DialogTitle>
         {openId ? (
           <div
             className="flex h-dvh w-screen flex-col"
@@ -315,7 +318,7 @@ export function PhotoLightbox({
             <button
               type="button"
               className="absolute right-4 top-4 z-[60] flex h-10 w-10 items-center justify-center rounded-md bg-primary text-white shadow-md outline-none ring-offset-2 ring-offset-black/90 transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-white/70"
-              aria-label="Schließen"
+              aria-label={tc('close')}
               onClick={(e) => {
                 e.stopPropagation()
                 closeLightbox()
@@ -522,7 +525,7 @@ export function PhotoLightbox({
                 {fotos.length > 1 && (
                   <button
                     type="button"
-                    aria-label="Vorheriges Foto"
+                    aria-label={t('previous')}
                     disabled={lightboxIndex <= 0}
                     className="absolute left-1 top-1/2 z-[55] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-md outline-none transition-opacity hover:bg-black/55 focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-25 md:left-3"
                     onClick={() => goLightboxPrev()}
@@ -563,7 +566,7 @@ export function PhotoLightbox({
                 {fotos.length > 1 && (
                   <button
                     type="button"
-                    aria-label="Nächstes Foto"
+                    aria-label={t('next')}
                     disabled={lightboxIndex < 0 || lightboxIndex >= fotos.length - 1}
                     className="absolute right-1 top-1/2 z-[55] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-md outline-none transition-opacity hover:bg-black/55 focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-25 md:right-3"
                     onClick={() => goLightboxNext()}

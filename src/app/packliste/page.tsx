@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PackingList } from '@/components/packing-list-enhanced'
@@ -85,8 +86,7 @@ import {
   applyPersonDeleteToSnapshot,
   buildPackingItemRestorePayload,
   clonePackingItemSnapshot,
-  formatBulkDeleteUndoMessage,
-  formatDeleteUndoMessage,
+  truncateForDeleteUndoToast,
   mergeMitreisendeBack,
   restoreItemsInList,
   type ShowPackListUndoToast,
@@ -123,6 +123,17 @@ const PAUSCHAL_ASSIGN_FLUSH_MS = 350
 const PAUSCHAL_ASSIGN_BATCH_SIZE = 40
 
 function HomeContent() {
+  const t = useTranslations('packliste.page')
+  const tc = useTranslations('common')
+  const tx = useTranslations('packliste.xor')
+  const ta = useTranslations('packliste.addItem')
+  const tae = useTranslations('packliste.addEquipment')
+  /** „Meldung: Detail“ – ohne Detail „Unbekannt“ wie bisher */
+  const withDetail = useCallback(
+    (message: string, detail?: string | null) =>
+      tc('withDetail', { message, detail: detail ?? tc('unknown') }),
+    [tc]
+  )
   const { user, canSelectOtherProfiles, canAccessConfig, gepacktRequiresParentApproval, canEditPauschalEntries } = useAuth()
   const { mutate } = useOptimisticMutation()
 
@@ -171,7 +182,7 @@ function HomeContent() {
     () => new Set(packProfileScopeMitreisende.map((m) => m.id)),
     [packProfileScopeMitreisende]
   )
-  const alleOptionHint = 'Übersicht Ihres Haushalts'
+  const alleOptionHint = t('alleOptionHint')
   const sidebarVacationMitreisende = useMemo(() => {
     if (user && canPackForAll(user)) return vacationMitreisende
     return packProfileScopeMitreisende
@@ -763,14 +774,14 @@ function HomeContent() {
     const today = new Date().toISOString().slice(0, 10)
     return {
       id: selectedVacationId,
-      titel: 'Packliste',
+      titel: t('fallbackTitle'),
       startdatum: today,
       enddatum: today,
       reiseziel_name: '',
       created_at: today,
       packliste_default_ansicht: 'packliste',
     }
-  }, [selectedVacationId, vacations])
+  }, [selectedVacationId, vacations, t])
 
   const currentVacationRef = useRef(currentVacation)
   currentVacationRef.current = currentVacation
@@ -935,7 +946,7 @@ function HomeContent() {
 
     if (toAdd.length === 0) {
       pendingMutationsRef.current -= 1
-      alert('Alle ausgewählten Gegenstände sind bereits in der Packliste.')
+      alert(t('allAlreadyOnList'))
       return
     }
 
@@ -1026,12 +1037,12 @@ function HomeContent() {
       const vacationId = selectedVacationIdRef.current
       const vacation = currentVacationRef.current
       if (!vacationId || !vacation) {
-        throw new Error('Kein Urlaub gewählt')
+        throw new Error(t('noVacationSelected'))
       }
 
       const uniqueIds = [...new Set(gegenstandIds.filter(Boolean))]
       if (uniqueIds.length === 0) {
-        throw new Error('Keine Gegenstände zum Ergänzen')
+        throw new Error(t('nothingToAdd'))
       }
 
       const catalog = new Map(equipmentItemsRef.current.map((item) => [item.id, item]))
@@ -1049,7 +1060,7 @@ function HomeContent() {
           }
         }
         if (!item) {
-          throw new Error('Gegenstand nicht in der Ausrüstung gefunden')
+          throw new Error(t('notInEquipment'))
         }
         resolved.push(item)
       }
@@ -1061,7 +1072,7 @@ function HomeContent() {
       )
       const toAdd = resolved.filter((item) => !alreadyPacked.has(item.id))
       if (toAdd.length === 0) {
-        throw new Error('Alle vorgeschlagenen Gegenstände sind bereits auf der Packliste.')
+        throw new Error(t('allSuggestedOnList'))
       }
 
       const items = toAdd.map((item) => {
@@ -1084,10 +1095,10 @@ function HomeContent() {
         })
         const batchData = (await res.json()) as ApiResponse<{ added: number; total: number }>
         if (!res.ok || !batchData.success) {
-          throw new Error(batchData.error ?? 'Die Alternative konnte nicht auf die Packliste.')
+          throw new Error(batchData.error ?? tx('addFailed'))
         }
         if (!batchData.data?.added) {
-          throw new Error('Die Alternative konnte nicht auf die Packliste.')
+          throw new Error(tx('addFailed'))
         }
 
         const refreshRes = await fetch(`/api/packing-items?vacationId=${vacationId}`, {
@@ -1101,7 +1112,7 @@ function HomeContent() {
           )
           const missingAfter = toAdd.filter((item) => !packed.has(item.id))
           if (missingAfter.length > 0) {
-            throw new Error('Die Alternative wurde nicht auf der Packliste gespeichert.')
+            throw new Error(t('alternativeNotSaved'))
           }
         }
         setPacklistSearchQuery('')
@@ -1109,14 +1120,14 @@ function HomeContent() {
         pendingMutationsRef.current -= 1
       }
     },
-    [applyPackingItemsFromFetch, packingItemsRef, pendingMutationsRef]
+    [applyPackingItemsFromFetch, packingItemsRef, pendingMutationsRef, t, tx]
   )
 
   const removeGegenstandIdsFromPackingList = useCallback(
     async (gegenstandIds: string[]) => {
       const vacationId = selectedVacationIdRef.current
       if (!vacationId) {
-        throw new Error('Kein Urlaub gewählt')
+        throw new Error(t('noVacationSelected'))
       }
       const unique = [...new Set(gegenstandIds.filter(Boolean))]
       const ids = packingItemsRef.current
@@ -1137,7 +1148,7 @@ function HomeContent() {
           })
           const data = (await res.json()) as ApiResponse<{ deleted?: number; failed?: number }>
           if (!res.ok || data.success === false) {
-            throw new Error(data.error ?? 'Entfernen fehlgeschlagen')
+            throw new Error(data.error ?? t('removeFailed'))
           }
         }
       } catch (error) {
@@ -1147,7 +1158,7 @@ function HomeContent() {
         pendingMutationsRef.current -= 1
       }
     },
-    [persistPackingItemsUpdate, refetchPackingItemsFromServer, packingItemsRef, pendingMutationsRef]
+    [persistPackingItemsUpdate, refetchPackingItemsFromServer, packingItemsRef, pendingMutationsRef, t]
   )
 
   const executeSetItemPacked = async (itemId: string, gepackt: boolean) => {
@@ -1180,13 +1191,13 @@ function HomeContent() {
         })
         if (!result.ok && !result.queued) {
           setPackingItems(prevItems)
-          alert(result.error ?? 'Fehler beim Aktualisieren')
+          alert(result.error ?? tc('updateError'))
         }
       })
     } catch (error) {
       console.error('Failed to set packed:', error)
       setPackingItems(prevItems)
-      alert('Fehler beim Aktualisieren')
+      alert(tc('updateError'))
     } finally {
       pendingMutationsRef.current -= 1
     }
@@ -1580,7 +1591,7 @@ function HomeContent() {
       } catch (error) {
         console.error('Failed to bulk update packing items:', error)
         await refetchPackingItemsFromServer()
-        alert('Bearbeitung fehlgeschlagen – Anzeige wurde aktualisiert')
+        alert(t('bulkEditFailed'))
         return false
       } finally {
         pendingMutationsRef.current -= 1
@@ -1596,6 +1607,7 @@ function HomeContent() {
       packingItemsRef,
       pendingMutationsRef,
       setPackingItems,
+      t,
     ]
   )
 
@@ -1706,14 +1718,14 @@ function HomeContent() {
         return {
           ok: true,
           undo: {
-            message: formatBulkDeleteUndoMessage(packingItemIds.length),
+            message: t('bulkDeleteUndo', { count: packingItemIds.length }),
             action: () => executeBulkDeleteUndo(wholeItemSnapshots, personRemovalSnapshots),
           },
         }
       } catch (error) {
         console.error('Failed to bulk delete packing items:', error)
         await refetchPackingItemsFromServer()
-        alert('Löschen fehlgeschlagen – Anzeige wurde aktualisiert')
+        alert(t('bulkDeleteFailed'))
         return false
       } finally {
         pendingMutationsRef.current -= 1
@@ -1729,6 +1741,7 @@ function HomeContent() {
       executeBulkDeleteUndo,
       packingItemsRef,
       pendingMutationsRef,
+      t,
     ]
   )
 
@@ -1778,13 +1791,13 @@ function HomeContent() {
         if (!success) {
           setPackingItems(revertSnapshot)
           await refetchPackingItemsFromServer()
-          alert('Zuordnung fehlgeschlagen')
+          alert(t('assignFailed'))
         }
       } catch (error) {
         console.error('Failed to set pauschal gruppen:', error)
         setPackingItems(revertSnapshot)
         await refetchPackingItemsFromServer()
-        alert('Zuordnung fehlgeschlagen')
+        alert(t('assignFailed'))
       } finally {
         pendingMutationsRef.current -= 1
         if (pauschalAssignQueueRef.current.length === 0) {
@@ -1801,7 +1814,7 @@ function HomeContent() {
     await run.finally(() => {
       pauschalAssignFlushInFlightRef.current = null
     })
-  }, [selectedVacationId, mutate, runBulkApiMutate, refetchPackingItemsFromServer, packingItemsRef, pendingMutationsRef, setPackingItems])
+  }, [selectedVacationId, mutate, runBulkApiMutate, refetchPackingItemsFromServer, packingItemsRef, pendingMutationsRef, setPackingItems, t])
 
   const flushPauschalAssignmentQueueRef = useRef(flushPauschalAssignmentQueue)
   flushPauschalAssignmentQueueRef.current = flushPauschalAssignmentQueue
@@ -1980,12 +1993,12 @@ function HomeContent() {
       const data = (await res.json()) as ApiResponse<boolean>
       if (!data.success) {
         setPackingItems(prevItems)
-        alert('Fehler beim Bestätigen')
+        alert(t('confirmError'))
       }
     } catch (error) {
       console.error('Failed to confirm vorgemerkt:', error)
       setPackingItems(prevItems)
-      alert('Fehler beim Bestätigen')
+      alert(t('confirmError'))
     } finally {
       pendingMutationsRef.current -= 1
     }
@@ -2138,7 +2151,7 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          return { ok: false, error: data.error ?? 'Unbekannt' }
+          return { ok: false, error: data.error ?? tc('unknown') }
         }
         return { ok: true }
       } catch {
@@ -2147,17 +2160,17 @@ function HomeContent() {
             vacationId: selectedVacationId,
           })
           showOfflineToast({
-            description: 'Gewicht wird synchronisiert, sobald Sie online sind.',
+            description: t('weightOffline'),
           })
           if (optimistic) {
             applyOptimisticPackEntryWeight(body.packEntryId, optimistic)
           }
           return { ok: true, offline: true }
         }
-        return { ok: false, error: 'Netzwerkfehler' }
+        return { ok: false, error: tc('networkError') }
       }
     },
-    [selectedVacationId, applyOptimisticPackEntryWeight]
+    [selectedVacationId, applyOptimisticPackEntryWeight, t, tc]
   )
 
   const handleResetPackEntryWeight = async () => {
@@ -2191,7 +2204,7 @@ function HomeContent() {
         }
       )
       if (!result.ok) {
-        alert('Fehler beim Zurücksetzen: ' + (result.error ?? 'Unbekannt'))
+        alert(withDetail(tc('resetError'), result.error))
         return
       }
       if (!result.offline) {
@@ -2232,7 +2245,7 @@ function HomeContent() {
         { reset: true, mitreisenderId }
       )
       if (!result.ok) {
-        alert('Fehler beim Speichern des Gewichts: ' + (result.error ?? 'Unbekannt'))
+        alert(withDetail(t('weightSaveError'), result.error))
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2245,7 +2258,7 @@ function HomeContent() {
       { weight: parsedWeight, mitreisenderId }
     )
     if (!result.ok) {
-      alert('Fehler beim Speichern des Gewichts: ' + (result.error ?? 'Unbekannt'))
+      alert(withDetail(t('weightSaveError'), result.error))
       return false
     }
     return result.offline ? 'offline' : 'ok'
@@ -2265,7 +2278,7 @@ function HomeContent() {
         { weight: parsedWeight }
       )
       if (!result.ok) {
-        alert('Fehler beim Speichern des Gewichts: ' + (result.error ?? 'Unbekannt'))
+        alert(withDetail(t('weightSaveError'), result.error))
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2278,7 +2291,7 @@ function HomeContent() {
       if (item.einzelgewicht_override == null) return 'ok'
       const result = await patchPackEntryWeight({ packEntryId, reset: true }, { reset: true })
       if (!result.ok) {
-        alert('Fehler beim Speichern des Gewichts: ' + (result.error ?? 'Unbekannt'))
+        alert(withDetail(t('weightSaveError'), result.error))
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2291,7 +2304,7 @@ function HomeContent() {
       { weight: parsedWeight }
     )
     if (!result.ok) {
-      alert('Fehler beim Speichern des Gewichts: ' + (result.error ?? 'Unbekannt'))
+      alert(withDetail(t('weightSaveError'), result.error))
       return false
     }
     return result.offline ? 'offline' : 'ok'
@@ -2351,18 +2364,18 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert('Fehler beim Aktualisieren: ' + (data.error ?? 'Unbekannt'))
+          alert(withDetail(tc('updateError'), data.error))
           return
         }
         if (item.is_temporaer) {
           const newWas = packingItemForm.was.trim()
           if (!newWas) {
-            alert('Bitte eine Bezeichnung eingeben.')
+            alert(t('nameRequired'))
             return
           }
           const kid = packingItemForm.kategorieId.trim()
           if (!kid) {
-            alert('Bitte eine Kategorie wählen.')
+            alert(ta('kategorieRequired'))
             return
           }
           const resWas = await fetch('/api/packing-items', {
@@ -2376,7 +2389,7 @@ function HomeContent() {
           })
           const dataWas = (await resWas.json()) as ApiResponse<boolean>
           if (!dataWas.success) {
-            alert('Fehler beim Aktualisieren der Bezeichnung: ' + (dataWas.error ?? 'Unbekannt'))
+            alert(withDetail(t('nameUpdateError'), dataWas.error))
             return
           }
         }
@@ -2398,12 +2411,12 @@ function HomeContent() {
         if (item?.is_temporaer) {
           const newWas = packingItemForm.was.trim()
           if (!newWas) {
-            alert('Bitte eine Bezeichnung eingeben.')
+            alert(t('nameRequired'))
             return
           }
           const kid = packingItemForm.kategorieId.trim()
           if (!kid) {
-            alert('Bitte eine Kategorie wählen.')
+            alert(ta('kategorieRequired'))
             return
           }
           editPayload.was = newWas
@@ -2416,7 +2429,7 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert('Fehler beim Aktualisieren: ' + data.error)
+          alert(withDetail(tc('updateError'), data.error))
           return
         }
       }
@@ -2436,7 +2449,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to update packing item:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(tc('updateError'))
     } finally {
       pendingMutationsRef.current -= 1
       setIsLoading(false)
@@ -2485,14 +2498,14 @@ function HomeContent() {
       })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!res.ok || !data.success || data.data === false) {
-        alert(data.error ?? 'Ersatz konnte nicht übernommen werden')
+        alert(data.error ?? t('replaceFailed'))
         await refetchPackingItemsFromServer()
         return
       }
       await refetchPackingItemsFromServer()
     } catch (error) {
       console.error('Failed to replace packing item with successor:', error)
-      alert('Ersatz konnte nicht übernommen werden')
+      alert(t('replaceFailed'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2520,7 +2533,7 @@ function HomeContent() {
     // wenn der Benutzer keine Berechtigung für pauschale Einträge hat.
     // Ausnahme: temporäre/„temp-like“ Einträge, die aus jedem Profil löschbar sein sollen.
     if (forMitreisenderId && isPauschal && !isTempLike && !canEditPauschalEntries) {
-      alert('Pauschale Einträge können nur im Packprofil „Alle" entfernt werden.')
+      alert(t('pauschalOnlyInAll'))
       return
     }
 
@@ -2591,12 +2604,12 @@ function HomeContent() {
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
           failed = true
-          alert('Fehler beim Entfernen: ' + (data.error ?? 'Unbekannt'))
+          alert(withDetail(t('removeError'), data.error))
         }
       }
       if (!failed) {
         showDeleteUndoToast(
-          formatDeleteUndoMessage(displayName),
+          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete,
             removedRows,
@@ -2606,7 +2619,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to remove from packing item:', error)
-      alert('Fehler beim Entfernen')
+      alert(t('removeError'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2641,13 +2654,13 @@ function HomeContent() {
         )
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert('Fehler beim Entfernen: ' + (data.error ?? 'Unbekannt'))
+          alert(withDetail(t('removeError'), data.error))
           await refetchPackingItemsFromServer()
           return
         }
 
         showDeleteUndoToast(
-          formatDeleteUndoMessage(displayName),
+          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete,
             removedRows,
@@ -2660,7 +2673,7 @@ function HomeContent() {
         const res = await fetch(`/api/packing-items?id=${id}`, { method: 'DELETE' })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert('Fehler beim Löschen: ' + (data.error ?? 'Unbekannt'))
+          alert(withDetail(tc('deleteError'), data.error))
           await refetchPackingItemsFromServer()
           return
         }
@@ -2670,7 +2683,7 @@ function HomeContent() {
         }
 
         showDeleteUndoToast(
-          formatDeleteUndoMessage(displayName),
+          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete: null,
             removedRows: [],
@@ -2680,7 +2693,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to delete packing item:', error)
-      alert('Fehler beim Löschen')
+      alert(tc('deleteError'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2862,7 +2875,7 @@ function HomeContent() {
       setSearchTerm('')
     } catch (error) {
       console.error('Failed to add equipment items:', error)
-      alert('Fehler beim Hinzufügen der Gegenstände')
+      alert(t('addItemsError'))
     } finally {
       pendingMutationsRef.current -= 1
       setIsLoading(false)
@@ -2933,7 +2946,7 @@ function HomeContent() {
       <PageShell bare contentClassName={packlisteContentClassName}>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-muted-foreground text-center">Lädt…</p>
+            <p className="text-muted-foreground text-center">{t('loading')}</p>
           </CardContent>
         </Card>
       </PageShell>
@@ -2978,7 +2991,7 @@ function HomeContent() {
           {currentVacation && canSelectOtherProfiles && !bulkSelectionActive && (
             <BrandFab
               onClick={() => setShowAddItemDialog(true)}
-              aria-label="Gegenstände hinzufügen"
+              aria-label={tae('title')}
               offsetPackSidebar
             />
           )}
@@ -3023,11 +3036,11 @@ function HomeContent() {
                   illustration={
                     <PacklistEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
                   }
-                  title="Packliste noch leer"
+                  title={t('emptyTitle')}
                   description={
                     canSelectOtherProfiles
-                      ? 'Startet mit automatischen Vorschlägen oder fügt Gegenstände manuell hinzu – dann könnt ihr entspannt abhaken.'
-                      : 'Sobald die Liste befüllt ist, erscheinen hier eure Gegenstände zum Abhaken.'
+                      ? t('emptyDescriptionPlanner')
+                      : t('emptyDescription')
                   }
                 >
                   {canSelectOtherProfiles && (
@@ -3037,7 +3050,7 @@ function HomeContent() {
                       className="bg-primary hover:bg-primary/90"
                     >
                       <Sparkles className="h-4 w-4 mr-2" />
-                      Automatisch generieren
+                      {t('generate')}
                     </Button>
                   )}
                 </BrandEmptyState>
@@ -3134,7 +3147,7 @@ function HomeContent() {
             <Card>
               <CardContent className="pt-6">
                 <p className="text-muted-foreground text-center">
-                  Keine Urlaube vorhanden. Erstellen Sie einen neuen Urlaub über die Navigation!
+                  {t('noVacations')}
                 </p>
               </CardContent>
             </Card>
@@ -3168,17 +3181,21 @@ function HomeContent() {
           <ConfirmDialog
             open={!!deletePackingItemConfirm}
             onOpenChange={(open) => !open && setDeletePackingItemConfirm(null)}
-            title={deletePackingItemConfirm?.isProfileDelete ? 'Eintrag entfernen' : 'Eintrag löschen'}
+            title={
+              deletePackingItemConfirm?.isProfileDelete
+                ? t('deleteConfirm.titleProfile')
+                : t('deleteConfirm.title')
+            }
             description={
               deletePackingItemConfirm?.itemName
                 ? deletePackingItemConfirm.isProfileDelete
-                  ? `„${deletePackingItemConfirm.itemName}" nur für diesen Mitreisenden von der Packliste entfernen?`
-                  : `Möchten Sie „${deletePackingItemConfirm.itemName}" wirklich aus der Packliste entfernen?`
+                  ? t('deleteConfirm.profileNamed', { name: deletePackingItemConfirm.itemName })
+                  : t('deleteConfirm.named', { name: deletePackingItemConfirm.itemName })
                 : deletePackingItemConfirm?.isProfileDelete
-                  ? 'Diesen Eintrag nur für diesen Mitreisenden entfernen?'
-                  : 'Möchten Sie diesen Eintrag wirklich aus der Packliste entfernen?'
+                  ? t('deleteConfirm.profile')
+                  : t('deleteConfirm.plain')
             }
-            confirmLabel={deletePackingItemConfirm?.isProfileDelete ? 'Entfernen' : 'Löschen'}
+            confirmLabel={deletePackingItemConfirm?.isProfileDelete ? tc('remove') : tc('delete')}
             onConfirm={executeDeletePackingItem}
             isLoading={isLoading}
           />

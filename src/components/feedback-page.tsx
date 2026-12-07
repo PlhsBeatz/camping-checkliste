@@ -437,7 +437,7 @@ export function FeedbackPage() {
               disabled={promptSaving}
               onClick={dismissNotifyPrompt}
             >
-              {t('prompt.notNow')}
+              {tc('notNow')}
             </Button>
             <Button
               type="button"

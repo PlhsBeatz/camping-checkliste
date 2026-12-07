@@ -492,7 +492,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       }
     } catch (error) {
       console.error('Failed to save tag category:', error)
-      alert(t('saveFailed'))
+      alert(tc('saveError'))
     } finally {
       setIsLoading(false)
     }

@@ -32,8 +32,8 @@ export interface PrintSection {
 export interface PrintDocument {
   title: string
   subtitle: string | null
-  /** z. B. „gepackt“ / „erledigt“ */
-  doneLabel: string
+  /** Art des Dokuments – bestimmt den Fortschrittstext („gepackt“ / „erledigt“) */
+  kind: 'packliste' | 'checkliste'
   total: number
   done: number
   sections: PrintSection[]

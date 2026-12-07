@@ -9,6 +9,7 @@ import { CheckSquare, Square } from 'lucide-react'
 import type { PrintDocument, PrintEntry, PrintLayout } from '@/lib/print-document'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/i18n/format'
+import { useTranslations } from 'next-intl'
 
 type Props = {
   doc: PrintDocument
@@ -17,11 +18,11 @@ type Props = {
   emptyText?: string
 }
 
-const PAGE_CSS = `
+const pageCss = (pageLabel: string) => `
 @page {
   size: A4;
   margin: 14mm 12mm 16mm;
-  @bottom-right { content: "Seite " counter(page) " / " counter(pages); font-size: 9pt; color: #444; }
+  @bottom-right { content: ${JSON.stringify(`${pageLabel} `)} counter(page) " / " counter(pages); font-size: 9pt; color: #444; }
 }
 @media print {
   .print-section thead { display: table-header-group; }
@@ -93,7 +94,8 @@ function EntryRow({ entry, layout }: { entry: PrintEntry; layout: PrintLayout })
   )
 }
 
-export function PrintDocumentView({ doc, layout, emptyText = 'Nichts zu drucken.' }: Props) {
+export function PrintDocumentView({ doc, layout, emptyText }: Props) {
+  const t = useTranslations('print.view')
   const stand = formatDate(new Date())
   const percent = doc.total > 0 ? Math.round((doc.done / doc.total) * 100) : 0
 
@@ -104,19 +106,24 @@ export function PrintDocumentView({ doc, layout, emptyText = 'Nichts zu drucken.
         layout.large ? 'text-base sm:text-lg print:text-[13pt]' : 'text-sm print:text-[10pt]'
       )}
     >
-      <style>{PAGE_CSS}</style>
+      <style>{pageCss(t('page'))}</style>
       <header className="space-y-1 border-b border-subtle pb-2 print:border-black/40">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-brand-heading print:text-black">
           {doc.title}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground print:text-black">
-          {doc.subtitle && <>{doc.subtitle} · </>}Stand {stand} · {doc.done} von {doc.total}{' '}
-          {doc.doneLabel} ({percent} %)
+          {[
+            doc.subtitle,
+            t('stand', { date: stand }),
+            t(`progress.${doc.kind}`, { done: doc.done, total: doc.total, percent }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </header>
 
       {doc.sections.length === 0 ? (
-        <p className="text-muted-foreground">{emptyText}</p>
+        <p className="text-muted-foreground">{emptyText ?? t('empty')}</p>
       ) : (
         doc.sections.map((section) => (
           <table key={section.title} className="print-section w-full border-collapse">

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /** Dialog „Gegenstände hinzufügen“ der Packliste (#245). */
 import type { RefObject } from 'react'
 import { Search } from 'lucide-react'
@@ -40,24 +41,26 @@ export function AddEquipmentDialog({
   onCreateNew,
   onCancel,
 }: AddEquipmentDialogProps) {
+  const t = useTranslations('packliste.addEquipment')
+  const tc = useTranslations('common')
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Gegenstände hinzufügen"
+      title={t('title')}
       customContent
       hideCloseButton
       contentClassName="max-w-4xl max-h-[90vh] sm:max-h-[90vh] h-[85vh] sm:h-auto flex flex-col"
     >
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <div className="px-6 pt-6 pb-0 flex-shrink-0 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Gegenstände hinzufügen</h2>
+          <h2 className="text-lg font-semibold">{t('title')}</h2>
           <Button
             variant="outline"
             size="sm"
             onClick={onCreateNew}
           >
-            Neu
+            {t('new')}
           </Button>
         </div>
 
@@ -66,7 +69,7 @@ export function AddEquipmentDialog({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Suche nach Gegenständen..."
+              placeholder={t('searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -82,7 +85,7 @@ export function AddEquipmentDialog({
           {groupedAvailableEquipment.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground space-y-4">
               <p>
-                {searchTerm ? 'Keine Gegenstände gefunden' : 'Alle Gegenstände sind bereits auf der Packliste'}
+                {searchTerm ? t('noMatches') : t('allOnList')}
               </p>
               {searchTerm && (
                 <Button
@@ -91,7 +94,7 @@ export function AddEquipmentDialog({
                   className="bg-primary hover:bg-primary/90"
                   onClick={onCreateNew}
                 >
-                  Neu anlegen
+                  {t('createNew')}
                 </Button>
               )}
             </div>
@@ -114,7 +117,7 @@ export function AddEquipmentDialog({
                     >
                       {/* Category Header */}
                       <div className="bg-muted/50 px-4 py-2 font-semibold text-sm">
-                        {category.name} ({category.items.length})
+                        {t('categoryCount', { name: category.name, count: category.items.length })}
                       </div>
 
                       {/* Items */}
@@ -162,14 +165,14 @@ export function AddEquipmentDialog({
             disabled={selectedEquipmentIds.size === 0 || isLoading}
             className="flex-1 bg-primary hover:bg-primary/90"
           >
-            {isLoading ? 'Wird hinzugefügt...' : `${selectedEquipmentIds.size} Gegenstand${selectedEquipmentIds.size !== 1 ? 'e' : ''} hinzufügen`}
+            {isLoading ? t('adding') : t('add', { count: selectedEquipmentIds.size })}
           </Button>
           <Button
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
           >
-            Abbrechen
+            {tc('cancel')}
           </Button>
         </div>
       </div>

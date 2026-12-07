@@ -177,12 +177,15 @@ export function applyEquipmentStatusChange(
   return normalizeEquipmentFormForStatus(next)
 }
 
-export function getEquipmentFormValidationError(form: EquipmentFormValues): string | null {
+/** Prüfcode – Text über `equipment.form.validation.<code>` */
+export type EquipmentFormValidationCode = 'required' | 'festInstalliertTransport'
+
+export function getEquipmentFormValidationError(form: EquipmentFormValues): EquipmentFormValidationCode | null {
   if (!form.was.trim() || !form.kategorie_id) {
-    return 'Bitte füllen Sie alle Pflichtfelder aus'
+    return 'required'
   }
   if (isFestInstalliertStatus(form.status) && (!form.transport_id || form.transport_id === 'none')) {
-    return 'Bei Status „Fest Installiert“ muss ein Transportmittel gewählt werden'
+    return 'festInstalliertTransport'
   }
   return null
 }

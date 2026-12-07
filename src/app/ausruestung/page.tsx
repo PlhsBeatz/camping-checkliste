@@ -80,6 +80,9 @@ import { Label } from '@/components/ui/label'
 
 function AusruestungPageContent() {
   const t = useTranslations('ausruestung')
+  const tv = useTranslations('equipment.form.validation')
+  const tf = useTranslations('equipment.form')
+  const tAlt = useTranslations('equipment.alternative')
   const tc = useTranslations('common')
   const withDetail = (message: string, detail?: string | null) =>
     detail ? tc('withDetail', { message, detail }) : message
@@ -384,7 +387,7 @@ function AusruestungPageContent() {
         payload,
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(t('replaceFailed'), result.error))
+        alert(withDetail(tc('replaceError'), result.error))
         return
       }
       if (result.queued) {
@@ -417,7 +420,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to replace equipment:', error)
-      alert(t('replaceFailed'))
+      alert(tc('replaceError'))
     } finally {
       setIsSaving(false)
     }
@@ -426,7 +429,7 @@ function AusruestungPageContent() {
   const handleSaveEquipment = async () => {
     const validationError = getEquipmentFormValidationError(formData)
     if (validationError) {
-      alert(validationError)
+      alert(tv(validationError))
       return
     }
 
@@ -454,7 +457,7 @@ function AusruestungPageContent() {
         payload: { id: clientId, ...buildEquipmentApiPayload(formData) },
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(t('saveError'), result.error))
+        alert(withDetail(tc('saveError'), result.error))
         return
       }
       if (result.queued) {
@@ -470,7 +473,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to save equipment:', error)
-      alert(t('saveError'))
+      alert(tc('saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -531,7 +534,7 @@ function AusruestungPageContent() {
     if (!editingItem) return
     const validationError = getEquipmentFormValidationError(formData)
     if (validationError) {
-      alert(validationError)
+      alert(tv(validationError))
       return
     }
 
@@ -589,7 +592,7 @@ function AusruestungPageContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!json.success) {
-        alert(json.error ?? t('groupDeleteFailed'))
+        alert(json.error ?? tAlt('groupDeleteFailed'))
         return
       }
       setAlternativeGroups((prev) => {
@@ -599,7 +602,7 @@ function AusruestungPageContent() {
       })
       alternativeGroupsLoadedRef.current = true
     } catch {
-      alert(t('groupDeleteFailed'))
+      alert(tAlt('groupDeleteFailed'))
     }
   }
 
@@ -771,7 +774,7 @@ function AusruestungPageContent() {
             )}
             {!replacingItem && addCategorySuggestion?.duplicate && (
               <p className="text-xs text-amber-800 dark:text-amber-200">
-                {t('similarTo', { name: addCategorySuggestion.duplicate.was })}
+                {tf('similarTo', { name: addCategorySuggestion.duplicate.was })}
               </p>
             )}
             {addCategorySuggestion && !addCategorySuggestion.duplicate && (

@@ -669,7 +669,7 @@ export function TravelersManager({
         alert(data.error ?? tr('resetFailed'))
       }
     } catch {
-      alert(tr('resetError'))
+      alert(tc('resetError'))
     } finally {
       setResettingUserId(null)
     }

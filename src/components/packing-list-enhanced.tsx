@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -205,6 +206,9 @@ export function PackingList({
     () => (assignmentItemId ? items.find((i) => i.id === assignmentItemId) ?? null : null),
     [assignmentItemId, items]
   );
+  const t = useTranslations('packliste.list');
+  const tp = useTranslations('packliste.profile');
+  const tc = useTranslations('common');
   const [undoToast, setUndoToast] = useState<{
     visible: boolean;
     itemName: string;
@@ -274,13 +278,13 @@ export function PackingList({
   const vacationGroupsForSheet = useMemo(() => {
     const groups: Array<{ id: string; name: string; members: Mitreisender[] }> = [];
     if (profileGroups.ownGroup.length > 0 && ownGruppeId) {
-      groups.push({ id: ownGruppeId, name: gruppenMap.get(ownGruppeId) ?? 'Mein Haushalt', members: profileGroups.ownGroup });
+      groups.push({ id: ownGruppeId, name: gruppenMap.get(ownGruppeId) ?? tp('ownGroup'), members: profileGroups.ownGroup });
     }
     for (const g of profileGroups.otherGroups) {
       groups.push(g);
     }
     return groups;
-  }, [profileGroups, ownGruppeId, gruppenMap]);
+  }, [profileGroups, ownGruppeId, gruppenMap, tp]);
   const unassignedPauschalItems = useMemo(
     () => (multiGroupActive ? items.filter((i) => isPauschalGruppenFeatureActive(i, vacationMitreisende) && (i.pauschal_gruppen_modus ?? 'einmal') === 'offen') : []),
     [items, multiGroupActive, vacationMitreisende]
@@ -698,7 +702,7 @@ export function PackingList({
       const itemId = item.id;
       setUndoToast({
         visible: true,
-        itemName: `${item.was} (${travelerNames.join(', ')})`,
+        itemName: t('itemWithPersons', { item: item.was, persons: travelerNames.join(', ') }),
         action: () => {
           const undoUpdates = updates.map((u) => ({ ...u, newStatus: !u.newStatus }))
           onToggleMultipleMitreisende(itemId, undoUpdates)
@@ -708,7 +712,7 @@ export function PackingList({
   };
 
   const showToast = (itemName: string, travelerName: string | undefined, undoAction: () => void) => {
-    const displayName = travelerName ? `${itemName} (${travelerName})` : itemName;
+    const displayName = travelerName ? t('itemWithPersons', { item: itemName, persons: travelerName }) : itemName;
     setUndoToast({
       visible: true,
       itemName: displayName,
@@ -838,7 +842,7 @@ export function PackingList({
           <div className="font-medium text-foreground truncate">
             {person.name}
             {opts.isCurrent && (
-              <span className="text-xs font-normal text-muted-foreground ml-1">(aktiv)</span>
+              <span className="text-xs font-normal text-muted-foreground ml-1">{t('active')}</span>
             )}
           </div>
           <div
@@ -850,19 +854,17 @@ export function PackingList({
             {allPacked ? (
               <>
                 <CheckCheck className="h-3.5 w-3.5 flex-shrink-0" />
-                Alles gepackt
+                {t('allPacked')}
               </>
             ) : (
               <>
                 <Clock className="h-3.5 w-3.5 flex-shrink-0" />
                 <span>
-                  {total > 0 ? `${packed} von ${total} erledigt` : 'Noch offen'}
+                  {total > 0 ? t('progress', { packed, total }) : t('stillOpen')}
                   {pendingConfirmation > 0 && (
                     <>
                       {total > 0 ? ' · ' : ''}
-                      {pendingConfirmation === 1
-                        ? '1 zu kontrollieren'
-                        : `${pendingConfirmation} zu kontrollieren`}
+                      {t('toCheck', { count: pendingConfirmation })}
                     </>
                   )}
                 </span>
@@ -1094,8 +1096,8 @@ export function PackingList({
                     "flex-1 min-w-0 h-2.5 bg-muted rounded-full overflow-hidden",
                     isProgressBarClickable && "cursor-pointer focus:outline-none focus:ring-0 focus:ring-offset-0 rounded-full"
                   )}
-                  title={isProgressBarClickable ? (progressBarMode === 'all' ? 'Klicken: Fortschritt nur eigene Einträge' : 'Klicken: Fortschritt alle berechtigten Einträge') : undefined}
-                  aria-label={isProgressBarClickable ? (progressBarMode === 'all' ? 'Fortschritt umschalten auf nur eigene Einträge' : 'Fortschritt umschalten auf alle berechtigten Einträge') : undefined}
+                  title={isProgressBarClickable ? t(`progressToggleTitle.${progressBarMode === 'all' ? 'all' : 'own'}`) : undefined}
+                  aria-label={isProgressBarClickable ? t(`progressToggleLabel.${progressBarMode === 'all' ? 'all' : 'own'}`) : undefined}
                 >
                   <div
                     className="h-full transition-all duration-500 ease-out"
@@ -1186,14 +1188,15 @@ export function PackingList({
                   onClick={() => onPauschalGruppenFilterChange('offen')}
                   className="font-semibold text-[rgb(230,126,34)] underline underline-offset-2 hover:no-underline"
                 >
-                  Nicht zugeordnet anzeigen
+                  {t('showUnassigned')}
                 </button>
                 {' · '}
               </>
             )}
-            <span className="font-semibold text-[rgb(230,126,34)]">{unassignedPauschalItems.length}</span>{' '}
-            pauschale {unassignedPauschalItems.length === 1 ? 'Eintrag' : 'Einträge'} nicht zugeordnet – Badge
-            tippen zum Zuordnen
+            {t.rich('unassignedHint', {
+              count: unassignedPauschalItems.length,
+              strong: (chunks) => <span className="font-semibold text-[rgb(230,126,34)]">{chunks}</span>,
+            })}
           </div>
         )}
         {showTeamPackOverview ? (
@@ -1206,15 +1209,15 @@ export function PackingList({
                   </div>
                   <h2 className="text-xl font-semibold text-brand-heading mb-2">
                     {currentProfileName
-                      ? `Alles gepackt für ${currentProfileName}!`
-                      : 'Alles gepackt!'}
+                      ? t('allPackedFor', { name: currentProfileName })
+                      : t('allPackedTitle')}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Andere Mitreisende haben noch offene Einträge.
+                    {t('othersOpen')}
                   </p>
                 </div>
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3 px-1">
-                  Mitreisende
+                  {t('mitreisende')}
                 </p>
                 {profileGroups.otherGroups.length > 0 ? (
                   <PackProfileGroupOverviewList
@@ -1252,14 +1255,14 @@ export function PackingList({
             illustration={
               <SuccessEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
             }
-            title="Alles gepackt!"
+            title={t('allPackedTitle')}
             description={
               <>
                 {canSelectOtherProfiles
-                  ? 'Alle Mitreisenden haben ihre Einträge abgehakt.'
-                  : 'Aus Ihrer aktuellen Sicht sind alle Einträge abgehakt.'}
+                  ? t('allTravelersDone')
+                  : t('allDoneOwnView')}
                 <span className="mt-3 block text-lg font-medium text-brand-heading">
-                  Schönen Urlaub!
+                  {t('haveFun')}
                 </span>
               </>
             }
@@ -1270,12 +1273,12 @@ export function PackingList({
             illustration={
               <PacklistSearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
             }
-            title="Keine Treffer"
+            title={t('noMatches')}
             description={
               <>
-                Zu „{searchQueryTrimmed}“ ist in der aktuellen Ansicht nichts zu sehen.
+                {t('noMatchesText', { query: searchQueryTrimmed })}
                 <span className="mt-1 block text-xs sm:text-sm">
-                  Ausgeblendete Einträge und Filtergründe finden Sie in der Seitenleiste.
+                  {t('noMatchesHint')}
                 </span>
               </>
             }
@@ -1288,17 +1291,17 @@ export function PackingList({
                   <Input
                     value={searchQuery}
                     onChange={(e) => onSearchQueryChange(e.target.value)}
-                    placeholder="Gegenstand suchen…"
+                    placeholder={tc('searchItem')}
                     className="h-10 bg-card pl-8 pr-8 text-left"
                     autoComplete="off"
-                    aria-label="Suchbegriff ändern"
+                    aria-label={t('searchChange')}
                   />
                   {searchQuery.length > 0 && (
                     <button
                       type="button"
                       onClick={() => onSearchQueryChange('')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label="Suche leeren"
+                      aria-label={tc('clearSearch')}
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1310,12 +1313,12 @@ export function PackingList({
                   className="w-full"
                   onClick={() => onSearchQueryChange('')}
                 >
-                  Suche schließen
+                  {t('searchClose')}
                 </Button>
               </div>
             )}
             <p className="hidden text-xs text-muted-foreground lg:block">
-              Den Suchbegriff können Sie rechts in der Seitenleiste ändern oder leeren.
+              {t('searchSidebarHint')}
             </p>
           </BrandEmptyState>
         ) : (
@@ -1472,7 +1475,7 @@ export function PackingList({
             setUndoToast({
               visible: true,
               itemName: '',
-              message: `${ids.length} ${ids.length === 1 ? 'Eintrag' : 'Einträge'} zugeordnet`,
+              message: t('assignedCount', { count: ids.length }),
               action: () => {
                 const undoEntries = [...previous.entries()].filter(
                   (entry): entry is [string, PauschalGruppenAssignmentPayload] => entry[1] != null
@@ -1525,7 +1528,7 @@ export function PackingList({
             bulkPersonsDialog.mode === 'delete' && bulkSelectedItems.length > 0
               ? bulkSelectedItems.length === 1
                 ? bulkSelectedItems[0]!.was
-                : `${bulkSelectedItems.length} Einträge`
+                : t('entriesCount', { count: bulkSelectedItems.length })
               : ''
           }
           travelers={bulkPersonsDialog.travelers}

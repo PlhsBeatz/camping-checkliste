@@ -556,7 +556,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
       }
     } catch (error) {
       console.error('Failed to replace transport vehicle:', error)
-      alert(tm('replaceFailed'))
+      alert(tc('replaceError'))
     } finally {
       setIsLoading(false)
     }

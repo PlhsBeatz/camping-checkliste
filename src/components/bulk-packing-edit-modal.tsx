@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,6 +41,7 @@ export function BulkPackingEditModal({
   bemerkungMode = 'normal',
   onConfirm,
 }: BulkPackingEditModalProps) {
+  const t = useTranslations('packliste.bulkEdit')
   const [changeTransport, setChangeTransport] = useState(false)
   const [transportId, setTransportId] = useState('')
   const [changeBemerkung, setChangeBemerkung] = useState(false)
@@ -88,8 +90,8 @@ export function BulkPackingEditModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={`${itemCount} Einträge bearbeiten`}
-      description="Nur aktivierte Felder werden geändert. Alle anderen Werte bleiben pro Eintrag unverändert."
+      title={t('title', { count: itemCount })}
+      description={t('description')}
       contentClassName="sm:max-w-md"
     >
       <div className="space-y-4 pt-2">
@@ -99,7 +101,7 @@ export function BulkPackingEditModal({
               checked={changeTransport}
               onCheckedChange={(c) => setChangeTransport(!!c)}
             />
-            <span className="text-sm font-medium">Transport ändern</span>
+            <span className="text-sm font-medium">{t('changeTransport')}</span>
           </label>
           {changeTransport && (
             <Select
@@ -107,7 +109,7 @@ export function BulkPackingEditModal({
               onValueChange={(v) => setTransportId(v)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Kein Transport" />
+                <SelectValue placeholder={t('noTransport')} />
               </SelectTrigger>
               <SelectContent>
                 {transportVehicles.map((tv) => (
@@ -127,19 +129,18 @@ export function BulkPackingEditModal({
               checked={changeBemerkung}
               onCheckedChange={(c) => setChangeBemerkung(!!c)}
             />
-            <span className="text-sm font-medium">Bemerkung ändern</span>
+            <span className="text-sm font-medium">{t('changeBemerkung')}</span>
           </label>
           {bemerkungMode === 'mixed' && (
             <p className="text-xs text-muted-foreground">
-              Bemerkungen gelten nur für pauschale bzw. ganze Einträge, nicht für
-              personenbezogene Zeilen in der Auswahl.
+              {t('bemerkungMixed')}
             </p>
           )}
           {changeBemerkung && (
             <Input
               value={bemerkung}
               onChange={(e) => setBemerkung(e.target.value)}
-              placeholder="Neue Bemerkung (leer = entfernen)"
+              placeholder={t('bemerkungPlaceholder')}
             />
           )}
         </div>
@@ -151,7 +152,7 @@ export function BulkPackingEditModal({
               checked={changeAnzahl}
               onCheckedChange={(c) => setChangeAnzahl(!!c)}
             />
-            <span className="text-sm font-medium">Anzahl ändern</span>
+            <span className="text-sm font-medium">{t('changeAnzahl')}</span>
           </label>
           {changeAnzahl && (
             <>
@@ -162,7 +163,7 @@ export function BulkPackingEditModal({
                 onChange={(e) => setAnzahl(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Setzt für alle ausgewählten Einträge dieselbe Anzahl – individuelle Werte gehen verloren.
+                {t('anzahlHint')}
               </p>
             </>
           )}
@@ -174,7 +175,7 @@ export function BulkPackingEditModal({
           disabled={!canSubmit}
           onClick={handleSubmit}
         >
-          Änderungen übernehmen
+          {t('apply')}
         </Button>
       </div>
     </ResponsiveModal>

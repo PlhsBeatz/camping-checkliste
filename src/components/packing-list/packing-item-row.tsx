@@ -45,8 +45,9 @@ import {
 
 import {
   isAusgemustertStatus,
-  formatAusgemustertHint,
+  ausgemustertHint as getAusgemustertHint,
 } from '@/lib/packlist-visibility';
+import { useTranslations } from 'next-intl';
 
 export interface PackingItemProps {
   id: string;
@@ -163,6 +164,9 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   searchFocusHighlight = false,
   highlightAusgemustert = true,
 }) => {
+  const t = useTranslations('packliste.item');
+  const tc = useTranslations('common');
+  const tp = useTranslations('packliste.profile');
   const [showMarkAllDialog, setShowMarkAllDialog] = useState(false);
   const [personListPopoverOpen, setPersonListPopoverOpen] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
@@ -396,7 +400,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     const nameById = new Map<string, string>();
     if (vacationGroups) {
       if (ownGruppeId) {
-        nameById.set(ownGruppeId, gruppenMap.get(ownGruppeId) ?? 'Mein Haushalt');
+        nameById.set(ownGruppeId, gruppenMap.get(ownGruppeId) ?? tp('ownGroup'));
       }
       for (const g of vacationGroups.otherGroups) {
         if (g.members.length > 0) {
@@ -432,6 +436,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     fullItem.gruppen,
     fullItem.verantwortliche_gruppe_id,
     fullItem.verantwortliche_gruppe_name,
+    tp,
   ]);
   const mainGruppenCheckboxChecked = selectedProfile
     ? activeGruppeFullyPacked
@@ -933,7 +938,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   const renderPersonListPopoverContent = () => (
     <>
       <div className="px-3 pt-3 pb-0 bg-muted/30">
-        <p className="text-xs font-semibold text-foreground">Gepackt pro Person</p>
+        <p className="text-xs font-semibold text-foreground">{t('packedPerPerson')}</p>
       </div>
       <ul className="max-h-48 overflow-y-auto py-1 pt-4">
         {mitreisendeFuerPopover.map((m) => {
@@ -971,7 +976,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                 {m.mitreisender_name}
               </span>
               {vorgemerkt && canConfirmVorgemerkt && (
-                <span className="text-xs text-amber-600 ml-auto shrink-0">Klicken zum Abhaken</span>
+                <span className="text-xs text-amber-600 ml-auto shrink-0">{t('clickToConfirm')}</span>
               )}
             </li>
           );
@@ -1018,10 +1023,13 @@ export const PackingItem: React.FC<PackingItemProps> = ({
 
   const isAusgemustert = isAusgemustertStatus(fullItem);
   const showAusgemustertHighlight = isAusgemustert && highlightAusgemustert;
-  const ausgemustertHint = isAusgemustert
-    ? formatAusgemustertHint(fullItem.ersetzt_durch_was, successorAlreadyOnList, {
+  const ausgemustertHintInfo = isAusgemustert
+    ? getAusgemustertHint(fullItem.ersetzt_durch_was, successorAlreadyOnList, {
         showRemoveHint: showAusgemustertHighlight,
       })
+    : null;
+  const ausgemustertHint = ausgemustertHintInfo
+    ? t(`ausgemustertHint.${ausgemustertHintInfo.key}`, { name: ausgemustertHintInfo.name })
     : null;
 
   return (
@@ -1072,7 +1080,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
               <button
                 type="button"
                 aria-pressed={bulkSelected}
-                aria-label={bulkSelected ? 'Auswahl aufheben' : 'Für Mehrfach-Zuordnung auswählen'}
+                aria-label={bulkSelected ? t('deselect') : t('selectForBulk')}
                 onClick={(e) => {
                   e.stopPropagation()
                   onBulkSelectionToggle?.()
@@ -1176,15 +1184,15 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   const anzahlZuZeigen = selectedProfile && selectedTravelerItem?.anzahl != null
                     ? selectedTravelerItem.anzahl
                     : anzahl
-                  return anzahlZuZeigen > 1 ? `(${anzahlZuZeigen}x)` : ''
+                  return anzahlZuZeigen > 1 ? t('quantity', { count: anzahlZuZeigen }) : ''
                 })()}
               </label>
               {isTemporaer && (
                 <span
                   className="flex-shrink-0 text-muted-foreground"
-                  title="Nur für diese Packliste"
+                  title={t('tempOnly')}
                   role="img"
-                  aria-label="Nur für diese Packliste"
+                  aria-label={t('tempOnly')}
                 >
                   <Clock className="h-3.5 w-3.5" aria-hidden />
                 </span>
@@ -1199,14 +1207,14 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   )}
                   title={
                     showAusgemustertHighlight
-                      ? 'Ausgemustert – für diesen Urlaub noch auf der Packliste'
-                      : 'In der Ausrüstung ausgemustert (historischer Eintrag)'
+                      ? t('ausgemustertActive')
+                      : t('ausgemustertHistoric')
                   }
                 >
                   {showAusgemustertHighlight && (
                     <AlertTriangle className="h-3 w-3" aria-hidden />
                   )}
-                  Ausgemustert
+                  {t('ausgemustert')}
                 </span>
               )}
               {multiGroupActive &&
@@ -1244,7 +1252,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                 {details}
               </p>
             )}
-            {bemerkung && <p className="text-xs text-accent mt-1.5">📝 {bemerkung}</p>}
+            {bemerkung && <p className="text-xs text-accent mt-1.5">{'📝 '}{bemerkung}</p>}
 
             {showGruppenChipsRow && assignedGroupsForChipsRow.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-x-1 gap-y-1">
@@ -1327,7 +1335,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
               <div className="mt-1.5">
                 {selectedProfile !== null && selectedTravelerItem && (
                   <span className="text-xs text-muted-foreground">
-                    Für {selectedTravelerItem.mitreisender_name}
+                    {t('forPerson', { name: selectedTravelerItem.mitreisender_name })}
                   </span>
                 )}
                 {selectedProfile === null && mitreisendeRowsForUi.length > 0 && (
@@ -1339,10 +1347,12 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                             type="button"
                             className="text-xs text-accent font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-primary/20 rounded px-1 -mx-1"
                           >
-                            {canConfirmVorgemerkt ? packedCountFinal : packedCount}/{totalCount} Personen
-                            {canConfirmVorgemerkt && vorgemerktNames.length > 0 && (
-                              <> (Prüfen: {vorgemerktNames.join(', ')})</>
-                            )}
+                            {t('personCount', {
+                              packed: canConfirmVorgemerkt ? packedCountFinal : packedCount,
+                              total: totalCount,
+                            })}
+                            {canConfirmVorgemerkt && vorgemerktNames.length > 0 &&
+                              t('toCheck', { names: vorgemerktNames.join(', ') })}
                           </button>
                         </PopoverTrigger>
                         <PopoverContent className="w-64 p-0" align="start">
@@ -1355,7 +1365,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                           <button
                             type="button"
                             className="inline-flex flex-wrap items-center gap-x-1 gap-y-1 text-left rounded px-0.5 -mx-0.5 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            aria-label="Gepackt-Status pro Person anzeigen"
+                            aria-label={t('showPersonStatus')}
                           >
                             {mitreisendeFuerPopover.map((m) => {
                               const packed = canConfirmVorgemerkt ? m.gepackt : (m.gepackt || !!m.gepackt_vorgemerkt);
@@ -1415,7 +1425,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             )}
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
-              <Button aria-label="Weitere Aktionen"
+              <Button aria-label={tc('moreActions')}
                 variant="ghost"
                 size="icon"
                 data-no-bulk-long-press
@@ -1433,7 +1443,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   }}
                 >
                   <RotateCcw className="h-4 w-4 mr-2" />
-                  Vormerkung entfernen
+                  {t('removeVorgemerkt')}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
@@ -1443,7 +1453,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                 }}
               >
                 <Edit2 className="h-4 w-4 mr-2 shrink-0" />
-                <span className="flex-1">Bearbeiten</span>
+                <span className="flex-1">{tc('edit')}</span>
                 {(() => {
                   const personEntry = selectedProfile
                     ? fullItem.mitreisende?.find((m) => m.mitreisender_id === selectedProfile)
@@ -1458,7 +1468,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   if (!hasWeightOverride) return null
                   return (
                   <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 ml-2 shrink-0">
-                    Gewicht
+                    {t('weightOverride')}
                   </span>
                   )
                 })()}
@@ -1475,7 +1485,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   }}
                 >
                   <ArrowRightLeft className="h-4 w-4 mr-2 shrink-0" />
-                  Durch „{fullItem.ersetzt_durch_was}“ ersetzen
+                  {t('replaceWith', { name: fullItem.ersetzt_durch_was })}
                 </DropdownMenuItem>
               )}
               {!(selectedProfile && mitreisenden_typ === 'pauschal' && !isTemporaer && !canEditPauschalEntries) && (
@@ -1487,7 +1497,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   className="text-destructive focus:text-destructive"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Löschen
+                  {tc('delete')}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

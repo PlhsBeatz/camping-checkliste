@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /**
  * Kopf der Packliste (#245): Urlaubstitel und Zeitraum, Packprofil-Avatar,
  * GPS-Hinweis im Reisemodus und Rastplatz-Empfehlung in der Nähe.
@@ -16,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Mitreisender, Rastplatz, Vacation } from '@/lib/db/types'
-import { formatDate } from '@/lib/i18n/format'
+import { formatDate, formatNumber } from '@/lib/i18n/format'
 
 export type PacklisteHeaderProps = {
   vacation: Vacation
@@ -34,7 +35,7 @@ export type PacklisteHeaderProps = {
 }
 
 function formatDistance(km: number): string {
-  return String(km >= 10 ? Math.round(km) : Math.round(km * 10) / 10)
+  return formatNumber(km >= 10 ? Math.round(km) : Math.round(km * 10) / 10)
 }
 
 export function PacklisteHeader({
@@ -49,6 +50,9 @@ export function PacklisteHeader({
   nearbyEmpfehlung,
   nearbyDistanceKm,
 }: PacklisteHeaderProps) {
+  const t = useTranslations('packliste.header')
+  const tc = useTranslations('common')
+  const tp = useTranslations('print')
   return (
     <div className="flex-shrink-0 z-20 bg-card min-w-0">
       <PageHeader
@@ -69,7 +73,7 @@ export function PacklisteHeader({
                   variant="ghost"
                   size="icon"
                   className="h-10 w-10"
-                  aria-label="Weitere Aktionen"
+                  aria-label={tc('moreActions')}
                 >
                   <MoreVertical className="h-5 w-5" aria-hidden />
                 </Button>
@@ -78,7 +82,7 @@ export function PacklisteHeader({
                 <DropdownMenuItem asChild>
                   <Link href={`/packliste/druck?urlaub=${encodeURIComponent(vacation.id)}`}>
                     <Printer className="h-4 w-4 mr-2" aria-hidden />
-                    Drucken / PDF
+                    {tp('print')}
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -88,7 +92,7 @@ export function PacklisteHeader({
                 type="button"
                 onClick={onOpenSettings}
                 className="flex-shrink-0 p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full"
-                aria-label="Packprofil"
+                aria-label={t('profile')}
               >
                 <div
                   className="h-8 w-8 rounded-full text-white flex items-center justify-center text-xs font-bold bg-primary"
@@ -127,9 +131,12 @@ export function PacklisteHeader({
         <div className="mx-4 mb-2 p-2 rounded-lg bg-green-50 border border-green-200 text-sm flex items-center gap-2">
           <Navigation className="h-4 w-4 text-green-700 shrink-0" />
           <span className="truncate">
-            Empfehlung
-            {nearbyDistanceKm != null ? ` in ca. ${formatDistance(nearbyDistanceKm)} km` : ''}:{' '}
-            <strong>{nearbyEmpfehlung.name}</strong>
+            {t.rich('recommendation', {
+              distance:
+                nearbyDistanceKm != null ? t('distance', { km: formatDistance(nearbyDistanceKm) }) : '',
+              name: nearbyEmpfehlung.name,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </span>
         </div>
       )}

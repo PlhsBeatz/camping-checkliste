@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -75,6 +76,7 @@ export function PauschalGruppeAssignmentModal({
   onAssign,
   onConfirm,
 }: PauschalGruppeAssignmentModalProps) {
+  const t = useTranslations('packliste.pauschalAssign')
   const gruppeIds = currentGruppeIds ?? EMPTY_GRUPPE_IDS
   const gruppeIdsKey = gruppeIds.join('\u0001')
   const groups = useMemo(
@@ -141,13 +143,9 @@ export function PauschalGruppeAssignmentModal({
     onConfirm?.(payload)
   }
 
-  const title = isBulk
-    ? `${itemCount} Einträge – Zuordnung`
-    : `${itemName} – Zuordnung`
+  const title = isBulk ? t('titleBulk', { count: itemCount ?? 0 }) : t('title', { name: itemName })
 
-  const description = isBulk
-    ? 'Haushalt(e) für alle ausgewählten pauschalen Einträge wählen.'
-    : 'Haushalt(e) auswählen.'
+  const description = isBulk ? t('descriptionBulk') : t('description')
 
   return (
     <ResponsiveModal
@@ -176,7 +174,7 @@ export function PauschalGruppeAssignmentModal({
           disabled={pendingIds.length === 0}
           onClick={handleConfirm}
         >
-          {itemCount} {itemCount === 1 ? 'Eintrag' : 'Einträge'} zuordnen
+          {t('confirm', { count: itemCount ?? 0 })}
         </Button>
       )}
     </ResponsiveModal>

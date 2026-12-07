@@ -270,7 +270,7 @@ export default function DatensicherungPage() {
         error?: string
       }
       if (!res.ok) {
-        setMessage(json.error ?? t('importFailed'))
+        setMessage(json.error ?? tc('importFailed'))
         return
       }
       const d = json.data

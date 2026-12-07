@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type { ApiResponse } from '@/lib/api-types'
 import type { EquipmentItem } from '@/lib/db/types'
+import { formatList } from '@/lib/i18n/format'
 import {
   formatXorChoice,
   type AlternativeGroup,
@@ -75,7 +76,7 @@ export const EquipmentAlternativeEditor = forwardRef<
         .filter(Boolean) as string[]
       const titel = t('groupTitle', {
         item: currentItem.was,
-        others: otherNames.join(t('othersJoin')),
+        others: formatList(otherNames),
       })
       const res = await fetch('/api/packing-alternatives', {
         method: 'POST',
