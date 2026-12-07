@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -85,6 +86,8 @@ function TravelerRow({
   resettingUserId?: string | null
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const tr = useTranslations('mitreisende')
+  const tc = useTranslations('common')
   return (
     <div
       className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 bg-card"
@@ -109,7 +112,7 @@ function TravelerRow({
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0">
+          <Button aria-label={tc('moreActions')} variant="ghost" size="sm" className="h-8 w-8 p-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -122,7 +125,7 @@ function TravelerRow({
               }}
             >
               <Mail className="h-4 w-4 mr-2" />
-              Einladung erstellen
+              {tr('createInvite')}
             </DropdownMenuItem>
           )}
           {traveler.user_id && onResetPassword && (
@@ -134,7 +137,7 @@ function TravelerRow({
               disabled={resettingUserId === traveler.user_id}
             >
               <KeyRound className="h-4 w-4 mr-2" />
-              {resettingUserId === traveler.user_id ? 'Wird zurückgesetzt…' : 'Passwort zurücksetzen'}
+              {resettingUserId === traveler.user_id ? tr('resetting') : tr('resetPassword')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -144,7 +147,7 @@ function TravelerRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tc('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -154,7 +157,7 @@ function TravelerRow({
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tc('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -182,6 +185,8 @@ export function TravelersManager({
   onOpenNewGroupConsumed,
 }: TravelersManagerProps) {
   const { canAccessConfig, user, refetch } = useAuth()
+  const tr = useTranslations('mitreisende')
+  const tc = useTranslations('common')
   const [showDialog, setShowDialog] = useState(false)
   const [editingTraveler, setEditingTraveler] = useState<Mitreisender | null>(null)
   const [deleteTravelerId, setDeleteTravelerId] = useState<string | null>(null)
@@ -222,7 +227,7 @@ export function TravelersManager({
     for (const t of travelers) {
       const gid = t.gruppe_id ?? 'unknown'
       const gmeta = gruppen.find((g) => g.id === gid)
-      const gname = t.gruppe_name ?? gmeta?.name ?? 'Ohne Haushalt'
+      const gname = t.gruppe_name ?? gmeta?.name ?? tr('noHousehold')
       const urlaubDefault = gmeta?.urlaub_standard_mitnehmen ?? t.urlaub_standard_mitnehmen ?? false
       const sortOrder = gmeta?.sort_order ?? 999
       if (!map.has(gid)) {
@@ -244,7 +249,7 @@ export function TravelersManager({
     return [...map.values()].sort(
       (a, b) => a.sortOrder - b.sortOrder || compareText(a.name, b.name)
     )
-  }, [travelers, gruppen])
+  }, [travelers, gruppen, tr])
 
   const sortedGruppen = useMemo(
     () =>
@@ -276,14 +281,14 @@ export function TravelersManager({
       ...sortedGruppen,
       {
         id: form.gruppeId,
-        name: meta?.name ?? travelerMeta?.gruppe_name ?? 'Haushalt',
+        name: meta?.name ?? travelerMeta?.gruppe_name ?? tr('household'),
         sort_order: meta?.sort_order ?? 999,
         ist_standard_familie: meta?.ist_standard_familie ?? false,
         urlaub_standard_mitnehmen: meta?.urlaub_standard_mitnehmen ?? false,
         created_at: meta?.created_at ?? '',
       },
     ].sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
-  }, [sortedGruppen, form.gruppeId, gruppen, travelers])
+  }, [sortedGruppen, form.gruppeId, gruppen, travelers, tr])
 
   const selectedGruppeMeta = gruppen.find((g) => g.id === form.gruppeId)
   const inStandardReisegruppe = selectedGruppeMeta?.urlaub_standard_mitnehmen ?? false
@@ -301,7 +306,7 @@ export function TravelersManager({
 
   const handleCreate = async () => {
     if (!form.name.trim()) {
-      alert('Bitte geben Sie einen Namen ein')
+      alert(tr('nameRequired'))
       return
     }
 
@@ -327,11 +332,11 @@ export function TravelersManager({
         setForm(emptyTravelerForm(defaultGruppeId))
         await onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create traveler:', error)
-      alert('Fehler beim Erstellen')
+      alert(tr('createFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -339,7 +344,7 @@ export function TravelersManager({
 
   const handleUpdate = async () => {
     if (!editingTraveler || !form.name.trim()) {
-      alert('Bitte geben Sie einen Namen ein')
+      alert(tr('nameRequired'))
       return
     }
 
@@ -363,7 +368,7 @@ export function TravelersManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
         return
       }
       if (editingTraveler.user_id && formUserRole && formUserRole !== editingTraveler.user_role) {
@@ -374,7 +379,7 @@ export function TravelersManager({
         })
         const roleData = (await roleRes.json()) as ApiResponse<unknown>
         if (!roleData.success) {
-          alert('Mitreisender aktualisiert, aber Benutzer-Rolle konnte nicht geändert werden.')
+          alert(tr('roleUpdateFailed'))
         }
       }
       if (form.personentyp === 'kind') {
@@ -385,7 +390,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as ApiResponse<unknown>
         if (!permData.success) {
-          alert('Mitreisender aktualisiert, aber Berechtigungen konnten nicht gespeichert werden.')
+          alert(tr('permissionsUpdateFailed'))
         }
       } else if (editingTraveler.user_id && formUserRole && isMemberRole(formUserRole)) {
         const permRes = await fetch(`/api/mitreisende/${editingTraveler.id}/berechtigungen`, {
@@ -397,7 +402,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as ApiResponse<unknown>
         if (!permData.success) {
-          alert('Mitreisender aktualisiert, aber Berechtigungen konnten nicht gespeichert werden.')
+          alert(tr('permissionsUpdateFailed'))
         }
       }
       setShowDialog(false)
@@ -408,7 +413,7 @@ export function TravelersManager({
       await onRefresh()
     } catch (error) {
       console.error('Failed to update traveler:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(tr('updateFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -431,11 +436,11 @@ export function TravelersManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete traveler:', error)
-      alert('Fehler beim Löschen')
+      alert(tr('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -490,7 +495,7 @@ export function TravelersManager({
 
   const handleSaveGroup = async () => {
     if (!groupForm.name.trim()) {
-      alert('Bitte geben Sie einen Haushaltsnamen ein')
+      alert(tr('householdNameRequired'))
       return
     }
     setIsLoading(true)
@@ -510,10 +515,10 @@ export function TravelersManager({
         setEditingGroup(null)
         await onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch {
-      alert('Fehler beim Speichern des Haushalts')
+      alert(tr('householdSaveFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -531,10 +536,10 @@ export function TravelersManager({
         setDeleteGroupId(null)
         await onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch {
-      alert('Fehler beim Löschen des Haushalts')
+      alert(tr('householdDeleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -582,11 +587,11 @@ export function TravelersManager({
         setEditingTraveler(null)
         setAssignMeConfirmOpen(false)
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch (error) {
       console.error('Failed to assign me:', error)
-      alert('Fehler bei der Zuordnung')
+      alert(tr('assignFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -609,7 +614,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as { success?: boolean }
         if (!permData.success) {
-          alert('Berechtigungen konnten nicht gespeichert werden.')
+          alert(tr('permissionsSaveFailed'))
           return
         }
       }
@@ -622,11 +627,11 @@ export function TravelersManager({
       if (data.success && data.link) {
         setInviteLink(data.link)
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create invite:', error)
-      alert('Fehler beim Erstellen der Einladung')
+      alert(tr('inviteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -635,7 +640,7 @@ export function TravelersManager({
   const copyInviteLink = () => {
     if (inviteLink && navigator.clipboard) {
       navigator.clipboard.writeText(inviteLink)
-      alert('Link kopiert!')
+      alert(tr('linkCopied'))
     }
   }
 
@@ -661,10 +666,10 @@ export function TravelersManager({
           temporaryPassword: data.temporaryPassword
         })
       } else {
-        alert(data.error ?? 'Passwort konnte nicht zurückgesetzt werden')
+        alert(data.error ?? tr('resetFailed'))
       }
     } catch {
-      alert('Fehler beim Zurücksetzen')
+      alert(tr('resetError'))
     } finally {
       setResettingUserId(null)
     }
@@ -680,7 +685,10 @@ export function TravelersManager({
 
   const shareResetPassword = () => {
     if (!resetResult) return
-    const text = `Neues Passwort für ${resetResult.email}:\n\n${resetResult.temporaryPassword}\n\nBitte nach dem ersten Login unter „Mein Profil“ → „Passwort ändern“ ein eigenes Passwort setzen.`
+    const text = tr('shareText', {
+      email: resetResult.email,
+      password: resetResult.temporaryPassword,
+    })
     const copyToClipboard = () => {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         navigator.clipboard.writeText(text)
@@ -690,7 +698,7 @@ export function TravelersManager({
     }
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       navigator.share({
-        title: 'Passwort zurückgesetzt',
+        title: tr('passwordReset'),
         text
       }).catch(copyToClipboard)
     } else {
@@ -721,28 +729,28 @@ export function TravelersManager({
                 </h3>
                 {group.urlaubDefault && (
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    Dieser Haushalt wird bei neuen Urlauben automatisch vorausgewählt
+                    {tr('householdDefault')}
                   </p>
                 )}
               </div>
               {canAccessConfig && groupMeta && group.id !== 'unknown' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
+                    <Button aria-label={tc('moreActions')} variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => openEditGroup(groupMeta)}>
                       <Pencil className="h-4 w-4 mr-2" />
-                      Bearbeiten
+                      {tc('edit')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => setDeleteGroupId(groupMeta.id)}
                       className="text-destructive focus:text-destructive"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Löschen
+                      {tc('delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -750,7 +758,7 @@ export function TravelersManager({
             </div>
             {sorted.length === 0 ? (
               <p className="text-sm text-muted-foreground border rounded-lg p-3">
-                Keine Personen in diesem Haushalt
+                {tr('householdEmpty')}
               </p>
             ) : (
               <div className="space-y-2">
@@ -779,8 +787,8 @@ export function TravelersManager({
           illustration={
             <PeopleEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
           }
-          title="Noch keine Mitreisenden"
-          description="Legt Personen und Haushalte an – sie steuern Packprofile und Berechtigungen."
+          title={tr('emptyTitle')}
+          description={tr('emptyDescription')}
         />
       )}
 
@@ -788,35 +796,35 @@ export function TravelersManager({
       <ResponsiveModal
         open={showDialog}
         onOpenChange={setShowDialog}
-        title={editingTraveler ? 'Mitreisenden bearbeiten' : 'Neuer Mitreisender'}
+        title={editingTraveler ? tr('editTraveler') : tr('newTraveler')}
         contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
         noPadding
       >
         <div className="space-y-4 px-6 pt-4 pb-6">
             <div>
-              <Label htmlFor="traveler-name">Name *</Label>
+              <Label htmlFor="traveler-name">{tr('nameLabel')}</Label>
               <Input
                 id="traveler-name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="z.B. Max Mustermann"
+                placeholder={tr('namePlaceholder')}
               />
             </div>
             {showAssignMeOption && (
               <div className="space-y-2 pt-4">
-                <Label>Benutzer zuordnen</Label>
+                <Label>{tr('assignUser')}</Label>
                 <Button
                   variant="outline"
                   onClick={() => setAssignMeConfirmOpen(true)}
                   disabled={isLoading}
                 >
-                  Mich diesem Mitreisenden zuordnen
+                  {tr('assignMe')}
                 </Button>
               </div>
             )}
             {editingTraveler?.user_id && (
               <div className="space-y-2 pt-4">
-                <Label>Benutzer-Rolle</Label>
+                <Label>{tr('userRole')}</Label>
                 <Select
                   value={formUserRole}
                   onValueChange={(v) => {
@@ -824,7 +832,7 @@ export function TravelersManager({
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Rolle wählen" />
+                    <SelectValue placeholder={tr('rolePlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {(user ? assignableRoles(user) : []).map((role) => (
@@ -837,13 +845,13 @@ export function TravelersManager({
               </div>
             )}
             <div>
-              <Label>Haushalt</Label>
+              <Label>{tr('household')}</Label>
               <Select
                 value={form.gruppeId}
                 onValueChange={(v) => setForm({ ...form, gruppeId: v })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Haushalt wählen" />
+                  <SelectValue placeholder={tr('householdPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {gruppenForSelect.map((g) => (
@@ -855,7 +863,7 @@ export function TravelersManager({
               </Select>
             </div>
             <div>
-              <Label>Personentyp</Label>
+              <Label>{tr('personType')}</Label>
               <Select
                 value={form.personentyp}
                 onValueChange={(v) => {
@@ -870,13 +878,13 @@ export function TravelersManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="erwachsen">Erwachsen</SelectItem>
-                  <SelectItem value="kind">Kind</SelectItem>
+                  <SelectItem value="erwachsen">{tr('adult')}</SelectItem>
+                  <SelectItem value="kind">{tr('child')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Körpergewicht (kg)</Label>
+              <Label>{tr('bodyWeight')}</Label>
               <WeightInput
                 value={form.koerpergewicht}
                 onChange={(_, parsed) =>
@@ -885,14 +893,14 @@ export function TravelersManager({
                     koerpergewicht: parsed != null ? String(parsed) : '',
                   })
                 }
-                placeholder="z.B. 75"
+                placeholder={tr('bodyWeightPlaceholder')}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Fließt in den Pack-Status des Sitzfahrzeugs ein.
+                {tr('bodyWeightHint')}
               </p>
             </div>
             <div>
-              <Label htmlFor="traveler-farbe">Farbe</Label>
+              <Label htmlFor="traveler-farbe">{tr('color')}</Label>
               <div className="flex flex-wrap gap-2 mt-2">
                 {USER_COLORS.map((color) => (
                   <button
@@ -911,7 +919,7 @@ export function TravelersManager({
             {(form.personentyp === 'kind' ||
               (editingTraveler?.user_id && formUserRole && isMemberRole(formUserRole))) && (
               <div className="space-y-3 pt-4">
-                <Label>Berechtigungen</Label>
+                <Label>{tr('permissions')}</Label>
                 <div className="space-y-2">
                   {(form.personentyp === 'kind'
                     ? KIND_BERECHTIGUNG_OPTIONS
@@ -942,7 +950,7 @@ export function TravelersManager({
                       className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
                       aria-hidden
                     />
-                    <p>Wartung/Optimierung nur bewusst vergeben.</p>
+                    <p>{tr('permissionsWarning')}</p>
                   </div>
                 )}
               </div>
@@ -952,7 +960,7 @@ export function TravelersManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? 'Wird gespeichert...' : editingTraveler ? 'Aktualisieren' : 'Erstellen'}
+              {isLoading ? tr('saving') : editingTraveler ? tr('update') : tr('create')}
             </Button>
           </div>
       </ResponsiveModal>
@@ -961,15 +969,15 @@ export function TravelersManager({
       <ResponsiveModal
         open={!!inviteTraveler}
         onOpenChange={(open) => !open && setInviteTraveler(null)}
-        title="Einladung erstellen"
-        description={`Einladungslink für ${inviteTraveler?.name ?? ''} erstellen`}
+        title={tr('createInvite')}
+        description={tr('inviteDescription', { name: inviteTraveler?.name ?? '' })}
         contentClassName="max-w-lg"
       >
         <div className="space-y-4 px-6 pt-4 pb-6">
           {!inviteLink ? (
             <>
               <div>
-                <Label>Nutzerrolle bei Einladung</Label>
+                <Label>{tr('inviteRole')}</Label>
                 <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as InvitableRole)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -985,7 +993,7 @@ export function TravelersManager({
               </div>
               {(inviteTraveler?.personentyp === 'kind' || isMemberRole(inviteRole)) && (
                 <div className="space-y-3 pt-4">
-                  <Label>Berechtigungen</Label>
+                  <Label>{tr('permissions')}</Label>
                   <div className="space-y-2">
                     {(inviteTraveler?.personentyp === 'kind'
                       ? KIND_BERECHTIGUNG_OPTIONS
@@ -1013,28 +1021,28 @@ export function TravelersManager({
                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
                         aria-hidden
                       />
-                      <p>Wartung/Optimierung nur bewusst vergeben.</p>
+                      <p>{tr('permissionsWarning')}</p>
                     </div>
                   )}
                 </div>
               )}
               <Button onClick={handleCreateInvite} disabled={isLoading} className="w-full">
-                {isLoading ? 'Wird erstellt...' : 'Einladung erstellen'}
+                {isLoading ? tr('inviteCreating') : tr('createInvite')}
               </Button>
             </>
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                Teilen Sie diesen Link mit {inviteTraveler?.name}. Der Link ist zeitlich begrenzt gültig.
+                {tr('inviteShare', { name: inviteTraveler?.name ?? '' })}
               </p>
               <div className="flex gap-2">
                 <Input value={inviteLink} readOnly className="font-mono text-xs" />
-                <Button variant="outline" size="icon" onClick={copyInviteLink} title="Link kopieren">
+                <Button variant="outline" size="icon" onClick={copyInviteLink} title={tr('copyLink')}>
                   <Copy className="h-4 w-4" />
                 </Button>
               </div>
               <Button variant="secondary" onClick={() => setInviteTraveler(null)} className="w-full">
-                Schließen
+                {tc('close')}
               </Button>
             </>
           )}
@@ -1045,17 +1053,17 @@ export function TravelersManager({
       <ResponsiveModal
         open={showGroupDialog}
         onOpenChange={setShowGroupDialog}
-        title={editingGroup ? 'Haushalt bearbeiten' : 'Neuer Haushalt'}
+        title={editingGroup ? tr('editHousehold') : tr('fabGroup')}
         contentClassName="max-w-lg"
       >
         <div className="space-y-4 px-6 pt-4 pb-6">
           <div>
-            <Label htmlFor="group-name">Name *</Label>
+            <Label htmlFor="group-name">{tr('nameLabel')}</Label>
             <Input
               id="group-name"
               value={groupForm.name}
               onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
-              placeholder="z.B. Freunde, Nachbarn"
+              placeholder={tr('householdNamePlaceholder')}
             />
           </div>
           <div className="flex items-start space-x-2">
@@ -1068,12 +1076,12 @@ export function TravelersManager({
             />
             <div className="grid gap-1 leading-none">
               <label htmlFor="group-urlaub-default" className="text-sm font-medium cursor-pointer">
-                Bei neuen Urlauben vorauswählen
+                {tr('householdPreselect')}
               </label>
             </div>
           </div>
           <Button onClick={handleSaveGroup} disabled={isLoading} className="w-full">
-            {isLoading ? 'Wird gespeichert…' : editingGroup ? 'Speichern' : 'Haushalt erstellen'}
+            {isLoading ? tr('saving') : editingGroup ? tc('save') : tr('createHousehold')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -1082,8 +1090,8 @@ export function TravelersManager({
       <ConfirmDialog
         open={!!deleteGroupId}
         onOpenChange={(open) => !open && setDeleteGroupId(null)}
-        title="Haushalt löschen"
-        description="Möchten Sie diesen Haushalt wirklich löschen? Er darf keine zugeordneten Personen mehr enthalten."
+        title={tr('deleteHousehold')}
+        description={tr('deleteHouseholdConfirm')}
         onConfirm={executeDeleteGroup}
         isLoading={isLoading}
       />
@@ -1092,8 +1100,8 @@ export function TravelersManager({
       <ConfirmDialog
         open={!!deleteTravelerId}
         onOpenChange={(open) => !open && setDeleteTravelerId(null)}
-        title="Mitreisenden löschen"
-        description="Möchten Sie diesen Mitreisenden wirklich löschen? Dies entfernt ihn auch von allen Urlauben und Ausrüstungsgegenständen."
+        title={tr('deleteTraveler')}
+        description={tr('deleteTravelerConfirm')}
         onConfirm={executeDeleteTraveler}
         isLoading={isLoading}
       />
@@ -1102,15 +1110,11 @@ export function TravelersManager({
       <ConfirmDialog
         open={assignMeConfirmOpen}
         onOpenChange={(open) => !open && setAssignMeConfirmOpen(false)}
-        title="Mitreisenden zuordnen?"
-        description={
-          editingTraveler
-            ? `Ihr Benutzerkonto wird dauerhaft mit „${editingTraveler.name}“ verknüpft. Packprofil, Haushalt und Berechtigungen richten sich dann nach diesem Mitreisenden. Diese Zuordnung können Sie hier nicht wieder aufheben. Möchten Sie fortfahren?`
-            : ''
-        }
-        confirmLabel="Zuordnen"
-        cancelLabel="Abbrechen"
-        loadingLabel="Wird zugeordnet…"
+        title={tr('assignTitle')}
+        description={editingTraveler ? tr('assignDescription', { name: editingTraveler.name }) : ''}
+        confirmLabel={tr('assignConfirm')}
+        cancelLabel={tc('cancel')}
+        loadingLabel={tr('assigning')}
         onConfirm={handleAssignMe}
         isLoading={isLoading}
       />
@@ -1118,15 +1122,18 @@ export function TravelersManager({
       <ConfirmDialog
         open={!!resetPasswordConfirmTraveler}
         onOpenChange={(open) => !open && setResetPasswordConfirmTraveler(null)}
-        title="Passwort zurücksetzen?"
+        title={tr('resetTitle')}
         description={
           resetPasswordConfirmTraveler
-            ? `Es wird ein neues temporäres Passwort für ${resetPasswordConfirmTraveler.name} (${resetPasswordConfirmTraveler.user_email ?? '–'}) erzeugt. Der Benutzer erhält es von Ihnen und muss sich damit anmelden sowie unter „Mein Profil“ → „Passwort ändern“ ein eigenes Passwort setzen. Möchten Sie das Passwort wirklich zurücksetzen?`
+            ? tr('resetDescription', {
+                name: resetPasswordConfirmTraveler.name,
+                email: resetPasswordConfirmTraveler.user_email ?? '–',
+              })
             : ''
         }
-        confirmLabel="Passwort zurücksetzen"
-        cancelLabel="Abbrechen"
-        loadingLabel="Wird zurückgesetzt…"
+        confirmLabel={tr('resetPassword')}
+        cancelLabel={tc('cancel')}
+        loadingLabel={tr('resetting')}
         variant="default"
         onConfirm={async () => {
           if (resetPasswordConfirmTraveler) {
@@ -1141,11 +1148,12 @@ export function TravelersManager({
       <Dialog open={!!resetResult} onOpenChange={(open) => !open && setResetResult(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Passwort zurückgesetzt</DialogTitle>
+            <DialogTitle>{tr('passwordReset')}</DialogTitle>
             <DialogDescription>
-              Das temporäre Passwort für <strong>{resetResult?.email}</strong> wurde erstellt. Der
-              Benutzer muss sich damit anmelden und unter „Mein Profil“ → „Passwort ändern“ ein
-              neues Passwort setzen.
+              {tr.rich('resetDone', {
+                email: resetResult?.email ?? '',
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </DialogDescription>
           </DialogHeader>
           {resetResult && (
@@ -1156,12 +1164,12 @@ export function TravelersManager({
               <div className="flex flex-wrap gap-2">
                 <Button onClick={copyResetPassword} variant="outline" className="flex items-center gap-2">
                   <Copy className="h-4 w-4" />
-                  {copyFeedback ? 'Kopiert!' : 'Kopieren'}
+                  {copyFeedback ? tr('copied') : tr('copy')}
                 </Button>
                 {typeof navigator !== 'undefined' && 'share' in navigator && (
                   <Button onClick={shareResetPassword} variant="outline" className="flex items-center gap-2">
                     <Share2 className="h-4 w-4" />
-                    Teilen
+                    {tr('share')}
                   </Button>
                 )}
               </div>
