@@ -6,6 +6,7 @@
  */
 import { Suspense, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { BrandSpinner } from '@/components/brand-spinner'
 import { ListSkeleton } from '@/components/list-skeleton'
@@ -22,6 +23,7 @@ import {
 import type { ChecklisteMitStruktur } from '@/lib/db/types'
 
 function DruckInner() {
+  const t = useTranslations('checklisten.druck')
   const id = useSearchParams().get('id')
   const presets = usePrintPresets(
     'checkliste',
@@ -41,17 +43,17 @@ function DruckInner() {
 
   let content: React.ReactNode
   if (!id) {
-    content = <p className="text-sm text-muted-foreground">Keine Checkliste ausgewählt.</p>
+    content = <p className="text-sm text-muted-foreground">{t('keineAuswahl')}</p>
   } else if (query.isError || (query.isFetched && !list)) {
-    content = <p className="text-sm text-destructive">Checkliste konnte nicht geladen werden.</p>
+    content = <p className="text-sm text-destructive">{t('loadFailed')}</p>
   } else if (!doc) {
-    content = <ListSkeleton rows={6} label="Checkliste wird geladen" />
+    content = <ListSkeleton rows={6} label={t('loading')} />
   } else {
     content = (
       <PrintDocumentView
         doc={doc}
         layout={o}
-        emptyText={doc.total === 0 ? 'Die Checkliste ist noch leer.' : 'Alles erledigt.'}
+        emptyText={doc.total === 0 ? t('leer') : t('allesErledigt')}
       />
     )
   }
@@ -61,7 +63,7 @@ function DruckInner() {
       <div className="mx-auto max-w-4xl px-4 py-4 space-y-6 print:p-0 print:max-w-none">
         <PrintControls
           backHref={backHref}
-          backLabel="Zur Checkliste"
+          backLabel={t('back')}
           presets={presets.presets}
           activePresetId={presets.activePresetId}
           onApplyPreset={presets.applyPreset}
@@ -71,7 +73,7 @@ function DruckInner() {
         >
           <PrintSwitch
             id="print-open"
-            label="Nur Offenes"
+            label={t('nurOffenes')}
             checked={o.onlyOpen}
             onChange={(onlyOpen) => presets.setOptions({ onlyOpen })}
           />
@@ -86,8 +88,9 @@ function DruckInner() {
 }
 
 export default function ChecklisteDruckPage() {
+  const t = useTranslations('checklisten.druck')
   return (
-    <Suspense fallback={<BrandSpinner label="Druckansicht wird geladen" />}>
+    <Suspense fallback={<BrandSpinner label={t('pageLoading')} />}>
       <DruckInner />
     </Suspense>
   )

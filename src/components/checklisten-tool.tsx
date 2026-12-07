@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   DndContext,
   closestCenter,
@@ -81,7 +82,6 @@ import { cacheChecklisten } from '@/lib/offline-db'
 import { UndoToast } from '@/components/undo-toast'
 import {
   CHECKLISTE_HUB_ANLAESSE,
-  HUB_ANLASS_LABEL,
   normalizeHubAnlass,
   type ChecklisteHubAnlass,
 } from '@/lib/checkliste-hub-anlass'
@@ -110,6 +110,7 @@ function ChecklisteRunnerEintrag({
   hideErledigteEinträge: boolean
   onShowUndo?: (message: string, undoAction: () => void) => void
 }) {
+  const t = useTranslations('checklisten')
   const [tickAnim, setTickAnim] = useState(false)
   const [isExiting, setIsExiting] = useState(false)
   const [hasExited, setHasExited] = useState(false)
@@ -159,7 +160,7 @@ function ChecklisteRunnerEintrag({
     onToggle(checklistId, entry.id, checked)
     if (checked && hideErledigteEinträge && onShowUndo) {
       const textPart = truncateForUndoToast(entry.text, 72)
-      onShowUndo(`„${textPart}“ erledigt`, () => {
+      onShowUndo(t('doneUndo', { text: textPart }), () => {
         onToggle(checklistId, entry.id, false)
       })
     }
@@ -256,6 +257,7 @@ function SortableChecklistCard({
   checklist: ChecklisteMitStruktur
   onOpen: () => void
 }) {
+  const t = useTranslations('checklisten')
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: clId(checklist.id),
   })
@@ -282,7 +284,7 @@ function SortableChecklistCard({
             {...listeners}
             className="flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
             style={{ touchAction: 'none' }}
-            aria-label="Checkliste sortieren"
+            aria-label={t('sortChecklist')}
             onClick={e => e.stopPropagation()}
           >
             <GripVertical className="h-5 w-5" />
@@ -292,9 +294,9 @@ function SortableChecklistCard({
               {checklist.titel}
             </CardTitle>
             <p className="text-xs text-muted-foreground">
-              {done}/{total} erledigt
+              {t('progress', { done, total })}
               {checklist.hub_anlass && checklist.hub_anlass !== 'keine'
-                ? ` · Hub: ${HUB_ANLASS_LABEL[checklist.hub_anlass]}`
+                ? t('hub', { anlass: t(`hubAnlass.${checklist.hub_anlass}`) })
                 : ''}
             </p>
           </div>
@@ -330,6 +332,8 @@ function SortableEditorCategoryBlock({
   onDelete: () => void
   children: ReactNode
 }) {
+  const t = useTranslations('checklisten')
+  const tCommon = useTranslations('common')
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: kId(katId),
   })
@@ -348,14 +352,14 @@ function SortableEditorCategoryBlock({
           {...listeners}
           className="flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
           style={{ touchAction: 'none' }}
-          aria-label="Kategorie sortieren"
+          aria-label={t('sortKategorie')}
         >
           <GripVertical className="h-5 w-5" />
         </button>
         <p className="font-semibold text-brand-heading flex-1 min-w-0 truncate">{titel}</p>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <Button aria-label={tCommon('moreActions')} variant="ghost" size="icon" className="h-8 w-8 shrink-0">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -367,7 +371,7 @@ function SortableEditorCategoryBlock({
               }}
             >
               <Pencil className="h-4 w-4 mr-2" />
-              Umbenennen
+              {t('umbenennen')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -377,7 +381,7 @@ function SortableEditorCategoryBlock({
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Löschen
+              {tCommon('delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -396,6 +400,8 @@ function SortableEntryRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const t = useTranslations('checklisten')
+  const tCommon = useTranslations('common')
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: eId(entry.id),
   })
@@ -417,14 +423,14 @@ function SortableEntryRow({
         {...listeners}
         className="flex items-center justify-center min-w-[40px] min-h-[40px] -my-1 text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
         style={{ touchAction: 'none' }}
-        aria-label="Eintrag sortieren"
+        aria-label={t('sortEintrag')}
       >
         <GripVertical className="h-4 w-4" />
       </button>
       <p className="text-sm flex-1 min-w-0">{entry.text}</p>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+          <Button aria-label={tCommon('moreActions')} variant="ghost" size="icon" className="h-8 w-8 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -436,7 +442,7 @@ function SortableEntryRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tCommon('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -446,7 +452,7 @@ function SortableEntryRow({
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tCommon('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -487,6 +493,8 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const searchParams = useSearchParams()
   const detailId = searchParams.get('id')?.trim() || null
 
+  const t = useTranslations('checklisten')
+  const tCommon = useTranslations('common')
   const { canAccessConfig } = useAuth()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
@@ -501,9 +509,9 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         toast({
           title:
             typeof navigator !== 'undefined' && !navigator.onLine
-              ? 'Offline-Modus'
-              : 'Eingeschränkte Verbindung',
-          description: 'Checklisten werden aus dem lokalen Cache angezeigt.',
+              ? t('offlineMode')
+              : t('limitedConnection'),
+          description: t('cached'),
         })
       }
       return cached
@@ -550,8 +558,8 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   )
 
   useEffect(() => {
-    if (loadFailed) toast({ title: 'Checklisten konnten nicht geladen werden.', variant: 'destructive' })
-  }, [loadFailed, toast])
+    if (loadFailed) toast({ title: t('loadFailed'), variant: 'destructive' })
+  }, [loadFailed, toast, t])
 
   const refetchChecklisten = checklistenQuery.refetch
   const load = useCallback(async () => {
@@ -652,7 +660,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
       toast({
-        title: j.error || 'Sortierung speichern fehlgeschlagen',
+        title: j.error || t('sortSaveFailed'),
         variant: 'destructive',
       })
       await load()
@@ -680,7 +688,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
       toast({
-        title: j.error || 'Reihenfolge speichern fehlgeschlagen',
+        title: j.error || t('orderSaveFailed'),
         variant: 'destructive',
       })
     }
@@ -715,7 +723,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success)
-        toast({ title: j.error || 'Fehler', variant: 'destructive' })
+        toast({ title: j.error || t('error'), variant: 'destructive' })
       await load()
       return
     }
@@ -800,7 +808,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       if (!r.ok && !r.queued) {
         await load()
-        toast({ title: r.error ?? 'Speichern fehlgeschlagen', variant: 'destructive' })
+        toast({ title: r.error ?? tCommon('saveFailed'), variant: 'destructive' })
         return
       }
       setData((prev) => {
@@ -808,26 +816,26 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         return prev
       })
     },
-    [mutate, load, setData, toast]
+    [mutate, load, setData, toast, tCommon]
   )
 
   const createList = async () => {
-    const t = newListTitel.trim()
-    if (!t) return
+    const titel = newListTitel.trim()
+    if (!titel) return
     const res = await fetch('/api/checklisten', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titel: t, hub_anlass: newListAnlass }),
+      body: JSON.stringify({ titel, hub_anlass: newListAnlass }),
     })
     const j = (await res.json()) as { success?: boolean; id?: string; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || 'Anlegen fehlgeschlagen', variant: 'destructive' })
+      toast({ title: j.error || t('createFailed'), variant: 'destructive' })
       return
     }
     setNewListOpen(false)
     setNewListTitel('')
     setNewListAnlass('keine')
-    toast({ title: 'Checkliste angelegt' })
+    toast({ title: t('created') })
     await load()
   }
 
@@ -839,7 +847,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || 'Speichern fehlgeschlagen', variant: 'destructive' })
+      toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
       return
     }
     setData((prev) =>
@@ -852,7 +860,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const res = await fetch(`/api/checklisten/${deleteListId}`, { method: 'DELETE' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || 'Löschen fehlgeschlagen', variant: 'destructive' })
+      toast({ title: j.error || tCommon('deleteFailed'), variant: 'destructive' })
       return
     }
     if (detailId === deleteListId) {
@@ -860,7 +868,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       setEditMode(false)
     }
     setDeleteListId(null)
-    toast({ title: 'Checkliste gelöscht' })
+    toast({ title: t('deletedList') })
     await load()
   }
 
@@ -869,11 +877,11 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const res = await fetch(`/api/checklisten/${resetListId}/reset`, { method: 'POST' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || 'Zurücksetzen fehlgeschlagen', variant: 'destructive' })
+      toast({ title: j.error || t('resetFailed'), variant: 'destructive' })
       return
     }
     setResetListId(null)
-    toast({ title: 'Alle Haken entfernt' })
+    toast({ title: t('resetDone') })
     await load()
   }
 
@@ -881,7 +889,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (!entryModal) return
     const text = entryText.trim()
     if (!text) {
-      toast({ title: 'Text eingeben', variant: 'destructive' })
+      toast({ title: t('textRequired'), variant: 'destructive' })
       return
     }
     if (entryModal.entry) {
@@ -895,7 +903,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || 'Speichern fehlgeschlagen', variant: 'destructive' })
+        toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
         return
       }
     } else {
@@ -906,7 +914,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || 'Anlegen fehlgeschlagen', variant: 'destructive' })
+        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -917,9 +925,9 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   const saveKategorie = async () => {
     if (!katModal) return
-    const t = katTitel.trim()
-    if (!t) {
-      toast({ title: 'Titel eingeben', variant: 'destructive' })
+    const titel = katTitel.trim()
+    if (!titel) {
+      toast({ title: t('titleRequired'), variant: 'destructive' })
       return
     }
     if (katModal.katId) {
@@ -928,23 +936,23 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ titel: t }),
+          body: JSON.stringify({ titel }),
         }
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || 'Speichern fehlgeschlagen', variant: 'destructive' })
+        toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
         return
       }
     } else {
       const res = await fetch(`/api/checklisten/${katModal.checklistId}/kategorien`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titel: t }),
+        body: JSON.stringify({ titel }),
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || 'Anlegen fehlgeschlagen', variant: 'destructive' })
+        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -961,11 +969,11 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     )
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || 'Löschen fehlgeschlagen', variant: 'destructive' })
+      toast({ title: j.error || tCommon('deleteFailed'), variant: 'destructive' })
       return
     }
     setDeleteKat(null)
-    toast({ title: 'Kategorie gelöscht' })
+    toast({ title: t('deletedKategorie') })
     await load()
   }
 
@@ -973,7 +981,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   if (loading && data.length === 0) {
     return (
-      <div className="text-muted-foreground py-12 text-center">Checklisten werden geladen…</div>
+      <div className="text-muted-foreground py-12 text-center">{t('loading')}</div>
     )
   }
 
@@ -999,7 +1007,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               variant="ghost"
               size="icon"
               className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-              aria-label="Weitere Aktionen"
+              aria-label={tCommon('moreActions')}
             >
               <MoreVertical className="h-5 w-5" />
             </Button>
@@ -1012,31 +1020,31 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               {hideErledigteEinträge ? (
                 <>
                   <Eye className="h-4 w-4 shrink-0" />
-                  Zeige abgehakte Einträge
+                  {t('showDone')}
                 </>
               ) : (
                 <>
                   <EyeOff className="h-4 w-4 shrink-0" />
-                  Abgehakte Einträge ausblenden
+                  {t('hideDone')}
                 </>
               )}
             </DropdownMenuItem>
             <DropdownMenuItem className="cursor-pointer gap-2" asChild>
               <Link href={`/tools/checklisten/druck?id=${encodeURIComponent(detailId)}`}>
                 <Printer className="h-4 w-4 shrink-0" aria-hidden />
-                Drucken / PDF
+                {t('print')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => setResetListId(detailId)}>
               <RotateCcw className="h-4 w-4" />
-              Zurücksetzen
+              {t('reset')}
             </DropdownMenuItem>
             {canAccessConfig ? (
               <>
                 <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => setEditMode(true)}>
                   <Pencil className="h-4 w-4" />
-                  Bearbeiten
+                  {tCommon('edit')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -1044,7 +1052,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                   onSelect={() => setDeleteListId(detailId)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Löschen
+                  {tCommon('delete')}
                 </DropdownMenuItem>
               </>
             ) : null}
@@ -1066,19 +1074,19 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                 className="bg-card hover:bg-neutral-50"
               >
                 <ArrowLeft className="h-4 w-4 mr-1 shrink-0" />
-                Zur Übersicht
+                {t('toOverview')}
               </Button>
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setEditMode(false)}>
-                  Fertig
+                  {tCommon('done')}
                 </Button>
                 <Button variant="destructive" size="sm" onClick={() => setDeleteListId(detailId)}>
-                  Liste löschen
+                  {t('deleteList')}
                 </Button>
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Im Heute-Hub zeigen als</Label>
+              <Label>{t('hubLabel')}</Label>
               <Select
                 value={normalizeHubAnlass(activeChecklist.hub_anlass)}
                 onValueChange={(v) => {
@@ -1091,7 +1099,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                 <SelectContent>
                   {CHECKLISTE_HUB_ANLAESSE.map((anlass) => (
                     <SelectItem key={anlass} value={anlass}>
-                      {HUB_ANLASS_LABEL[anlass]}
+                      {t(`hubAnlass.${anlass}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1114,7 +1122,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                     }}
                   >
                     <Plus className="h-4 w-4 mr-1" />
-                    Kategorie hinzufügen
+                    {t('addKategorie')}
                   </Button>
                   {catsSorted.map(kat => (
                     <SortableEditorCategoryBlock
@@ -1154,7 +1162,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                               const j = (await res.json()) as { success?: boolean; error?: string }
                               if (!res.ok || !j.success)
                                 toast({
-                                  title: j.error || 'Löschen fehlgeschlagen',
+                                  title: j.error || tCommon('deleteFailed'),
                                   variant: 'destructive',
                                 })
                               else await load()
@@ -1176,7 +1184,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                             }}
                           >
                             <Plus className="h-4 w-4 mr-1" />
-                            Eintrag
+                            {t('addEintrag')}
                           </Button>
                         </div>
                       </CategoryDropZone>
@@ -1196,7 +1204,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                 className="bg-card hover:bg-neutral-50"
               >
                 <ArrowLeft className="h-4 w-4 mr-1 shrink-0" />
-                Zur Übersicht
+                {t('toOverview')}
               </Button>
             </div>
             <div className="space-y-6">
@@ -1206,8 +1214,8 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                   illustration={
                     <SuccessEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
                   }
-                  title="Alles erledigt!"
-                  description="Alle Einträge dieser Checkliste sind abgehakt."
+                  title={t('allDoneTitle')}
+                  description={t('allDoneDescription')}
                 />
               ) : (
                 catsSorted.map(kat => {
@@ -1253,27 +1261,27 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         <ConfirmDialog
           open={resetListId !== null}
           onOpenChange={o => !o && setResetListId(null)}
-          title="Checkliste zurücksetzen?"
-          description="Alle abgehakten Einträge werden wieder geöffnet."
-          confirmLabel="Zurücksetzen"
+          title={t('confirmReset.title')}
+          description={t('confirmReset.description')}
+          confirmLabel={t('reset')}
           variant="default"
           onConfirm={confirmReset}
         />
         <ConfirmDialog
           open={deleteListId !== null}
           onOpenChange={o => !o && setDeleteListId(null)}
-          title="Checkliste löschen?"
-          description="Die Liste mit allen Kategorien und Einträgen wird unwiderruflich gelöscht."
-          confirmLabel="Löschen"
+          title={t('confirmDeleteList.title')}
+          description={t('confirmDeleteList.description')}
+          confirmLabel={tCommon('delete')}
           variant="destructive"
           onConfirm={confirmDeleteList}
         />
         <ConfirmDialog
           open={deleteKat !== null}
           onOpenChange={o => !o && setDeleteKat(null)}
-          title="Kategorie löschen?"
-          description={`„${deleteKat?.titel ?? ''}“ und alle zugehörigen Einträge werden gelöscht.`}
-          confirmLabel="Löschen"
+          title={t('confirmDeleteKategorie.title')}
+          description={t('confirmDeleteKategorie.description', { titel: deleteKat?.titel ?? '' })}
+          confirmLabel={tCommon('delete')}
           variant="destructive"
           onConfirm={deleteKategorieConfirmed}
         />
@@ -1285,17 +1293,17 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               setEntryText('')
             }
           }}
-          title={entryModal?.entry ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}
+          title={entryModal?.entry ? t('entryEdit') : t('entryNew')}
         >
           <div className="space-y-3 pt-2">
-            <Label htmlFor="entry-text">Text</Label>
+            <Label htmlFor="entry-text">{t('entryText')}</Label>
             <Input
               id="entry-text"
               value={entryText}
               onChange={e => setEntryText(e.target.value)}
-              placeholder="Beschreibung"
+              placeholder={t('entryPlaceholder')}
             />
-            <Button onClick={saveEntry}>Speichern</Button>
+            <Button onClick={saveEntry}>{tCommon('save')}</Button>
           </div>
         </ResponsiveModal>
         <ResponsiveModal
@@ -1306,17 +1314,17 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               setKatTitel('')
             }
           }}
-          title={katModal?.katId ? 'Kategorie umbenennen' : 'Neue Kategorie'}
+          title={katModal?.katId ? t('katRename') : t('katNew')}
         >
           <div className="space-y-3 pt-2">
-            <Label htmlFor="kat-titel">Titel</Label>
+            <Label htmlFor="kat-titel">{t('katTitel')}</Label>
             <Input
               id="kat-titel"
               value={katTitel}
               onChange={e => setKatTitel(e.target.value)}
-              placeholder="Kategoriename"
+              placeholder={t('katPlaceholder')}
             />
-            <Button onClick={saveKategorie}>Speichern</Button>
+            <Button onClick={saveKategorie}>{tCommon('save')}</Button>
           </div>
         </ResponsiveModal>
       </div>
@@ -1359,10 +1367,12 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                       {c.titel}
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      {c.kategorien.reduce((n, k) => n + k.eintraege.filter(e => e.erledigt).length, 0)}/
-                      {c.kategorien.reduce((n, k) => n + k.eintraege.length, 0)} erledigt
+                      {t('progress', {
+                        done: c.kategorien.reduce((n, k) => n + k.eintraege.filter(e => e.erledigt).length, 0),
+                        total: c.kategorien.reduce((n, k) => n + k.eintraege.length, 0),
+                      })}
                       {c.hub_anlass && c.hub_anlass !== 'keine'
-                        ? ` · Hub: ${HUB_ANLASS_LABEL[c.hub_anlass]}`
+                        ? t('hub', { anlass: t(`hubAnlass.${c.hub_anlass}`) })
                         : ''}
                     </p>
                   </div>
@@ -1380,22 +1390,22 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
           illustration={
             <ChecklistEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
           }
-          title="Noch keine Checklisten"
-          description="Legt Listen für Abfahrt, Ankunft oder Routine an – und nutzt sie unterwegs zum Abhaken."
+          title={t('emptyTitle')}
+          description={t('emptyDescription')}
         />
       )}
 
-      <ResponsiveModal open={newListOpen} onOpenChange={setNewListOpen} title="Neue Checkliste">
+      <ResponsiveModal open={newListOpen} onOpenChange={setNewListOpen} title={t('newList')}>
         <div className="space-y-3 pt-2">
-          <Label htmlFor="new-chk-titel">Titel</Label>
+          <Label htmlFor="new-chk-titel">{t('newListTitel')}</Label>
           <Input
             id="new-chk-titel"
             value={newListTitel}
             onChange={e => setNewListTitel(e.target.value)}
-            placeholder="z. B. Abfahrt"
+            placeholder={t('newListPlaceholder')}
           />
           <div className="space-y-1.5">
-            <Label>Im Heute-Hub zeigen als</Label>
+            <Label>{t('hubLabel')}</Label>
             <Select
               value={newListAnlass}
               onValueChange={(v) => setNewListAnlass(normalizeHubAnlass(v))}
@@ -1406,20 +1416,20 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               <SelectContent>
                 {CHECKLISTE_HUB_ANLAESSE.map((anlass) => (
                   <SelectItem key={anlass} value={anlass}>
-                    {HUB_ANLASS_LABEL[anlass]}
+                    {t(`hubAnlass.${anlass}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={createList}>Anlegen</Button>
+          <Button onClick={createList}>{tCommon('create')}</Button>
         </div>
       </ResponsiveModal>
 
       {canAccessConfig && (
         <BrandFab
           onClick={() => setNewListOpen(true)}
-          aria-label="Neue Checkliste"
+          aria-label={t('newList')}
         />
       )}
     </div>
