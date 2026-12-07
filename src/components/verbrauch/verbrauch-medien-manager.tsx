@@ -128,6 +128,7 @@ function MediumRow({
   onDelete: () => void
 }) {
   const t = useTranslations('verbrauchMedien')
+  const tc = useTranslations('common')
   const tCommon = useTranslations('common')
   const formatMediumSummary = useMediumSummary()
   return (
@@ -189,12 +190,12 @@ function MediumRow({
             {medium.ist_aktiv ? (
               <>
                 <PowerOff className="h-4 w-4 mr-2" />
-                {t('deaktivieren')}
+                {tc('disable')}
               </>
             ) : (
               <>
                 <Power className="h-4 w-4 mr-2" />
-                {t('aktivieren')}
+                {tc('enable')}
               </>
             )}
           </DropdownMenuItem>
@@ -346,6 +347,7 @@ export function VerbrauchMedienManager({
   onOpenCreateConsumed?: () => void
 }) {
   const t = useTranslations('verbrauchMedien')
+  const tc = useTranslations('common')
   const tCommon = useTranslations('common')
   const formatMediumSummary = useMediumSummary()
   const [saving, setSaving] = useState(false)
@@ -833,12 +835,12 @@ export function VerbrauchMedienManager({
                 {editItem.ist_aktiv ? (
                   <>
                     <PowerOff className="mr-2 h-4 w-4" />
-                    {t('deaktivieren')}
+                    {tc('disable')}
                   </>
                 ) : (
                   <>
                     <Power className="mr-2 h-4 w-4" />
-                    {t('aktivieren')}
+                    {tc('enable')}
                   </>
                 )}
               </Button>

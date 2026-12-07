@@ -77,6 +77,7 @@ export function OptimierungEditDialog({
   const t = useTranslations('optimierungen')
   const tEdit = useTranslations('optimierungen.edit')
   const tToast = useTranslations('optimierungen.toast')
+  const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
   const { hinweisText, modusLabel } = useFaelligkeitTexte()
   const { toast } = useToast()
@@ -208,8 +209,8 @@ export function OptimierungEditDialog({
         })
         if (!result.ok && !result.queued) {
           toast({
-            title: tToast('createFailed'),
-            description: result.error || t('unknownError'),
+            title: tc('createFailed'),
+            description: result.error || tc('unknownError'),
             variant: 'destructive',
           })
           return
@@ -226,8 +227,8 @@ export function OptimierungEditDialog({
         })
         if (!result.ok && !result.queued) {
           toast({
-            title: tToast('saveFailed'),
-            description: result.error || t('unknownError'),
+            title: tc('saveFailed'),
+            description: result.error || tc('unknownError'),
             variant: 'destructive',
           })
           return
@@ -252,7 +253,7 @@ export function OptimierungEditDialog({
           console.error(e)
           toast({
             title: tToast('savedUploadFailed'),
-            description: e instanceof Error ? e.message : t('unknownError'),
+            description: e instanceof Error ? e.message : tc('unknownError'),
             variant: 'destructive',
           })
           close()
@@ -264,7 +265,7 @@ export function OptimierungEditDialog({
       close()
       if (!queued) {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
-        toast({ title: isCreate ? tToast('created') : tToast('saved') })
+        toast({ title: isCreate ? tToast('created') : tc('saved') })
       } else {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
         showQueuedToast({
@@ -274,8 +275,8 @@ export function OptimierungEditDialog({
     } catch (e) {
       console.error(e)
       toast({
-        title: isCreate ? tToast('createFailed') : tToast('saveFailed'),
-        description: t('networkError'),
+        title: isCreate ? tc('createFailed') : tc('saveFailed'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -294,8 +295,8 @@ export function OptimierungEditDialog({
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: tToast('deleteFailed'),
-          description: result.error || t('unknownError'),
+          title: tc('deleteFailed'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return
@@ -304,12 +305,12 @@ export function OptimierungEditDialog({
       close()
       await onDeleted?.(item.id)
       if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast({ title: tToast('deleted') })
+      else toast({ title: tc('deleted') })
     } catch (e) {
       console.error(e)
       toast({
-        title: tToast('deleteFailed'),
-        description: t('networkError'),
+        title: tc('deleteFailed'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -330,7 +331,7 @@ export function OptimierungEditDialog({
       if (!result.ok && !result.queued) {
         toast({
           title: tToast('discardFailed'),
-          description: result.error || t('unknownError'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return
@@ -344,7 +345,7 @@ export function OptimierungEditDialog({
       console.error(e)
       toast({
         title: tToast('discardFailed'),
-        description: t('networkError'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -377,7 +378,7 @@ export function OptimierungEditDialog({
       console.error(err)
       toast({
         title: tToast('uploadFailed'),
-        description: err instanceof Error ? err.message : t('unknownError'),
+        description: err instanceof Error ? err.message : tc('unknownError'),
         variant: 'destructive',
       })
     } finally {
@@ -397,7 +398,7 @@ export function OptimierungEditDialog({
       if (!res.ok || !json.success) {
         toast({
           title: tToast('fotoDeleteFailed'),
-          description: json.error || t('unknownError'),
+          description: json.error || tc('unknownError'),
           variant: 'destructive',
         })
         return
@@ -408,7 +409,7 @@ export function OptimierungEditDialog({
       console.error(e)
       toast({
         title: tToast('fotoDeleteFailed'),
-        description: t('networkError'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -716,8 +717,8 @@ export function OptimierungEditDialog({
                   className="h-9 w-9 shrink-0"
                   onClick={() => setDeleteOpen(true)}
                   disabled={saving}
-                  aria-label={t('actions.delete')}
-                  title={t('actions.delete')}
+                  aria-label={tc('delete')}
+                  title={tc('delete')}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -725,7 +726,7 @@ export function OptimierungEditDialog({
             ) : null}
             <div className="ml-auto flex min-w-0 gap-2">
               <Button type="button" variant="outline" size="sm" onClick={close} disabled={saving}>
-                {t('actions.cancel')}
+                {tc('cancel')}
               </Button>
               <Button
                 type="button"
@@ -733,7 +734,7 @@ export function OptimierungEditDialog({
                 onClick={() => void handleSave()}
                 disabled={saving || fotoBusy}
               >
-                {saving ? t('actions.saving') : isCreate ? t('actions.create') : t('actions.save')}
+                {saving ? tc('saving') : isCreate ? tc('create') : tc('save')}
               </Button>
             </div>
           </div>
@@ -756,7 +757,7 @@ export function OptimierungEditDialog({
             ? tConfirm('deleteDescription', { titel: item.titel })
             : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel={t('actions.delete')}
+        confirmLabel={tc('delete')}
         onConfirm={handleDelete}
         isLoading={deleting}
       />

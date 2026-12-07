@@ -760,7 +760,7 @@ function DetailsBlock({
   children: Block[]
   keyPrefix: string
 }) {
-  const t = useTranslations('releaseMarkdown')
+  const tc = useTranslations('common')
   const [open, setOpen] = useState(defaultOpen)
   return (
     <details
@@ -774,7 +774,7 @@ function DetailsBlock({
           aria-hidden
         />
         <span className="min-w-0">
-          {summary ? renderInline(summary, `${keyPrefix}-s`) : t('details')}
+          {summary ? renderInline(summary, `${keyPrefix}-s`) : tc('details')}
         </span>
       </summary>
       {children.length > 0 && (

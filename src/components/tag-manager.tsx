@@ -234,6 +234,7 @@ interface TagManagerProps {
 
 export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) {
   const t = useTranslations('tags')
+  const tc = useTranslations('common')
   const [showDialog, setShowDialog] = useState(false)
   const [editingTag, setEditingTag] = useState<Tag | null>(null)
   const [deleteTagId, setDeleteTagId] = useState<string | null>(null)
@@ -319,11 +320,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create tag:', error)
-      alert(t('createFailed'))
+      alert(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -369,11 +370,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update tag:', error)
-      alert(t('updateFailed'))
+      alert(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -396,11 +397,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       if (data.success) {
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag:', error)
-      alert(t('deleteFailed'))
+      alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -468,7 +469,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
         }
       } else {
         const nextReihenfolge =
@@ -486,7 +487,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
         }
       }
     } catch (error) {
@@ -511,11 +512,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         setDeleteKatId(null)
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag category:', error)
-      alert(t('deleteFailed'))
+      alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -771,7 +772,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           </div>
 
           <Button onClick={editingTag ? handleUpdate : handleCreate} disabled={isLoading} className="w-full">
-            {isLoading ? t('saving') : editingTag ? t('update') : t('create')}
+            {isLoading ? tc('savingProgress') : editingTag ? tc('updateSubmit') : tc('createSubmit')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -799,7 +800,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
             />
           </div>
           <Button onClick={handleSaveKategorie} disabled={isLoading} className="w-full">
-            {isLoading ? t('saving') : editingKategorie ? t('update') : t('create')}
+            {isLoading ? tc('savingProgress') : editingKategorie ? tc('updateSubmit') : tc('createSubmit')}
           </Button>
         </div>
       </ResponsiveModal>

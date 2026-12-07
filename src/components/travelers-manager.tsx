@@ -332,11 +332,11 @@ export function TravelersManager({
         setForm(emptyTravelerForm(defaultGruppeId))
         await onRefresh()
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create traveler:', error)
-      alert(tr('createFailed'))
+      alert(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -368,7 +368,7 @@ export function TravelersManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
         return
       }
       if (editingTraveler.user_id && formUserRole && formUserRole !== editingTraveler.user_role) {
@@ -413,7 +413,7 @@ export function TravelersManager({
       await onRefresh()
     } catch (error) {
       console.error('Failed to update traveler:', error)
-      alert(tr('updateFailed'))
+      alert(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -436,11 +436,11 @@ export function TravelersManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete traveler:', error)
-      alert(tr('deleteFailed'))
+      alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -515,7 +515,7 @@ export function TravelersManager({
         setEditingGroup(null)
         await onRefresh()
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch {
       alert(tr('householdSaveFailed'))
@@ -536,7 +536,7 @@ export function TravelersManager({
         setDeleteGroupId(null)
         await onRefresh()
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch {
       alert(tr('householdDeleteFailed'))
@@ -587,7 +587,7 @@ export function TravelersManager({
         setEditingTraveler(null)
         setAssignMeConfirmOpen(false)
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to assign me:', error)
@@ -627,7 +627,7 @@ export function TravelersManager({
       if (data.success && data.link) {
         setInviteLink(data.link)
       } else {
-        alert(tr('errorPrefix', { error: data.error ?? tr('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create invite:', error)
@@ -960,7 +960,7 @@ export function TravelersManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? tr('saving') : editingTraveler ? tr('update') : tr('create')}
+              {isLoading ? tc('savingProgress') : editingTraveler ? tc('updateSubmit') : tc('createSubmit')}
             </Button>
           </div>
       </ResponsiveModal>
@@ -1081,7 +1081,7 @@ export function TravelersManager({
             </div>
           </div>
           <Button onClick={handleSaveGroup} disabled={isLoading} className="w-full">
-            {isLoading ? tr('saving') : editingGroup ? tc('save') : tr('createHousehold')}
+            {isLoading ? tc('savingProgress') : editingGroup ? tc('save') : tr('createHousehold')}
           </Button>
         </div>
       </ResponsiveModal>

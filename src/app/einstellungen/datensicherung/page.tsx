@@ -94,6 +94,7 @@ async function parseExportFailureResponse(res: Response): Promise<ExportFailure>
 
 export default function DatensicherungPage() {
   const t = useTranslations('datensicherung')
+  const tc = useTranslations('common')
   const { canAccessSystemAdmin, loading } = useAuth()
   const router = useRouter()
   const [vacations, setVacations] = useState<Vacation[]>([])
@@ -327,7 +328,7 @@ export default function DatensicherungPage() {
   if (loading || !canAccessSystemAdmin) {
     return (
       <ConfigPageLayout>
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
       </ConfigPageLayout>
     )
   }

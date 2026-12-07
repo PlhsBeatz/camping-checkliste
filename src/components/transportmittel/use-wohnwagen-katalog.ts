@@ -267,7 +267,7 @@ export function useWohnwagenKatalog({
       )
       if (editingVehicle?.id) onRefresh()
     } catch {
-      setKatalogHint(t('applyFailedDot'))
+      setKatalogHint(t('applyFailed'))
     } finally {
       setImageApplyLoading(false)
     }

@@ -60,7 +60,7 @@ export function ReiseGpsSettings() {
       const json = (await res.json()) as ApiResponse<{ mode: ReiseGpsMode }>
       if (!json.success) {
         setMode(prev)
-        setError(json.error ?? t('saveFailed'))
+        setError(json.error ?? tc('saveFailed'))
         return
       }
       setSuccess(true)
@@ -69,7 +69,7 @@ export function ReiseGpsSettings() {
       )
     } catch {
       setMode(prev)
-      setError(t('saveFailed'))
+      setError(tc('saveFailed'))
     } finally {
       setSaving(false)
     }

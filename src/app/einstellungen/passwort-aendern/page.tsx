@@ -170,7 +170,7 @@ export default function PasswortAendernPage() {
                   className="w-full"
                   disabled={formMustChange.formState.isSubmitting}
                 >
-                  {formMustChange.formState.isSubmitting ? t('saving') : t('save')}
+                  {formMustChange.formState.isSubmitting ? tc('savingProgress') : t('save')}
                 </Button>
               </form>
             ) : (
@@ -224,7 +224,7 @@ export default function PasswortAendernPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button type="submit" disabled={formNormal.formState.isSubmitting}>
-                    {formNormal.formState.isSubmitting ? t('saving') : t('change')}
+                    {formNormal.formState.isSubmitting ? tc('savingProgress') : t('change')}
                   </Button>
                   <Button variant="outline" asChild>
                     <Link href="/einstellungen/konto">{tc('cancel')}</Link>

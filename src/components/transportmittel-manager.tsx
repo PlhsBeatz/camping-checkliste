@@ -471,11 +471,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create transport vehicle:', error)
-      alert(tm('createFailed'))
+      alert(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -513,11 +513,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update transport vehicle:', error)
-      alert(tm('updateFailed'))
+      alert(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -552,7 +552,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to replace transport vehicle:', error)
@@ -602,7 +602,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
         }
       } else {
         const res = await fetch(`/api/transport-vehicles?id=${deleteVehicleId}`, {
@@ -613,12 +613,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tm('errorPrefix', { error: data.error ?? tm('unknown') }))
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
         }
       }
     } catch (error) {
       console.error('Failed to remove transport vehicle:', error)
-      alert(deleteMode === 'inactivate' ? tm('inactivateFailed') : tm('deleteFailed'))
+      alert(deleteMode === 'inactivate' ? tm('inactivateFailed') : tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -1346,7 +1346,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                           : 'bg-muted text-muted-foreground'
                       )}
                     >
-                      {formIsActive ? tm('active') : tm('inactive')}
+                      {formIsActive ? tc('active') : tc('inactive')}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground">
@@ -1374,7 +1374,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       <CalendarDatePicker
                         value={form.aktivVon}
                         onChange={(ymd) => setForm((prev) => ({ ...prev, aktivVon: ymd }))}
-                        placeholder={tm('optional')}
+                        placeholder={tc('optional')}
                         dialogTitle={tm('activeFrom')}
                       />
                     </div>
@@ -1394,7 +1394,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       <CalendarDatePicker
                         value={form.aktivBis}
                         onChange={(ymd) => setForm((prev) => ({ ...prev, aktivBis: ymd }))}
-                        placeholder={tm('optional')}
+                        placeholder={tc('optional')}
                         dialogTitle={tm('activeUntil')}
                       />
                     </div>
@@ -1536,7 +1536,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                           )}
                         </span>
                         <span className="text-muted-foreground">
-                          {tm('weightKg', {
+                          {tc('weightKg', {
                             weight: formatWeightForDisplay(eq.gesamtgewicht ?? eq.einzelgewicht),
                           })}
                         </span>
@@ -1556,12 +1556,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
             className="w-full"
           >
             {isLoading
-              ? tm('saving')
+              ? tc('savingProgress')
               : replaceVehicle
                 ? tm('replace')
                 : editingVehicle
-                  ? tm('update')
-                  : tm('create')}
+                  ? tc('updateSubmit')
+                  : tc('createSubmit')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -1633,7 +1633,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               {isLoading
                 ? deleteMode === 'inactivate'
                   ? tm('inactivating')
-                  : tm('deleting')
+                  : tc('deleting')
                 : deleteMode === 'inactivate'
                   ? tm('inactivate')
                   : tc('delete')}

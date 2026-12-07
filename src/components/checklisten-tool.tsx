@@ -494,6 +494,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const detailId = searchParams.get('id')?.trim() || null
 
   const t = useTranslations('checklisten')
+  const tc = useTranslations('common')
   const tCommon = useTranslations('common')
   const { canAccessConfig } = useAuth()
   const { toast } = useToast()
@@ -829,7 +830,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     })
     const j = (await res.json()) as { success?: boolean; id?: string; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+      toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
       return
     }
     setNewListOpen(false)
@@ -914,7 +915,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -952,7 +953,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
