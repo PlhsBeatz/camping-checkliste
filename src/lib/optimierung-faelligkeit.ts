@@ -15,18 +15,18 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
-import { formatDate } from '@/lib/i18n/format'
 
 export type OptimierungFaelligkeitModus =
   | 'naechster_urlaub'
   | 'saisonstart'
   | 'irgendwann'
 
-export const FAELLIGKEIT_MODUS_LABEL: Record<OptimierungFaelligkeitModus, string> = {
-  naechster_urlaub: 'Nächster Urlaub',
-  saisonstart: 'Saisonstart',
-  irgendwann: 'Irgendwann',
-}
+/** Reihenfolge der Fälligkeits-Chips; Anzeigenamen in `messages` (`optimierungen.faelligkeit.modus`) */
+export const FAELLIGKEIT_MODI: OptimierungFaelligkeitModus[] = [
+  'naechster_urlaub',
+  'saisonstart',
+  'irgendwann',
+]
 
 /** Abreisetag wie Packliste: abfahrtdatum falls gesetzt, sonst startdatum */
 export function vacationAbreiseYmd(
@@ -134,30 +134,32 @@ export function isOptimierungFaelligkeitModus(
   return v === 'naechster_urlaub' || v === 'saisonstart' || v === 'irgendwann'
 }
 
-/** Anzeigehilfetext unter dem Chip / in der Liste */
+/**
+ * Hinweis unter dem Chip / in der Liste – ohne Text, damit die Oberfläche übersetzen kann (#350):
+ * `faelligAm` = konkretes Datum, `keinUrlaub` = noch kein zukünftiger Urlaub geplant.
+ */
+export type FaelligkeitHinweis =
+  | { kind: 'faelligAm'; datum: Date }
+  | { kind: 'keinUrlaub' }
+
 export function describeFaelligkeit(
   modus: OptimierungFaelligkeitModus | null | undefined,
   faelligAm: string | null | undefined,
   vacations: Vacation[],
   now = new Date()
-): string | null {
+): FaelligkeitHinweis | null {
   if (!modus) return null
   if (modus === 'irgendwann') return null
   if (faelligAm) {
     const [y, m, d] = faelligAm.split('-').map(Number)
     if (y && m && d) {
-      const label = formatDate(new Date(y, m - 1, d), {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      })
-      return `Fällig am ${label}`
+      return { kind: 'faelligAm', datum: new Date(y, m - 1, d) }
     }
   }
   if (modus === 'naechster_urlaub') {
     const todayYmd = todayInAppTimezone(now)
     if (futureVacations(vacations, todayYmd).length === 0) {
-      return 'Kein zukünftiger Urlaub — Datum folgt nach Planung'
+      return { kind: 'keinUrlaub' }
     }
   }
   return null
