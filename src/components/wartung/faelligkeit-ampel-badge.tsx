@@ -1,9 +1,9 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
-import { FAELLIGKEIT_AMPEL_LABELS } from '@/lib/faelligkeit-status'
 import { AlertTriangle, Check, Clock, Info, type LucideIcon } from 'lucide-react'
 
 /** Farben wie Packliste-Checkboxen (grün/orange) + Theme-destructive für Überfällig */
@@ -36,6 +36,7 @@ export function FaelligkeitStatusIndicator({
   status: FaelligkeitAmpelStatus
   className?: string
 }) {
+  const t = useTranslations('wartung.ampel')
   const Icon = STATUS_ICON[status]
   return (
     <div
@@ -45,8 +46,8 @@ export function FaelligkeitStatusIndicator({
         className
       )}
       role="img"
-      aria-label={FAELLIGKEIT_AMPEL_LABELS[status]}
-      title={FAELLIGKEIT_AMPEL_LABELS[status]}
+      aria-label={t(status)}
+      title={t(status)}
     >
       <Icon
         className={cn('h-3.5 w-3.5', status === 'ok' && 'stroke-[3]')}
@@ -65,12 +66,13 @@ export function FaelligkeitAmpelBadge({
   className?: string
   compact?: boolean
 }) {
+  const t = useTranslations('wartung.ampel')
   return (
     <Badge
       variant="secondary"
       className={cn('font-normal', AMPEL_CLASS[status], className)}
     >
-      {compact ? status === 'ueberfaellig' ? '!' : status === 'bald_faellig' ? '~' : '' : FAELLIGKEIT_AMPEL_LABELS[status]}
+      {compact ? (status === 'ueberfaellig' ? '!' : status === 'bald_faellig' ? '~' : '') : t(status)}
     </Badge>
   )
 }

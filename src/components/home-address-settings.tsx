@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ type HomeLocation = {
 }
 
 export function HomeAddressSettings() {
+  const t = useTranslations('standort.heimat')
   const { user, loading } = useAuth()
   const [homeAddress, setHomeAddress] = useState('')
   const [homeLat, setHomeLat] = useState<number | null>(null)
@@ -55,8 +57,8 @@ export function HomeAddressSettings() {
   }, [homeQuery.data])
 
   useEffect(() => {
-    if (homeQuery.isError) setHomeError('Heimatadresse konnte nicht geladen werden.')
-  }, [homeQuery.isError])
+    if (homeQuery.isError) setHomeError(t('loadFailed'))
+  }, [homeQuery.isError, t])
 
   const handleSaveHomeLocation = async () => {
     setHomeSaving(true)
@@ -74,7 +76,7 @@ export function HomeAddressSettings() {
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !data.success) {
-        setHomeError(data.error ?? 'Heimatadresse konnte nicht gespeichert werden.')
+        setHomeError(data.error ?? t('saveFailed'))
         return
       }
       setHomeSuccess(true)
@@ -85,7 +87,7 @@ export function HomeAddressSettings() {
       })
     } catch (error) {
       console.error('Failed to save home location:', error)
-      setHomeError('Heimatadresse konnte nicht gespeichert werden.')
+      setHomeError(t('saveFailed'))
     } finally {
       setHomeSaving(false)
     }
@@ -96,16 +98,16 @@ export function HomeAddressSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Home className="h-5 w-5" />
-          Heimatadresse
+          {t('title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 min-w-0">
         <p className="text-sm text-muted-foreground">
-          Für Entfernung &amp; Fahrzeit.
+          {t('intro')}
         </p>
         <div className="space-y-2 min-w-0">
           <label className="text-sm font-medium" htmlFor="heimat_adresse">
-            Adresse
+            {t('address')}
           </label>
           <div className="min-w-0 w-full">
             <HomeAddressAutocomplete
@@ -120,15 +122,14 @@ export function HomeAddressSettings() {
                 setHomeLng(r.lng)
                 setHomeSuccess(false)
               }}
-              placeholder="z.B. Musterstraße 1, 12345 Musterstadt"
+              placeholder={t('placeholder')}
             />
           </div>
         </div>
         {homeError && <p className="text-sm text-red-600">{homeError}</p>}
         {homeSuccess && !homeError && (
           <p className="text-sm text-emerald-700">
-            Heimatadresse gespeichert. Routen-Caches werden beim nächsten Aufruf neu
-            berechnet.
+            {t('saved')}
           </p>
         )}
         <Button
@@ -137,7 +138,7 @@ export function HomeAddressSettings() {
           disabled={homeSaving || homeLoading}
           className="w-full sm:w-auto"
         >
-          {homeSaving ? 'Speichert…' : 'Heimatadresse speichern'}
+          {homeSaving ? t('saving') : t('save')}
         </Button>
       </CardContent>
     </Card>

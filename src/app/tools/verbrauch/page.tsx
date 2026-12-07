@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -25,6 +26,8 @@ import {
 } from '@/lib/offline-db'
 
 function VerbrauchPageContent() {
+  const t = useTranslations('verbrauch')
+  const tCommon = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const mediumParam = searchParams.get('medium')?.trim() || ''
@@ -136,26 +139,25 @@ function VerbrauchPageContent() {
   if (authLoading || !canReadWartung) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-sm">Wird geladen…</p>
+        <p className="text-muted-foreground text-sm">{tCommon('pageLoading')}</p>
       </div>
     )
   }
 
   return (
     <PageShell containerClassName="space-y-4">
-      <PageHeader title="Verbrauch" />
+      <PageHeader title={t('title')} />
 
       {loading ? (
-        <CardGridSkeleton cards={3} label="Verbrauch wird geladen" />
+        <CardGridSkeleton cards={3} label={t('loading')} />
       ) : activeMedien.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center space-y-3">
           <p className="text-muted-foreground">
-            Noch keine Verbrauch-Medien aktiv. Aktiviere sie unter Konfiguration →
-            Verbrauch-Medien.
+            {t('noMedien')}
           </p>
           {canAccessConfig && (
             <Button asChild variant="outline">
-              <Link href="/einstellungen/verbrauch-medien">Zu Verbrauch-Medien</Link>
+              <Link href="/einstellungen/verbrauch-medien">{t('toMedien')}</Link>
             </Button>
           )}
         </div>

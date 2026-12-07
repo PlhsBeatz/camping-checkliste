@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
@@ -22,6 +23,8 @@ type PushSettingsData = UserPushSettings & { browserSubscribed: boolean }
 
 export function PushNotificationSettings() {
   const { canAccessConfig, canReadWartung, canReadOptimierung } = useAuth()
+  const t = useTranslations('push')
+  const tc = useTranslations('common')
   const pushSubscribe = usePushSubscribe()
   const [settings, setSettings] = useState<PushSettingsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -49,14 +52,14 @@ export function PushNotificationSettings() {
       if (json.success && json.data) {
         setSettings(json.data)
       } else {
-        setError(json.error ?? 'Einstellungen konnten nicht geladen werden.')
+        setError(json.error ?? t('settings.loadFailed'))
       }
     } catch {
-      setError('Einstellungen konnten nicht geladen werden.')
+      setError(t('settings.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadSettings()
@@ -88,20 +91,20 @@ export function PushNotificationSettings() {
         })
         const json = (await res.json()) as ApiResponse<PushSettingsData>
         if (!json.success || !json.data) {
-          setError(json.error ?? 'Speichern fehlgeschlagen.')
+          setError(json.error ?? t('settings.saveFailed'))
           return false
         }
         setSettings(json.data)
         setSuccess(true)
         return true
       } catch {
-        setError('Speichern fehlgeschlagen.')
+        setError(t('settings.saveFailed'))
         return false
       } finally {
         setSaving(false)
       }
     },
-    []
+    [t]
   )
 
   const handleMasterToggle = async (enabled: boolean) => {
@@ -110,12 +113,12 @@ export function PushNotificationSettings() {
 
     if (enabled) {
       if (!pushSubscribe.supported) {
-        setError('Push wird von diesem Browser nicht unterstützt.')
+        setError(t('settings.unsupported'))
         return
       }
       const subscribed = pushSubscribe.subscribed || (await pushSubscribe.subscribe())
       if (!subscribed) {
-        setError(pushSubscribe.lastError ?? 'Browser-Benachrichtigung konnte nicht aktiviert werden.')
+        setError(pushSubscribe.lastError ?? t('settings.subscribeFailed'))
         return
       }
       const ok = await persist(next)
@@ -150,11 +153,11 @@ export function PushNotificationSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5" />
-            Benachrichtigungen
+            {t('settings.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Wird geladen…</p>
+          <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
         </CardContent>
       </Card>
     )
@@ -166,13 +169,11 @@ export function PushNotificationSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5" />
-            Benachrichtigungen
+            {t('settings.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Push-Benachrichtigungen werden in diesem Browser nicht unterstützt.
-          </p>
+          <p className="text-sm text-muted-foreground">{t('settings.unsupportedLong')}</p>
         </CardContent>
       </Card>
     )
@@ -183,23 +184,18 @@ export function PushNotificationSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Bell className="h-5 w-5" />
-          Benachrichtigungen
+          {t('settings.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Einstellungen gelten für dein Konto auf allen Geräten. Beim ersten Aktivieren fragt der
-          Browser nach Erlaubnis – pro Gerät einmal nötig.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('settings.intro')}</p>
 
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border/60 p-3">
           <div className="space-y-0.5">
             <Label htmlFor="push-master" className="text-sm font-medium cursor-pointer">
-              Push-Benachrichtigungen
+              {t('settings.master')}
             </Label>
-            <p className="text-xs text-muted-foreground">
-              Grundsätzlich Benachrichtigungen von dieser App erhalten
-            </p>
+            <p className="text-xs text-muted-foreground">{t('settings.masterHint')}</p>
           </div>
           <Switch
             id="push-master"
@@ -211,7 +207,7 @@ export function PushNotificationSettings() {
 
         {settings?.enabled && (
           <div className="space-y-3 pl-1">
-            <p className="text-sm font-medium text-muted-foreground">Arten von Benachrichtigungen</p>
+            <p className="text-sm font-medium text-muted-foreground">{t('settings.types')}</p>
             {visibleOptions.map((opt) => {
               const prefKey = opt.key
               const checked = Boolean(settings[prefKey])
@@ -231,9 +227,11 @@ export function PushNotificationSettings() {
                     />
                     <div className="space-y-0.5 min-w-0">
                       <Label htmlFor={`push-opt-${opt.key}`} className="text-sm font-medium cursor-pointer">
-                        {opt.label}
+                        {t(`option.${opt.key}.label`)}
                       </Label>
-                      <p className="text-xs text-muted-foreground">{opt.description}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t(`option.${opt.key}.description`)}
+                      </p>
                     </div>
                   </div>
                   {opt.key === 'feedbackMeldungen' && checked && (
@@ -267,7 +265,7 @@ export function PushNotificationSettings() {
         {settings?.enabled && pushSubscribe.subscribed && (
           <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
-            Push auf diesem Gerät aktiv
+            {t('settings.deviceActive')}
           </p>
         )}
 
@@ -275,7 +273,7 @@ export function PushNotificationSettings() {
           <p className="text-sm text-destructive">{error ?? pushSubscribe.lastError}</p>
         )}
         {success && !error && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">Einstellungen gespeichert.</p>
+          <p className="text-sm text-emerald-700 dark:text-emerald-400">{t('settings.saved')}</p>
         )}
       </CardContent>
     </Card>

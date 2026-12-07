@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { VerbrauchMedienManager } from '@/components/verbrauch/verbrauch-medien-manager'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
@@ -15,6 +16,7 @@ import { ListSkeleton } from '@/components/list-skeleton'
 const EMPTY_MEDIEN: VerbrauchMedium[] = []
 
 export default function VerbrauchMedienPage() {
+  const t = useTranslations('verbrauchMedien')
   const {
     data: medien = EMPTY_MEDIEN,
     isPending: loading,
@@ -42,19 +44,19 @@ export default function VerbrauchMedienPage() {
         <FabMenuM3
           open={fabMenuOpen}
           onOpenChange={setFabMenuOpen}
-          ariaLabel="Medium hinzufügen"
+          ariaLabel={t('fabAria')}
           actions={[
             {
               id: 'catalog',
-              label: 'Aus Katalog',
+              label: t('fabKatalog'),
               icon: <BookOpen className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
               onSelect: () => setOpenCatalogTrigger(true),
               disabled: !canActivateFromCatalog,
-              disabledHint: 'Alle Katalog-Medien sind bereits angelegt.',
+              disabledHint: t('fabKatalogDisabled'),
             },
             {
               id: 'custom',
-              label: 'Eigenes Medium',
+              label: t('custom.title'),
               icon: <Plus className="h-[22px] w-[22px]" strokeWidth={2.5} aria-hidden />,
               onSelect: () => setOpenCreateTrigger(true),
             },
@@ -63,7 +65,7 @@ export default function VerbrauchMedienPage() {
       }
     >
       {loading ? (
-        <ListSkeleton label="Verbrauch-Medien werden geladen" />
+        <ListSkeleton label={t('loading')} />
       ) : (
         <VerbrauchMedienManager
           medien={medien}

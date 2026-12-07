@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageShell, usePageShell } from '@/components/page-shell'
@@ -37,6 +38,8 @@ function ConfigPageChrome({
   headerActions?: ReactNode
 }) {
   const { openNav } = usePageShell()
+  const t = useTranslations('einstellungen')
+  const tNav = useTranslations('nav')
 
   return (
     <div className="sticky top-0 z-20 bg-card shadow pb-4 -mx-4 px-4 -mt-4 pt-4 md:-mx-6 md:px-6 md:-mt-6 md:pt-6 space-y-3">
@@ -47,14 +50,14 @@ function ConfigPageChrome({
             size="icon"
             onClick={openNav}
             className="lg:hidden shrink-0"
-            aria-label="Menü"
+            aria-label={tNav('openMenu')}
           >
             <Menu className="h-5 w-5" />
           </Button>
           {!isSettingsHub ? (
             <BackLink
               href="/einstellungen"
-              label="Zurück zu Einstellungen"
+              label={t('backToSettings')}
               variant="icon"
               visible="lgHidden"
               className="-ml-1"
@@ -67,7 +70,7 @@ function ConfigPageChrome({
                   href="/einstellungen"
                   className="hover:text-foreground transition-colors"
                 >
-                  Einstellungen
+                  {t('title')}
                 </Link>
               </p>
             ) : null}
@@ -92,14 +95,15 @@ export function ConfigPageLayout({
   requireSystemAdmin = false,
 }: ConfigPageLayoutProps) {
   const { user, canAccessConfig, canAccessSystemAdmin, loading } = useAuth()
+  const t = useTranslations('einstellungen')
+  const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()
   const isSettingsHub =
     pathname === '/einstellungen' || pathname === '/konfiguration'
   const activeItem = getActiveSettingsItem(pathname)
-  const pageTitle = isSettingsHub
-    ? 'Einstellungen'
-    : (activeItem?.label ?? 'Einstellungen')
+  const pageTitle =
+    isSettingsHub || !activeItem ? t('title') : t(`items.${activeItem.labelKey}`)
 
   const needsConfig = requireConfig || requireSystemAdmin
 
@@ -135,7 +139,7 @@ export function ConfigPageLayout({
   if (blocked) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <p className="text-muted-foreground text-sm">Wird geladen…</p>
+        <p className="text-muted-foreground text-sm">{tc('pageLoading')}</p>
       </div>
     )
   }

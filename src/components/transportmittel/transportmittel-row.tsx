@@ -2,6 +2,7 @@
 
 /** Zeile eines Transportmittels in der Verwaltung (#245). */
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -50,6 +51,8 @@ export function TransportmittelRow({
   isOtherHaushalt?: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const tm = useTranslations('transportmittel')
+  const tc = useTranslations('common')
   const typ = isFahrzeugtyp(vehicle.fahrzeugtyp) ? vehicle.fahrzeugtyp : 'auto'
   const nutzlast = isAnbau(typ)
     ? vehicle.max_traglast ?? vehicle.zul_gesamtgewicht - vehicle.eigengewicht
@@ -115,31 +118,31 @@ export function TransportmittelRow({
                   : 'bg-muted text-muted-foreground'
               )}
             >
-              {isActive ? 'Aktiv' : 'Inaktiv'}
+              {isActive ? tm('active') : tm('inactive')}
             </span>
           </p>
           <p className="text-xs text-muted-foreground">
             {isAnbau(typ) ? (
-              <>
-                Eigengewicht: {formatWeightForDisplay(vehicle.eigengewicht)} kg · Max. Traglast:{' '}
-                {formatWeightForDisplay(nutzlast)} kg
-              </>
+              tm('row.anbauWeights', {
+                eigen: formatWeightForDisplay(vehicle.eigengewicht),
+                traglast: formatWeightForDisplay(nutzlast),
+              })
             ) : (
-              <>
-                Zul. Gesamt: {formatWeightForDisplay(vehicle.zul_gesamtgewicht)} kg · Eigengewicht:{' '}
-                {formatWeightForDisplay(vehicle.eigengewicht)} kg · Nutzlast:{' '}
-                {formatWeightForDisplay(nutzlast)} kg
-              </>
+              tm('row.weights', {
+                zul: formatWeightForDisplay(vehicle.zul_gesamtgewicht),
+                eigen: formatWeightForDisplay(vehicle.eigengewicht),
+                nutzlast: formatWeightForDisplay(nutzlast),
+              })
             )}
             {festgewichtTotal > 0 && (
-              <> · Fest Installiert: {formatWeightForDisplay(festgewichtTotal)} kg</>
+              tm('row.fixed', { weight: formatWeightForDisplay(festgewichtTotal) })
             )}
           </p>
         </div>
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0">
+          <Button aria-label={tc('moreActions')} variant="ghost" size="sm" className="h-8 w-8 p-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -151,7 +154,7 @@ export function TransportmittelRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tc('edit')}
           </DropdownMenuItem>
           {!isAnbau(typ) && (
             <DropdownMenuItem
@@ -161,7 +164,7 @@ export function TransportmittelRow({
               }}
             >
               <RefreshCw className="h-4 w-4 mr-2" />
-              Ersetzen
+              {tm('replace')}
             </DropdownMenuItem>
           )}
           {canManageWartung && (
@@ -172,7 +175,7 @@ export function TransportmittelRow({
               }}
             >
               <Wrench className="h-4 w-4 mr-2" />
-              {wartungCount > 0 ? 'Wartungen anzeigen' : 'Wartung anlegen'}
+              {wartungCount > 0 ? tm('row.showWartung') : tm('row.addWartung')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -183,7 +186,7 @@ export function TransportmittelRow({
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tc('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

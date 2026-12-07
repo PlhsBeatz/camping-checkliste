@@ -1,5 +1,12 @@
+import type messages from '../../messages/de.json'
+
+/** Anzeigename: messages/de.json → einstellungen.items.<labelKey> (#350) */
+export type SettingsNavItemKey = keyof (typeof messages)['einstellungen']['items']
+/** Anzeigename: messages/de.json → einstellungen.groups.<labelKey> */
+export type SettingsNavGroupKey = keyof (typeof messages)['einstellungen']['groups']
+
 export type SettingsNavItem = {
-  label: string
+  labelKey: SettingsNavItemKey
   href: string
   /** Nur für Admins (canAccessConfig) sichtbar */
   configOnly?: boolean
@@ -8,7 +15,7 @@ export type SettingsNavItem = {
 }
 
 export type SettingsNavGroup = {
-  label: string
+  labelKey: SettingsNavGroupKey
   items: SettingsNavItem[]
   /** Gruppe nur für Admins */
   configOnly?: boolean
@@ -25,40 +32,40 @@ export const SETTINGS_DEFAULT_HREF = '/einstellungen/darstellung'
  */
 export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
   {
-    label: 'Persönlich',
+    labelKey: 'persoenlich',
     items: [
-      { label: 'Darstellung', href: SETTINGS_DEFAULT_HREF },
-      { label: 'Benachrichtigungen', href: '/einstellungen/benachrichtigungen' },
-      { label: 'Standort', href: '/einstellungen/standort' },
-      { label: 'Mein Konto', href: '/einstellungen/konto' },
+      { labelKey: 'darstellung', href: SETTINGS_DEFAULT_HREF },
+      { labelKey: 'benachrichtigungen', href: '/einstellungen/benachrichtigungen' },
+      { labelKey: 'standort', href: '/einstellungen/standort' },
+      { labelKey: 'konto', href: '/einstellungen/konto' },
     ],
   },
   {
-    label: 'Über die App',
+    labelKey: 'ueberApp',
     items: [
-      { label: 'Infos zur App', href: '/einstellungen/infos' },
-      { label: 'Feedback', href: '/einstellungen/feedback' },
+      { labelKey: 'infos', href: '/einstellungen/infos' },
+      { labelKey: 'feedback', href: '/einstellungen/feedback' },
     ],
   },
   {
-    label: 'Stammdaten',
+    labelKey: 'stammdaten',
     configOnly: true,
     items: [
-      { label: 'Kategorien', href: '/einstellungen/kategorien', configOnly: true },
-      { label: 'Tags', href: '/einstellungen/tags', configOnly: true },
-      { label: 'Personen', href: '/einstellungen/mitreisende', configOnly: true },
-      { label: 'Transportmittel', href: '/einstellungen/transportmittel', configOnly: true },
-      { label: 'Wartungs-Vorlagen', href: '/einstellungen/wartung-vorlagen', configOnly: true },
-      { label: 'Verbrauch-Medien', href: '/einstellungen/verbrauch-medien', configOnly: true },
+      { labelKey: 'kategorien', href: '/einstellungen/kategorien', configOnly: true },
+      { labelKey: 'tags', href: '/einstellungen/tags', configOnly: true },
+      { labelKey: 'mitreisende', href: '/einstellungen/mitreisende', configOnly: true },
+      { labelKey: 'transportmittel', href: '/einstellungen/transportmittel', configOnly: true },
+      { labelKey: 'wartungVorlagen', href: '/einstellungen/wartung-vorlagen', configOnly: true },
+      { labelKey: 'verbrauchMedien', href: '/einstellungen/verbrauch-medien', configOnly: true },
     ],
   },
   {
-    label: 'System',
+    labelKey: 'system',
     systemAdminOnly: true,
     items: [
-      { label: 'Datensicherung', href: '/einstellungen/datensicherung', systemAdminOnly: true },
-      { label: 'Integrationen', href: '/einstellungen/integrationen', systemAdminOnly: true },
-      { label: 'API-Nutzung', href: '/einstellungen/api-nutzung', systemAdminOnly: true },
+      { labelKey: 'datensicherung', href: '/einstellungen/datensicherung', systemAdminOnly: true },
+      { labelKey: 'integrationen', href: '/einstellungen/integrationen', systemAdminOnly: true },
+      { labelKey: 'apiNutzung', href: '/einstellungen/api-nutzung', systemAdminOnly: true },
     ],
   },
 ]

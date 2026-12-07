@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   ChevronRight,
   Info,
@@ -274,7 +275,7 @@ function renderInline(text: string, keyPrefix: string, inLink = false): ReactNod
       }
       nodes.push(
         <ExternalLink key={k} href={`https://github.com/${g.mention}`}>
-          @{g.mention}
+          {`@${g.mention}`}
         </ExternalLink>
       )
     } else if (g.strong != null || g.strong2 != null) {
@@ -440,7 +441,8 @@ function parseDetails(lines: string[], start: number): { blocks: Block[]; next: 
     body = body.slice(0, closeIdx)
   }
 
-  let summary = 'Details'
+  /* Leer = Standardtitel „Details“ (übersetzt in `DetailsBlock`) */
+  let summary = ''
   const sum = /<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/i.exec(body)
   if (sum) {
     summary = sum[1]!.replace(/\s+/g, ' ').trim() || summary
@@ -695,34 +697,29 @@ function parseBlocks(lines: string[]): Block[] {
 
 const ALERTS: Record<
   AlertKind,
-  { label: string; icon: LucideIcon; box: string; title: string }
+  { icon: LucideIcon; box: string; title: string }
 > = {
   note: {
-    label: 'Hinweis',
     icon: Info,
     box: 'border-sky-500/60 bg-sky-500/5',
     title: 'text-sky-700 dark:text-sky-300',
   },
   tip: {
-    label: 'Tipp',
     icon: Lightbulb,
     box: 'border-primary/60 bg-primary/5',
     title: 'text-primary',
   },
   important: {
-    label: 'Wichtig',
     icon: MessageSquareWarning,
     box: 'border-violet-500/60 bg-violet-500/5',
     title: 'text-violet-700 dark:text-violet-300',
   },
   warning: {
-    label: 'Warnung',
     icon: TriangleAlert,
     box: 'border-amber-500/70 bg-amber-500/5',
     title: 'text-amber-800 dark:text-amber-200',
   },
   caution: {
-    label: 'Achtung',
     icon: OctagonAlert,
     box: 'border-destructive/60 bg-destructive/5',
     title: 'text-destructive',
@@ -730,6 +727,27 @@ const ALERTS: Record<
 }
 
 const HEADING_TAGS = ['h3', 'h4', 'h5', 'h6', 'h6', 'h6'] as const
+
+/** Übersetzter Titel eines Hinweis-Kastens (`> [!NOTE]` …). */
+function AlertLabel({ kind }: { kind: AlertKind }) {
+  const t = useTranslations('releaseMarkdown')
+  return <>{t(`alert.${kind}`)}</>
+}
+
+/** Nur-Lese-Checkbox einer Aufgabenliste (`- [x]`). */
+function TaskCheckbox({ checked }: { checked: boolean }) {
+  const t = useTranslations('releaseMarkdown')
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      readOnly
+      disabled
+      aria-label={checked ? t('taskDone') : t('taskOpen')}
+      className="mt-[0.3em] h-3.5 w-3.5 shrink-0 accent-primary"
+    />
+  )
+}
 
 function DetailsBlock({
   summary,
@@ -742,6 +760,7 @@ function DetailsBlock({
   children: Block[]
   keyPrefix: string
 }) {
+  const t = useTranslations('releaseMarkdown')
   const [open, setOpen] = useState(defaultOpen)
   return (
     <details
@@ -754,7 +773,9 @@ function DetailsBlock({
           className={cn('h-4 w-4 shrink-0 transition-transform', open && 'rotate-90')}
           aria-hidden
         />
-        <span className="min-w-0">{renderInline(summary, `${keyPrefix}-s`)}</span>
+        <span className="min-w-0">
+          {summary ? renderInline(summary, `${keyPrefix}-s`) : t('details')}
+        </span>
       </summary>
       {children.length > 0 && (
         <div className="space-y-3 border-t border-border/60 px-3 py-3">
@@ -812,14 +833,7 @@ function renderBlocks(blocks: Block[], prefix: string): ReactNode[] {
               if (item.checked === null) return <li key={itemKey}>{content}</li>
               return (
                 <li key={itemKey} className="-ml-5 flex list-none items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={item.checked}
-                    readOnly
-                    disabled
-                    aria-label={item.checked ? 'Erledigt' : 'Offen'}
-                    className="mt-[0.3em] h-3.5 w-3.5 shrink-0 accent-primary"
-                  />
+                  <TaskCheckbox checked={item.checked} />
                   <div className="min-w-0 flex-1">{content}</div>
                 </li>
               )
@@ -846,7 +860,7 @@ function renderBlocks(blocks: Block[], prefix: string): ReactNode[] {
             <div key={key} className={cn('space-y-1.5 rounded-r-md border-l-4 px-3 py-2', a.box)}>
               <p className={cn('flex items-center gap-1.5 text-sm font-semibold', a.title)}>
                 <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {a.label}
+                <AlertLabel kind={block.alert} />
               </p>
               {renderBlocks(block.children, key)}
             </div>

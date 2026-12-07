@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -52,15 +53,23 @@ function parseOptionalNumber(raw: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function messmodusLabel(modus: VerbrauchMessmodus): string {
-  return modus === 'zunahme' ? 'Zähler' : 'Tank/Flasche'
-}
-
-function formatMediumSummary(m: VerbrauchMedium): string {
-  const parts = [m.einheit, messmodusLabel(m.messmodus)]
-  if (m.dichte_kg_pro_l != null) parts.push(`ρ ${m.dichte_kg_pro_l} kg/l`)
-  if (m.leergewicht_kg != null) parts.push(`Leergewicht ${m.leergewicht_kg} kg`)
-  return parts.join(' · ')
+/** Kurzbeschreibung „l · Tank/Flasche · ρ … kg/l“ (übersetzt) */
+function useMediumSummary() {
+  const t = useTranslations('verbrauchMedien')
+  return useCallback(
+    (m: {
+      einheit: string
+      messmodus: VerbrauchMessmodus
+      dichte_kg_pro_l?: number | null
+      leergewicht_kg?: number | null
+    }): string => {
+      const parts = [m.einheit, t(`messmodus.${m.messmodus}`)]
+      if (m.dichte_kg_pro_l != null) parts.push(t('summaryDichte', { dichte: m.dichte_kg_pro_l }))
+      if (m.leergewicht_kg != null) parts.push(t('summaryLeergewicht', { kg: m.leergewicht_kg }))
+      return parts.join(t('summarySeparator'))
+    },
+    [t]
+  )
 }
 
 /** Wie bei Alternativen: Namenssuche; leer → Vorschläge zum Medium-Namen/Schlüssel. */
@@ -118,6 +127,9 @@ function MediumRow({
   onToggleActive: () => void
   onDelete: () => void
 }) {
+  const t = useTranslations('verbrauchMedien')
+  const tCommon = useTranslations('common')
+  const formatMediumSummary = useMediumSummary()
   return (
     <ListTile
       className={`flex items-start justify-between gap-2 ${
@@ -133,18 +145,19 @@ function MediumRow({
           <p className="mt-1 text-xs text-muted-foreground">{formatMediumSummary(medium)}</p>
           {links.length > 0 ? (
             <p className="mt-1 text-xs text-muted-foreground/80 line-clamp-2">
-              Ausrüstung:{' '}
-              {links
-                .map((l) =>
-                  l.status === 'Fest Installiert' ? `${l.was} (fest)` : l.was
-                )
-                .join(', ')}
+              {t('ausruestungList', {
+                liste: links
+                  .map((l) =>
+                    l.status === 'Fest Installiert' ? t('linkFest', { was: l.was }) : l.was
+                  )
+                  .join(', '),
+              })}
             </p>
           ) : (
-            <p className="mt-1 text-xs text-muted-foreground/70">Keine Ausrüstung zugeordnet</p>
+            <p className="mt-1 text-xs text-muted-foreground/70">{t('keineAusruestung')}</p>
           )}
           {!medium.ist_aktiv && (
-            <p className="mt-1 text-xs text-muted-foreground">Deaktiviert</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('deaktiviert')}</p>
           )}
         </div>
       </div>
@@ -153,7 +166,7 @@ function MediumRow({
         onOpenChange={(o) => setMenuOpenId(o ? medium.id : null)}
       >
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
+          <Button aria-label={tCommon('moreActions')} variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -165,7 +178,7 @@ function MediumRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tCommon('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -176,12 +189,12 @@ function MediumRow({
             {medium.ist_aktiv ? (
               <>
                 <PowerOff className="h-4 w-4 mr-2" />
-                Deaktivieren
+                {t('deaktivieren')}
               </>
             ) : (
               <>
                 <Power className="h-4 w-4 mr-2" />
-                Aktivieren
+                {t('aktivieren')}
               </>
             )}
           </DropdownMenuItem>
@@ -194,7 +207,7 @@ function MediumRow({
             }}
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tCommon('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -217,6 +230,9 @@ function AusruestungEditor({
   onAdd: (equipmentId: string) => void
   onRemove: (equipmentId: string) => void
 }) {
+  const t = useTranslations('verbrauchMedien.ausruestung')
+  const tMedien = useTranslations('verbrauchMedien')
+  const tCommon = useTranslations('common')
   const [query, setQuery] = useState('')
   const linkedIds = useMemo(() => new Set(links.map((l) => l.equipment_id)), [links])
   const hits = equipmentHitsForMedium(medium, equipment, linkedIds, query)
@@ -226,11 +242,8 @@ function AusruestungEditor({
   return (
     <div className="space-y-3 rounded-xl border border-subtle bg-muted/30 p-3">
       <div className="space-y-1">
-        <Label htmlFor="eq-search-edit">Zugeordnete Ausrüstung</Label>
-        <p className="text-xs text-muted-foreground">
-          Verknüpfe z. B. Gastank oder Wassertank. Das Medium erscheint im Urlaub nur, wenn
-          eines dieser Teile gepackt oder fest installiert ist.
-        </p>
+        <Label htmlFor="eq-search-edit">{t('label')}</Label>
+        <p className="text-xs text-muted-foreground">{t('hint')}</p>
       </div>
       {links.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
@@ -241,13 +254,13 @@ function AusruestungEditor({
             >
               <span>
                 {l.was}
-                {l.status === 'Fest Installiert' ? ' · fest' : ''}
+                {l.status === 'Fest Installiert' ? tMedien('chipFest') : ''}
               </span>
               <button
                 type="button"
                 className="text-muted-foreground hover:text-destructive"
                 disabled={saving}
-                aria-label="Entfernen"
+                aria-label={tCommon('remove')}
                 onClick={() => onRemove(l.equipment_id)}
               >
                 <X className="h-3 w-3" />
@@ -258,7 +271,7 @@ function AusruestungEditor({
       )}
       {showSuggest && (
         <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">Vorschläge – mit Klick übernehmen</p>
+          <p className="text-xs text-muted-foreground">{t('vorschlaege')}</p>
           <ul className="max-h-32 overflow-y-auto rounded-md border bg-card divide-y">
             {hits.items.map((e) => (
               <li key={e.id}>
@@ -272,7 +285,7 @@ function AusruestungEditor({
                   }}
                 >
                   {e.was}
-                  {e.status === 'Fest Installiert' ? ' · fest' : ''}
+                  {e.status === 'Fest Installiert' ? tMedien('chipFest') : ''}
                 </button>
               </li>
             ))}
@@ -283,7 +296,7 @@ function AusruestungEditor({
         id="eq-search-edit"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Namen suchen…"
+        placeholder={t('searchPlaceholder')}
         className="h-8 text-sm"
         disabled={saving || equipment.length === 0}
       />
@@ -301,17 +314,17 @@ function AusruestungEditor({
                 }}
               >
                 {e.was}
-                {e.status === 'Fest Installiert' ? ' · fest' : ''}
+                {e.status === 'Fest Installiert' ? tMedien('chipFest') : ''}
               </button>
             </li>
           ))}
         </ul>
       )}
       {hits.mode === 'search' && query.trim() && hits.items.length === 0 && (
-        <p className="text-xs text-muted-foreground">Kein Treffer.</p>
+        <p className="text-xs text-muted-foreground">{t('keinTreffer')}</p>
       )}
       {equipment.length === 0 && (
-        <p className="text-xs text-muted-foreground">Keine Ausrüstung vorhanden.</p>
+        <p className="text-xs text-muted-foreground">{t('keineVorhanden')}</p>
       )}
     </div>
   )
@@ -332,6 +345,9 @@ export function VerbrauchMedienManager({
   openCreateTrigger?: boolean
   onOpenCreateConsumed?: () => void
 }) {
+  const t = useTranslations('verbrauchMedien')
+  const tCommon = useTranslations('common')
+  const formatMediumSummary = useMediumSummary()
   const [saving, setSaving] = useState(false)
   const [customName, setCustomName] = useState('')
   const [customEinheit, setCustomEinheit] = useState('l')
@@ -572,22 +588,22 @@ export function VerbrauchMedienManager({
   return (
     <>
       <p className="text-sm text-muted-foreground max-w-2xl mb-4">
-        Typische Medien schnell aktivieren. Nur aktive Medien erscheinen unter Tools → Verbrauch.
+        {t('intro')}
       </p>
 
       {medien.length === 0 ? (
         <BrandEmptyState
           className="min-h-[40vh]"
           illustration={<GearEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />}
-          title="Noch keine Medien"
-          description="Aktiviere Einträge aus dem Katalog oder lege ein eigenes Medium an – über den Plus-Button."
+          title={t('emptyTitle')}
+          description={t('emptyDescription')}
         />
       ) : (
         <div className="space-y-6">
           <section className="space-y-2">
-            <h3 className="text-sm font-medium text-muted-foreground">Aktiv</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">{t('sectionAktiv')}</h3>
             {active.length === 0 ? (
-              <p className="text-sm text-muted-foreground px-1">Noch keine Medien aktiv.</p>
+              <p className="text-sm text-muted-foreground px-1">{t('keineAktiv')}</p>
             ) : (
               <div className="space-y-2">
                 {active.map((m) => (
@@ -608,7 +624,7 @@ export function VerbrauchMedienManager({
 
           {inactive.length > 0 && (
             <section className="space-y-2">
-              <h3 className="text-sm font-medium text-muted-foreground">Deaktiviert</h3>
+              <h3 className="text-sm font-medium text-muted-foreground">{t('sectionDeaktiviert')}</h3>
               <div className="space-y-2">
                 {inactive.map((m) => (
                   <MediumRow
@@ -631,11 +647,11 @@ export function VerbrauchMedienManager({
       <ResponsiveModal
         open={catalogOpen}
         onOpenChange={setCatalogOpen}
-        title="Aus Katalog aktivieren"
-        description="Wähle ein vordefiniertes Medium. Es erscheint anschließend in der Liste und kann dort angepasst werden."
+        title={t('katalog.title')}
+        description={t('katalog.description')}
       >
         {availablePresets.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Keine weiteren Katalog-Medien verfügbar.</p>
+          <p className="text-sm text-muted-foreground">{t('katalog.leer')}</p>
         ) : (
           <ul className="space-y-2 max-h-[60vh] overflow-y-auto">
             {availablePresets.map((p) => (
@@ -648,8 +664,11 @@ export function VerbrauchMedienManager({
                 >
                   <p className="font-medium text-brand-heading">{p.name}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {p.einheit} · {messmodusLabel(p.messmodus)}
-                    {p.dichte_kg_pro_l != null ? ` · ρ ${p.dichte_kg_pro_l} kg/l` : ''}
+                    {formatMediumSummary({
+                      einheit: p.einheit,
+                      messmodus: p.messmodus,
+                      dichte_kg_pro_l: p.dichte_kg_pro_l,
+                    })}
                   </p>
                 </button>
               </li>
@@ -658,7 +677,7 @@ export function VerbrauchMedienManager({
         )}
         <div className="flex justify-end pt-4">
           <Button variant="outline" onClick={() => setCatalogOpen(false)}>
-            Schließen
+            {tCommon('close')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -669,29 +688,29 @@ export function VerbrauchMedienManager({
           setCreateOpen(open)
           if (!open) resetCustomForm()
         }}
-        title="Eigenes Medium"
+        title={t('custom.title')}
       >
         {/* p-2 -m-2: Platz für Focus-Ring (ring + ring-offset); kein overflow (schneidet Ringe ab) */}
         <div className="space-y-4 p-2 -m-2">
           <div className="space-y-2">
-            <Label>Name</Label>
+            <Label>{t('custom.name')}</Label>
             <Input
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              placeholder="z. B. Benzin"
+              placeholder={t('custom.namePlaceholder')}
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Einheit</Label>
+              <Label>{t('custom.einheit')}</Label>
               <Input
                 value={customEinheit}
                 onChange={(e) => setCustomEinheit(e.target.value)}
-                placeholder="l"
+                placeholder={t('custom.einheitPlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label>Messmodus</Label>
+              <Label>{t('custom.messmodus')}</Label>
               <Select
                 value={customModus}
                 onValueChange={(v) => setCustomModus(v as VerbrauchMessmodus)}
@@ -700,31 +719,31 @@ export function VerbrauchMedienManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="abnahme">Tank/Flasche (Abnahme)</SelectItem>
-                  <SelectItem value="zunahme">Zähler (Zunahme)</SelectItem>
+                  <SelectItem value="abnahme">{t('messmodusLong.abnahme')}</SelectItem>
+                  <SelectItem value="zunahme">{t('messmodusLong.zunahme')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {showCustomDichte && (
               <>
                 <div className="space-y-2">
-                  <Label>Dichte (kg/l)</Label>
+                  <Label>{t('custom.dichte')}</Label>
                   <Input
                     type="number"
                     step="0.01"
                     value={customDichte}
                     onChange={(e) => setCustomDichte(e.target.value)}
-                    placeholder="z. B. 0,75"
+                    placeholder={t('custom.dichtePlaceholder')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Leergewicht (kg)</Label>
+                  <Label>{t('custom.leergewicht')}</Label>
                   <Input
                     type="number"
                     step="0.1"
                     value={customLeer}
                     onChange={(e) => setCustomLeer(e.target.value)}
-                    placeholder="optional"
+                    placeholder={t('custom.optional')}
                   />
                 </div>
               </>
@@ -739,13 +758,13 @@ export function VerbrauchMedienManager({
               resetCustomForm()
             }}
           >
-            Abbrechen
+            {tCommon('cancel')}
           </Button>
           <Button
             disabled={saving || !customName.trim()}
             onClick={() => void createCustom()}
           >
-            {saving ? 'Anlegen…' : 'Anlegen'}
+            {saving ? tCommon('creating') : tCommon('create')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -755,10 +774,10 @@ export function VerbrauchMedienManager({
         onOpenChange={(open) => {
           if (!open) setEditItem(null)
         }}
-        title={editItem ? `„${editItem.name}“ bearbeiten` : 'Medium bearbeiten'}
+        title={editItem ? t('edit.title', { name: editItem.name }) : t('edit.titleFallback')}
         description={
           editItem
-            ? `${editItem.einheit} · ${messmodusLabel(editItem.messmodus)}`
+            ? formatMediumSummary({ einheit: editItem.einheit, messmodus: editItem.messmodus })
             : undefined
         }
       >
@@ -769,23 +788,23 @@ export function VerbrauchMedienManager({
               {editIsLiter && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Dichte (kg/l)</Label>
+                    <Label>{t('custom.dichte')}</Label>
                     <Input
                       type="number"
                       step="0.01"
                       value={editDichte}
                       onChange={(e) => setEditDichte(e.target.value)}
-                      placeholder="z. B. 0,80"
+                      placeholder={t('edit.dichtePlaceholder')}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Leergewicht Kanister (kg)</Label>
+                    <Label>{t('edit.leergewichtKanister')}</Label>
                     <Input
                       type="number"
                       step="0.1"
                       value={editLeer}
                       onChange={(e) => setEditLeer(e.target.value)}
-                      placeholder="optional"
+                      placeholder={t('custom.optional')}
                     />
                   </div>
                 </div>
@@ -814,12 +833,12 @@ export function VerbrauchMedienManager({
                 {editItem.ist_aktiv ? (
                   <>
                     <PowerOff className="mr-2 h-4 w-4" />
-                    Deaktivieren
+                    {t('deaktivieren')}
                   </>
                 ) : (
                   <>
                     <Power className="mr-2 h-4 w-4" />
-                    Aktivieren
+                    {t('aktivieren')}
                   </>
                 )}
               </Button>
@@ -827,14 +846,14 @@ export function VerbrauchMedienManager({
                 {editIsLiter ? (
                   <>
                     <Button variant="outline" onClick={() => setEditItem(null)}>
-                      Abbrechen
+                      {tCommon('cancel')}
                     </Button>
                     <Button disabled={saving} onClick={() => void saveEdit()}>
-                      {saving ? 'Speichern…' : 'Speichern'}
+                      {saving ? tCommon('saving') : tCommon('save')}
                     </Button>
                   </>
                 ) : (
-                  <Button onClick={() => setEditItem(null)}>Fertig</Button>
+                  <Button onClick={() => setEditItem(null)}>{tCommon('done')}</Button>
                 )}
               </div>
             </div>
@@ -845,8 +864,8 @@ export function VerbrauchMedienManager({
       <ConfirmDialog
         open={!!deleteId}
         onOpenChange={(o) => !o && setDeleteId(null)}
-        title="Medium löschen?"
-        description="Das Medium wird entfernt. Bestehende Messungen bleiben erhalten, sind aber keinem aktiven Medium mehr zugeordnet."
+        title={t('confirmDelete.title')}
+        description={t('confirmDelete.description')}
         onConfirm={() => void handleDelete()}
       />
     </>

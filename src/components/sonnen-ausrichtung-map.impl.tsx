@@ -5,6 +5,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import * as SunCalc from 'suncalc'
 import { format } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import {
   DE_OSM_ATTRIBUTION,
   DE_OSM_TILE_URL,
@@ -29,11 +30,14 @@ import { BRAND_GREEN_RGB, BRAND_ORANGE_RGB } from '@/lib/brand-colors'
 
 export type SonnenMapMode = 'vor-ort' | 'planung'
 
+/** Grund, warum Satellitenkacheln fehlen – Anzeigetext: messages/de.json → sonnen.satellite */
+export type SatelliteFailReason = 'tileBroken' | 'offlineNotCached' | 'notLoadable' | 'unavailable'
+
 export type SonnenAusrichtungMapProps = {
   center: { lat: number; lng: number }
   mode: SonnenMapMode
   basemap: SonnenBasemap
-  onSatelliteUnavailable?: (reason: string) => void
+  onSatelliteUnavailable?: (reason: SatelliteFailReason) => void
   onSatelliteAvailable?: () => void
   /** Vor Ort: Karte mit Geräteheading drehen (oben = Gerätevorne) */
   deviceHeading?: number | null
@@ -152,13 +156,13 @@ function distanceToMapEdgeMeters(
 }
 
 function createCachedSatelliteLayer(
-  onStatus: (ok: boolean, detail?: string) => void
+  onStatus: (ok: boolean, detail?: SatelliteFailReason) => void
 ): L.TileLayer {
   let okCount = 0
   let failCount = 0
   let lastReportedOk: boolean | null = null
 
-  const report = (ok: boolean, detail?: string) => {
+  const report = (ok: boolean, detail?: SatelliteFailReason) => {
     // Nicht bei jeder einzelnen Kachel den Parent re-rendern – sonst Layer-Destroy-Loop
     if (ok) {
       okCount++
@@ -190,7 +194,7 @@ function createCachedSatelliteLayer(
         report(true)
         done(undefined, img)
       }
-      const fail = (detail: string) => {
+      const fail = (detail: SatelliteFailReason) => {
         report(false, detail)
         done(new Error(detail), img)
       }
@@ -204,7 +208,7 @@ function createCachedSatelliteLayer(
         }
         img.onerror = () => {
           URL.revokeObjectURL(objectUrl)
-          fail('Satelliten-Kachel fehlerhaft')
+          fail('tileBroken')
         }
         img.src = objectUrl
       }
@@ -217,7 +221,7 @@ function createCachedSatelliteLayer(
           if (offline) {
             const cached = await getCachedSatelliteTile(url)
             if (!cached) {
-              fail('Satellitenbild offline nicht im Cache')
+              fail('offlineNotCached')
               return
             }
             await showBlob(cached)
@@ -226,10 +230,10 @@ function createCachedSatelliteLayer(
 
           // Online: nur <img src> – kein paralleles CORS-fetch (spart Bandbreite/CPU auf Mobil)
           img.onload = () => ok()
-          img.onerror = () => fail('Satellitenbild nicht ladbar')
+          img.onerror = () => fail('notLoadable')
           img.src = url
         } catch {
-          fail('Satellitenbild nicht ladbar')
+          fail('notLoadable')
         }
       })()
 
@@ -267,7 +271,8 @@ type SunOverlay = {
   sunriseLabel: string
   noonLabel: string
   sunsetLabel: string
-  currentLabel: string | null
+  /** Uhrzeit „jetzt“, wenn der aktuelle Sonnenstand gezeigt wird */
+  currentTime: string | null
   isPolarNight: boolean
   isPolarDay: boolean
 }
@@ -324,7 +329,7 @@ function computeSunOverlay(
       sunriseLabel: isValidTime(sunrise) && !isPolar ? format(sunrise, 'HH:mm') : '—',
       noonLabel: isValidTime(solarNoon) ? format(solarNoon, 'HH:mm') : '—',
       sunsetLabel: isValidTime(sunset) && !isPolar ? format(sunset, 'HH:mm') : '—',
-      currentLabel: nowPos ? `Jetzt ${format(now, 'HH:mm')}` : null,
+      currentTime: nowPos ? format(now, 'HH:mm') : null,
       isPolarDay: !!isPolarDay,
       isPolarNight: !!isPolarNight,
     }
@@ -486,6 +491,7 @@ export function SonnenAusrichtungMap({
   heightClassName = 'h-[420px] md:h-[580px]',
 }: SonnenAusrichtungMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const t = useTranslations('sonnen.map')
   const mapRef = useRef<L.Map | null>(null)
   const layerRef = useRef<L.TileLayer | null>(null)
   const pinRef = useRef<L.Marker | null>(null)
@@ -504,7 +510,7 @@ export function SonnenAusrichtungMap({
     w: number
     h: number
   } | null>(null)
-  const statusRef = useRef<{ ok: boolean; detail?: string }>({ ok: true })
+  const statusRef = useRef<{ ok: boolean; detail?: SatelliteFailReason }>({ ok: true })
   const onSatelliteUnavailableRef = useRef(onSatelliteUnavailable)
   onSatelliteUnavailableRef.current = onSatelliteUnavailable
   const onSatelliteAvailableRef = useRef(onSatelliteAvailable)
@@ -620,7 +626,7 @@ export function SonnenAusrichtungMap({
         statusRef.current = { ok, detail }
         if (ok && !prev.ok) onSatelliteAvailableRef.current?.()
         if (!ok && prev.ok) {
-          onSatelliteUnavailableRef.current?.(detail ?? 'Satellitenbild nicht verfügbar')
+          onSatelliteUnavailableRef.current?.(detail ?? 'unavailable')
         }
       })
       layer.addTo(map)
@@ -980,7 +986,7 @@ export function SonnenAusrichtungMap({
           sun.sunriseAz,
           BRAND_GREEN,
           'sunrise',
-          `Aufgang ${sun.sunriseLabel}`,
+          t('sunrise', { time: sun.sunriseLabel }),
           2.5,
           '6 5'
         )
@@ -988,18 +994,18 @@ export function SonnenAusrichtungMap({
           sun.sunsetAz,
           BRAND_GREEN,
           'sunset',
-          `Untergang ${sun.sunsetLabel}`,
+          t('sunset', { time: sun.sunsetLabel }),
           2.5,
           '6 5'
         )
       }
-      addRay(sun.noonAz, BRAND_ORANGE, 'noon', `Mittag ${sun.noonLabel}`, 2.5)
+      addRay(sun.noonAz, BRAND_ORANGE, 'noon', t('noon', { time: sun.noonLabel }), 2.5)
     }
 
-    if (sun.currentLabel && sun.currentAlt > -0.1 && !sun.isPolarNight) {
-      addRay(sun.currentAz, BRAND_ORANGE, 'now', sun.currentLabel, 3)
+    if (sun.currentTime && sun.currentAlt > -0.1 && !sun.isPolarNight) {
+      addRay(sun.currentAz, BRAND_ORANGE, 'now', t('now', { time: sun.currentTime }), 3)
     }
-  }, [sun, pin, center, mapReady, zoomTick, expandForRotation])
+  }, [sun, pin, center, mapReady, zoomTick, expandForRotation, t])
 
   return (
     <div
@@ -1025,7 +1031,7 @@ export function SonnenAusrichtungMap({
       {lockMapPan && (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 z-[500] flex justify-center px-3">
           <p className="rounded-md bg-background/95 px-2 py-1 text-[11px] text-muted-foreground shadow">
-            Wohnwagen ziehen · Karte vorübergehend fixiert
+            {t('dragHint')}
           </p>
         </div>
       )}

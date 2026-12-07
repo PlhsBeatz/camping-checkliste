@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useTranslations } from 'next-intl'
 import type { Faelligkeit, FaelligkeitHistorie, FaelligkeitHistorieInitial } from '@/lib/db/wartung'
-import type { FaelligkeitEreignisTyp, FaelligkeitIntervallEinheit } from '@/lib/faelligkeit-status'
+import type { FaelligkeitEreignisTyp } from '@/lib/faelligkeit-status'
 import type { ApiResponse } from '@/lib/api-types'
 import {
   faelligkeitToHistorieInitial,
@@ -28,19 +29,12 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { FAELLIGKEIT_TYP_LABELS } from '@/lib/faelligkeit-status'
 import { MoreVertical, Pencil, Trash2 } from 'lucide-react'
 
-const EREIGNIS_LABELS: Record<FaelligkeitEreignisTyp, string> = {
-  erledigt: 'Erledigt',
-  quittiert: 'Quittiert',
-  notiz: 'Notiz',
-}
+const EREIGNIS_TYPEN: FaelligkeitEreignisTyp[] = ['erledigt', 'quittiert', 'notiz']
 
-const INTERVALL_EINHEIT_LABEL: Record<FaelligkeitIntervallEinheit, string> = {
-  tage: 'Tage',
-  monate: 'Monate',
-  jahre: 'Jahre',
+function isEreignisTyp(v: string): v is FaelligkeitEreignisTyp {
+  return (EREIGNIS_TYPEN as string[]).includes(v)
 }
 
 type EditForm = {
@@ -57,13 +51,6 @@ function toEditForm(h: FaelligkeitHistorie): EditForm {
   }
 }
 
-function formatIntervall(initial: FaelligkeitHistorieInitial): string | null {
-  if (!initial.intervall_einheit || initial.intervall_wert == null || initial.intervall_wert <= 0) {
-    return null
-  }
-  return `${initial.intervall_wert} ${INTERVALL_EINHEIT_LABEL[initial.intervall_einheit]}`
-}
-
 function InitialdatenBlock({
   initial,
   canAdmin,
@@ -71,23 +58,28 @@ function InitialdatenBlock({
   initial: FaelligkeitHistorieInitial
   canAdmin: boolean
 }) {
-  const intervall = formatIntervall(initial)
+  const t = useTranslations('wartung.historie')
+  const tWartung = useTranslations('wartung')
+  const intervall =
+    initial.intervall_einheit && initial.intervall_wert != null && initial.intervall_wert > 0
+      ? tWartung(`einheit.${initial.intervall_einheit}`, { count: initial.intervall_wert })
+      : null
   const datum = getInitialHistorieDatum(initial)
-  const details: string[] = [`Typ: ${FAELLIGKEIT_TYP_LABELS[initial.typ]}`]
+  const details: string[] = [t('detailTyp', { typ: tWartung(`typ.${initial.typ}`) })]
   if (initial.bezug_datum && initial.bezug_datum !== datum) {
-    details.push(`Kauf-/Herstell-Datum: ${initial.bezug_datum}`)
+    details.push(t('detailBezug', { datum: initial.bezug_datum }))
   }
   if (initial.initial_erledigung_am && initial.initial_erledigung_am !== datum) {
-    details.push(`Erste Erledigung: ${initial.initial_erledigung_am}`)
+    details.push(t('detailErsteErledigung', { datum: initial.initial_erledigung_am }))
   }
-  if (initial.gueltig_bis) details.push(`Gültig bis: ${initial.gueltig_bis}`)
-  if (intervall) details.push(`Intervall: ${intervall}`)
+  if (initial.gueltig_bis) details.push(t('detailGueltigBis', { datum: initial.gueltig_bis }))
+  if (intervall) details.push(t('detailIntervall', { intervall }))
 
   return (
     <div className="flex gap-2">
       <div className="min-w-0 flex-1">
         <div className="flex justify-between gap-2 text-sm">
-          <span className="font-medium text-muted-foreground">Initialdaten</span>
+          <span className="font-medium text-muted-foreground">{t('initialdaten')}</span>
           {datum && <span className="text-muted-foreground shrink-0">{datum}</span>}
         </div>
         <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
@@ -131,6 +123,8 @@ function HistorieEntryRow({
   onDeleteRequest: () => void
   setEditForm: Dispatch<SetStateAction<EditForm | null>>
 }) {
+  const t = useTranslations('wartung.historie')
+  const tCommon = useTranslations('common')
   const showUser =
     (h.ereignis_typ === 'quittiert' || h.ereignis_typ === 'erledigt') && h.user_name
 
@@ -138,7 +132,7 @@ function HistorieEntryRow({
     return (
       <div className="space-y-3">
         <div className="space-y-2">
-          <Label>Ereignis</Label>
+          <Label>{t('ereignisLabel')}</Label>
           <Select
             value={editForm.ereignis_typ}
             onValueChange={(v) =>
@@ -149,24 +143,24 @@ function HistorieEntryRow({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(EREIGNIS_LABELS) as FaelligkeitEreignisTyp[]).map((typ) => (
+              {EREIGNIS_TYPEN.map((typ) => (
                 <SelectItem key={typ} value={typ}>
-                  {EREIGNIS_LABELS[typ]}
+                  {t(`ereignis.${typ}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
-          <Label>Datum</Label>
+          <Label>{t('datum')}</Label>
           <CalendarDatePicker
             value={editForm.datum}
             onChange={(ymd) => setEditForm((f) => (f ? { ...f, datum: ymd } : f))}
-            dialogTitle="Datum wählen"
+            dialogTitle={tCommon('pickDate')}
           />
         </div>
         <div className="space-y-2">
-          <Label>Notiz</Label>
+          <Label>{t('notiz')}</Label>
           <Textarea
             value={editForm.notiz}
             onChange={(e) => setEditForm((f) => (f ? { ...f, notiz: e.target.value } : f))}
@@ -175,10 +169,10 @@ function HistorieEntryRow({
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onCancelEdit} disabled={saving}>
-            Abbrechen
+            {tCommon('cancel')}
           </Button>
           <Button size="sm" onClick={() => void onSave()} disabled={saving}>
-            Speichern
+            {tCommon('save')}
           </Button>
         </div>
       </div>
@@ -189,7 +183,9 @@ function HistorieEntryRow({
     <div className="flex gap-2">
       <div className="min-w-0 flex-1">
         <div className="flex justify-between gap-2 text-sm">
-          <span className="font-medium">{EREIGNIS_LABELS[h.ereignis_typ] ?? h.ereignis_typ}</span>
+          <span className="font-medium">
+            {isEreignisTyp(h.ereignis_typ) ? t(`ereignis.${h.ereignis_typ}`) : h.ereignis_typ}
+          </span>
           <span className="text-muted-foreground shrink-0">{h.datum.slice(0, 10)}</span>
         </div>
         {showUser && <p className="text-xs text-muted-foreground">{h.user_name}</p>}
@@ -202,7 +198,7 @@ function HistorieEntryRow({
             onOpenChange={(o) => setOpenMenuId(o ? h.id : null)}
           >
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Aktionen">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={tCommon('actions')}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -214,7 +210,7 @@ function HistorieEntryRow({
                 }}
               >
                 <Pencil className="h-4 w-4 mr-2" />
-                Bearbeiten
+                {tCommon('edit')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-destructive"
@@ -224,7 +220,7 @@ function HistorieEntryRow({
                 }}
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Löschen
+                {tCommon('delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -251,6 +247,8 @@ export function FaelligkeitHistorieList({
   canAdmin: boolean
   onChanged?: () => void
 }) {
+  const t = useTranslations('wartung.historie')
+  const tCommon = useTranslations('common')
   const [items, setItems] = useState<FaelligkeitHistorie[]>([])
   const [initial, setInitial] = useState<FaelligkeitHistorieInitial | null>(null)
   const [loading, setLoading] = useState(false)
@@ -272,7 +270,7 @@ export function FaelligkeitHistorieList({
       )
       const data = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Historie konnte nicht geladen werden')
+        setError(data.error ?? t('loadFailed'))
         setItems([])
         setInitial(faelligkeit ? faelligkeitToHistorieInitial(faelligkeit) : null)
         return
@@ -288,13 +286,13 @@ export function FaelligkeitHistorieList({
         setInitial(faelligkeit ? faelligkeitToHistorieInitial(faelligkeit) : null)
       }
     } catch {
-      setError('Historie konnte nicht geladen werden')
+      setError(t('loadFailed'))
       setItems([])
       setInitial(faelligkeit ? faelligkeitToHistorieInitial(faelligkeit) : null)
     } finally {
       setLoading(false)
     }
-  }, [faelligkeitId, faelligkeit])
+  }, [faelligkeitId, faelligkeit, t])
 
   useEffect(() => {
     if (!open || !faelligkeitId) return
@@ -333,14 +331,14 @@ export function FaelligkeitHistorieList({
       })
       const data = (await res.json()) as ApiResponse<FaelligkeitHistorie>
       if (!res.ok || !data.success || !data.data) {
-        setError(data.error ?? 'Speichern fehlgeschlagen')
+        setError(data.error ?? tCommon('saveFailed'))
         return
       }
       setItems((prev) => prev.map((h) => (h.id === editId ? data.data! : h)))
       cancelEdit()
       onChanged?.()
     } catch {
-      setError('Netzwerkfehler beim Speichern')
+      setError(t('saveNetworkError'))
     } finally {
       setSaving(false)
     }
@@ -358,13 +356,13 @@ export function FaelligkeitHistorieList({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Löschen fehlgeschlagen')
+        setError(data.error ?? tCommon('deleteFailed'))
         await loadItems()
         return
       }
       onChanged?.()
     } catch {
-      setError('Netzwerkfehler beim Löschen')
+      setError(t('deleteNetworkError'))
       await loadItems()
     }
   }
@@ -379,12 +377,12 @@ export function FaelligkeitHistorieList({
       <ResponsiveModal
         open={open}
         onOpenChange={onOpenChange}
-        title={`Historie: ${faelligkeitName}`}
+        title={t('title', { name: faelligkeitName })}
       >
         {loading ? (
-          <p className="text-sm text-muted-foreground">Laden…</p>
+          <p className="text-sm text-muted-foreground">{tCommon('loading')}</p>
         ) : !hasContent ? (
-          <p className="text-sm text-muted-foreground">Noch keine Einträge.</p>
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
         ) : (
           <ul className="space-y-3 max-h-[60vh] overflow-y-auto">
             {items.map((h) => (
@@ -418,8 +416,8 @@ export function FaelligkeitHistorieList({
       <ConfirmDialog
         open={!!deleteId}
         onOpenChange={(o) => !o && setDeleteId(null)}
-        title="Historieneintrag löschen?"
-        description="Der Eintrag wird unwiderruflich entfernt. Bei Quittierungen/Erledigungen wird die Fälligkeit neu berechnet."
+        title={t('confirmDelete.title')}
+        description={t('confirmDelete.description')}
         onConfirm={() => void handleDelete()}
       />
     </>

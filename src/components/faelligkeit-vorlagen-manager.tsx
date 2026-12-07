@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   DndContext,
   closestCenter,
@@ -28,9 +29,9 @@ import type {
   FaelligkeitTyp,
 } from '@/lib/faelligkeit-status'
 import {
-  FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS,
-  FAELLIGKEIT_KATEGORIE_LABELS,
-  FAELLIGKEIT_TYP_LABELS,
+  FAELLIGKEIT_INTERVALL_RHYTHMEN,
+  FAELLIGKEIT_KATEGORIEN,
+  FAELLIGKEIT_TYPEN,
 } from '@/lib/faelligkeit-status'
 import type { ApiResponse } from '@/lib/api-types'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -66,11 +67,7 @@ import { compareText } from '@/lib/i18n/format'
 const COMPACT_NUMBER_INPUT =
   'h-9 py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]'
 
-const INTERVALL_EINHEIT_LABEL: Record<FaelligkeitIntervallEinheit, string> = {
-  tage: 'Tage',
-  monate: 'Monate',
-  jahre: 'Jahre',
-}
+const INTERVALL_EINHEITEN: FaelligkeitIntervallEinheit[] = ['tage', 'monate', 'jahre']
 
 type VorlageForm = {
   name: string
@@ -122,17 +119,24 @@ function vorlageToForm(v: FaelligkeitVorlage): VorlageForm {
   }
 }
 
-function formatVorlageSummary(v: FaelligkeitVorlage): string {
-  const parts = [FAELLIGKEIT_TYP_LABELS[v.typ]]
-  if (v.intervall_wert != null && v.intervall_einheit) {
-    parts.push(`${v.intervall_wert} ${INTERVALL_EINHEIT_LABEL[v.intervall_einheit]}`)
-    if (v.intervall_rhythmus === 'monatsende') {
-      parts.push(FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS.monatsende)
-    }
-  }
-  parts.push(`Warnung ${v.warnung_tage_vorher} Tage`)
-  if (v.sicherheitsrelevant) parts.push('Sicherheitsrelevant')
-  return parts.join(' · ')
+function useVorlageSummary() {
+  const t = useTranslations('wartungVorlagen')
+  const tWartung = useTranslations('wartung')
+  return useCallback(
+    (v: FaelligkeitVorlage): string => {
+      const parts = [tWartung(`typ.${v.typ}`)]
+      if (v.intervall_wert != null && v.intervall_einheit) {
+        parts.push(tWartung(`einheit.${v.intervall_einheit}`, { count: v.intervall_wert }))
+        if (v.intervall_rhythmus === 'monatsende') {
+          parts.push(tWartung('rhythmus.monatsende'))
+        }
+      }
+      parts.push(t('summaryWarnung', { count: v.warnung_tage_vorher }))
+      if (v.sicherheitsrelevant) parts.push(t('sicherheitsrelevant'))
+      return parts.join(t('summarySeparator'))
+    },
+    [t, tWartung]
+  )
 }
 
 function formToPayload(form: VorlageForm) {
@@ -167,6 +171,8 @@ function SortableVorlageRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const tCommon = useTranslations('common')
+  const formatVorlageSummary = useVorlageSummary()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: vorlage.id,
   })
@@ -189,7 +195,7 @@ function SortableVorlageRow({
           {...listeners}
           className="flex items-center justify-center min-w-[44px] min-h-[44px] -my-1 text-muted-foreground/70 cursor-grab active:cursor-grabbing shrink-0"
           style={{ touchAction: 'none' }}
-          aria-label="Zum Sortieren ziehen"
+          aria-label={tCommon('dragToSort')}
         >
           <GripVertical className="h-4 w-4" />
         </div>
@@ -209,7 +215,7 @@ function SortableVorlageRow({
         onOpenChange={(o) => setMenuOpenId(o ? vorlage.id : null)}
       >
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
+          <Button aria-label={tCommon('moreActions')} variant="ghost" size="sm" className="h-8 w-8 p-0 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -221,7 +227,7 @@ function SortableVorlageRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tCommon('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive"
@@ -231,7 +237,7 @@ function SortableVorlageRow({
             }}
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tCommon('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -246,6 +252,8 @@ function VorlageFormFields({
   form: VorlageForm
   setForm: React.Dispatch<React.SetStateAction<VorlageForm>>
 }) {
+  const t = useTranslations('wartungVorlagen')
+  const tWartung = useTranslations('wartung')
   const showIntervall = form.typ === 'intervall' || form.typ === 'alter_anzeige'
   const showRhythmus =
     showIntervall && form.intervall_einheit !== 'tage' && form.intervall_einheit !== ''
@@ -253,7 +261,7 @@ function VorlageFormFields({
   return (
     <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
       <div className="space-y-2">
-        <Label>Name</Label>
+        <Label>{t('name')}</Label>
         <Input
           value={form.name}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -262,7 +270,7 @@ function VorlageFormFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label>Typ</Label>
+          <Label>{t('typ')}</Label>
           <Select
             value={form.typ}
             onValueChange={(v) => setForm((f) => ({ ...f, typ: v as FaelligkeitTyp }))}
@@ -271,16 +279,16 @@ function VorlageFormFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(FAELLIGKEIT_TYP_LABELS) as FaelligkeitTyp[]).map((t) => (
-                <SelectItem key={t} value={t}>
-                  {FAELLIGKEIT_TYP_LABELS[t]}
+              {FAELLIGKEIT_TYPEN.map((typ) => (
+                <SelectItem key={typ} value={typ}>
+                  {tWartung(`typ.${typ}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
-          <Label>Kategorie (intern)</Label>
+          <Label>{t('kategorie')}</Label>
           <Select
             value={form.kategorie}
             onValueChange={(v) =>
@@ -291,9 +299,9 @@ function VorlageFormFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(FAELLIGKEIT_KATEGORIE_LABELS) as FaelligkeitKategorie[]).map((k) => (
+              {FAELLIGKEIT_KATEGORIEN.map((k) => (
                 <SelectItem key={k} value={k}>
-                  {FAELLIGKEIT_KATEGORIE_LABELS[k]}
+                  {tWartung(`kategorie.${k}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -304,7 +312,7 @@ function VorlageFormFields({
       {showIntervall && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="space-y-2">
-            <Label>Intervall</Label>
+            <Label>{t('intervall')}</Label>
             <Input
               type="number"
               min={1}
@@ -314,7 +322,7 @@ function VorlageFormFields({
             />
           </div>
           <div className="space-y-2">
-            <Label>Einheit</Label>
+            <Label>{t('einheit')}</Label>
             <Select
               value={form.intervall_einheit || '__none__'}
               onValueChange={(v) =>
@@ -329,19 +337,17 @@ function VorlageFormFields({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">—</SelectItem>
-                {(Object.keys(INTERVALL_EINHEIT_LABEL) as FaelligkeitIntervallEinheit[]).map(
-                  (e) => (
-                    <SelectItem key={e} value={e}>
-                      {INTERVALL_EINHEIT_LABEL[e]}
-                    </SelectItem>
-                  )
-                )}
+                {INTERVALL_EINHEITEN.map((e) => (
+                  <SelectItem key={e} value={e}>
+                    {tWartung(`einheitName.${e}`)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           {showRhythmus && (
             <div className="space-y-2 col-span-2 sm:col-span-1">
-              <Label>Rhythmus</Label>
+              <Label>{t('rhythmus')}</Label>
               <Select
                 value={form.intervall_rhythmus}
                 onValueChange={(v) =>
@@ -355,14 +361,9 @@ function VorlageFormFields({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(
-                    Object.entries(FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS) as [
-                      FaelligkeitIntervallRhythmus,
-                      string,
-                    ][]
-                  ).map(([value, label]) => (
+                  {FAELLIGKEIT_INTERVALL_RHYTHMEN.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {label}
+                      {tWartung(`rhythmus.${value}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -373,7 +374,7 @@ function VorlageFormFields({
       )}
 
       <div className="space-y-2 max-w-[12rem]">
-        <Label>Warnung (Tage vorher)</Label>
+        <Label>{t('warnung')}</Label>
         <Input
           type="number"
           min={0}
@@ -393,7 +394,7 @@ function VorlageFormFields({
             }
           />
           <Label htmlFor="vorlage-sicherheitsrelevant" className="font-normal cursor-pointer">
-            Sicherheitsrelevant
+            {t('sicherheitsrelevant')}
           </Label>
         </div>
         <div className="flex items-center gap-2">
@@ -405,13 +406,13 @@ function VorlageFormFields({
             }
           />
           <Label htmlFor="vorlage-quittierung" className="font-normal cursor-pointer">
-            Quittierung erforderlich
+            {t('quittierungErforderlich')}
           </Label>
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label>Standard-Notizen</Label>
+        <Label>{t('notizen')}</Label>
         <Textarea
           value={form.notizen}
           onChange={(e) => setForm((f) => ({ ...f, notizen: e.target.value }))}
@@ -420,12 +421,12 @@ function VorlageFormFields({
       </div>
 
       <div className="space-y-2">
-        <Label>Hinweis (nur in Vorlagen-Verwaltung)</Label>
+        <Label>{t('hinweis')}</Label>
         <Textarea
           value={form.hinweis}
           onChange={(e) => setForm((f) => ({ ...f, hinweis: e.target.value }))}
           rows={2}
-          placeholder="Optionaler Hinweis für die Konfiguration…"
+          placeholder={t('hinweisPlaceholder')}
         />
       </div>
     </div>
@@ -439,6 +440,8 @@ export function FaelligkeitVorlagenManager({
   vorlagen: FaelligkeitVorlage[]
   onRefresh: () => void
 }) {
+  const t = useTranslations('wartungVorlagen')
+  const tCommon = useTranslations('common')
   const [items, setItems] = useState<FaelligkeitVorlage[]>(() => sortVorlagen(vorlagen))
   const [editItem, setEditItem] = useState<FaelligkeitVorlage | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -506,7 +509,7 @@ export function FaelligkeitVorlagenManager({
 
   const handleSave = useCallback(async () => {
     if (!form.name.trim()) {
-      setError('Name ist erforderlich')
+      setError(t('nameRequired'))
       return
     }
     setSaving(true)
@@ -523,18 +526,18 @@ export function FaelligkeitVorlagenManager({
       })
       const data = (await res.json()) as ApiResponse<FaelligkeitVorlage>
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Speichern fehlgeschlagen')
+        setError(data.error ?? tCommon('saveFailed'))
         return
       }
       setCreateOpen(false)
       setEditItem(null)
       onRefresh()
     } catch {
-      setError('Netzwerkfehler')
+      setError(tCommon('networkError'))
     } finally {
       setSaving(false)
     }
-  }, [editItem, form, onRefresh])
+  }, [editItem, form, onRefresh, t, tCommon])
 
   const handleDelete = useCallback(async () => {
     if (!deleteItem) return
@@ -556,8 +559,7 @@ export function FaelligkeitVorlagenManager({
   return (
     <>
       <p className="text-sm text-muted-foreground max-w-2xl mb-4">
-        Vorlagen erscheinen beim Anlegen neuer Fälligkeiten unter Wartung. Die
-        Reihenfolge legen Sie per Ziehen am Griff-Symbol fest.
+        {t('intro')}
       </p>
 
       {items.length === 0 ? (
@@ -566,8 +568,8 @@ export function FaelligkeitVorlagenManager({
           illustration={
             <TemplateEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
           }
-          title="Noch keine Vorlagen"
-          description="Vorlagen beschleunigen neue Fälligkeiten – einmal anlegen, immer wieder nutzen."
+          title={t('emptyTitle')}
+          description={t('emptyDescription')}
         />
       ) : (
         <DndContext accessibility={DND_ACCESSIBILITY_DE} sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -591,12 +593,12 @@ export function FaelligkeitVorlagenManager({
       <FabMenuM3
         open={fabOpen}
         onOpenChange={setFabOpen}
-        ariaLabel="Vorlage hinzufügen"
+        ariaLabel={t('fabAria')}
         actions={[
           {
             id: 'new-vorlage',
             icon: <Plus className="h-[22px] w-[22px]" strokeWidth={2.5} />,
-            label: 'Neue Vorlage',
+            label: t('create'),
             onSelect: () => {
               setFabOpen(false)
               setCreateOpen(true)
@@ -613,7 +615,7 @@ export function FaelligkeitVorlagenManager({
             setEditItem(null)
           }
         }}
-        title={editItem ? 'Vorlage bearbeiten' : 'Neue Vorlage'}
+        title={editItem ? t('titleEdit') : t('create')}
       >
         <VorlageFormFields form={form} setForm={setForm} />
         {error && <p className="text-sm text-destructive mt-3">{error}</p>}
@@ -625,10 +627,10 @@ export function FaelligkeitVorlagenManager({
               setEditItem(null)
             }}
           >
-            Abbrechen
+            {tCommon('cancel')}
           </Button>
           <Button onClick={() => void handleSave()} disabled={saving}>
-            {saving ? 'Speichern…' : 'Speichern'}
+            {saving ? tCommon('saving') : tCommon('save')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -636,13 +638,9 @@ export function FaelligkeitVorlagenManager({
       <ConfirmDialog
         open={!!deleteItem}
         onOpenChange={(open) => !open && setDeleteItem(null)}
-        title="Vorlage löschen?"
-        description={
-          deleteItem
-            ? `„${deleteItem.name}" wirklich löschen? Bereits angelegte Fälligkeiten bleiben erhalten.`
-            : ''
-        }
-        confirmLabel="Löschen"
+        title={t('confirmDelete.title')}
+        description={deleteItem ? t('confirmDelete.description', { name: deleteItem.name }) : ''}
+        confirmLabel={tCommon('delete')}
         onConfirm={() => void handleDelete()}
       />
     </>

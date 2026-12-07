@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CategoryManager } from '@/components/category-manager'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
@@ -12,6 +13,7 @@ import {
 } from '@/hooks/use-stammdaten-queries'
 
 export default function KategorienPage() {
+  const t = useTranslations('kategorien')
   const categoriesQuery = useCategoriesQuery()
   const mainCategoriesQuery = useMainCategoriesQuery()
   const transportQuery = useTransportVehiclesQuery()
@@ -38,19 +40,19 @@ export default function KategorienPage() {
         <FabMenuM3
           open={fabMenuOpen}
           onOpenChange={setFabMenuOpen}
-          ariaLabel="Neue Hauptkategorie oder neue Kategorie"
+          ariaLabel={t('fabAria')}
           actions={[
             {
               id: 'subcategory',
-              label: 'Neue Kategorie',
+              label: t('fabCategory'),
               icon: <FolderPlus className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
               onSelect: () => setOpenNewCategoryTrigger(true),
               disabled: !canCreateSubcategory,
-              disabledHint: 'Zuerst eine Hauptkategorie anlegen.',
+              disabledHint: t('fabCategoryDisabled'),
             },
             {
               id: 'main',
-              label: 'Neue Hauptkategorie',
+              label: t('fabMainCategory'),
               icon: <Layers className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
               onSelect: () => setOpenNewMainCategoryTrigger(true),
             },

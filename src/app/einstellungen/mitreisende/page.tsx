@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { TravelersManager } from '@/components/travelers-manager'
@@ -48,6 +49,7 @@ async function loadMitreisendeMitGruppen(): Promise<{
 }
 
 export default function MitreisendePage() {
+  const t = useTranslations('mitreisende')
   const [fabMenuOpen, setFabMenuOpen] = useState(false)
   const [openNewTravelerTrigger, setOpenNewTravelerTrigger] = useState(false)
   const [openNewGroupTrigger, setOpenNewGroupTrigger] = useState(false)
@@ -69,17 +71,17 @@ export default function MitreisendePage() {
         <FabMenuM3
           open={fabMenuOpen}
           onOpenChange={setFabMenuOpen}
-          ariaLabel="Neue Person oder neuer Haushalt"
+          ariaLabel={t('fabAria')}
           actions={[
             {
               id: 'person',
-              label: 'Neue Person',
+              label: t('fabPerson'),
               icon: <UserPlus className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
               onSelect: () => setOpenNewTravelerTrigger(true),
             },
             {
               id: 'group',
-              label: 'Neuer Haushalt',
+              label: t('fabGroup'),
               icon: <UsersRound className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
               onSelect: () => setOpenNewGroupTrigger(true),
             },
@@ -89,10 +91,8 @@ export default function MitreisendePage() {
     >
       <Card>
         <CardHeader>
-          <CardTitle>Personen-Verwaltung</CardTitle>
-          <CardDescription>
-            Erstellen und verwalten Sie Personen und Haushalte für Ihre Urlaube
-          </CardDescription>
+          <CardTitle>{t('pageTitle')}</CardTitle>
+          <CardDescription>{t('pageDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           <TravelersManager

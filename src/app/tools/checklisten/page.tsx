@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useState, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/checklisten-tool'
 
 export default function ChecklistenPage() {
+  const t = useTranslations('checklisten')
   const headerTrailingRef = useRef<HTMLDivElement>(null)
   const [headerContext, setHeaderContext] = useState<ChecklistenHeaderContext>({
     subtitle: null,
@@ -40,7 +42,7 @@ export default function ChecklistenPage() {
       <div className="sticky top-0 z-20 bg-card shadow pb-4 -mx-4 px-4 -mt-4 pt-4 md:-mx-6 md:px-6 md:-mt-6 md:pt-6">
         <PageHeader
           sticky={false}
-          title="Checklisten"
+          title={t('title')}
           subtitle={headerContext.subtitle ?? undefined}
           actions={
             <div
@@ -59,7 +61,7 @@ export default function ChecklistenPage() {
                 />
               </div>
               <span className="text-xs font-medium text-muted-foreground flex-shrink-0">
-                {progressPct}%
+                {t('percentShort', { percent: progressPct })}
               </span>
             </div>
           </div>
@@ -68,9 +70,7 @@ export default function ChecklistenPage() {
 
       <Suspense
         fallback={
-          <div className="text-muted-foreground py-12 text-center">
-            Checklisten werden geladen…
-          </div>
+          <div className="text-muted-foreground py-12 text-center">{t('loading')}</div>
         }
       >
         <ChecklistenTool

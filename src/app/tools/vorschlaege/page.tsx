@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
@@ -23,6 +24,7 @@ import { useTempPromoteEquipment } from '@/hooks/use-temp-promote-equipment'
 const EMPTY_SUGGESTIONS: SmartSuggestion[] = []
 
 function VorschlaegePageContent() {
+  const t = useTranslations('vorschlaege')
   const focusId = useSuggestionFocusId()
   const { canAccessConfig } = useAuth()
   const { data: items = EMPTY_SUGGESTIONS, refetch } = useQuery({
@@ -66,13 +68,8 @@ function VorschlaegePageContent() {
       }
     >
       <PageHeader
-        title="Vorschläge"
-        subtitle={
-          <>
-            Muster aus euren Packlisten und Campingplätzen – nichts wird still gespeichert.
-            „Später“ blendet einen Hinweis für 7 Tage aus.
-          </>
-        }
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       {items.length === 0 ? (
@@ -80,8 +77,8 @@ function VorschlaegePageContent() {
           illustration={
             <SuggestionsEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
           }
-          title="Alles im Lot"
-          description="Gerade gibt es nichts zu prüfen. Sobald sich Muster aus euren Packlisten oder Campingplätzen ergeben, erscheinen die Hinweise hier."
+          title={t('emptyTitle')}
+          description={t('emptyDescription')}
         />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2 min-w-0">

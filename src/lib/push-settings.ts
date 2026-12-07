@@ -6,70 +6,44 @@ export function isFeedbackNotifyMode(v: unknown): v is FeedbackNotifyMode {
   return v === 'done' || v === 'all'
 }
 
-/** Bekannte Push-Kategorien – bei neuen Auslösern hier ergänzen. */
+/** Bekannte Push-Kategorien – bei neuen Auslösern hier ergänzen.
+ * Anzeigetexte: messages/de.json → push.option.<key> (#350) */
 export const PUSH_NOTIFICATION_OPTIONS = [
   {
     key: 'rastplatzNearby' as const,
     type: 'rastplatz_nearby' as const,
-    label: 'Rastplatz-Empfehlungen unterwegs',
-    description:
-      'Hinweis, wenn du auf der Route in der Nähe einer Empfehlung aus der Rastplatz-Sammlung bist.',
     /** Nur Admins / System-Admins sehen und steuern diese Option im Profil */
     adminOnly: false as const,
   },
   {
     key: 'optimierungFaelligkeit' as const,
     type: 'optimierung_due' as const,
-    label: 'Optimierungen',
-    description:
-      'Erinnerung 4 und 2 Wochen vor dem Fälligkeitsdatum geplanter Optimierungen.',
     adminOnly: true as const,
   },
   {
     key: 'wartungFaelligkeit' as const,
     type: 'wartung_due' as const,
-    label: 'Wartung & Fälligkeiten',
-    description: 'Erinnerung, wenn Wartungs- oder Ablaufdaten fällig oder überfällig sind.',
     adminOnly: false as const,
   },
   {
     key: 'restzahlungFaelligkeit' as const,
     type: 'restzahlung_due' as const,
-    label: 'Restzahlungen',
-    description: 'Erinnerung 30 Tage vor dem Fälligkeitsdatum offener Restzahlungen.',
     adminOnly: false as const,
   },
   {
     key: 'verbrauchEndstand' as const,
     type: 'verbrauch_endstand' as const,
-    label: 'Verbrauchs-Endstände',
-    description:
-      'Erinnerung nach der Heimkehr, wenn Startstände (z. B. Petroleum/Gas) noch ohne Endstand sind.',
     adminOnly: false as const,
   },
   {
     key: 'feedbackMeldungen' as const,
     type: 'feedback_status' as const,
-    label: 'Eigene Feedback-Meldungen',
-    description:
-      'Benachrichtigung zum Bearbeitungsstand deiner eingereichten Fehler und Ideen.',
     adminOnly: false as const,
   },
 ] as const
 
-/** Formulierungen für den Benachrichtigungs-Modus eigener Feedback-Meldungen */
-export const FEEDBACK_NOTIFY_MODE_OPTIONS = [
-  {
-    value: 'done' as const,
-    label: 'Nur bei Fertigstellung',
-    description: 'Einmal, sobald deine Meldung erledigt ist.',
-  },
-  {
-    value: 'all' as const,
-    label: 'Bei jeder Statusänderung',
-    description: 'Bei jedem Fortschritt, z. B. In Arbeit, In Test oder Erledigt.',
-  },
-] as const
+/** Benachrichtigungs-Modi eigener Feedback-Meldungen; Texte: messages/de.json → push.feedbackMode */
+export const FEEDBACK_NOTIFY_MODES: readonly FeedbackNotifyMode[] = ['done', 'all']
 
 export const FEEDBACK_PUSH_SETTINGS_HREF = '/einstellungen/benachrichtigungen#push-feedbackMeldungen'
 
@@ -88,14 +62,12 @@ export type UserPushSettings = {
   feedbackNotifyMode: FeedbackNotifyMode
 }
 
-/** Kurzer Status-Text für Hinweisleisten (Feedback-Seite). */
-export function formatFeedbackNotifySummary(
+/** Kurzer Status für Hinweisleisten (Feedback-Seite): `off` oder der aktive Modus. */
+export function feedbackNotifySummaryKey(
   settings: Pick<UserPushSettings, 'feedbackMeldungen' | 'feedbackNotifyMode'>
-): string {
-  if (!settings.feedbackMeldungen) return 'Benachrichtigungen aus'
-  const mode = settings.feedbackNotifyMode === 'all' ? 'all' : 'done'
-  const opt = FEEDBACK_NOTIFY_MODE_OPTIONS.find((o) => o.value === mode)
-  return opt?.label ?? 'Nur bei Fertigstellung'
+): 'off' | FeedbackNotifyMode {
+  if (!settings.feedbackMeldungen) return 'off'
+  return settings.feedbackNotifyMode === 'all' ? 'all' : 'done'
 }
 
 export type UserPushSettingsResponse = UserPushSettings & {

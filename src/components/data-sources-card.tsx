@@ -1,37 +1,39 @@
 import { ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 type Source = {
+  /** Texte: messages/de.json → einstellungen.dataSources.<key> */
+  key: 'openMeteo' | 'osm'
   name: string
   href: string
-  usage: string
   license: { label: string; href: string }
-  note?: string
+  hasNote?: boolean
 }
 
 const SOURCES: Source[] = [
   {
+    key: 'openMeteo',
     name: 'Open-Meteo',
     href: 'https://open-meteo.com/',
-    usage: 'Wettervorhersage und Klimamittel an den Campingplätzen',
     license: { label: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/' },
-    note:
-      'Daten aufbereitet (gekürzt, gerundet, Pack-Hinweise abgeleitet). Klimamittel auf Basis der ERA5-Reanalyse des Copernicus Climate Change Service (C3S).',
+    hasNote: true,
   },
   {
+    key: 'osm',
     name: 'OpenStreetMap',
     href: 'https://www.openstreetmap.org/copyright',
-    usage: 'Kartendaten der Übersichtskarten (Kacheln über FOSSGIS / openstreetmap.de)',
     license: { label: 'ODbL', href: 'https://opendatacommons.org/licenses/odbl/' },
   },
 ]
 
 /** Quellen- und Lizenzangaben externer Daten (Einstellungen → Infos). */
 export function DataSourcesCard() {
+  const t = useTranslations('einstellungen.dataSources')
   return (
     <Card className="min-w-0 overflow-hidden">
       <CardHeader>
-        <CardTitle>Datenquellen &amp; Lizenzen</CardTitle>
+        <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <ul className="divide-y divide-border">
@@ -53,11 +55,13 @@ export function DataSourcesCard() {
                   rel="noopener noreferrer"
                   className="text-xs text-muted-foreground underline underline-offset-2"
                 >
-                  Lizenz: {s.license.label}
+                  {t('license', { label: s.license.label })}
                 </a>
               </div>
-              <p className="text-sm text-muted-foreground">{s.usage}</p>
-              {s.note && <p className="text-xs text-muted-foreground">{s.note}</p>}
+              <p className="text-sm text-muted-foreground">{t(`${s.key}.usage`)}</p>
+              {s.hasNote && (
+                <p className="text-xs text-muted-foreground">{t('openMeteo.note')}</p>
+              )}
             </li>
           ))}
         </ul>

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 /**
@@ -29,6 +30,7 @@ export type FabMenuM3Props = {
 }
 
 export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }: FabMenuM3Props) {
+  const tc = useTranslations('common')
   const menuId = `fab-menu-${useId().replace(/:/g, '_')}`
   const fabRef = useRef<HTMLButtonElement>(null)
 
@@ -69,7 +71,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
           aria-expanded={open}
           aria-haspopup="menu"
           aria-controls={open ? menuId : undefined}
-          aria-label={open ? 'Menü schließen' : ariaLabel}
+          aria-label={open ? tc('closeMenu') : ariaLabel}
           onClick={() => onOpenChange(!open)}
           className={cn(
             'pointer-events-auto flex h-14 min-h-14 w-14 min-w-14 items-center justify-center rounded-full text-white',

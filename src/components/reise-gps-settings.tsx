@@ -1,18 +1,21 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { MapPin } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
 import {
-  REISE_GPS_MODE_OPTIONS,
+  REISE_GPS_MODES,
   DEFAULT_REISE_GPS_MODE,
   type ReiseGpsMode,
 } from '@/lib/reise-gps-settings'
 
 export function ReiseGpsSettings() {
+  const t = useTranslations('standort.reiseGps')
+  const tc = useTranslations('common')
   const [mode, setMode] = useState<ReiseGpsMode>(DEFAULT_REISE_GPS_MODE)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -28,14 +31,14 @@ export function ReiseGpsSettings() {
       if (json.success && json.data?.mode) {
         setMode(json.data.mode)
       } else {
-        setError(json.error ?? 'Einstellungen konnten nicht geladen werden.')
+        setError(json.error ?? t('loadFailed'))
       }
     } catch {
-      setError('Einstellungen konnten nicht geladen werden.')
+      setError(t('loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadSettings()
@@ -57,7 +60,7 @@ export function ReiseGpsSettings() {
       const json = (await res.json()) as ApiResponse<{ mode: ReiseGpsMode }>
       if (!json.success) {
         setMode(prev)
-        setError(json.error ?? 'Speichern fehlgeschlagen.')
+        setError(json.error ?? t('saveFailed'))
         return
       }
       setSuccess(true)
@@ -66,7 +69,7 @@ export function ReiseGpsSettings() {
       )
     } catch {
       setMode(prev)
-      setError('Speichern fehlgeschlagen.')
+      setError(t('saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -78,11 +81,11 @@ export function ReiseGpsSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MapPin className="h-5 w-5" />
-            Standort / Unterwegs
+            {t('title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Wird geladen…</p>
+          <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
         </CardContent>
       </Card>
     )
@@ -93,13 +96,12 @@ export function ReiseGpsSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <MapPin className="h-5 w-5" />
-          Standort / Unterwegs
+          {t('title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Steuert, wann die App deinen Standort für Rastplatz-Hinweise und die Route nutzt. Beim
-          ersten Mal fragt der Browser nach Standortfreigabe.
+          {t('intro')}
         </p>
 
         <RadioGroup
@@ -108,17 +110,17 @@ export function ReiseGpsSettings() {
           disabled={saving}
           className="space-y-3"
         >
-          {REISE_GPS_MODE_OPTIONS.map((opt) => (
+          {REISE_GPS_MODES.map((value) => (
             <div
-              key={opt.value}
+              key={value}
               className="flex items-start gap-3 rounded-lg border border-border/60 p-3"
             >
-              <RadioGroupItem value={opt.value} id={`reise-gps-${opt.value}`} className="mt-0.5" />
+              <RadioGroupItem value={value} id={`reise-gps-${value}`} className="mt-0.5" />
               <div className="space-y-0.5">
-                <Label htmlFor={`reise-gps-${opt.value}`} className="text-sm font-medium cursor-pointer">
-                  {opt.label}
+                <Label htmlFor={`reise-gps-${value}`} className="text-sm font-medium cursor-pointer">
+                  {t(`mode.${value}.label`)}
                 </Label>
-                <p className="text-xs text-muted-foreground">{opt.description}</p>
+                <p className="text-xs text-muted-foreground">{t(`mode.${value}.description`)}</p>
               </div>
             </div>
           ))}
@@ -126,7 +128,7 @@ export function ReiseGpsSettings() {
 
         {error && <p className="text-sm text-destructive">{error}</p>}
         {success && !error && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">Einstellung gespeichert.</p>
+          <p className="text-sm text-emerald-700 dark:text-emerald-400">{t('saved')}</p>
         )}
       </CardContent>
     </Card>

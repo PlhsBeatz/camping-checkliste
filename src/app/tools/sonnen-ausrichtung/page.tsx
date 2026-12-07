@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -58,6 +59,8 @@ import type { ApiResponse } from '@/lib/api-types'
 import type { TransportVehicle, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { todayInAppTimezone } from '@/lib/app-timezone'
+import { formatDate } from '@/lib/i18n/format'
+import type { SatelliteFailReason } from '@/components/sonnen-ausrichtung-map.impl'
 type ToolMode = 'vor-ort' | 'planung'
 
 /** Aktiver Urlaub (heute im Zeitraum) oder nächster kommender. */
@@ -99,19 +102,25 @@ function pickDefaultStayId(stays: VacationCampingStay[], today: string): string 
 
 function formatShortDate(ymd: string | null | undefined): string {
   if (!ymd) return '—'
-  const [y, m, d] = ymd.slice(0, 10).split('-')
-  if (!y || !m || !d) return ymd
-  return `${d}.${m}.${y}`
+  const day = ymd.slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return ymd
+  return formatDate(`${day}T12:00:00`, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+type GpsError =
+  | { kind: 'unsupported' | 'denied' | 'unavailable' }
+  | { kind: 'other'; message: string }
+
 function SonnenAusrichtungContent() {
+  const t = useTranslations('sonnen')
+  const tc = useTranslations('common')
   const searchParams = useSearchParams()
   const router = useRouter()
   const [mode, setMode] = useState<ToolMode>(() =>
     searchParams.get('mode') === 'planung' ? 'planung' : 'vor-ort'
   )
   const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null)
-  const [gpsError, setGpsError] = useState<string | null>(null)
+  const [gpsError, setGpsError] = useState<GpsError | null>(null)
   const [isLoadingGps, setIsLoadingGps] = useState(true)
   const [deviceHeading, setDeviceHeading] = useState<number | null>(null)
   const [smoothedHeading, setSmoothedHeading] = useState<number | null>(null)
@@ -124,7 +133,7 @@ function SonnenAusrichtungContent() {
 
   const [displayMode, setDisplayMode] = useState<SonnenDisplayMode>('karte')
   const [basemap, setBasemap] = useState<SonnenBasemap>('satellite')
-  const [satelliteHint, setSatelliteHint] = useState<string | null>(null)
+  const [satelliteHint, setSatelliteHint] = useState<SatelliteFailReason | null>(null)
   const [orientHint, setOrientHint] = useState<string | null>(null)
   const [orientHintTone, setOrientHintTone] = useState<'info' | 'ok' | 'warn'>('info')
   const [orientBusy, setOrientBusy] = useState(false)
@@ -207,7 +216,7 @@ function SonnenAusrichtungContent() {
       .catch(() => {})
 
     if (!navigator.geolocation) {
-      setGpsError('GPS wird von diesem Browser nicht unterstützt.')
+      setGpsError({ kind: 'unsupported' })
       setIsLoadingGps(false)
       return () => {
         cancelled = true
@@ -222,11 +231,11 @@ function SonnenAusrichtungContent() {
       },
       (err) => {
         if (err.code === 1) {
-          setGpsError('Standortzugriff wurde verweigert.')
+          setGpsError({ kind: 'denied' })
         } else if (err.code === 2) {
-          setGpsError('Standort konnte nicht ermittelt werden.')
+          setGpsError({ kind: 'unavailable' })
         } else {
-          setGpsError('Standortfehler: ' + err.message)
+          setGpsError({ kind: 'other', message: err.message })
         }
       },
       { enableHighAccuracy: true, maximumAge: 60000 }
@@ -624,7 +633,7 @@ function SonnenAusrichtungContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(data.error ?? 'Speichern fehlgeschlagen')
+          alert(data.error ?? t('saveFailed'))
           return
         }
         if (next.clear) {
@@ -656,12 +665,12 @@ function SonnenAusrichtungContent() {
           })
         )
       } catch {
-        alert('Speichern fehlgeschlagen (offline?)')
+        alert(t('saveFailedOffline'))
       } finally {
         setSavingStellplatz(false)
       }
     },
-    [selectedStayId]
+    [selectedStayId, t]
   )
 
   const setDisplayModePersisted = (next: SonnenDisplayMode) => {
@@ -676,7 +685,7 @@ function SonnenAusrichtungContent() {
     if (next === 'osm') setSatelliteHint(null)
   }
 
-  const handleSatelliteUnavailable = useCallback((reason: string) => {
+  const handleSatelliteUnavailable = useCallback((reason: SatelliteFailReason) => {
     setSatelliteHint(reason)
   }, [])
   const handleSatelliteAvailable = useCallback(() => {
@@ -700,26 +709,30 @@ function SonnenAusrichtungContent() {
     []
   )
 
-  const formatOrientSuccess = (estimated: {
+  const formatOrientSuccess = useCallback((estimated: {
     headingDeg: number
     confidence: number
     source?: string
     detail?: string
   }) => {
-    const srcLabel =
+    const srcKey =
       estimated.source === 'osm'
-        ? 'OSM-Wege/Hecken'
+        ? 'osm'
         : estimated.source === 'map'
-          ? 'Kartenlinien'
+          ? 'map'
           : estimated.source === 'satellite'
-            ? 'Satellit'
+            ? 'satellite'
             : estimated.source === 'merged'
               ? estimated.detail === 'osm+map' || estimated.detail?.includes('osm')
-                ? 'OSM + Bild'
-                : 'Karte + Satellit'
-              : 'Umgebung'
-    return `Ausgerichtet auf ${Math.round(estimated.headingDeg)}° (${srcLabel}, ${Math.round(estimated.confidence * 100)} % klar). Bei Bedarf mit 90°-Buttons nachjustieren.`
-  }
+                ? 'osmImage'
+                : 'mapSatellite'
+              : 'other'
+    return t('orient.success', {
+      heading: Math.round(estimated.headingDeg),
+      source: t(`orient.source.${srcKey}`),
+      percent: Math.round(estimated.confidence * 100),
+    })
+  }, [t])
 
   /** Beim Positionieren: Parzellen-Linien erkennen und Deichsel zur Zufahrt ausrichten.
    * Kleine Verschiebungen (<10 m) behalten die bestehende Ausrichtung. */
@@ -745,7 +758,7 @@ function SonnenAusrichtungContent() {
       }
 
       setOrientBusy(true)
-      showOrientHint('Parzellen-Ausrichtung wird erkannt (OSM, ggf. Satellit)…', 'info', 0)
+      showOrientHint(t('orient.detecting'), 'info', 0)
       let heading: number | undefined
       try {
         const estimated = await estimatePitchOrientation({ lat, lng, zoom: 19 })
@@ -754,13 +767,10 @@ function SonnenAusrichtungContent() {
           setCaravanHeading(heading)
           showOrientHint(formatOrientSuccess(estimated), 'ok')
         } else {
-          showOrientHint(
-            'Keine klare Richtung gefunden – bitte manuell drehen (Auto erneut versuchen).',
-            'warn'
-          )
+          showOrientHint(t('orient.noDirectionRetry'), 'warn')
         }
       } catch {
-        showOrientHint('Ausrichtung fehlgeschlagen – bitte manuell drehen.', 'warn')
+        showOrientHint(t('orient.failed'), 'warn')
       } finally {
         setOrientBusy(false)
       }
@@ -768,17 +778,17 @@ function SonnenAusrichtungContent() {
         heading != null ? { pin: { lat, lng }, heading } : { pin: { lat, lng } }
       )
     },
-    [selectedStayId, saveStellplatz, showOrientHint, pin, caravanHeading]
+    [selectedStayId, saveStellplatz, showOrientHint, formatOrientSuccess, pin, caravanHeading, t]
   )
 
   /** Manuell erneut erkennen (z. B. wenn Auto beim Verschieben nichts tat). */
   const detectOrientationHere = useCallback(async () => {
     if (!pin) {
-      showOrientHint('Zuerst Wohnwagen auf der Karte platzieren.', 'warn')
+      showOrientHint(t('orient.placeFirst'), 'warn')
       return
     }
     setOrientBusy(true)
-    showOrientHint('Parzellen-Ausrichtung wird erkannt (OSM, ggf. Satellit)…', 'info', 0)
+    showOrientHint(t('orient.detecting'), 'info', 0)
     try {
       const estimated = await estimatePitchOrientation({
         lat: pin.lat,
@@ -792,17 +802,14 @@ function SonnenAusrichtungContent() {
         }
         showOrientHint(formatOrientSuccess(estimated), 'ok')
       } else {
-        showOrientHint(
-          'Keine klare Richtung gefunden – bitte manuell drehen.',
-          'warn'
-        )
+        showOrientHint(t('orient.noDirection'), 'warn')
       }
     } catch {
-      showOrientHint('Ausrichtung fehlgeschlagen – bitte manuell drehen.', 'warn')
+      showOrientHint(t('orient.failed'), 'warn')
     } finally {
       setOrientBusy(false)
     }
-  }, [pin, selectedStayId, saveStellplatz, showOrientHint])
+  }, [pin, selectedStayId, saveStellplatz, showOrientHint, formatOrientSuccess, t])
 
   const planDateObj = useMemo(() => {
     const d = new Date(planDate + 'T12:00:00')
@@ -810,18 +817,24 @@ function SonnenAusrichtungContent() {
   }, [planDate])
 
   const planSummaryLine = useMemo(() => {
-    const vac = selectedVacation?.titel ?? 'Urlaub wählen'
+    const vac = selectedVacation?.titel ?? t('summary.pickVacation')
     const stayName = selectedStay
       ? `${selectedStay.campingplatz.name}${
-          selectedStay.platznummer ? ` · Pl. ${selectedStay.platznummer}` : ''
+          selectedStay.platznummer ? t('summary.pitchShort', { nr: selectedStay.platznummer }) : ''
         }`
-      : 'Campingplatz'
+      : t('summary.campingplatz')
     return `${vac} · ${stayName} · ${formatShortDate(planDate)}`
-  }, [selectedVacation, selectedStay, planDate])
+  }, [selectedVacation, selectedStay, planDate, t])
+
+  const gpsErrorText = gpsError
+    ? gpsError.kind === 'other'
+      ? t('gps.other', { message: gpsError.message })
+      : t(`gps.${gpsError.kind}`)
+    : null
 
   return (
     <PageShell containerClassName="space-y-4">
-      <PageHeader title="Sonnen-Ausrichtung" />
+      <PageHeader title={t('title')} />
 
           <div className="flex flex-wrap gap-2">
             <Button
@@ -833,7 +846,7 @@ function SonnenAusrichtungContent() {
                 router.replace('/tools/sonnen-ausrichtung', { scroll: false })
               }}
             >
-              Live (GPS)
+              {t('mode.live')}
             </Button>
             <Button
               type="button"
@@ -841,7 +854,7 @@ function SonnenAusrichtungContent() {
               variant={mode === 'planung' ? 'default' : 'outline'}
               onClick={() => setMode('planung')}
             >
-              Planung
+              {t('mode.planung')}
             </Button>
             <div className="ml-auto flex overflow-hidden rounded-md border border-border">
               <button
@@ -855,7 +868,7 @@ function SonnenAusrichtungContent() {
                 )}
               >
                 <MapIcon className="h-3.5 w-3.5" />
-                Karte
+                {t('display.karte')}
               </button>
               <button
                 type="button"
@@ -868,13 +881,13 @@ function SonnenAusrichtungContent() {
                 )}
               >
                 <Compass className="h-3.5 w-3.5" />
-                Kompass
+                {t('display.kompass')}
               </button>
             </div>
           </div>
 
           {satelliteHint && displayMode === 'karte' && basemap === 'satellite' && (
-            <p className="text-xs text-muted-foreground">{satelliteHint}</p>
+            <p className="text-xs text-muted-foreground">{t(`satellite.${satelliteHint}`)}</p>
           )}
 
           {mode === 'planung' && (
@@ -886,7 +899,7 @@ function SonnenAusrichtungContent() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                    Urlaub · Platz · Datum
+                    {t('picker.trigger')}
                   </p>
                   <p className="truncate text-sm font-medium text-foreground">
                     {planSummaryLine}
@@ -898,12 +911,12 @@ function SonnenAusrichtungContent() {
               <ResponsiveModal
                 open={planPickerOpen}
                 onOpenChange={setPlanPickerOpen}
-                title="Auswahl"
-                description="Urlaub, Campingplatz und Datum für die Sonnenvorschau"
+                title={t('picker.title')}
+                description={t('picker.description')}
               >
                 <div className="space-y-4">
                   <div>
-                    <Label>Urlaub</Label>
+                    <Label>{t('picker.vacation')}</Label>
                     <Select
                       value={selectedVacationId || undefined}
                       onValueChange={(v) => {
@@ -912,14 +925,17 @@ function SonnenAusrichtungContent() {
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Urlaub wählen" />
+                        <SelectValue placeholder={t('summary.pickVacation')} />
                       </SelectTrigger>
                       <SelectContent>
                         {vacations.map((v) => (
                           <SelectItem key={v.id} value={v.id}>
                             {v.titel}
                             <span className="ml-1 text-muted-foreground">
-                              ({formatShortDate(v.startdatum)}–{formatShortDate(v.enddatum)})
+                              {t('picker.vacationRange', {
+                                start: formatShortDate(v.startdatum),
+                                end: formatShortDate(v.enddatum),
+                              })}
                             </span>
                           </SelectItem>
                         ))}
@@ -927,20 +943,20 @@ function SonnenAusrichtungContent() {
                     </Select>
                   </div>
                   <div>
-                    <Label>Campingplatz / Aufenthalt</Label>
+                    <Label>{t('picker.stay')}</Label>
                     <Select
                       value={selectedStayId || undefined}
                       onValueChange={setSelectedStayId}
                       disabled={stays.length === 0}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Aufenthalt wählen" />
+                        <SelectValue placeholder={t('picker.stayPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
                         {stays.map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {s.campingplatz.name}
-                            {s.platznummer ? ` · Platz ${s.platznummer}` : ''}
+                            {s.platznummer ? t('picker.stayPitch', { nr: s.platznummer }) : ''}
                             {s.start_datum
                               ? ` · ${formatShortDate(s.start_datum)}`
                               : ''}
@@ -951,13 +967,13 @@ function SonnenAusrichtungContent() {
                     {selectedStay && (
                       <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2">
                         <div className="min-w-0 flex-1 text-sm">
-                          <span className="text-muted-foreground">Gebuchter Platz:</span>{' '}
+                          <span className="text-muted-foreground">{t('picker.bookedPitch')}</span>{' '}
                           {selectedStay.platznummer?.trim() ? (
                             <strong className="text-foreground">
                               {selectedStay.platznummer.trim()}
                             </strong>
                           ) : (
-                            <span className="text-muted-foreground">nicht hinterlegt</span>
+                            <span className="text-muted-foreground">{t('picker.notSet')}</span>
                           )}
                           {selectedStay.campingplatz.platzplan_hinweis?.trim() && (
                             <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
@@ -973,7 +989,7 @@ function SonnenAusrichtungContent() {
                               rel="noopener noreferrer"
                             >
                               <MapIcon className="h-3.5 w-3.5 mr-1" />
-                              Platzplan
+                              {t('picker.platzplan')}
                               <ExternalLink className="h-3 w-3 ml-1 opacity-70" />
                             </a>
                           </Button>
@@ -982,7 +998,7 @@ function SonnenAusrichtungContent() {
                     )}
                   </div>
                   <div>
-                    <Label>Datum (Sonnenstand)</Label>
+                    <Label>{t('picker.date')}</Label>
                     <CalendarDatePicker value={planDate} onChange={setPlanDate} />
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -997,7 +1013,7 @@ function SonnenAusrichtungContent() {
                       }}
                     >
                       <MapPin className="h-3.5 w-3.5 mr-1" />
-                      GPS als Stellplatz
+                      {t('picker.gpsAsPitch')}
                     </Button>
                     <Button
                       type="button"
@@ -1006,18 +1022,18 @@ function SonnenAusrichtungContent() {
                       disabled={!pin || !selectedStayId || savingStellplatz}
                       onClick={() => void saveStellplatz({ clear: true })}
                     >
-                      Pin löschen
+                      {t('picker.clearPin')}
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Tippe auf die Karte, um den Stellplatz-Pin zu setzen.
+                    {t('picker.tapHint')}
                   </p>
                   <Button
                     type="button"
                     className="w-full"
                     onClick={() => setPlanPickerOpen(false)}
                   >
-                    Fertig
+                    {tc('done')}
                   </Button>
                 </div>
               </ResponsiveModal>
@@ -1027,14 +1043,14 @@ function SonnenAusrichtungContent() {
           {mode === 'vor-ort' && isLoadingGps && (
             <div className="flex items-center gap-2 text-muted-foreground py-2">
               <MapPin className="w-5 h-5 animate-pulse shrink-0" />
-              <span>Standort wird ermittelt…</span>
+              <span>{t('gps.locating')}</span>
             </div>
           )}
 
-          {mode === 'vor-ort' && gpsError && !position && (
+          {mode === 'vor-ort' && gpsErrorText && !position && (
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-amber-800">
-              <p className="font-medium">GPS nicht verfügbar</p>
-              <p className="text-sm mt-1">{gpsError}</p>
+              <p className="font-medium">{t('gps.notAvailable')}</p>
+              <p className="text-sm mt-1">{gpsErrorText}</p>
             </div>
           )}
 
@@ -1045,24 +1061,24 @@ function SonnenAusrichtungContent() {
             <div className="flex flex-wrap items-end gap-2">
               {showCaravanSelect && (
                 <div className="min-w-[12rem] flex-1 space-y-1">
-                  <Label className="text-xs">Wohnwagen</Label>
+                  <Label className="text-xs">{t('caravan.label')}</Label>
                   <Select
                     value={selectedVehicleId || '__none__'}
                     onValueChange={(v) => setSelectedVehicleId(v === '__none__' ? '' : v)}
                   >
                     <SelectTrigger className="h-9">
-                      <SelectValue placeholder="Kein Wohnwagen" />
+                      <SelectValue placeholder={t('caravan.none')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">Kein Wohnwagen</SelectItem>
+                      <SelectItem value="__none__">{t('caravan.none')}</SelectItem>
                       {caravanVehicles.map((v) => (
                         <SelectItem key={v.id} value={v.id}>
                           {v.name}
                           {(() => {
                             const L = resolvePlacementLengthM(v).lengthM
                             return L && v.breite_m
-                              ? ` (${L}×${v.breite_m} m)`
-                              : ' (ohne Maße)'
+                              ? t('caravan.size', { length: L, width: v.breite_m })
+                              : t('caravan.noSize')
                           })()}
                         </SelectItem>
                       ))}
@@ -1079,7 +1095,7 @@ function SonnenAusrichtungContent() {
                   onClick={() => setCaravanMoveMode((v) => !v)}
                 >
                   <Move className="h-3.5 w-3.5" />
-                  {caravanMoveMode ? 'Fertig' : 'Verschieben'}
+                  {caravanMoveMode ? tc('done') : t('caravan.move')}
                 </Button>
               )}
             </div>
@@ -1094,9 +1110,9 @@ function SonnenAusrichtungContent() {
               grundrissJson: selectedVehicle.grundriss_json,
             }) && (
               <p className="text-sm text-amber-700">
-                Keine Maße hinterlegt.{' '}
+                {t('caravan.noDimensions')}{' '}
                 <Link href="/einstellungen/transportmittel" className="underline font-medium">
-                  Unter Transportmittel Länge/Breite ergänzen
+                  {t('caravan.noDimensionsLink')}
                 </Link>
               </p>
             )}
@@ -1106,13 +1122,11 @@ function SonnenAusrichtungContent() {
             !compassEnabled &&
             deviceHeading == null && (
             <div className="rounded-lg bg-blue-50 border border-blue-200 p-4 text-blue-800">
-              <p className="font-medium">Kompass aktivieren</p>
-              <p className="text-sm mt-1">
-                Für die dynamische Ausrichtung wird die absolute Kompass-Orientierung benötigt.
-              </p>
+              <p className="font-medium">{t('compass.enableTitle')}</p>
+              <p className="text-sm mt-1">{t('compass.enableText')}</p>
               <Button onClick={requestCompassPermission} className="mt-3" size="sm">
                 <Compass className="w-4 h-4 mr-2" />
-                Kompass aktivieren
+                {t('compass.enableTitle')}
               </Button>
             </div>
           )}
@@ -1131,7 +1145,7 @@ function SonnenAusrichtungContent() {
                         : 'text-foreground hover:bg-muted'
                     )}
                   >
-                    Satellit
+                    {t('basemap.satellite')}
                   </button>
                   <button
                     type="button"
@@ -1143,7 +1157,7 @@ function SonnenAusrichtungContent() {
                         : 'text-foreground hover:bg-muted'
                     )}
                   >
-                    Karte
+                    {t('basemap.osm')}
                   </button>
                 </div>
               </div>
@@ -1174,7 +1188,7 @@ function SonnenAusrichtungContent() {
               {mode === 'planung' && caravanOverlay && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-3">
-                  <Label className="shrink-0 text-sm">Drehen</Label>
+                  <Label className="shrink-0 text-sm">{t('orient.rotate')}</Label>
                   <input
                     type="range"
                     min={0}
@@ -1190,7 +1204,7 @@ function SonnenAusrichtungContent() {
                     className="flex-1 min-w-[8rem] accent-primary"
                   />
                   <span className="tabular-nums text-sm w-10 text-right">
-                    {Math.round(caravanHeading)}°
+                    {t('orient.degrees', { deg: Math.round(caravanHeading) })}
                   </span>
                   <div className="flex shrink-0 gap-1">
                     <Button
@@ -1203,8 +1217,8 @@ function SonnenAusrichtungContent() {
                         setCaravanHeading(next)
                         if (selectedStayId) void saveStellplatz({ heading: next })
                       }}
-                      title="90° nach links"
-                      aria-label="90° nach links drehen"
+                      title={t('orient.left')}
+                      aria-label={t('orient.leftAria')}
                     >
                       <RotateCcw className="h-4 w-4" />
                     </Button>
@@ -1218,8 +1232,8 @@ function SonnenAusrichtungContent() {
                         setCaravanHeading(next)
                         if (selectedStayId) void saveStellplatz({ heading: next })
                       }}
-                      title="90° nach rechts"
-                      aria-label="90° nach rechts drehen"
+                      title={t('orient.right')}
+                      aria-label={t('orient.rightAria')}
                     >
                       <RotateCw className="h-4 w-4" />
                     </Button>
@@ -1230,9 +1244,9 @@ function SonnenAusrichtungContent() {
                       className="h-8"
                       disabled={!pin || orientBusy}
                       onClick={() => void detectOrientationHere()}
-                      title="Ausrichtung anhand OSM-Wege, Karte und Satellit erkennen"
+                      title={t('orient.autoTitle')}
                     >
-                      {orientBusy ? 'Erkenne…' : 'Auto'}
+                      {orientBusy ? t('orient.autoBusy') : t('orient.auto')}
                     </Button>
                   </div>
                   </div>
@@ -1269,24 +1283,24 @@ function SonnenAusrichtungContent() {
 
           {mode === 'planung' && !mapCenter && selectedStay && (
             <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-amber-800 text-sm">
-              Für diesen Campingplatz fehlen Koordinaten. Bitte im Campingplatz bearbeiten oder
-              einen Stellplatz-Pin setzen (nach GPS vor Ort).
+              {t('noCoordinates')}
             </div>
           )}
 
-          {mode === 'vor-ort' && gpsError && position && (
-            <p className="text-sm text-amber-600">Hinweis: {gpsError}</p>
+          {mode === 'vor-ort' && gpsErrorText && position && (
+            <p className="text-sm text-amber-600">{t('gps.hint', { message: gpsErrorText })}</p>
           )}
     </PageShell>
   )
 }
 
 export default function SonnenAusrichtungPage() {
+  const tc = useTranslations('common')
   return (
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Laden…
+          {tc('loading')}
         </div>
       }
     >

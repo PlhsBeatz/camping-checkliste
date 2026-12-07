@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Link2, Info } from 'lucide-react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -25,8 +26,8 @@ import type {
   FaelligkeitKategorie,
 } from '@/lib/faelligkeit-status'
 import {
-  FAELLIGKEIT_TYP_LABELS,
-  FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS,
+  FAELLIGKEIT_INTERVALL_RHYTHMEN,
+  FAELLIGKEIT_TYPEN,
   normalizeFaelligkeitTyp,
 } from '@/lib/faelligkeit-status'
 import type { FaelligkeitVorlage } from '@/lib/faelligkeit-vorlagen'
@@ -35,7 +36,7 @@ import { getCachedFaelligkeitVorlagen } from '@/lib/offline-sync'
 import { cacheFaelligkeitVorlagen } from '@/lib/offline-db'
 import {
   FaelligkeitZuordnungDialog,
-  formatFaelligkeitZuordnung,
+  useFaelligkeitZuordnungLabel,
 } from '@/components/wartung/faelligkeit-zuordnung-dialog'
 
 /** Gleiche Höhe wie SelectTrigger (h-9), ohne Spinner-Pfeile. */
@@ -135,6 +136,10 @@ export function FaelligkeitFormDialog({
   initialTransportId?: string | null
   onSaved: () => void
 }) {
+  const t = useTranslations('wartung.form')
+  const tWartung = useTranslations('wartung')
+  const tCommon = useTranslations('common')
+  const formatFaelligkeitZuordnung = useFaelligkeitZuordnungLabel()
   const [form, setForm] = useState<FaelligkeitFormValues>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -174,7 +179,7 @@ export function FaelligkeitFormDialog({
         base.name = initialEquipmentName ?? eq?.was ?? ''
       } else if (initialTransportId) {
         base.transport_id = initialTransportId
-        const tr = transports.find((t) => t.id === initialTransportId)
+        const tr = transports.find((x) => x.id === initialTransportId)
         if (tr && !base.name) base.name = tr.name
       }
       setForm(base)
@@ -200,7 +205,7 @@ export function FaelligkeitFormDialog({
 
   const handleSubmit = async () => {
     if (!form.name.trim()) {
-      setError('Name ist erforderlich')
+      setError(t('nameRequired'))
       return
     }
     setSaving(true)
@@ -234,13 +239,13 @@ export function FaelligkeitFormDialog({
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Speichern fehlgeschlagen')
+        setError(data.error ?? tCommon('saveFailed'))
         return
       }
       onSaved()
       onOpenChange(false)
     } catch {
-      setError('Netzwerkfehler')
+      setError(tCommon('networkError'))
     } finally {
       setSaving(false)
     }
@@ -266,15 +271,15 @@ export function FaelligkeitFormDialog({
       <ResponsiveModal
         open={open}
         onOpenChange={onOpenChange}
-        title={item ? 'Fälligkeit bearbeiten' : 'Fälligkeit anlegen'}
+        title={item ? t('titleEdit') : t('titleCreate')}
       >
         <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
           {!item && (
             <div className="space-y-2">
-              <Label>Aus Vorlage</Label>
+              <Label>{t('vorlage')}</Label>
               <Select value={selectedVorlage} onValueChange={applyVorlage}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Optional: Vorlage wählen…" />
+                  <SelectValue placeholder={t('vorlagePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {vorlagen.map((v) => (
@@ -288,7 +293,7 @@ export function FaelligkeitFormDialog({
                 <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
                   <div className="min-w-0">
-                    <p className="font-medium">Rechtlicher / fachlicher Hinweis</p>
+                    <p className="font-medium">{t('hinweis')}</p>
                     <p className="mt-1 text-amber-900/90 dark:text-amber-100/90">
                       {selectedVorlageData.hinweis}
                     </p>
@@ -299,7 +304,7 @@ export function FaelligkeitFormDialog({
           )}
 
           <div className="space-y-2">
-            <Label>Name</Label>
+            <Label>{t('name')}</Label>
             <Input
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -307,7 +312,7 @@ export function FaelligkeitFormDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Typ</Label>
+            <Label>{t('typ')}</Label>
             <Select
               value={form.typ}
               onValueChange={(v) => setForm((f) => ({ ...f, typ: v as FaelligkeitTyp }))}
@@ -316,9 +321,9 @@ export function FaelligkeitFormDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(FAELLIGKEIT_TYP_LABELS) as FaelligkeitTyp[]).map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {FAELLIGKEIT_TYP_LABELS[t]}
+                {FAELLIGKEIT_TYPEN.map((typ) => (
+                  <SelectItem key={typ} value={typ}>
+                    {tWartung(`typ.${typ}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -329,7 +334,7 @@ export function FaelligkeitFormDialog({
             {zuordnungLabel ? (
               <span className="min-w-0 truncate text-sm">{zuordnungLabel}</span>
             ) : (
-              <span className="text-sm text-muted-foreground">Keine Zuordnung</span>
+              <span className="text-sm text-muted-foreground">{t('keineZuordnung')}</span>
             )}
             <Button
               type="button"
@@ -339,7 +344,7 @@ export function FaelligkeitFormDialog({
               onClick={() => setZuordnungOpen(true)}
             >
               <Link2 className="mr-1.5 h-4 w-4" />
-              {zuordnungLabel ? 'Ändern' : 'Zuordnen'}
+              {zuordnungLabel ? t('aendern') : t('zuordnen')}
             </Button>
           </div>
 
@@ -347,22 +352,24 @@ export function FaelligkeitFormDialog({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {form.typ === 'alter_anzeige' && (
                 <div className="space-y-2">
-                  <Label>Kauf-/Herstell-Datum</Label>
+                  <Label>{t('bezugDatum')}</Label>
                   <CalendarDatePicker
                     value={form.bezug_datum}
                     onChange={(ymd) => setForm((f) => ({ ...f, bezug_datum: ymd }))}
-                    placeholder="Datum wählen"
-                    dialogTitle="Kauf-/Herstell-Datum"
+                    placeholder={tCommon('pickDate')}
+                    dialogTitle={t('bezugDatum')}
                   />
                 </div>
               )}
               <div className="space-y-2">
-                <Label>{form.typ === 'festes_datum' ? 'Fällig am' : 'Gültig bis'}</Label>
+                <Label>{form.typ === 'festes_datum' ? t('faelligAm') : t('gueltigBis')}</Label>
                 <CalendarDatePicker
                   value={form.gueltig_bis}
                   onChange={(ymd) => setForm((f) => ({ ...f, gueltig_bis: ymd }))}
-                  placeholder={form.typ === 'festes_datum' ? 'Fälligkeitsdatum wählen' : 'Optional'}
-                  dialogTitle="Datum wählen"
+                  placeholder={
+                    form.typ === 'festes_datum' ? t('faelligkeitsdatumWaehlen') : tCommon('optional')
+                  }
+                  dialogTitle={tCommon('pickDate')}
                 />
               </div>
             </div>
@@ -370,21 +377,21 @@ export function FaelligkeitFormDialog({
 
           {showIntervall ? (
             <div className="space-y-3 rounded-lg border border-border p-3">
-              <p className="text-sm font-medium">Fälligkeitsrhythmus</p>
+              <p className="text-sm font-medium">{t('rhythmusTitle')}</p>
 
               <div className="space-y-2">
-                <Label>Letzte Erledigung</Label>
+                <Label>{t('letzteErledigung')}</Label>
                 <CalendarDatePicker
                   value={form.letzte_erledigung_am}
                   onChange={(ymd) => setForm((f) => ({ ...f, letzte_erledigung_am: ymd }))}
-                  placeholder="Datum wählen"
-                  dialogTitle="Letzte Erledigung"
+                  placeholder={tCommon('pickDate')}
+                  dialogTitle={t('letzteErledigung')}
                 />
               </div>
 
               <div className="flex flex-wrap items-end gap-3">
                 <div className="space-y-2">
-                  <Label>Intervall</Label>
+                  <Label>{t('intervall')}</Label>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -410,9 +417,9 @@ export function FaelligkeitFormDialog({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__none__">—</SelectItem>
-                        <SelectItem value="tage">Tage</SelectItem>
-                        <SelectItem value="monate">Monate</SelectItem>
-                        <SelectItem value="jahre">Jahre</SelectItem>
+                        <SelectItem value="tage">{tWartung('einheitName.tage')}</SelectItem>
+                        <SelectItem value="monate">{tWartung('einheitName.monate')}</SelectItem>
+                        <SelectItem value="jahre">{tWartung('einheitName.jahre')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -420,7 +427,7 @@ export function FaelligkeitFormDialog({
 
                 {showIntervallRhythmus && (
                   <div className="space-y-2">
-                    <Label>Rhythmus</Label>
+                    <Label>{t('rhythmus')}</Label>
                     <Select
                       value={form.intervall_rhythmus}
                       onValueChange={(v) =>
@@ -434,13 +441,9 @@ export function FaelligkeitFormDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {(
-                          Object.keys(
-                            FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS
-                          ) as FaelligkeitIntervallRhythmus[]
-                        ).map((rhythmus) => (
+                        {FAELLIGKEIT_INTERVALL_RHYTHMEN.map((rhythmus) => (
                           <SelectItem key={rhythmus} value={rhythmus}>
-                            {FAELLIGKEIT_INTERVALL_RHYTHMUS_LABELS[rhythmus]}
+                            {tWartung(`rhythmus.${rhythmus}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -449,7 +452,7 @@ export function FaelligkeitFormDialog({
                 )}
 
                 <div className="space-y-2">
-                  <Label>Warnung</Label>
+                  <Label>{t('warnung')}</Label>
                   <div className="flex h-9 items-center gap-1.5">
                     <Input
                       type="number"
@@ -461,7 +464,7 @@ export function FaelligkeitFormDialog({
                       }
                     />
                     <span className="text-xs text-muted-foreground whitespace-nowrap">
-                      Tage vorher
+                      {t('tageVorher')}
                     </span>
                   </div>
                 </div>
@@ -469,7 +472,7 @@ export function FaelligkeitFormDialog({
             </div>
           ) : (
             <div className="space-y-2">
-              <Label>Warnung</Label>
+              <Label>{t('warnung')}</Label>
               <div className="flex h-9 items-center gap-1.5">
                 <Input
                   type="number"
@@ -480,7 +483,7 @@ export function FaelligkeitFormDialog({
                     setForm((f) => ({ ...f, warnung_tage_vorher: e.target.value }))
                   }
                 />
-                <span className="text-xs text-muted-foreground whitespace-nowrap">Tage vorher</span>
+                <span className="text-xs text-muted-foreground whitespace-nowrap">{t('tageVorher')}</span>
               </div>
             </div>
           )}
@@ -498,7 +501,7 @@ export function FaelligkeitFormDialog({
                 htmlFor="faellig-sicherheitsrelevant"
                 className="cursor-pointer text-sm font-medium leading-none"
               >
-                Sicherheitsrelevant
+                {t('sicherheitsrelevant')}
               </label>
             </div>
             <div className="flex items-center space-x-2">
@@ -513,13 +516,13 @@ export function FaelligkeitFormDialog({
                 htmlFor="faellig-quittierung"
                 className="cursor-pointer text-sm font-medium leading-none"
               >
-                Quittierung erforderlich
+                {t('quittierungErforderlich')}
               </label>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Notizen</Label>
+            <Label>{t('notizen')}</Label>
             <Textarea
               value={form.notizen}
               onChange={(e) => setForm((f) => ({ ...f, notizen: e.target.value }))}
@@ -531,10 +534,10 @@ export function FaelligkeitFormDialog({
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Abbrechen
+              {tCommon('cancel')}
             </Button>
             <Button onClick={() => void handleSubmit()} disabled={saving}>
-              {saving ? 'Speichern…' : 'Speichern'}
+              {saving ? tCommon('saving') : tCommon('save')}
             </Button>
           </div>
         </div>

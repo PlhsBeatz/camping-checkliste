@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import * as SunCalc from 'suncalc'
 import { format } from 'date-fns'
+import { useTranslations } from 'next-intl'
 import { BRAND_GREEN_RGB, BRAND_ORANGE_RGB } from '@/lib/brand-colors'
 import { dateFnsLocale } from '@/lib/i18n/format'
 
@@ -135,6 +136,7 @@ export function SonnenAusrichtungCompass({
   date,
   deviceHeading,
 }: SonnenAusrichtungCompassProps) {
+  const t = useTranslations('sonnen.compassView')
   const [sunData, setSunData] = useState<SunData | null>(null)
 
   const updateSunData = useCallback(() => {
@@ -315,7 +317,7 @@ export function SonnenAusrichtungCompass({
               className="text-lg font-bold fill-white"
               style={{ fontFamily: 'var(--font-geist-sans), sans-serif' }}
             >
-              N
+              {t('north')}
             </text>
           </g>
 
@@ -381,17 +383,17 @@ export function SonnenAusrichtungCompass({
       {/* Data panel */}
       <div className="w-full max-w-xs rounded-lg bg-card border border-border p-4 space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Sonnenaufgang</span>
+          <span className="text-muted-foreground">{t('sunrise')}</span>
           <span className="font-medium text-foreground">
             {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunrise, 'HH:mm', { locale: dateFnsLocale() })}
           </span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Mittagssonne</span>
+          <span className="text-muted-foreground">{t('noon')}</span>
           <span className="font-medium text-foreground">{format(sunData.solarNoon, 'HH:mm', { locale: dateFnsLocale() })}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Sonnenuntergang</span>
+          <span className="text-muted-foreground">{t('sunset')}</span>
           <span className="font-medium text-foreground">
             {sunData.isPolarDay ? '—' : sunData.isPolarNight ? '—' : format(sunData.sunset, 'HH:mm', { locale: dateFnsLocale() })}
           </span>
@@ -400,7 +402,7 @@ export function SonnenAusrichtungCompass({
 
       {(sunData.isPolarDay || sunData.isPolarNight) && (
         <p className="text-sm text-muted-foreground">
-          {sunData.isPolarDay ? 'Sonne 24h sichtbar (Polartag)' : 'Sonne nicht sichtbar (Polarnacht)'}
+          {sunData.isPolarDay ? t('polarDay') : t('polarNight')}
         </p>
       )}
     </div>

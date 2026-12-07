@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   DndContext,
   closestCenter,
@@ -65,6 +66,7 @@ function SortableTagRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tag.id })
   const [menuOpen, setMenuOpen] = useState(false)
+  const tc = useTranslations('common')
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -83,7 +85,7 @@ function SortableTagRow({
         {...listeners}
         className="flex items-center justify-center min-w-[44px] min-h-[44px] -my-1 text-muted-foreground/70 cursor-grab active:cursor-grabbing shrink-0"
         style={{ touchAction: 'none' }}
-        aria-label="Zum Sortieren ziehen"
+        aria-label={tc('dragToSort')}
       >
         <GripVertical className="h-4 w-4" />
       </div>
@@ -107,7 +109,7 @@ function SortableTagRow({
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+          <Button aria-label={tc('moreActions')} variant="ghost" size="icon" className="h-7 w-7 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -119,7 +121,7 @@ function SortableTagRow({
             }}
           >
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tc('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -129,7 +131,7 @@ function SortableTagRow({
             className="text-destructive focus:text-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tc('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -152,6 +154,8 @@ function SortableTagCategoryRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: kat.id })
   const [katMenuOpen, setKatMenuOpen] = useState(false)
+  const t = useTranslations('tags')
+  const tc = useTranslations('common')
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -167,7 +171,7 @@ function SortableTagCategoryRow({
           {...listeners}
           className="flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
           style={{ touchAction: 'none' }}
-          aria-label="Kategorie zum Sortieren ziehen"
+          aria-label={t('dragCategory')}
         >
           <GripVertical className="h-5 w-5" />
         </div>
@@ -181,7 +185,7 @@ function SortableTagCategoryRow({
               variant="ghost"
               size="icon"
               className="h-8 w-8 shrink-0"
-              aria-label="Label-Kategorie bearbeiten oder löschen"
+              aria-label={t('categoryMenu')}
               onPointerDown={(e) => e.stopPropagation()}
             >
               <MoreVertical className="h-4 w-4" />
@@ -195,7 +199,7 @@ function SortableTagCategoryRow({
               }}
             >
               <Pencil className="h-4 w-4 mr-2" />
-              Bearbeiten
+              {tc('edit')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -205,7 +209,7 @@ function SortableTagCategoryRow({
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Löschen
+              {tc('delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -214,7 +218,7 @@ function SortableTagCategoryRow({
         <div className="px-3 pb-2 space-y-1">
           {children}
           {kat.tags.length === 0 && (
-            <p className="text-sm text-muted-foreground italic py-2">Keine Labels in dieser Kategorie</p>
+            <p className="text-sm text-muted-foreground italic py-2">{t('noLabelsInCategory')}</p>
           )}
         </div>
       )}
@@ -229,6 +233,7 @@ interface TagManagerProps {
 }
 
 export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) {
+  const t = useTranslations('tags')
   const [showDialog, setShowDialog] = useState(false)
   const [editingTag, setEditingTag] = useState<Tag | null>(null)
   const [deleteTagId, setDeleteTagId] = useState<string | null>(null)
@@ -281,7 +286,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
 
   const handleCreate = async () => {
     if (!form.titel.trim() || !form.tag_kategorie_id) {
-      alert('Bitte Titel und Kategorie wählen')
+      alert(t('titleAndCategoryRequired'))
       return
     }
 
@@ -314,11 +319,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create tag:', error)
-      alert('Fehler beim Erstellen')
+      alert(t('createFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -326,7 +331,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
 
   const handleUpdate = async () => {
     if (!editingTag || !form.titel.trim() || !form.tag_kategorie_id) {
-      alert('Bitte Titel und Kategorie wählen')
+      alert(t('titleAndCategoryRequired'))
       return
     }
 
@@ -364,11 +369,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update tag:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(t('updateFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -391,11 +396,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       if (data.success) {
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag:', error)
-      alert('Fehler beim Löschen')
+      alert(t('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -438,9 +443,9 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
   }
 
   const handleSaveKategorie = async () => {
-    const t = katTitel.trim()
-    if (!t) {
-      alert('Bitte einen Titel eingeben')
+    const titel = katTitel.trim()
+    if (!titel) {
+      alert(t('titleRequired'))
       return
     }
 
@@ -452,7 +457,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             id: editingKategorie.id,
-            titel: t,
+            titel,
             reihenfolge: editingKategorie.reihenfolge,
           }),
         })
@@ -463,7 +468,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+          alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
         }
       } else {
         const nextReihenfolge =
@@ -473,7 +478,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         const res = await fetch('/api/tag-kategorien', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ titel: t, reihenfolge: nextReihenfolge }),
+          body: JSON.stringify({ titel, reihenfolge: nextReihenfolge }),
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (data.success) {
@@ -481,12 +486,12 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+          alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
         }
       }
     } catch (error) {
       console.error('Failed to save tag category:', error)
-      alert('Fehler beim Speichern')
+      alert(t('saveFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -506,11 +511,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         setDeleteKatId(null)
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag category:', error)
-      alert('Fehler beim Löschen')
+      alert(t('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -607,15 +612,13 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
     <div className="relative">
       {!hasStructure ? (
         <p className="text-sm text-muted-foreground text-center py-8">
-          Noch keine Label-Kategorien. Legen Sie die erste Kategorie über den runden Button unten und
-          „Neue Kategorie“ an.
+          {t('emptyStructure')}
         </p>
       ) : null}
 
       {hasStructure && tags.length === 0 && (
         <p className="text-sm text-muted-foreground text-center py-4">
-          Noch keine Labels vorhanden. Über den runden Button unten: „Neues Label“ anlegen – Kategorien sortieren
-          Sie per Ziehen am Griff-Symbol.
+          {t('emptyLabels')}
         </p>
       )}
 
@@ -666,19 +669,19 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       <FabMenuM3
         open={fabMenuOpen}
         onOpenChange={setFabMenuOpen}
-        ariaLabel="Neue Label-Kategorie oder neues Label"
+        ariaLabel={t('fabAria')}
         actions={[
           {
             id: 'label',
-            label: 'Neues Label',
+            label: t('fabLabel'),
             icon: <TagLucideIcon className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
             onSelect: openNew,
             disabled: !canCreateLabel,
-            disabledHint: 'Zuerst eine Label-Kategorie anlegen.',
+            disabledHint: t('fabLabelDisabled'),
           },
           {
             id: 'kategorie',
-            label: 'Neue Kategorie',
+            label: t('fabCategory'),
             icon: <FolderPlus className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />,
             onSelect: openNewKategorie,
           },
@@ -688,17 +691,17 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       <ResponsiveModal
         open={showDialog}
         onOpenChange={setShowDialog}
-        title={editingTag ? 'Label bearbeiten' : 'Neues Label'}
+        title={editingTag ? t('editLabel') : t('fabLabel')}
       >
         <div className="space-y-4">
           <div>
-            <Label htmlFor="tag-kategorie">Kategorie *</Label>
+            <Label htmlFor="tag-kategorie">{t('categoryLabel')}</Label>
             <Select
               value={form.tag_kategorie_id || defaultKategorieId}
               onValueChange={(v) => setForm({ ...form, tag_kategorie_id: v })}
             >
               <SelectTrigger id="tag-kategorie" className="mt-1">
-                <SelectValue placeholder="Kategorie wählen" />
+                <SelectValue placeholder={t('categoryPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 {tagKategorienSorted.map((k) => (
@@ -711,17 +714,17 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           </div>
 
           <div>
-            <Label htmlFor="tag-titel">Titel *</Label>
+            <Label htmlFor="tag-titel">{t('titleLabel')}</Label>
             <Input
               id="tag-titel"
               value={form.titel}
               onChange={(e) => setForm({ ...form, titel: e.target.value })}
-              placeholder="z.B. Sommer, Strand, Feuerküche"
+              placeholder={t('titlePlaceholder')}
             />
           </div>
 
           <div>
-            <Label htmlFor="tag-farbe">Farbe</Label>
+            <Label htmlFor="tag-farbe">{t('color')}</Label>
             <div className="flex flex-wrap gap-2 mt-2">
               {USER_COLORS.map((color) => (
                 <button
@@ -746,29 +749,29 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           </div>
 
           <div>
-            <Label htmlFor="tag-icon">Icon (Emoji, optional)</Label>
+            <Label htmlFor="tag-icon">{t('icon')}</Label>
             <Input
               id="tag-icon"
               value={form.icon}
               onChange={(e) => setForm({ ...form, icon: e.target.value })}
-              placeholder="z.B. 🏖️, 🔥, ⛰️"
+              placeholder={t('iconPlaceholder')}
               maxLength={2}
             />
           </div>
 
           <div>
-            <Label htmlFor="tag-beschreibung">Beschreibung (optional)</Label>
+            <Label htmlFor="tag-beschreibung">{t('description')}</Label>
             <Textarea
               id="tag-beschreibung"
               value={form.beschreibung}
               onChange={(e) => setForm({ ...form, beschreibung: e.target.value })}
-              placeholder="Kurze Beschreibung des Labels…"
+              placeholder={t('descriptionPlaceholder')}
               rows={2}
             />
           </div>
 
           <Button onClick={editingTag ? handleUpdate : handleCreate} disabled={isLoading} className="w-full">
-            {isLoading ? 'Wird gespeichert...' : editingTag ? 'Aktualisieren' : 'Erstellen'}
+            {isLoading ? t('saving') : editingTag ? t('update') : t('create')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -782,21 +785,21 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
             setKatTitel('')
           }
         }}
-        title={editingKategorie ? 'Label-Kategorie bearbeiten' : 'Neue Label-Kategorie'}
+        title={editingKategorie ? t('editCategory') : t('newCategory')}
       >
         <div className="space-y-4">
           <div>
-            <Label htmlFor="tag-kat-titel">Titel *</Label>
+            <Label htmlFor="tag-kat-titel">{t('titleLabel')}</Label>
             <Input
               id="tag-kat-titel"
               value={katTitel}
               onChange={(e) => setKatTitel(e.target.value)}
-              placeholder="z. B. Wetter, Transport"
+              placeholder={t('categoryTitlePlaceholder')}
               className="mt-1"
             />
           </div>
           <Button onClick={handleSaveKategorie} disabled={isLoading} className="w-full">
-            {isLoading ? 'Wird gespeichert…' : editingKategorie ? 'Aktualisieren' : 'Erstellen'}
+            {isLoading ? t('saving') : editingKategorie ? t('update') : t('create')}
           </Button>
         </div>
       </ResponsiveModal>
@@ -804,8 +807,8 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       <ConfirmDialog
         open={!!deleteTagId}
         onOpenChange={(open) => !open && setDeleteTagId(null)}
-        title="Label löschen"
-        description="Möchten Sie dieses Label wirklich löschen? Es wird von allen Ausrüstungsgegenständen entfernt."
+        title={t('deleteLabel')}
+        description={t('deleteLabelConfirm')}
         onConfirm={executeDeleteTag}
         isLoading={isLoading}
       />
@@ -813,11 +816,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       <ConfirmDialog
         open={!!deleteKatId}
         onOpenChange={(open) => !open && setDeleteKatId(null)}
-        title="Label-Kategorie löschen?"
+        title={t('deleteCategory')}
         description={
           pendingDeleteKatLabelCount > 0
-            ? `Diese Kategorie enthält ${pendingDeleteKatLabelCount} Label${pendingDeleteKatLabelCount === 1 ? '' : 's'}. Alle zugehörigen Labels und ihre Zuordnungen zu Ausrüstung werden mitgelöscht.`
-            : 'Die leere Kategorie wird unwiderruflich entfernt.'
+            ? t('deleteCategoryWithLabels', { count: pendingDeleteKatLabelCount })
+            : t('deleteCategoryEmpty')
         }
         onConfirm={executeDeleteKategorie}
         isLoading={isLoading}

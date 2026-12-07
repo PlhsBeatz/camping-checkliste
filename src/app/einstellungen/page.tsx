@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   ConfigPageLayout,
   SETTINGS_NAV_COLUMN_CLASS,
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils'
 const DESKTOP_MQ = '(min-width: 1024px)'
 
 export default function EinstellungenPage() {
+  const tc = useTranslations('common')
   const router = useRouter()
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null)
 
@@ -32,7 +34,7 @@ export default function EinstellungenPage() {
   if (isDesktop !== false) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-sm">Wird geladen…</p>
+        <p className="text-muted-foreground text-sm">{tc('pageLoading')}</p>
       </div>
     )
   }

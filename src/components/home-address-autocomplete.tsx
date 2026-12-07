@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
 
@@ -12,7 +13,9 @@ interface HomeAddressAutocompleteProps {
 }
 
 export function HomeAddressAutocomplete(props: HomeAddressAutocompleteProps) {
-  const { value, onChange, onResolve, placeholder } = props
+  const t = useTranslations('standort.heimat')
+  const placeholder = props.placeholder ?? t('placeholderDefault')
+  const { value, onChange, onResolve } = props
   const containerRef = useRef<HTMLDivElement | null>(null)
   const elementRef = useRef<HTMLElement | null>(null)
   const [placesAvailable, setPlacesAvailable] = useState(false)
@@ -48,7 +51,7 @@ export function HomeAddressAutocomplete(props: HomeAddressAutocompleteProps) {
 
     const el = new ctor({
       requestedLanguage: 'de',
-      placeholder: placeholder ?? 'Heimatadresse eingeben',
+      placeholder,
     } as unknown)
 
     el.className = 'w-full max-w-full'
@@ -138,7 +141,7 @@ export function HomeAddressAutocomplete(props: HomeAddressAutocompleteProps) {
             onChange(v)
             onResolve({ address: v, lat: null, lng: null })
           }}
-          placeholder={placeholder ?? 'Heimatadresse eingeben'}
+          placeholder={placeholder}
           autoComplete="off"
           className="min-w-0 w-full max-w-full box-border"
         />

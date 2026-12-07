@@ -1,10 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import {
-  FEEDBACK_NOTIFY_MODE_OPTIONS,
-  type FeedbackNotifyMode,
-} from '@/lib/push-settings'
+import { FEEDBACK_NOTIFY_MODES, type FeedbackNotifyMode } from '@/lib/push-settings'
 import { cn } from '@/lib/utils'
 
 /** Gemeinsame Radios für Fertigstellung vs. jede Statusänderung. */
@@ -23,6 +21,7 @@ export function FeedbackNotifyModeRadios({
   className?: string
   bordered?: boolean
 }) {
+  const t = useTranslations('push.feedbackMode')
   return (
     <RadioGroup
       value={value}
@@ -30,22 +29,22 @@ export function FeedbackNotifyModeRadios({
       className={cn('space-y-2', className)}
       disabled={disabled}
     >
-      {FEEDBACK_NOTIFY_MODE_OPTIONS.map((opt) => (
+      {FEEDBACK_NOTIFY_MODES.map((mode) => (
         <label
-          key={opt.value}
+          key={mode}
           className={cn(
             'flex items-start gap-2.5 text-sm cursor-pointer',
             bordered && 'rounded-md border border-border/40 p-2.5'
           )}
         >
           <RadioGroupItem
-            value={opt.value}
-            id={`${idPrefix}-${opt.value}`}
+            value={mode}
+            id={`${idPrefix}-${mode}`}
             className="mt-0.5"
           />
           <span className="min-w-0">
-            <span className="font-medium block">{opt.label}</span>
-            <span className="text-xs text-muted-foreground block">{opt.description}</span>
+            <span className="font-medium block">{t(`${mode}.label`)}</span>
+            <span className="text-xs text-muted-foreground block">{t(`${mode}.description`)}</span>
           </span>
         </label>
       ))}
