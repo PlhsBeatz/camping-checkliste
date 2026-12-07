@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   DndContext,
   closestCenter,
@@ -53,6 +54,8 @@ function SortableSubcategoryRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id })
   const [menuOpen, setMenuOpen] = useState(false)
+  const t = useTranslations('kategorien')
+  const tc = useTranslations('common')
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -71,7 +74,7 @@ function SortableSubcategoryRow({
         {...listeners}
         className="flex items-center justify-center min-w-[44px] min-h-[44px] -my-1 text-muted-foreground/70 cursor-grab active:cursor-grabbing shrink-0"
         style={{ touchAction: 'none' }}
-        aria-label="Zum Sortieren ziehen"
+        aria-label={tc('dragToSort')}
       >
         <GripVertical className="h-4 w-4" />
       </div>
@@ -79,24 +82,26 @@ function SortableSubcategoryRow({
         <p className="text-sm font-medium">{cat.titel}</p>
         {cat.pauschalgewicht != null && cat.pauschalgewicht > 0 && (
           <span className="text-xs text-muted-foreground">
-            {cat.pauschal_pro_person ? `${cat.pauschalgewicht} kg/Person` : `${cat.pauschalgewicht} kg`}
+            {cat.pauschal_pro_person
+              ? t('weightPerPerson', { weight: cat.pauschalgewicht })
+              : t('weight', { weight: cat.pauschalgewicht })}
           </span>
         )}
       </div>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+          <Button aria-label={tc('moreActions')} variant="ghost" size="icon" className="h-7 w-7 shrink-0">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => { setMenuOpen(false); onEdit() }}>
             <Pencil className="h-4 w-4 mr-2" />
-            Bearbeiten
+            {tc('edit')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { setMenuOpen(false); onDelete() }} className="text-destructive focus:text-destructive">
             <Trash2 className="h-4 w-4 mr-2" />
-            Löschen
+            {tc('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -121,6 +126,8 @@ function SortableMainCategoryRow({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: mainCat.id })
   const [menuOpen, setMenuOpen] = useState(false)
+  const t = useTranslations('kategorien')
+  const tc = useTranslations('common')
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -136,7 +143,7 @@ function SortableMainCategoryRow({
           {...listeners}
           className="flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 text-muted-foreground cursor-grab active:cursor-grabbing shrink-0"
           style={{ touchAction: 'none' }}
-          aria-label="Zum Sortieren ziehen"
+          aria-label={tc('dragToSort')}
         >
           <GripVertical className="h-5 w-5" />
         </div>
@@ -144,24 +151,26 @@ function SortableMainCategoryRow({
           <p className="font-semibold text-brand-heading">{mainCat.titel}</p>
           {mainCat.pauschalgewicht != null && mainCat.pauschalgewicht > 0 && (
             <span className="text-xs text-muted-foreground">
-              {mainCat.pauschal_pro_person ? `${mainCat.pauschalgewicht} kg/Person` : `${mainCat.pauschalgewicht} kg`}
+              {mainCat.pauschal_pro_person
+                ? t('weightPerPerson', { weight: mainCat.pauschalgewicht })
+                : t('weight', { weight: mainCat.pauschalgewicht })}
             </span>
           )}
         </div>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <Button aria-label="Weitere Aktionen" variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <Button aria-label={tc('moreActions')} variant="ghost" size="icon" className="h-8 w-8 shrink-0">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => { setMenuOpen(false); onEdit() }}>
               <Pencil className="h-4 w-4 mr-2" />
-              Bearbeiten
+              {tc('edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { setMenuOpen(false); onDelete() }} className="text-destructive focus:text-destructive">
               <Trash2 className="h-4 w-4 mr-2" />
-              Löschen
+              {tc('delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -170,7 +179,7 @@ function SortableMainCategoryRow({
         <div className="px-3 pb-2 space-y-1">
           {children}
           <button type="button" onClick={onAddSub} className="text-sm text-muted-foreground hover:text-foreground py-2 transition-colors">
-            + Unterkategorie hinzufügen
+            {t('addSub')}
           </button>
         </div>
       )}
@@ -201,6 +210,7 @@ export function CategoryManager({
   openNewCategoryTrigger,
   onOpenNewCategoryConsumed
 }: CategoryManagerProps) {
+  const t = useTranslations('kategorien')
   const [showMainCategoryDialog, setShowMainCategoryDialog] = useState(false)
   const [showCategoryDialog, setShowCategoryDialog] = useState(false)
   const [editingMainCategory, setEditingMainCategory] = useState<MainCategory | null>(null)
@@ -263,7 +273,7 @@ export function CategoryManager({
 
   const handleCreateMainCategory = async () => {
     if (!mainCategoryForm.titel) {
-      alert('Bitte geben Sie einen Titel ein')
+      alert(t('titleRequired'))
       return
     }
 
@@ -297,11 +307,11 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create main category:', error)
-      alert('Fehler beim Erstellen')
+      alert(t('createFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -309,7 +319,7 @@ export function CategoryManager({
 
   const handleUpdateMainCategory = async () => {
     if (!editingMainCategory || !mainCategoryForm.titel) {
-      alert('Bitte geben Sie einen Titel ein')
+      alert(t('titleRequired'))
       return
     }
 
@@ -341,11 +351,11 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update main category:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(t('updateFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -368,11 +378,11 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete main category:', error)
-      alert('Fehler beim Löschen')
+      alert(t('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -380,7 +390,7 @@ export function CategoryManager({
 
   const handleCreateCategory = async () => {
     if (!categoryForm.titel || !categoryForm.hauptkategorieId) {
-      alert('Bitte füllen Sie alle Pflichtfelder aus')
+      alert(t('requiredFields'))
       return
     }
 
@@ -414,11 +424,11 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create category:', error)
-      alert('Fehler beim Erstellen')
+      alert(t('createFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -426,7 +436,7 @@ export function CategoryManager({
 
   const handleUpdateCategory = async () => {
     if (!editingCategory || !categoryForm.titel) {
-      alert('Bitte geben Sie einen Titel ein')
+      alert(t('titleRequired'))
       return
     }
 
@@ -457,11 +467,11 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update category:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(t('updateFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -484,11 +494,11 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert('Fehler: ' + (data.error ?? 'Unbekannt'))
+        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete category:', error)
-      alert('Fehler beim Löschen')
+      alert(t('deleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -638,7 +648,7 @@ export function CategoryManager({
               onAddSub={() => openNewCategory(mainCat.id)}
             >
               {mainCat.categories.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic py-2">Keine Unterkategorien</p>
+                <p className="text-sm text-muted-foreground italic py-2">{t('noSubs')}</p>
               ) : (
                 <SortableContext
                   items={mainCat.categories.map(c => c.id)}
@@ -662,7 +672,7 @@ export function CategoryManager({
 
         {mainCategories.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-8">
-            Noch keine Kategorien. Legen Sie über den Button unten („Neue Hauptkategorie“) eine Hauptkategorie an.
+            {t('empty')}
           </p>
         )}
       </div>
@@ -672,20 +682,20 @@ export function CategoryManager({
       <ResponsiveModal
         open={showMainCategoryDialog}
         onOpenChange={setShowMainCategoryDialog}
-        title={editingMainCategory ? 'Hauptkategorie bearbeiten' : 'Neue Hauptkategorie'}
+        title={editingMainCategory ? t('editMain') : t('fabMainCategory')}
       >
         <div className="space-y-4">
             <div>
-              <Label htmlFor="main-cat-titel">Titel *</Label>
+              <Label htmlFor="main-cat-titel">{t('titleLabel')}</Label>
               <Input
                 id="main-cat-titel"
                 value={mainCategoryForm.titel}
                 onChange={(e) => setMainCategoryForm({ ...mainCategoryForm, titel: e.target.value })}
-                placeholder="z.B. Campingausrüstung"
+                placeholder={t('mainPlaceholder')}
               />
             </div>
             <div>
-              <Label htmlFor="main-cat-pauschal">Pauschalgewicht (kg)</Label>
+              <Label htmlFor="main-cat-pauschal">{t('pauschal')}</Label>
               <Input
                 id="main-cat-pauschal"
                 type="number"
@@ -695,10 +705,10 @@ export function CategoryManager({
                 onChange={(e) =>
                   setMainCategoryForm({ ...mainCategoryForm, pauschalgewicht: e.target.value ? Number(e.target.value) : '' })
                 }
-                placeholder="z.B. 18"
+                placeholder={t('pauschalPlaceholder')}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Pauschalgewicht für Gegenstände, die als „in Pauschale inbegriffen“ markiert sind
+                {t('pauschalHint')}
               </p>
             </div>
             {(mainCategoryForm.pauschalgewicht !== '' && mainCategoryForm.pauschalgewicht != null) && (
@@ -712,11 +722,11 @@ export function CategoryManager({
                     }
                   />
                   <Label htmlFor="main-cat-pro-person" className="cursor-pointer">
-                    Pro Person (z.B. 18 kg × Anzahl Mitreisende)
+                    {t('proPersonExample')}
                   </Label>
                 </div>
                 <div>
-                  <Label htmlFor="main-cat-transport">Pauschale zuordnen zu</Label>
+                  <Label htmlFor="main-cat-transport">{t('transport')}</Label>
                   <Select
                     value={mainCategoryForm.pauschal_transport_id || 'none'}
                     onValueChange={(v) =>
@@ -727,10 +737,10 @@ export function CategoryManager({
                     }
                   >
                     <SelectTrigger id="main-cat-transport">
-                      <SelectValue placeholder="Transport wählen" />
+                      <SelectValue placeholder={t('transportPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">— Keiner —</SelectItem>
+                      <SelectItem value="none">{t('transportNone')}</SelectItem>
                       {transportVehicles.map((tv) => (
                         <SelectItem key={tv.id} value={tv.id}>
                           {tv.name}
@@ -746,7 +756,7 @@ export function CategoryManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? 'Wird gespeichert...' : editingMainCategory ? 'Aktualisieren' : 'Erstellen'}
+              {isLoading ? t('saving') : editingMainCategory ? t('update') : t('create')}
             </Button>
           </div>
       </ResponsiveModal>
@@ -755,26 +765,26 @@ export function CategoryManager({
       <ResponsiveModal
         open={showCategoryDialog}
         onOpenChange={setShowCategoryDialog}
-        title={editingCategory ? 'Kategorie bearbeiten' : 'Neue Kategorie'}
+        title={editingCategory ? t('editCategory') : t('fabCategory')}
       >
         <div className="space-y-4">
             <div>
-              <Label htmlFor="cat-titel">Titel *</Label>
+              <Label htmlFor="cat-titel">{t('titleLabel')}</Label>
               <Input
                 id="cat-titel"
                 value={categoryForm.titel}
                 onChange={(e) => setCategoryForm({ ...categoryForm, titel: e.target.value })}
-                placeholder="z.B. Grundausstattung"
+                placeholder={t('catPlaceholder')}
               />
             </div>
             <div>
-              <Label htmlFor="cat-main">Hauptkategorie *</Label>
+              <Label htmlFor="cat-main">{t('mainLabel')}</Label>
               <Select
                 value={categoryForm.hauptkategorieId}
                 onValueChange={(value) => setCategoryForm({ ...categoryForm, hauptkategorieId: value })}
               >
                 <SelectTrigger id="cat-main">
-                  <SelectValue placeholder="Wählen Sie eine Hauptkategorie" />
+                  <SelectValue placeholder={t('mainSelect')} />
                 </SelectTrigger>
                 <SelectContent>
                   {mainCategories.map((main) => (
@@ -786,7 +796,7 @@ export function CategoryManager({
               </Select>
             </div>
             <div>
-              <Label htmlFor="cat-pauschal">Pauschalgewicht (kg)</Label>
+              <Label htmlFor="cat-pauschal">{t('pauschal')}</Label>
               <Input
                 id="cat-pauschal"
                 type="number"
@@ -796,7 +806,7 @@ export function CategoryManager({
                 onChange={(e) =>
                   setCategoryForm({ ...categoryForm, pauschalgewicht: e.target.value ? Number(e.target.value) : '' })
                 }
-                placeholder="Optional – hat Vorrang vor Hauptkategorie-Pauschale"
+                placeholder={t('catPauschalPlaceholder')}
               />
             </div>
             {(categoryForm.pauschalgewicht !== '' && categoryForm.pauschalgewicht != null) && (
@@ -810,11 +820,11 @@ export function CategoryManager({
                     }
                   />
                   <Label htmlFor="cat-pro-person" className="cursor-pointer">
-                    Pro Person
+                    {t('proPerson')}
                   </Label>
                 </div>
                 <div>
-                  <Label htmlFor="cat-transport">Pauschale zuordnen zu</Label>
+                  <Label htmlFor="cat-transport">{t('transport')}</Label>
                   <Select
                     value={categoryForm.pauschal_transport_id || 'none'}
                     onValueChange={(v) =>
@@ -825,10 +835,10 @@ export function CategoryManager({
                     }
                   >
                     <SelectTrigger id="cat-transport">
-                      <SelectValue placeholder="Transport wählen" />
+                      <SelectValue placeholder={t('transportPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">— Keiner —</SelectItem>
+                      <SelectItem value="none">{t('transportNone')}</SelectItem>
                       {transportVehicles.map((tv) => (
                         <SelectItem key={tv.id} value={tv.id}>
                           {tv.name}
@@ -844,7 +854,7 @@ export function CategoryManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? 'Wird gespeichert...' : editingCategory ? 'Aktualisieren' : 'Erstellen'}
+              {isLoading ? t('saving') : editingCategory ? t('update') : t('create')}
             </Button>
           </div>
       </ResponsiveModal>
@@ -853,11 +863,9 @@ export function CategoryManager({
       <ConfirmDialog
         open={!!deleteConfirm}
         onOpenChange={(open) => !open && setDeleteConfirm(null)}
-        title={deleteConfirm?.type === 'main' ? 'Hauptkategorie löschen' : 'Kategorie löschen'}
+        title={deleteConfirm?.type === 'main' ? t('deleteMain') : t('deleteCategory')}
         description={
-          deleteConfirm?.type === 'main'
-            ? 'Möchten Sie diese Hauptkategorie wirklich löschen?'
-            : 'Möchten Sie diese Kategorie wirklich löschen?'
+          deleteConfirm?.type === 'main' ? t('deleteMainConfirm') : t('deleteCategoryConfirm')
         }
         onConfirm={executeDeleteConfirm}
         isLoading={isLoading}
