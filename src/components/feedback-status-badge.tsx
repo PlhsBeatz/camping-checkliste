@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
 
@@ -30,9 +31,7 @@ export function FeedbackStatusBadge({
 }
 
 export function FeedbackTypeLabel({ type }: { type: FeedbackType | null }) {
-  if (type === 'bug') return <span className="text-xs text-muted-foreground">Fehler</span>
-  if (type === 'enhancement') {
-    return <span className="text-xs text-muted-foreground">Verbesserung</span>
-  }
-  return null
+  const t = useTranslations('feedback.type')
+  if (type !== 'bug' && type !== 'enhancement') return null
+  return <span className="text-xs text-muted-foreground">{t(type)}</span>
 }

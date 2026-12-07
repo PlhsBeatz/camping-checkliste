@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, LayoutGrid } from 'lucide-react'
 import {
   Drawer,
@@ -19,6 +20,7 @@ import { cn } from '@/lib/utils'
  * Nur auf Unterseiten – nicht auf /einstellungen.
  */
 export function ConfigMobileSectionPicker() {
+  const t = useTranslations('einstellungen')
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const activeItem = getActiveSettingsItem(pathname)
@@ -44,9 +46,9 @@ export function ConfigMobileSectionPicker() {
           <LayoutGrid className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-muted-foreground">Bereich wechseln</span>
+          <span className="block text-xs text-muted-foreground">{t('switchSection')}</span>
           <span className="block font-semibold text-brand-heading truncate">
-            {activeItem.label}
+            {t(`items.${activeItem.labelKey}`)}
           </span>
         </span>
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -55,8 +57,8 @@ export function ConfigMobileSectionPicker() {
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="text-left pb-2">
-            <DrawerTitle className="text-brand-heading">Einstellungen</DrawerTitle>
-            <DrawerDescription>Bereich wechseln</DrawerDescription>
+            <DrawerTitle className="text-brand-heading">{t('title')}</DrawerTitle>
+            <DrawerDescription>{t('switchSection')}</DrawerDescription>
           </DrawerHeader>
           <div className="overflow-y-auto px-4 pb-8 pt-1">
             <ConfigSubnav variant="grouped" onNavigate={() => setOpen(false)} />

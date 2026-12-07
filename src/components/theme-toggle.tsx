@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
+import { useTranslations } from 'next-intl'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,9 +15,9 @@ import {
 import { cn } from '@/lib/utils'
 
 const THEME_OPTIONS = [
-  { value: 'light', label: 'Hell', icon: Sun },
-  { value: 'dark', label: 'Dunkel', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
+  { value: 'system', icon: Monitor },
 ] as const
 
 interface ThemeToggleProps {
@@ -25,6 +26,7 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ className, variant = 'default' }: ThemeToggleProps) {
+  const t = useTranslations('theme')
   const { theme, setTheme, resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
@@ -47,10 +49,10 @@ export function ThemeToggle({ className, variant = 'default' }: ThemeToggleProps
         size="sm"
         className={cn('w-full justify-start gap-2', className)}
         disabled
-        aria-label="Darstellung wird geladen"
+        aria-label={t('loading')}
       >
         <Sun className="h-4 w-4" />
-        <span className="text-xs tracking-wide">DARSTELLUNG</span>
+        <span className="text-xs tracking-wide">{t('button')}</span>
       </Button>
     )
   }
@@ -67,10 +69,10 @@ export function ThemeToggle({ className, variant = 'default' }: ThemeToggleProps
               'text-gray-700 hover:bg-muted dark:text-muted-foreground',
             className
           )}
-          aria-label="Darstellung wählen"
+          aria-label={t('choose')}
         >
           <ActiveIcon className="h-4 w-4 shrink-0" />
-          <span className="text-xs tracking-wide">DARSTELLUNG</span>
+          <span className="text-xs tracking-wide">{t('button')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-44">
@@ -78,7 +80,7 @@ export function ThemeToggle({ className, variant = 'default' }: ThemeToggleProps
           {THEME_OPTIONS.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
               <option.icon className="mr-2 h-4 w-4" />
-              {option.label}
+              {t(option.value)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

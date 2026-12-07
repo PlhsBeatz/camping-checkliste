@@ -889,5 +889,66 @@
       "polarDay": "Sonne 24h sichtbar (Polartag)",
       "polarNight": "Sonne nicht sichtbar (Polarnacht)"
     }
+  },
+  "einstellungen": {
+    "title": "Einstellungen",
+    "switchSection": "Bereich wechseln",
+    "backToSettings": "Zurück zu Einstellungen",
+    "groups": {
+      "persoenlich": "Persönlich",
+      "ueberApp": "Über die App",
+      "stammdaten": "Stammdaten",
+      "system": "System"
+    },
+    "items": {
+      "darstellung": "Darstellung",
+      "benachrichtigungen": "Benachrichtigungen",
+      "standort": "Standort",
+      "konto": "Mein Konto",
+      "infos": "Infos zur App",
+      "feedback": "Feedback",
+      "kategorien": "Kategorien",
+      "tags": "Tags",
+      "mitreisende": "Personen",
+      "transportmittel": "Transportmittel",
+      "wartungVorlagen": "Wartungs-Vorlagen",
+      "verbrauchMedien": "Verbrauch-Medien",
+      "datensicherung": "Datensicherung",
+      "integrationen": "Integrationen",
+      "apiNutzung": "API-Nutzung"
+    },
+    "darstellung": {
+      "weatherHints": "Packhinweise zum Wetter",
+      "weatherHintsText": "Hinweise wie „Regenkleidung einpacken“ unter Vorhersage und Klimamittel im Urlaubsdetail. Gilt für dieses Gerät."
+    },
+    "dataSources": {
+      "title": "Datenquellen & Lizenzen",
+      "license": "Lizenz: {label}",
+      "openMeteo": {
+        "usage": "Wettervorhersage und Klimamittel an den Campingplätzen",
+        "note": "Daten aufbereitet (gekürzt, gerundet, Pack-Hinweise abgeleitet). Klimamittel auf Basis der ERA5-Reanalyse des Copernicus Climate Change Service (C3S)."
+      },
+      "osm": {
+        "usage": "Kartendaten der Übersichtskarten (Kacheln über FOSSGIS / openstreetmap.de)"
+      }
+    }
+  },
+  "transportmittel": {
+    "pageTitle": "Transportmittel-Verwaltung",
+    "pageDescription": "Erstellen und verwalten Sie Ihre Transportmittel (Wohnwagen, Auto etc.) für die Gewichtsberechnung"
+  },
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "loading": "Darstellung wird geladen",
+    "choose": "Darstellung wählen",
+    "button": "DARSTELLUNG"
+  },
+  "feedback": {
+    "type": {
+      "bug": "Fehler",
+      "enhancement": "Verbesserung"
+    }
   }
 }

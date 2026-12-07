@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { GroupedNavList } from '@/components/grouped-nav-list'
 import {
@@ -45,18 +46,19 @@ export function ConfigSubnav({
   className,
   onNavigate,
 }: ConfigSubnavProps) {
+  const t = useTranslations('einstellungen')
   const pathname = usePathname()
   const visibleGroups = useVisibleSettingsGroups()
 
   return (
     <GroupedNavList
-      aria-label="Einstellungen"
+      aria-label={t('title')}
       className={className}
       onNavigate={onNavigate}
       groups={visibleGroups.map((group) => ({
-        label: group.label,
+        label: t(`groups.${group.labelKey}`),
         items: group.items.map((item) => ({
-          label: item.label,
+          label: t(`items.${item.labelKey}`),
           href: item.href,
           active: isSettingsNavItemActive(pathname, item.href),
         })),
