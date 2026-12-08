@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState, useEffect } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -38,11 +39,6 @@ interface MarkAllConfirmationDialogProps {
   editMode?: boolean
 }
 
-function formatItemLabel(name: string): string {
-  const trimmed = name.trim()
-  return trimmed ? `„${trimmed}"` : ''
-}
-
 export function MarkAllConfirmationDialog({
   isOpen,
   onClose,
@@ -57,9 +53,12 @@ export function MarkAllConfirmationDialog({
   deleteMode = false,
   editMode = false,
 }: MarkAllConfirmationDialogProps) {
+  const t = useTranslations('packliste.markAll')
+  const tc = useTranslations('common')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const resolvedItemName = (itemName ?? _itemName ?? '').trim()
-  const itemLabel = formatItemLabel(resolvedItemName)
+  const itemLabel = resolvedItemName ? t('itemLabel', { name: resolvedItemName }) : ''
+  const mode = editMode ? 'edit' : deleteMode ? 'delete' : isUnmarkMode ? 'unmark' : 'mark'
 
   useEffect(() => {
     if (isOpen && travelers.length > 0) {
@@ -89,41 +88,9 @@ export function MarkAllConfirmationDialog({
     onClose()
   }
 
-  const title =
-    titleOverride ??
-    (editMode
-      ? 'Für wen bearbeiten?'
-      : deleteMode
-        ? 'Für wen von der Packliste entfernen?'
-        : isUnmarkMode
-          ? 'Für alle zurücksetzen?'
-          : 'Für alle abhaken?')
-  const description =
-    descriptionOverride ??
-    (editMode
-      ? itemLabel
-        ? `${itemLabel}: Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.`
-        : 'Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.'
-      : deleteMode
-        ? itemLabel
-          ? `${itemLabel} – wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.`
-          : 'Wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.'
-        : isUnmarkMode
-          ? itemLabel
-            ? `${itemLabel}: Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.`
-            : 'Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.'
-          : itemLabel
-            ? `${itemLabel}: Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt" markiert werden soll.`
-            : 'Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt" markiert werden soll.')
-  const confirmLabel =
-    confirmLabelOverride ??
-    (editMode
-      ? `Weiter (${selectedIds.size})`
-      : deleteMode
-        ? `Entfernen (${selectedIds.size})`
-        : isUnmarkMode
-          ? `Zurücksetzen (${selectedIds.size})`
-          : `Abhaken (${selectedIds.size})`)
+  const title = titleOverride ?? t(`title.${mode}`)
+  const description = descriptionOverride ?? t(`description.${mode}`, { item: itemLabel || 'none' })
+  const confirmLabel = confirmLabelOverride ?? t(`confirm.${mode}`, { count: selectedIds.size })
 
   const hasPackedOrVorgemerkt = deleteMode && travelers.some(t => t.gepackt || t.gepackt_vorgemerkt)
 
@@ -153,23 +120,23 @@ export function MarkAllConfirmationDialog({
         )}
         {hasPackedOrVorgemerkt && (
           <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
-            Bei einigen Personen ist der Eintrag bereits als gepackt oder vorgemerkt markiert. Diese sind standardmäßig nicht ausgewählt.
+            {t('alreadyPackedHint')}
           </p>
         )}
         <div className="space-y-2">
-          {travelers.map(t => (
+          {travelers.map(traveler => (
             <label
-              key={t.id}
+              key={traveler.id}
               className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
             >
               <Checkbox
-                checked={selectedIds.has(t.id)}
-                onCheckedChange={() => toggleTraveler(t.id)}
+                checked={selectedIds.has(traveler.id)}
+                onCheckedChange={() => toggleTraveler(traveler.id)}
               />
-              <span className="text-sm font-medium flex-1">{t.name}</span>
-              {deleteMode && (t.gepackt || t.gepackt_vorgemerkt) && (
+              <span className="text-sm font-medium flex-1">{traveler.name}</span>
+              {deleteMode && (traveler.gepackt || traveler.gepackt_vorgemerkt) && (
                 <span className="text-xs text-muted-foreground shrink-0">
-                  {t.gepackt ? 'Gepackt' : 'Vorgemerkt'}
+                  {traveler.gepackt ? t('packed') : t('vorgemerkt')}
                 </span>
               )}
             </label>
@@ -181,7 +148,7 @@ export function MarkAllConfirmationDialog({
             onClick={onClose}
             className="w-full sm:w-auto"
           >
-            Abbrechen
+            {tc('cancel')}
           </Button>
           <Button
             onClick={handleConfirm}

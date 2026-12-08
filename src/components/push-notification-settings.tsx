@@ -91,20 +91,20 @@ export function PushNotificationSettings() {
         })
         const json = (await res.json()) as ApiResponse<PushSettingsData>
         if (!json.success || !json.data) {
-          setError(json.error ?? t('settings.saveFailed'))
+          setError(json.error ?? tc('saveFailed'))
           return false
         }
         setSettings(json.data)
         setSuccess(true)
         return true
       } catch {
-        setError(t('settings.saveFailed'))
+        setError(tc('saveFailed'))
         return false
       } finally {
         setSaving(false)
       }
     },
-    [t]
+    [tc]
   )
 
   const handleMasterToggle = async (enabled: boolean) => {

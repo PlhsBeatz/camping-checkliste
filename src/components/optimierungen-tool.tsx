@@ -95,6 +95,7 @@ export function OptimierungenTool({
   const t = useTranslations('optimierungen')
   const tList = useTranslations('optimierungen.list')
   const tToast = useTranslations('optimierungen.toast')
+  const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
   const tCommon = useTranslations('common')
   const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
@@ -233,8 +234,8 @@ export function OptimierungenTool({
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: tToast('deleteFailed'),
-          description: result.error || t('unknownError'),
+          title: tc('deleteFailed'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return
@@ -251,13 +252,13 @@ export function OptimierungenTool({
         /* ignore */
       }
       if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast({ title: tToast('deleted') })
+      else toast({ title: tc('deleted') })
       if (!isOffline()) await load()
     } catch (e) {
       console.error(e)
       toast({
-        title: tToast('deleteFailed'),
-        description: t('networkError'),
+        title: tc('deleteFailed'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -284,7 +285,7 @@ export function OptimierungenTool({
         )
         toast({
           title: tToast('statusFailed'),
-          description: result.error || t('unknownError'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return false
@@ -299,7 +300,7 @@ export function OptimierungenTool({
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItems, toast, t, tToast]
+    [mutate, setItems, toast, tc, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -336,7 +337,7 @@ export function OptimierungenTool({
             variant="ghost"
             size="icon"
             className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-            aria-label={tList('moreActions')}
+            aria-label={tc('moreActions')}
           >
             <MoreVertical className="h-5 w-5" />
           </Button>
@@ -398,7 +399,7 @@ export function OptimierungenTool({
               <SearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
             )
           }
-          title={items.length === 0 ? tList('emptyTitle') : tList('noMatchTitle')}
+          title={items.length === 0 ? tList('emptyTitle') : tc('noMatches')}
           description={
             items.length === 0 ? tList('emptyDescription') : tList('noMatchDescription')
           }
@@ -527,7 +528,7 @@ export function OptimierungenTool({
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 shrink-0 -mt-1"
-                                  aria-label={tList('actions')}
+                                  aria-label={tc('actions')}
                                 >
                                   <MoreVertical className="h-4 w-4" />
                                 </Button>
@@ -540,7 +541,7 @@ export function OptimierungenTool({
                                   }}
                                 >
                                   <Pencil className="h-4 w-4 mr-2" />
-                                  {t('actions.edit')}
+                                  {tc('edit')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() => {
@@ -550,7 +551,7 @@ export function OptimierungenTool({
                                   className="text-destructive focus:text-destructive"
                                 >
                                   <Trash2 className="h-4 w-4 mr-2" />
-                                  {t('actions.delete')}
+                                  {tc('delete')}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -620,7 +621,7 @@ export function OptimierungenTool({
             ? tConfirm('deleteDescription', { titel: deleteTarget.titel })
             : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel={t('actions.delete')}
+        confirmLabel={tc('delete')}
         onConfirm={handleDelete}
         isLoading={deleting}
       />

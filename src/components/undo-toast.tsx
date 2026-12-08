@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Undo2 } from 'lucide-react'
@@ -31,6 +32,8 @@ export function UndoToast({
   duration = 5000,
   className,
 }: UndoToastProps) {
+  const t = useTranslations('packliste.undo')
+  const tc = useTranslations('common')
   const [dragX, setDragX] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const startXRef = useRef<number | null>(null)
@@ -125,7 +128,7 @@ export function UndoToast({
     message != null && message !== ''
       ? message
       : itemName != null && itemName !== ''
-        ? `${itemName} als gepackt markiert`
+        ? t('packed', { name: itemName })
         : ''
 
   const showUndo = typeof onUndo === 'function'
@@ -180,7 +183,7 @@ export function UndoToast({
             )}
           >
             <Undo2 className="h-4 w-4" />
-            Rückgängig
+            {tc('undo')}
           </Button>
         )}
       </div>

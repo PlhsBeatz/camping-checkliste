@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,6 +33,10 @@ export function PackingListGenerator({
   vacationId,
   onGenerate 
 }: PackingListGeneratorProps) {
+  const t = useTranslations('packliste.generator')
+  const tc = useTranslations('common')
+  const tt = useTranslations('equipment.tags')
+  const tpr = useTranslations('packliste')
   const [tags, setTags] = useState<Tag[]>([])
   const [tagKategorien, setTagKategorien] = useState<TagKategorie[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -172,7 +177,7 @@ export function PackingListGenerator({
         items = [...items, ...extra]
       }
       if (items.length === 0) {
-        alert('Keine Gegenstände ausgewählt')
+        alert(t('noneSelected'))
         return
       }
       await onGenerate(items)
@@ -182,14 +187,14 @@ export function PackingListGenerator({
       setSelectedExtraIds([])
     } catch (error) {
       console.error('Failed to generate packing list:', error)
-      alert('Fehler beim Generieren der Packliste')
+      alert(t('failed'))
     } finally {
       setIsLoading(false)
     }
   }
 
   const groupedPreview = previewItems.reduce((acc, item) => {
-    const key = item.hauptkategorie_titel || 'Sonstiges'
+    const key = item.hauptkategorie_titel || tpr('sonstiges')
     if (!acc[key]) {
       acc[key] = []
     }
@@ -210,7 +215,7 @@ export function PackingListGenerator({
       title={
         <span className="flex items-center gap-2">
           <Sparkles className="h-5 w-5" />
-          Packliste automatisch generieren
+          {t('title')}
         </span>
       }
       contentClassName="max-w-3xl max-h-[90vh] overflow-y-auto"
@@ -219,7 +224,7 @@ export function PackingListGenerator({
           {/* Standard Items Toggle */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Standard-Gegenstände</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('standardTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center space-x-2">
@@ -233,7 +238,7 @@ export function PackingListGenerator({
                     className="h-4 w-4"
                     style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
                   />
-                  <span>Standard-Gegenstände immer einschließen</span>
+                  <span>{t('includeStandard')}</span>
                 </Label>
               </div>
             </CardContent>
@@ -242,16 +247,16 @@ export function PackingListGenerator({
           {/* Tag Selection */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Tags auswählen</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('tagsTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
               {tags.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  Noch keine Tags vorhanden. Erstellen Sie zuerst Tags im Tab &quot;Tags&quot;.
+                  {t('noTags')}
                 </p>
               ) : tagGroupsForPicker.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  Noch keine Tags angelegt.
+                  {tt('empty')}
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -285,7 +290,7 @@ export function PackingListGenerator({
           {(uncoveredExtraAdds.length > 0 || tempRepeats.length > 0) && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium">Aus euren letzten Reisen</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('recentTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {uncoveredExtraAdds.slice(0, 8).map((add) => (
@@ -308,13 +313,13 @@ export function PackingListGenerator({
                     />
                     <span>
                       {add.was}{' '}
-                      <span className="text-xs text-muted-foreground">({add.count}×)</span>
+                      <span className="text-xs text-muted-foreground">{t('count', { count: add.count })}</span>
                     </span>
                   </label>
                 ))}
-                {tempRepeats.slice(0, 5).map((t) => (
-                  <p key={t.was} className="text-xs text-muted-foreground">
-                    „{t.was}“ war {t.count}× nur temporär – in die Ausrüstung übernehmen?
+                {tempRepeats.slice(0, 5).map((rep) => (
+                  <p key={rep.was} className="text-xs text-muted-foreground">
+                    {t('tempRepeat', { name: rep.was, count: rep.count })}
                   </p>
                 ))}
               </CardContent>
@@ -325,13 +330,13 @@ export function PackingListGenerator({
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium">
-                Vorschau ({previewItems.length} Gegenstände)
+                {t('previewTitle', { count: previewItems.length })}
               </CardTitle>
             </CardHeader>
             <CardContent>
               {previewItems.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  Wählen Sie Tags aus, um eine Vorschau zu sehen
+                  {t('previewEmpty')}
                 </p>
               ) : (
                 <div className="space-y-4 max-h-60 overflow-y-auto">
@@ -341,7 +346,7 @@ export function PackingListGenerator({
                       <div className="space-y-1 ml-4">
                         {items.map((item) => (
                           <div key={item.id} className="flex items-center gap-2 text-sm">
-                            <span className="text-muted-foreground">•</span>
+                            <span className="text-muted-foreground">{'•'}</span>
                             <span>{item.was}</span>
                             {item.is_standard && (
                               <Star
@@ -382,13 +387,13 @@ export function PackingListGenerator({
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
             >
-              Abbrechen
+              {tc('cancel')}
             </Button>
             <Button
               onClick={handleGenerate}
               disabled={isLoading || (previewItems.length === 0 && selectedExtraIds.length === 0)}
             >
-              {isLoading ? 'Wird generiert...' : `${previewItems.length} Gegenstände hinzufügen`}
+              {isLoading ? t('generating') : t('add', { count: previewItems.length })}
             </Button>
           </div>
         </div>

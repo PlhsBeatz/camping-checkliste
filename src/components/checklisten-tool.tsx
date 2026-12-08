@@ -494,7 +494,9 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const detailId = searchParams.get('id')?.trim() || null
 
   const t = useTranslations('checklisten')
+  const tc = useTranslations('common')
   const tCommon = useTranslations('common')
+  const tPrint = useTranslations('print')
   const { canAccessConfig } = useAuth()
   const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
@@ -829,7 +831,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     })
     const j = (await res.json()) as { success?: boolean; id?: string; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+      toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
       return
     }
     setNewListOpen(false)
@@ -914,7 +916,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -952,7 +954,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || t('createFailed'), variant: 'destructive' })
+        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -1032,7 +1034,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
             <DropdownMenuItem className="cursor-pointer gap-2" asChild>
               <Link href={`/tools/checklisten/druck?id=${encodeURIComponent(detailId)}`}>
                 <Printer className="h-4 w-4 shrink-0" aria-hidden />
-                {t('print')}
+                {tPrint('print')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

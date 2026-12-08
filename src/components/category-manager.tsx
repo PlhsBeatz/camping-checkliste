@@ -84,7 +84,7 @@ function SortableSubcategoryRow({
           <span className="text-xs text-muted-foreground">
             {cat.pauschal_pro_person
               ? t('weightPerPerson', { weight: cat.pauschalgewicht })
-              : t('weight', { weight: cat.pauschalgewicht })}
+              : tc('weightKg', { weight: cat.pauschalgewicht })}
           </span>
         )}
       </div>
@@ -153,7 +153,7 @@ function SortableMainCategoryRow({
             <span className="text-xs text-muted-foreground">
               {mainCat.pauschal_pro_person
                 ? t('weightPerPerson', { weight: mainCat.pauschalgewicht })
-                : t('weight', { weight: mainCat.pauschalgewicht })}
+                : tc('weightKg', { weight: mainCat.pauschalgewicht })}
             </span>
           )}
         </div>
@@ -211,6 +211,7 @@ export function CategoryManager({
   onOpenNewCategoryConsumed
 }: CategoryManagerProps) {
   const t = useTranslations('kategorien')
+  const tc = useTranslations('common')
   const [showMainCategoryDialog, setShowMainCategoryDialog] = useState(false)
   const [showCategoryDialog, setShowCategoryDialog] = useState(false)
   const [editingMainCategory, setEditingMainCategory] = useState<MainCategory | null>(null)
@@ -307,11 +308,11 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create main category:', error)
-      alert(t('createFailed'))
+      alert(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -351,11 +352,11 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update main category:', error)
-      alert(t('updateFailed'))
+      alert(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -378,11 +379,11 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete main category:', error)
-      alert(t('deleteFailed'))
+      alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -424,11 +425,11 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create category:', error)
-      alert(t('createFailed'))
+      alert(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -467,11 +468,11 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update category:', error)
-      alert(t('updateFailed'))
+      alert(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -494,11 +495,11 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert(t('errorPrefix', { error: data.error ?? t('unknown') }))
+        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete category:', error)
-      alert(t('deleteFailed'))
+      alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -756,7 +757,7 @@ export function CategoryManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? t('saving') : editingMainCategory ? t('update') : t('create')}
+              {isLoading ? tc('savingProgress') : editingMainCategory ? tc('updateSubmit') : tc('createSubmit')}
             </Button>
           </div>
       </ResponsiveModal>
@@ -854,7 +855,7 @@ export function CategoryManager({
               disabled={isLoading}
               className="w-full"
             >
-              {isLoading ? t('saving') : editingCategory ? t('update') : t('create')}
+              {isLoading ? tc('savingProgress') : editingCategory ? tc('updateSubmit') : tc('createSubmit')}
             </Button>
           </div>
       </ResponsiveModal>

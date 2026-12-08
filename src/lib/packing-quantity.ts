@@ -257,29 +257,4 @@ export function regelToStandardAnzahl(
   return Math.max(1, berechneAnzahl(regel, 7, false))
 }
 
-/**
- * Kurz-Label für die UI/Tooltips, die den Regeltyp menschenlesbar benennt.
- */
-export function regelKurzLabel(regel: MengenRegel | null | undefined): string {
-  if (!regel) return ''
-  switch (regel.typ) {
-    case 'fest':
-      return `Fest: ${regel.anzahl}`
-    case 'pro_tag':
-      return `Pro Tag ${regel.proTag}${regel.reserve ? ` +${regel.reserve} Reserve` : ''}${
-        regel.max !== undefined ? ` (max ${regel.max})` : ''
-      }`
-    case 'pro_n_tage':
-      return `Alle ${regel.n} Tage 1${regel.reserve ? ` +${regel.reserve} Reserve` : ''}${
-        regel.max !== undefined ? ` (max ${regel.max})` : ''
-      }`
-    case 'pro_woche':
-      return `Pro Woche ${regel.proWoche}${regel.reserve ? ` +${regel.reserve} Reserve` : ''}${
-        regel.max !== undefined ? ` (max ${regel.max})` : ''
-      }`
-    case 'schwellwert':
-      return `Nach Reisedauer (${regel.stufen.length} Stufen)`
-    default:
-      return ''
-  }
-}
+/* Kurzbeschreibung einer Regel für die UI: `useRegelKurzLabel` (hooks/use-equipment-labels). */

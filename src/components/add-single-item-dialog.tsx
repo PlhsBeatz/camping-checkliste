@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -83,6 +84,10 @@ export function AddSingleItemDialog({
     [vacationMitreisende]
   )
 
+  const t = useTranslations('packliste.addItem')
+  const tc = useTranslations('common')
+  const tv = useTranslations('equipment.form.validation')
+  const tf = useTranslations('equipment.form')
   const [packForm, setPackForm] = useState<PacklistFormState>(defaultPacklistForm)
   const [equipmentForm, setEquipmentForm] = useState<EquipmentFormValues>(
     createDefaultEquipmentFormValues()
@@ -229,11 +234,11 @@ export function AddSingleItemDialog({
   const handleSubmit = async () => {
     const was = packForm.was.trim()
     if (!was) {
-      alert('Bitte einen Namen eingeben.')
+      alert(t('nameRequired'))
       return
     }
     if (!packForm.kategorie_id) {
-      alert('Bitte eine Kategorie wählen.')
+      alert(t('kategorieRequired'))
       return
     }
     const anzahl = parseInt(packForm.anzahl, 10) || 1
@@ -247,7 +252,7 @@ export function AddSingleItemDialog({
     if (packForm.saveToEquipment && canEditEquipment) {
       const validationError = getEquipmentFormValidationError(equipmentPayloadSource)
       if (validationError) {
-        alert(validationError)
+        alert(tv(validationError))
         return
       }
     }
@@ -263,7 +268,7 @@ export function AddSingleItemDialog({
         })
         const dataEq = (await resEq.json()) as ApiResponse<EquipmentItem>
         if (!dataEq.success || !dataEq.data?.id) {
-          alert('Fehler beim Anlegen in der Ausrüstung: ' + (dataEq.error ?? 'Unbekannt'))
+          alert(t('equipmentCreateFailed', { error: dataEq.error ?? tc('unknown') }))
           return
         }
         const gegenstandId = dataEq.data.id
@@ -299,7 +304,7 @@ export function AddSingleItemDialog({
         })
         const dataPack = (await resPack.json()) as ApiResponse<unknown>
         if (!dataPack.success) {
-          alert('Fehler beim Hinzufügen zur Packliste: ' + (dataPack.error ?? 'Unbekannt'))
+          alert(t('packAddFailed', { error: dataPack.error ?? tc('unknown') }))
           return
         }
       } else {
@@ -312,7 +317,7 @@ export function AddSingleItemDialog({
           const allowed = new Set(vacationMitreisende.map((m) => m.id))
           const ids = tempZentralPersonenIds.filter((id) => allowed.has(id))
           if (ids.length === 0) {
-            alert('Bitte mindestens eine Person auswählen.')
+            alert(t('personRequired'))
             setIsSaving(false)
             return
           }
@@ -334,7 +339,7 @@ export function AddSingleItemDialog({
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert('Fehler beim Hinzufügen: ' + (data.error ?? 'Unbekannt'))
+          alert(t('addFailed', { error: data.error ?? tc('unknown') }))
           return
         }
       }
@@ -342,7 +347,7 @@ export function AddSingleItemDialog({
       onOpenChange(false)
     } catch (e) {
       console.error(e)
-      alert('Fehler beim Speichern')
+      alert(tc('saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -352,23 +357,23 @@ export function AddSingleItemDialog({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Gegenstand hinzufügen"
+      title={t('title')}
       contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
       noPadding
     >
       <div className="space-y-4 px-6 pt-4 pb-6">
         <div>
-          <Label htmlFor="add-was">Bezeichnung *</Label>
+          <Label htmlFor="add-was">{t('was')}</Label>
           <Input
             id="add-was"
             value={packForm.was}
             onChange={(e) => syncPackToEquipment({ ...packForm, was: e.target.value })}
-            placeholder="z. B. Hummus, Brot..."
+            placeholder={t('wasPlaceholder')}
           />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="add-anzahl">Menge</Label>
+            <Label htmlFor="add-anzahl">{t('menge')}</Label>
             <Input
               id="add-anzahl"
               type="number"
@@ -378,7 +383,7 @@ export function AddSingleItemDialog({
             />
           </div>
           <div>
-            <Label htmlFor="add-kategorie">Kategorie *</Label>
+            <Label htmlFor="add-kategorie">{t('kategorie')}</Label>
             <CategoryGroupedSelectField
               triggerId="add-kategorie"
               value={packForm.kategorie_id}
@@ -388,11 +393,11 @@ export function AddSingleItemDialog({
               scrollTarget={categorySelectScrollTarget}
             />
             {categorySuggestLoading && (
-              <p className="text-xs text-muted-foreground mt-1">Kategorie wird vorgeschlagen…</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('kategorieSuggesting')}</p>
             )}
             {categorySuggestion?.duplicate && (
               <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">
-                Ähnlich zu vorhandener Ausrüstung „{categorySuggestion.duplicate.was}“.
+                {tf('similarTo', { name: categorySuggestion.duplicate.was })}
               </p>
             )}
             {categorySuggestion && !categorySuggestion.duplicate && (
@@ -403,7 +408,7 @@ export function AddSingleItemDialog({
 
         {!packForm.saveToEquipment && (
         <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
-          <p className="text-sm font-medium text-foreground">Auf der Packliste</p>
+          <p className="text-sm font-medium text-foreground">{t('onPacklist')}</p>
           {selectedPackProfile ? (
             <RadioGroup
               value={tempProfilModus}
@@ -419,15 +424,17 @@ export function AddSingleItemDialog({
               <div className="flex items-start gap-2">
                 <RadioGroupItem value="nur_person" id="tmp-nur-person" className="mt-0.5" />
                 <Label htmlFor="tmp-nur-person" className="cursor-pointer font-normal leading-snug">
-                  Nur für{' '}
-                  {vacationMitSortiert.find((m) => m.id === selectedPackProfile)?.name ??
-                    'dieses Packprofil'}
+                  {t('onlyFor', {
+                    name:
+                      vacationMitSortiert.find((m) => m.id === selectedPackProfile)?.name ??
+                      t('thisProfile'),
+                  })}
                 </Label>
               </div>
               <div className="flex items-start gap-2">
                 <RadioGroupItem value="pauschal" id="tmp-profil-pauschal" className="mt-0.5" />
                 <Label htmlFor="tmp-profil-pauschal" className="cursor-pointer font-normal leading-snug">
-                  Pauschal
+                  {t('pauschal')}
                 </Label>
               </div>
             </RadioGroup>
@@ -447,20 +454,20 @@ export function AddSingleItemDialog({
                 <div className="flex items-start gap-2">
                   <RadioGroupItem value="pauschal" id="tmp-zentral-pauschal" className="mt-0.5" />
                   <Label htmlFor="tmp-zentral-pauschal" className="cursor-pointer font-normal leading-snug">
-                    Pauschal
+                    {t('pauschal')}
                   </Label>
                 </div>
                 <div className="flex items-start gap-2">
                   <RadioGroupItem value="personen" id="tmp-zentral-personen" className="mt-0.5" />
                   <Label htmlFor="tmp-zentral-personen" className="cursor-pointer font-normal leading-snug">
-                    Für folgende Personen
+                    {t('forPersons')}
                   </Label>
                 </div>
               </RadioGroup>
               {tempZentralModus === 'personen' && (
                 <div className="space-y-2 pl-1">
                   {vacationMitSortiert.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">Keine Personen für diesen Urlaub hinterlegt.</p>
+                    <p className="text-xs text-muted-foreground">{t('noPersons')}</p>
                   ) : (
                     vacationMitSortiert.map((m) => (
                       <label key={m.id} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -515,7 +522,7 @@ export function AddSingleItemDialog({
               }}
             />
             <Label htmlFor="add-save-to-equipment" className="cursor-pointer">
-              In Ausrüstung speichern
+              {t('saveToEquipment')}
             </Label>
           </div>
         )}
@@ -543,10 +550,10 @@ export function AddSingleItemDialog({
             disabled={isSaving}
             className="flex-1 bg-primary hover:bg-primary/90"
           >
-            {isSaving ? 'Speichert...' : 'Speichern'}
+            {isSaving ? tc('saving') : tc('save')}
           </Button>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            Abbrechen
+            {tc('cancel')}
           </Button>
         </div>
       </div>

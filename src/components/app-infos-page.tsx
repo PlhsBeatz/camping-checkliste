@@ -133,6 +133,7 @@ function ReleaseMetaLine({
 
 export function AppInfosPage() {
   const t = useTranslations('appInfos')
+  const tc = useTranslations('common')
   const roadmapQuery = useQuery({
     queryKey: queryKeys.feedback.roadmap,
     queryFn: async () => {
@@ -344,7 +345,7 @@ export function AppInfosPage() {
             {t('roadmapIntro')}
           </p>
           {roadmapLoading && (
-            <p className="text-sm text-muted-foreground">{t('loading')}</p>
+            <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
           )}
           {roadmapError && <p className="text-sm text-red-600">{roadmapError}</p>}
           {!roadmapLoading && !roadmapError && !hasActiveRoadmap && (
@@ -399,7 +400,7 @@ export function AppInfosPage() {
       >
         <div ref={contentTopRef} className="space-y-4 p-1">
           {releasesLoading && (
-            <p className="text-sm text-muted-foreground">{t('loading')}</p>
+            <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
           )}
           {releasesError && (
             <div className="space-y-3">

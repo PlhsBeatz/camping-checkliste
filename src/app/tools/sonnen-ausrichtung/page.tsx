@@ -633,7 +633,7 @@ function SonnenAusrichtungContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(data.error ?? t('saveFailed'))
+          alert(data.error ?? tc('saveFailed'))
           return
         }
         if (next.clear) {
@@ -670,7 +670,7 @@ function SonnenAusrichtungContent() {
         setSavingStellplatz(false)
       }
     },
-    [selectedStayId, t]
+    [selectedStayId, t, tc]
   )
 
   const setDisplayModePersisted = (next: SonnenDisplayMode) => {

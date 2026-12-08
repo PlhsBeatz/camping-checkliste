@@ -37,7 +37,9 @@ import { todayInAppTimezone } from '@/lib/app-timezone'
 import { EquipmentItem, Category, MainCategory, TransportVehicle, Tag } from '@/lib/db/types'
 import type { FaelligkeitAmpelStatus } from '@/lib/faelligkeit-status'
 import { FaelligkeitAmpelBadge } from '@/components/wartung/faelligkeit-ampel-badge'
-import { regelKurzLabel } from '@/lib/packing-quantity'
+import { useTranslations } from 'next-intl'
+import { useEquipmentStatusLabel, useRegelKurzLabel } from '@/hooks/use-equipment-labels'
+import { formatNumber } from '@/lib/i18n/format'
 import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -100,6 +102,11 @@ export const EquipmentTable = React.memo(({
   faelligkeitAmpelByEquipmentId,
   faelligkeitIdByEquipmentId,
 }: EquipmentTableProps) => {
+  const te = useTranslations('equipment.table')
+  const tmt = useTranslations('equipment.mitreisendenTyp')
+  const tc = useTranslations('common')
+  const statusLabel = useEquipmentStatusLabel()
+  const regelKurzLabel = useRegelKurzLabel()
   const isMobile = useIsMobile()
   const [searchTerm, setSearchTerm] = useState('')
   const [filterMainCategory, setFilterMainCategory] = useState<string>('all')
@@ -194,8 +201,8 @@ export const EquipmentTable = React.memo(({
   // Get category name by ID
   const getCategoryName = useCallback((categoryId: string) => {
     const category = categories.find(c => c.id === categoryId)
-    return category?.titel || 'Unbekannt'
-  }, [categories])
+    return category?.titel || tc('unknown')
+  }, [categories, tc])
 
   // Get main category ID by category ID
   const getMainCategoryId = useCallback((categoryId: string) => {
@@ -213,10 +220,10 @@ export const EquipmentTable = React.memo(({
         id: c.id,
         titel: c.titel,
         hauptkategorie_id: c.hauptkategorie_id,
-        hauptkategorie_titel: mainById.get(c.hauptkategorie_id) ?? 'Unbekannt',
+        hauptkategorie_titel: mainById.get(c.hauptkategorie_id) ?? tc('unknown'),
         reihenfolge: c.reihenfolge,
       }))
-  }, [categories, mainCategories, filterMainCategory])
+  }, [categories, mainCategories, filterMainCategory, tc])
 
   useEffect(() => {
     if (filterCategory === 'all' || filterMainCategory === 'all') return
@@ -252,7 +259,9 @@ export const EquipmentTable = React.memo(({
   // Format weight in kg with German decimal format (2 Nachkommastellen)
   const formatWeight = (weightInKg: number | null) => {
     if (weightInKg === null || weightInKg === undefined) return '-'
-    return `${weightInKg.toFixed(2).replace('.', ',')} kg`
+    return tc('weightKg', {
+      weight: formatNumber(weightInKg, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    })
   }
 
   // Filter and search logic
@@ -352,10 +361,10 @@ export const EquipmentTable = React.memo(({
 
     return mainCategoryIds.map(mainCategoryId => {
       const categoryGroup = mainCategoryGroups[mainCategoryId]
-      if (!categoryGroup) return { mainCategoryId, mainCategoryName: 'Unbekannt', categories: [] }
+      if (!categoryGroup) return { mainCategoryId, mainCategoryName: tc('unknown'), categories: [] }
       
       const mainCategory = mainCategories.find(mc => mc.id === mainCategoryId)
-      const mainCategoryName = mainCategory?.titel ?? 'Unbekannt'
+      const mainCategoryName = mainCategory?.titel ?? tc('unknown')
       
       const categoryIds = Object.keys(categoryGroup)
       categoryIds.sort((a, b) => {
@@ -374,7 +383,7 @@ export const EquipmentTable = React.memo(({
         }))
       }
     })
-  }, [filteredItems, getCategoryName, getMainCategoryId, mainCategories, categories])
+  }, [filteredItems, getCategoryName, getMainCategoryId, mainCategories, categories, tc])
 
   // Flache Zeilenliste für Virtualisierung (Hauptkategorie → Kategorie → Items)
   // Eindeutige Keys mit mainCategoryId/categoryId verhindern Geisterzeilen durch Key-Kollisionen
@@ -653,13 +662,13 @@ export const EquipmentTable = React.memo(({
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Suche nach Titel, Beschreibung oder Links..."
+              placeholder={te('search')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
             />
           </div>
-          <Button aria-label="Filter ein-/ausblenden"
+          <Button aria-label={te('toggleFilters')}
             variant={showFilters ? "default" : "outline"}
             size="icon"
             onClick={() => setShowFilters(!showFilters)}
@@ -672,13 +681,13 @@ export const EquipmentTable = React.memo(({
         {showFilters && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Hauptkategorie</Label>
+              <Label className="h-5 flex items-center">{te('mainCategory')}</Label>
               <Select value={filterMainCategory} onValueChange={setFilterMainCategory}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={te('all')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="all">{te('all')}</SelectItem>
                   {mainCategories.map(mc => (
                     <SelectItem key={mc.id} value={mc.id}>
                       {mc.titel}
@@ -689,13 +698,13 @@ export const EquipmentTable = React.memo(({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Kategorie</Label>
+              <Label className="h-5 flex items-center">{te('category')}</Label>
               <Select value={filterCategory} onValueChange={setFilterCategory}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={te('all')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="all">{te('all')}</SelectItem>
                   <CategorySelectGroupedItems
                     categories={filterCategoriesWithMain}
                     mainCategories={mainCategories}
@@ -705,14 +714,14 @@ export const EquipmentTable = React.memo(({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Transport</Label>
+              <Label className="h-5 flex items-center">{te('transport')}</Label>
               <Select value={filterTransport} onValueChange={setFilterTransport}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={te('all')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
-                  <SelectItem value="none">Kein Transport</SelectItem>
+                  <SelectItem value="all">{te('all')}</SelectItem>
+                  <SelectItem value="none">{te('noTransport')}</SelectItem>
                   {transportVehicles.map(tv => (
                     <SelectItem key={tv.id} value={tv.id}>
                       {tv.name}
@@ -723,13 +732,13 @@ export const EquipmentTable = React.memo(({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Tags</Label>
+              <Label className="h-5 flex items-center">{te('tags')}</Label>
               <Select value={filterTag} onValueChange={setFilterTag}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={te('all')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="all">{te('all')}</SelectItem>
                   {tags.map(t => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.titel}
@@ -745,22 +754,22 @@ export const EquipmentTable = React.memo(({
                   className="h-3.5 w-3.5 shrink-0"
                   style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
                 />
-                Standard
+                {te('standard')}
               </Label>
               <Select value={filterStandard} onValueChange={setFilterStandard}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={te('all')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
-                  <SelectItem value="true">Nur Standard</SelectItem>
-                  <SelectItem value="false">Kein Standard</SelectItem>
+                  <SelectItem value="all">{te('all')}</SelectItem>
+                  <SelectItem value="true">{te('onlyStandard')}</SelectItem>
+                  <SelectItem value="false">{te('noStandard')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Jahr</Label>
+              <Label className="h-5 flex items-center">{te('year')}</Label>
               <Select
                 value={filterLifecycleYear === 'all' ? 'all' : String(filterLifecycleYear)}
                 onValueChange={(v) =>
@@ -768,10 +777,10 @@ export const EquipmentTable = React.memo(({
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle Jahre" />
+                  <SelectValue placeholder={te('allYears')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle Jahre</SelectItem>
+                  <SelectItem value="all">{te('allYears')}</SelectItem>
                   {lifecycleYears.map((year) => (
                     <SelectItem key={year} value={String(year)}>
                       {year}
@@ -782,7 +791,7 @@ export const EquipmentTable = React.memo(({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Jahr bezieht sich auf</Label>
+              <Label className="h-5 flex items-center">{te('yearRefersTo')}</Label>
               <Select
                 value={filterLifecycleField}
                 onValueChange={(v) => setFilterLifecycleField(v as LifecycleFilterField)}
@@ -792,15 +801,15 @@ export const EquipmentTable = React.memo(({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="katalog">Angelegt</SelectItem>
-                  <SelectItem value="ausgemustert">Ausgemustert</SelectItem>
-                  <SelectItem value="angeschafft">Angeschafft</SelectItem>
+                  <SelectItem value="katalog">{te('lifecycle.katalog')}</SelectItem>
+                  <SelectItem value="ausgemustert">{te('lifecycle.ausgemustert')}</SelectItem>
+                  <SelectItem value="angeschafft">{te('lifecycle.angeschafft')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="md:col-span-3 flex flex-col gap-2">
-              <Label className="h-5 flex items-center">Status (Mehrfachauswahl)</Label>
+              <Label className="h-5 flex items-center">{te('statusMulti')}</Label>
               <div className="flex flex-wrap gap-3">
                 {['Normal', 'Immer gepackt', 'Fest Installiert', 'Ausgemustert'].map(status => (
                   <label key={status} className="flex items-center gap-2 cursor-pointer text-sm bg-background border rounded-md px-3 py-1.5 hover:bg-muted/50">
@@ -815,7 +824,7 @@ export const EquipmentTable = React.memo(({
                       }}
                       className="h-4 w-4"
                     />
-                    {status}
+                    {statusLabel(status)}
                   </label>
                 ))}
               </div>
@@ -826,7 +835,7 @@ export const EquipmentTable = React.memo(({
         {/* Results Count */}
         <div className="text-sm text-muted-foreground flex items-center justify-between">
           <div>
-            {filteredItems.length} von {equipmentItems.length} Einträgen
+            {te('count', { shown: filteredItems.length, total: equipmentItems.length })}
             {(searchTerm ||
               filterMainCategory !== 'all' ||
               filterCategory !== 'all' ||
@@ -851,7 +860,7 @@ export const EquipmentTable = React.memo(({
                   setFilterLifecycleField('katalog')
                 }}
               >
-                Filter zurücksetzen
+                {te('resetFilters')}
               </Button>
             )}
           </div>
@@ -862,7 +871,7 @@ export const EquipmentTable = React.memo(({
       {/* tabIndex + region: horizontal per Tastatur scrollbar (axe scrollable-region-focusable, #259) */}
       <div
         role="region"
-        aria-label="Ausrüstungstabelle"
+        aria-label={te('tableLabel')}
         tabIndex={0}
         className={cn(
           "border rounded-lg min-w-0 bg-card overflow-x-auto overflow-y-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -886,17 +895,17 @@ export const EquipmentTable = React.memo(({
                 className="grid gap-px bg-border border-b bg-muted sticky top-0 z-20"
                 style={{ gridTemplateColumns: gridCols }}
               >
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.was}`}>Was</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.transport}`}>Transport</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.gewicht}`}>Gewicht</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.anzahl}`}>#</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.status}`}>Status</div>
-                <div className={`px-2 py-3 font-medium text-sm ${colAlign.abreise}`} title="Erst am Abreisetag">Abr.</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.gepacktFuer}`}>Gepackt für</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.details}`}>Details</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.tags}`}>Tags</div>
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.links}`}>Links</div>
-                <div className={`px-2 py-3 font-medium text-sm ${colAlign.jahr}`}>Jahr</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.was}`}>{te('col.was')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.transport}`}>{te('col.transport')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.gewicht}`}>{te('col.gewicht')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.anzahl}`}>{te('col.anzahl')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.status}`}>{te('col.status')}</div>
+                <div className={`px-2 py-3 font-medium text-sm ${colAlign.abreise}`} title={te('col.abreiseTitle')}>{te('col.abreise')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.gepacktFuer}`}>{te('col.gepacktFuer')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.details}`}>{te('col.details')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.tags}`}>{te('col.tags')}</div>
+                <div className={`px-4 py-3 font-medium text-sm ${colAlign.links}`}>{te('col.links')}</div>
+                <div className={`px-2 py-3 font-medium text-sm ${colAlign.jahr}`}>{te('col.jahr')}</div>
                 <div className={`px-1 py-3 font-medium text-sm sticky right-0 z-25 bg-muted ${colAlign.actions}`}></div>
               </div>
               {flatRows.length === 0 ? (
@@ -911,13 +920,13 @@ export const EquipmentTable = React.memo(({
                   }
                   title={
                     equipmentItems.length === 0
-                      ? 'Noch keine Ausrüstung'
-                      : 'Keine Treffer'
+                      ? te('emptyTitle')
+                      : tc('noMatches')
                   }
                   description={
                     equipmentItems.length === 0
-                      ? 'Legt Gegenstände an – sie bilden die Basis für Packlisten und Wartung.'
-                      : 'Mit den aktuellen Filtern oder der Suche passt kein Gegenstand.'
+                      ? te('emptyDescription')
+                      : te('noMatchDescription')
                   }
                 />
               ) : (
@@ -1009,7 +1018,7 @@ export const EquipmentTable = React.memo(({
                           gridTemplateColumns: gridCols,
                           WebkitTouchCallout: 'none',
                         }}
-                        title={!readOnly ? 'Gedrückt halten zum Bearbeiten' : undefined}
+                        title={!readOnly ? te('longPressHint') : undefined}
                         onContextMenu={(e) => {
                           if (readOnly) return
                           e.preventDefault()
@@ -1035,8 +1044,8 @@ export const EquipmentTable = React.memo(({
                         <div className={`px-4 py-2 text-sm flex items-center ${colAlign.transport}`}>{getTransportName(item.transport_id)}</div>
                         <div className={`px-4 py-2 text-sm flex items-center gap-1.5 ${colAlign.gewicht}`}>
                           {item.in_pauschale_inbegriffen && (item.einzelgewicht == null || item.einzelgewicht === 0) ? (
-                            <span className="inline-flex items-center rounded bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-xs" title="In Pauschale inbegriffen">
-                              Pausch.
+                            <span className="inline-flex items-center rounded bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-xs" title={te('inPauschale')}>
+                              {te('pauschShort')}
                             </span>
                           ) : (
                             formatWeight(item.einzelgewicht)
@@ -1046,7 +1055,7 @@ export const EquipmentTable = React.memo(({
                           {item.mengenregel ? (
                             <span
                               className="inline-flex items-center gap-1 text-muted-foreground"
-                              title={`Dynamische Regel: ${regelKurzLabel(item.mengenregel)}`}
+                              title={te('dynamicRule', { rule: regelKurzLabel(item.mengenregel) })}
                             >
                               <Sigma className="h-3.5 w-3.5" />
                             </span>
@@ -1056,23 +1065,23 @@ export const EquipmentTable = React.memo(({
                         </div>
                         <div className={`px-4 py-2 flex items-center ${colAlign.status}`}>
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
-                            {item.status}
+                            {statusLabel(item.status)}
                           </span>
                         </div>
-                        <div className={`px-2 py-2 flex items-center justify-center text-center ${colAlign.abreise}`} title={item.erst_abreisetag_gepackt ? 'Erst am Abreisetag packen' : ''}>
+                        <div className={`px-2 py-2 flex items-center justify-center text-center ${colAlign.abreise}`} title={item.erst_abreisetag_gepackt ? te('abreiseOnly') : ''}>
                           {item.erst_abreisetag_gepackt ? (
-                            <span className="inline-flex items-center rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-xs">Abr.</span>
+                            <span className="inline-flex items-center rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-xs">{te('abreiseShort')}</span>
                           ) : (
                             <span className="w-6 block" />
                           )}
                         </div>
                         <div className={`px-4 py-2 text-sm flex items-center ${colAlign.gepacktFuer}`}>
                           {item.mitreisenden_typ === 'pauschal' ? (
-                            <span title="Pauschal">📦 Pauschal</span>
+                            <span title={tmt('pauschal.title')}>{tmt('pauschal.label')}</span>
                           ) : item.mitreisenden_typ === 'alle' ? (
-                            <span title="Für alle">👥 Alle</span>
+                            <span title={tmt('alle.title')}>{tmt('alle.label')}</span>
                           ) : (
-                            <span title="Individuell">👤 Individuell</span>
+                            <span title={tmt('ausgewaehlte.title')}>{tmt('ausgewaehlte.label')}</span>
                           )}
                         </div>
                         <div className={`px-4 py-2 text-sm text-muted-foreground max-w-[320px] truncate flex items-center ${colAlign.details}`} title={item.details || ''}>
@@ -1126,7 +1135,7 @@ export const EquipmentTable = React.memo(({
                           {!readOnly && (
                           <DropdownMenu open={openMenuId === item.id} onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}>
                             <DropdownMenuTrigger asChild>
-                              <Button aria-label={`Weitere Aktionen für ${item.was}`} variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
+                              <Button aria-label={te('moreActionsFor', { name: item.was })} variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
                                 <MoreVertical className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -1138,7 +1147,7 @@ export const EquipmentTable = React.memo(({
                                 }}
                               >
                                 <Pencil className="h-4 w-4 mr-2" />
-                                Bearbeiten
+                                {tc('edit')}
                               </DropdownMenuItem>
                               {onAddFaelligkeit && (
                                 <DropdownMenuItem
@@ -1149,8 +1158,8 @@ export const EquipmentTable = React.memo(({
                                 >
                                   <Wrench className="h-4 w-4 mr-2" />
                                   {faelligkeitIdByEquipmentId?.has(item.id)
-                                    ? 'Wartung bearbeiten'
-                                    : 'Wartung anlegen'}
+                                    ? te('editWartung')
+                                    : te('addWartung')}
                                 </DropdownMenuItem>
                               )}
                               {onReplace && item.status !== 'Ausgemustert' && (
@@ -1161,7 +1170,7 @@ export const EquipmentTable = React.memo(({
                                   }}
                                 >
                                   <RefreshCw className="h-4 w-4 mr-2" />
-                                  Ersetzen
+                                  {te('replace')}
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem
@@ -1172,7 +1181,7 @@ export const EquipmentTable = React.memo(({
                                 className="text-destructive"
                               >
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Löschen
+                                {tc('delete')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -1223,7 +1232,7 @@ export const EquipmentTable = React.memo(({
                     }}
                   >
                     <Pencil className="h-4 w-4 mr-2" />
-                    Bearbeiten
+                    {tc('edit')}
                   </button>
                   {onAddFaelligkeit && (
                     <button
@@ -1237,8 +1246,8 @@ export const EquipmentTable = React.memo(({
                     >
                       <Wrench className="h-4 w-4 mr-2" />
                       {faelligkeitIdByEquipmentId?.has(longPressMenuItem.id)
-                        ? 'Wartung bearbeiten'
-                        : 'Wartung anlegen'}
+                        ? te('editWartung')
+                        : te('addWartung')}
                     </button>
                   )}
                   {onReplace && longPressMenuItem.status !== 'Ausgemustert' && (
@@ -1252,7 +1261,7 @@ export const EquipmentTable = React.memo(({
                       }}
                     >
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      Ersetzen
+                      {te('replace')}
                     </button>
                   )}
                   <button
@@ -1265,7 +1274,7 @@ export const EquipmentTable = React.memo(({
                     }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Löschen
+                    {tc('delete')}
                   </button>
                 </div>
               </>

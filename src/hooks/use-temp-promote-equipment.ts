@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
   Category,
@@ -90,6 +91,9 @@ export function useTempPromoteEquipment(opts?: {
   const { mutate } = useOptimisticMutation()
   const onCompleted = opts?.onCompleted
 
+  const t = useTranslations('packliste.tempPromote')
+  const tc = useTranslations('common')
+  const tv = useTranslations('equipment.form.validation')
   const [suggestion, setSuggestion] = useState<SmartSuggestion | null>(null)
   const [form, setForm] = useState<EquipmentFormValues>(createDefaultEquipmentFormValues())
   const [hints, setHints] = useState<TempPromotePrefillHint[]>([])
@@ -222,7 +226,7 @@ export function useTempPromoteEquipment(opts?: {
       const was = String(next.payload.was ?? '').trim()
       const kategorieId = String(next.payload.kategorie_id ?? '').trim()
       if (!was || !kategorieId) {
-        alert('Vorschlag unvollständig – Name oder Kategorie fehlt.')
+        alert(t('incomplete'))
         return false
       }
 
@@ -283,7 +287,7 @@ export function useTempPromoteEquipment(opts?: {
         setOpeningId(null)
       }
     },
-    [ensureEquipmentCatalog]
+    [ensureEquipmentCatalog, t]
   )
 
   const openForSuggestionId = useCallback(
@@ -298,14 +302,14 @@ export function useTempPromoteEquipment(opts?: {
         const json = (await res.json()) as ApiResponse<SmartSuggestion[]>
         const one = json.success && json.data?.[0] ? json.data[0] : null
         if (!one || one.kind !== 'temp_promote') {
-          alert(json.error || 'Vorschlag nicht gefunden.')
+          alert(json.error || t('notFound'))
           return false
         }
         handedOff = true
         return await openForSuggestion(one)
       } catch (error) {
         console.error('temp-promote load failed:', error)
-        alert('Vorschlag konnte nicht geladen werden.')
+        alert(t('loadFailed'))
         return false
       } finally {
         if (!handedOff) {
@@ -314,14 +318,14 @@ export function useTempPromoteEquipment(opts?: {
         }
       }
     },
-    [openForSuggestion]
+    [openForSuggestion, t]
   )
 
   const save = useCallback(async () => {
     if (!suggestion) return
     const validationError = getEquipmentFormValidationError(form)
     if (validationError) {
-      alert(validationError)
+      alert(tv(validationError))
       return
     }
 
@@ -344,7 +348,7 @@ export function useTempPromoteEquipment(opts?: {
         },
       })
       if (!result.ok && !result.queued) {
-        alert('Fehler beim Speichern' + (result.error ? `: ${result.error}` : ''))
+        alert(result.error ? tc('withDetail', { message: tc('saveError'), detail: result.error }) : tc('saveError'))
         return
       }
       if (result.queued) {
@@ -355,19 +359,18 @@ export function useTempPromoteEquipment(opts?: {
       const accept = await postSmartSuggestionAction(suggestion.id, 'accept')
       if (!accept.ok) {
         alert(
-          accept.error ||
-            'Ausrüstung gespeichert, aber Vorschlag konnte nicht als erledigt markiert werden.'
+          accept.error || t('acceptFailed')
         )
       }
       close(false)
       await onCompleted?.()
     } catch (error) {
       console.error('Failed to save equipment from temp_promote:', error)
-      alert('Fehler beim Speichern')
+      alert(tc('saveError'))
     } finally {
       setSaving(false)
     }
-  }, [suggestion, form, replaceTempInFuturePacklists, mutate, close, onCompleted])
+  }, [suggestion, form, replaceTempInFuturePacklists, mutate, close, onCompleted, t, tc, tv])
 
   const dialogState: TempPromoteEquipmentDialogState = {
     open,

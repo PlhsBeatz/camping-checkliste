@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -25,6 +26,8 @@ export function BulkSelectionBar({
   onEdit,
   onDelete,
 }: BulkSelectionBarProps) {
+  const t = useTranslations('packliste.selection')
+  const tc = useTranslations('common')
   const hasSelection = count > 0
 
   return (
@@ -36,17 +39,15 @@ export function BulkSelectionBar({
           size="icon"
           onClick={onCancel}
           className="shrink-0"
-          aria-label="Auswahl beenden"
+          aria-label={t('end')}
         >
           <X className="h-5 w-5" />
         </Button>
         <span className="flex-1 text-sm font-medium truncate min-w-0">
           {hasSelection ? (
-            <>
-              {count} {count === 1 ? 'Eintrag' : 'Einträge'}
-            </>
+            t('count', { count })
           ) : (
-            <span className="text-muted-foreground">Einträge auswählen</span>
+            <span className="text-muted-foreground">{t('select')}</span>
           )}
         </span>
         <Button
@@ -58,7 +59,7 @@ export function BulkSelectionBar({
           className={cn('shrink-0 gap-1 px-2 sm:px-3', !onEdit && 'hidden')}
         >
           <Edit2 className="h-4 w-4" />
-          <span className="hidden sm:inline">Bearbeiten</span>
+          <span className="hidden sm:inline">{tc('edit')}</span>
         </Button>
         {onAssign && (
           <Button
@@ -69,7 +70,7 @@ export function BulkSelectionBar({
             className="shrink-0 gap-1 px-2 sm:px-3 bg-primary hover:bg-primary/90 text-white"
           >
             <Users className="h-4 w-4" />
-            <span className="hidden xs:inline sm:inline">Zuordnen</span>
+            <span className="hidden xs:inline sm:inline">{t('assign')}</span>
           </Button>
         )}
         {onDelete && (
@@ -81,7 +82,7 @@ export function BulkSelectionBar({
                 size="icon"
                 className="shrink-0"
                 disabled={!hasSelection}
-                aria-label="Weitere Aktionen"
+                aria-label={tc('moreActions')}
               >
                 <MoreVertical className="h-5 w-5" />
               </Button>
@@ -92,7 +93,7 @@ export function BulkSelectionBar({
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                {count} {count === 1 ? 'Eintrag' : 'Einträge'} löschen
+                {t('deleteCount', { count })}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

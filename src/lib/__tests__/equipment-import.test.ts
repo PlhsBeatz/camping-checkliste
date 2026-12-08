@@ -100,8 +100,8 @@ describe('equipment-import: Prüfung und Request', () => {
   it('prüft Zeilen und legt fehlende Struktur an statt Fehler', () => {
     const { preview, payload } = resolveImport(rows, maps, ctx(), 'test.xlsx')
     expect(preview.map((p) => p.state)).toEqual(['skip', 'new', 'error', 'error'])
-    expect(preview[2]!.messages).toContain('Gegenstand fehlt')
-    expect(preview[3]!.messages[0]).toMatch(/Gewicht/)
+    expect(preview[2]!.messages).toContainEqual({ code: 'wasMissing' })
+    expect(preview[3]!.messages[0]!.code).toBe('weightInvalid')
     // „Schuhe“ in vorhandener HK „Persönlich“, „Grillen“ in neuer HK „Draußen“
     expect(payload.newKategorien.map((k) => k.titel)).toEqual(['Schuhe', 'Grillen'])
     expect(payload.newHauptkategorien).toEqual([{ titel: 'Draußen' }])
@@ -129,6 +129,6 @@ describe('equipment-import: Prüfung und Request', () => {
     )
     expect(preview[0]!.state).toBe('new')
     expect(payload.newTags).toEqual([])
-    expect(preview[1]!.warnings.join()).toMatch(/Strand/)
+    expect(preview[1]!.warnings).toContainEqual({ code: 'tagUnknown', value: 'Strand' })
   })
 })

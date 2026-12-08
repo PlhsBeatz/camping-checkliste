@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import type { ApiResponse } from '@/lib/api-types'
 import type { EquipmentItem } from '@/lib/db/types'
+import { formatList } from '@/lib/i18n/format'
 import {
   formatXorChoice,
   type AlternativeGroup,
@@ -31,6 +33,7 @@ export const EquipmentAlternativeEditor = forwardRef<
   { currentItem, equipmentItems, groups, canEdit, onGroupsChange },
   ref
 ) {
+  const t = useTranslations('equipment.alternative')
   const [query, setQuery] = useState('')
   const [otherIds, setOtherIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -71,10 +74,10 @@ export const EquipmentAlternativeEditor = forwardRef<
       const otherNames = otherIds
         .map((id) => equipmentItems.find((e) => e.id === id)?.was)
         .filter(Boolean) as string[]
-      const titel =
-        otherNames.length === 1
-          ? `${currentItem.was} oder ${otherNames[0]}`
-          : `${currentItem.was} oder ${otherNames.join(' und ')}`
+      const titel = t('groupTitle', {
+        item: currentItem.was,
+        others: formatList(otherNames),
+      })
       const res = await fetch('/api/packing-alternatives', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -82,7 +85,7 @@ export const EquipmentAlternativeEditor = forwardRef<
       })
       const json = (await res.json()) as ApiResponse<AlternativeGroup>
       if (!json.success || !json.data) {
-        alert(json.error ?? 'Alternative konnte nicht gespeichert werden')
+        alert(json.error ?? t('saveFailed'))
         return false
       }
       onGroupsChange([...groups, json.data])
@@ -91,12 +94,12 @@ export const EquipmentAlternativeEditor = forwardRef<
       setExpanded(true)
       return true
     } catch {
-      alert('Alternative konnte nicht gespeichert werden')
+      alert(t('saveFailed'))
       return false
     } finally {
       setSaving(false)
     }
-  }, [otherIds, saving, currentItem, equipmentItems, groups, onGroupsChange])
+  }, [otherIds, saving, currentItem, equipmentItems, groups, onGroupsChange, t])
 
   useImperativeHandle(ref, () => ({ savePending: () => save() }), [save])
 
@@ -108,7 +111,7 @@ export const EquipmentAlternativeEditor = forwardRef<
     })
     const json = (await res.json()) as ApiResponse<unknown>
     if (!json.success) {
-      alert(json.error ?? 'Gruppe konnte nicht gelöscht werden')
+      alert(json.error ?? t('groupDeleteFailed'))
       return
     }
     onGroupsChange(groups.filter((g) => g.id !== groupId))
@@ -117,7 +120,7 @@ export const EquipmentAlternativeEditor = forwardRef<
   const summary =
     groups.length > 0
       ? groups.map((g) => g.titel?.trim() || formatXorChoice(g.options)).join(' · ')
-      : 'optional'
+      : t('optional')
 
   return (
     <Collapsible
@@ -136,8 +139,8 @@ export const EquipmentAlternativeEditor = forwardRef<
             ) : (
               <ChevronRight className="h-4 w-4 flex-shrink-0" />
             )}
-            <span className="text-sm font-medium">Entweder-oder</span>
-            <span className="text-xs text-muted-foreground truncate">· {summary}</span>
+            <span className="text-sm font-medium">{t('title')}</span>
+            <span className="text-xs text-muted-foreground truncate">{t('summary', { summary })}</span>
           </span>
         </button>
       </CollapsibleTrigger>
@@ -156,7 +159,7 @@ export const EquipmentAlternativeEditor = forwardRef<
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 shrink-0"
-                      aria-label="Alternative löschen"
+                      aria-label={t('delete')}
                       onClick={() => void removeGroup(g.id)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -167,15 +170,14 @@ export const EquipmentAlternativeEditor = forwardRef<
             </ul>
           ) : (
             <p className="text-muted-foreground text-xs">
-              Noch keine Alternative. Du kannst z. B. „{currentItem.was}“ gegen ein oder mehrere
-              andere Teile hinterlegen (Sofa und Hocker als eine Seite).
+              {t('empty', { name: currentItem.was })}
             </p>
           )}
 
           {canEdit && (
             <div className="space-y-2 pt-1">
               <Label htmlFor="alt-search" className="text-xs">
-                Andere Seite wählen (ein oder mehrere Gegenstände)
+                {t('pickOther')}
               </Label>
               {selected.length > 0 && (
                 <div className="flex flex-wrap gap-1">
@@ -188,7 +190,7 @@ export const EquipmentAlternativeEditor = forwardRef<
                       <button
                         type="button"
                         className="text-muted-foreground hover:text-foreground"
-                        aria-label={`${e.was} entfernen`}
+                        aria-label={t('removeItem', { name: e.was })}
                         onClick={() => setOtherIds((prev) => prev.filter((id) => id !== e.id))}
                       >
                         <X className="h-3 w-3" />
@@ -201,7 +203,7 @@ export const EquipmentAlternativeEditor = forwardRef<
                 id="alt-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Namen suchen…"
+                placeholder={t('searchPlaceholder')}
                 className="h-8 text-sm"
               />
               {hits.length > 0 && (
@@ -221,7 +223,7 @@ export const EquipmentAlternativeEditor = forwardRef<
               )}
               {otherIds.length > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Wird mit „Aktualisieren“ gespeichert, oder direkt hier:
+                  {t('saveHint')}
                 </p>
               ) : null}
               <Button
@@ -231,7 +233,7 @@ export const EquipmentAlternativeEditor = forwardRef<
                 disabled={otherIds.length === 0 || saving}
                 onClick={() => void save()}
               >
-                {saving ? 'Speichert…' : 'Alternative anlegen'}
+                {saving ? t('saving') : t('create')}
               </Button>
             </div>
           )}

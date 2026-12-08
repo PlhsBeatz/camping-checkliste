@@ -11,6 +11,7 @@ import { BrandFab } from '@/components/brand-fab'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   EquipmentItem,
 } from '@/lib/db/types'
@@ -78,6 +79,13 @@ import { EquipmentImportWizard } from '@/components/equipment/import/equipment-i
 import { Label } from '@/components/ui/label'
 
 function AusruestungPageContent() {
+  const t = useTranslations('ausruestung')
+  const tv = useTranslations('equipment.form.validation')
+  const tf = useTranslations('equipment.form')
+  const tAlt = useTranslations('equipment.alternative')
+  const tc = useTranslations('common')
+  const withDetail = (message: string, detail?: string | null) =>
+    detail ? tc('withDetail', { message, detail }) : message
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -223,8 +231,8 @@ function AusruestungPageContent() {
     ) {
       return null
     }
-    return `Angelegt ${formatted}`
-  }, [ageNeighbors, categories, editingItem, formData.anschaffungsdatum, formData.kategorie_id, formData.was])
+    return t('angelegt', { date: formatted })
+  }, [ageNeighbors, categories, editingItem, formData.anschaffungsdatum, formData.kategorie_id, formData.was, t])
 
   // Bearbeitung: Bei nicht-⭐-Mitreisenden in der Auswahl Bereich automatisch aufklappen
   useEffect(() => {
@@ -379,7 +387,7 @@ function AusruestungPageContent() {
         payload,
       })
       if (!result.ok && !result.queued) {
-        alert('Fehler beim Ersetzen' + (result.error ? `: ${result.error}` : ''))
+        alert(withDetail(tc('replaceError'), result.error))
         return
       }
       if (result.queued) {
@@ -401,7 +409,7 @@ function AusruestungPageContent() {
           successor,
         ])
         showQueuedToast({
-          description: 'Ersetzen wird synchronisiert, sobald die Verbindung wieder steht.',
+          description: t('replaceQueued'),
         })
       } else {
         await refreshEquipmentList()
@@ -412,7 +420,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to replace equipment:', error)
-      alert('Fehler beim Ersetzen')
+      alert(tc('replaceError'))
     } finally {
       setIsSaving(false)
     }
@@ -421,7 +429,7 @@ function AusruestungPageContent() {
   const handleSaveEquipment = async () => {
     const validationError = getEquipmentFormValidationError(formData)
     if (validationError) {
-      alert(validationError)
+      alert(tv(validationError))
       return
     }
 
@@ -449,7 +457,7 @@ function AusruestungPageContent() {
         payload: { id: clientId, ...buildEquipmentApiPayload(formData) },
       })
       if (!result.ok && !result.queued) {
-        alert('Fehler beim Speichern' + (result.error ? `: ${result.error}` : ''))
+        alert(withDetail(tc('saveError'), result.error))
         return
       }
       if (result.queued) {
@@ -465,7 +473,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to save equipment:', error)
-      alert('Fehler beim Speichern')
+      alert(tc('saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -490,7 +498,7 @@ function AusruestungPageContent() {
         payload,
       })
       if (!result.ok && !result.queued) {
-        alert('Fehler beim Aktualisieren' + (result.error ? `: ${result.error}` : ''))
+        alert(withDetail(tc('updateError'), result.error))
         return
       }
       if (result.queued) {
@@ -516,7 +524,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to update equipment:', error)
-      alert('Fehler beim Aktualisieren')
+      alert(tc('updateError'))
     } finally {
       setIsSaving(false)
     }
@@ -526,7 +534,7 @@ function AusruestungPageContent() {
     if (!editingItem) return
     const validationError = getEquipmentFormValidationError(formData)
     if (validationError) {
-      alert(validationError)
+      alert(tv(validationError))
       return
     }
 
@@ -561,14 +569,14 @@ function AusruestungPageContent() {
         key: equipmentId,
       })
       if (!result.ok && !result.queued) {
-        alert('Fehler beim Löschen des Gegenstands' + (result.error ? `: ${result.error}` : ''))
+        alert(withDetail(t('deleteItemError'), result.error))
         return
       }
       await syncEquipmentSnapshot(equipmentItems.filter((item) => item.id !== equipmentId))
       if (result.queued) showQueuedToast()
     } catch (error) {
       console.error('Failed to delete equipment:', error)
-      alert('Fehler beim Löschen des Gegenstands')
+      alert(t('deleteItemError'))
     } finally {
       setIsDeleting(false)
     }
@@ -584,7 +592,7 @@ function AusruestungPageContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!json.success) {
-        alert(json.error ?? 'Gruppe konnte nicht gelöscht werden')
+        alert(json.error ?? tAlt('groupDeleteFailed'))
         return
       }
       setAlternativeGroups((prev) => {
@@ -594,7 +602,7 @@ function AusruestungPageContent() {
       })
       alternativeGroupsLoadedRef.current = true
     } catch {
-      alert('Gruppe konnte nicht gelöscht werden')
+      alert(tAlt('groupDeleteFailed'))
     }
   }
 
@@ -610,7 +618,7 @@ function AusruestungPageContent() {
           variant="ghost"
           size="icon"
           className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-          aria-label="Weitere Aktionen"
+          aria-label={tc('moreActions')}
         >
           <MoreVertical className="h-5 w-5" />
         </Button>
@@ -623,11 +631,11 @@ function AusruestungPageContent() {
             void loadAlternativeGroups()
           }}
         >
-          Entweder-oder-Gruppen
+          {t('altGroups')}
         </DropdownMenuItem>
         {canEditEquipment && (
           <DropdownMenuItem className="cursor-pointer" onSelect={() => setShowImport(true)}>
-            Aus Excel importieren
+            {t('importExcel')}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>
@@ -639,12 +647,12 @@ function AusruestungPageContent() {
       contentClassName="flex flex-col min-h-0 h-dvh"
       containerClassName="flex flex-col flex-1 min-h-0 min-w-0"
     >
-      <PageHeader title="Ausrüstung" actions={headerActions} />
+      <PageHeader title={t('title')} actions={headerActions} />
 
       {/* Equipment Table - füllt verfügbaren Platz, horizontales Scrollen in der Tabelle */}
       <div className="flex-1 min-h-0 min-w-0 mt-4 md:mt-6 overflow-hidden">
         {isLoading ? (
-          <ListSkeleton rows={8} label="Ausrüstung wird geladen" />
+          <ListSkeleton rows={8} label={t('loadingList')} />
         ) : (
           <EquipmentTable
             equipmentItems={equipmentItems}
@@ -684,7 +692,7 @@ function AusruestungPageContent() {
       {canEditEquipment && (
         <BrandFab
           onClick={handleAddEquipment}
-          aria-label="Gegenstand hinzufügen"
+          aria-label={t('addItem')}
         />
       )}
 
@@ -708,12 +716,8 @@ function AusruestungPageContent() {
             weightCopyPromptSettledRef.current = false
           }
         }}
-        title={replacingItem ? `Ersetzen: ${replacingItem.was}` : 'Neuen Gegenstand hinzufügen'}
-        description={
-          replacingItem
-            ? 'Der alte Eintrag wird ausgemustert und mit dem neuen verknüpft. Details und Gewicht bitte neu eintragen.'
-            : undefined
-        }
+        title={replacingItem ? t('replaceTitle', { name: replacingItem.was }) : t('newItem')}
+        description={replacingItem ? t('replaceDescription') : undefined}
         value={formData}
         onChange={setFormData}
         categories={categories}
@@ -728,7 +732,7 @@ function AusruestungPageContent() {
         lifecycleSessionKey={replacingItem ? `replace:${replacingItem.id}` : 'create'}
         onSave={handleSaveEquipment}
         isSaving={isSaving}
-        saveLabel={replacingItem ? 'Ersetzen' : 'Speichern'}
+        saveLabel={replacingItem ? t('replace') : tc('save')}
         footerExtra={
           replacingItem ? (
             <div className="space-y-2">
@@ -740,7 +744,7 @@ function AusruestungPageContent() {
                   className="mt-0.5"
                 />
                 <Label htmlFor="replace-in-templates" className="cursor-pointer text-sm font-normal">
-                  In Packlisten-Vorlagen durch den Nachfolger ersetzen
+                  {t('replaceInTemplates')}
                 </Label>
               </div>
               <div className="flex items-start gap-2 rounded-md border px-3 py-2">
@@ -755,12 +759,9 @@ function AusruestungPageContent() {
                     htmlFor="replace-in-future-packlists"
                     className="cursor-pointer text-sm font-normal"
                   >
-                    Auf zukünftigen Packlisten durch den Nachfolger ersetzen
+                    {t('replaceInFuture')}
                   </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben
-                    unverändert.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('replaceInFutureHint')}</p>
                 </div>
               </div>
             </div>
@@ -769,11 +770,11 @@ function AusruestungPageContent() {
         afterFields={
           <>
             {addCategoryLoading && (
-              <p className="text-xs text-muted-foreground">Kategorie wird vorgeschlagen…</p>
+              <p className="text-xs text-muted-foreground">{t('categorySuggesting')}</p>
             )}
             {!replacingItem && addCategorySuggestion?.duplicate && (
               <p className="text-xs text-amber-800 dark:text-amber-200">
-                Ähnlich zu vorhandener Ausrüstung „{addCategorySuggestion.duplicate.was}“.
+                {tf('similarTo', { name: addCategorySuggestion.duplicate.was })}
               </p>
             )}
             {addCategorySuggestion && !addCategorySuggestion.duplicate && (
@@ -786,16 +787,15 @@ function AusruestungPageContent() {
       <ResponsiveModal
         open={showAlternativeGroupsDialog}
         onOpenChange={setShowAlternativeGroupsDialog}
-        title="Entweder-oder-Gruppen"
-        description="Beim Packen: nur eine Seite wählen."
+        title={t('altGroups')}
+        description={t('altGroupsDescription')}
         contentClassName="max-w-lg"
       >
         {alternativeGroupsLoading ? (
-          <p className="text-sm text-muted-foreground">Gruppen werden geladen…</p>
+          <p className="text-sm text-muted-foreground">{t('groupsLoading')}</p>
         ) : alternativeGroups.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Noch keine Entweder-oder-Gruppen. Sie können eine Gruppe beim Bearbeiten eines
-            Gegenstands anlegen.
+            {t('noGroups')}
           </p>
         ) : (
           <ul className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
@@ -811,7 +811,7 @@ function AusruestungPageContent() {
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 shrink-0"
-                    aria-label="Gruppe löschen"
+                    aria-label={t('deleteGroup')}
                     onClick={() => void handleDeleteAlternativeGroup(g.id)}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -827,11 +827,11 @@ function AusruestungPageContent() {
       <ConfirmDialog
         open={!!deleteEquipmentId}
         onOpenChange={(open) => !open && setDeleteEquipmentId(null)}
-        title="Gegenstand löschen"
+        title={t('deleteItem')}
         description={
           deleteEquipmentTarget
-            ? `Möchten Sie „${deleteEquipmentTarget.was}" wirklich löschen? Der Gegenstand wird auch aus allen Packlisten entfernt.`
-            : 'Möchten Sie diesen Gegenstand wirklich löschen?'
+            ? t('deleteItemConfirmNamed', { name: deleteEquipmentTarget.was })
+            : t('deleteItemConfirm')
         }
         onConfirm={executeDeleteEquipment}
         isLoading={isLoading}
@@ -844,7 +844,7 @@ function AusruestungPageContent() {
           setShowEditDialog(open)
           if (!open) setIndividuelleMitreisendeExtraOffen(false)
         }}
-        title="Gegenstand bearbeiten"
+        title={t('editItem')}
         titleAside={
           editAngelegtHint ? (
             <span className="text-[11px] font-normal text-muted-foreground">{editAngelegtHint}</span>
@@ -909,10 +909,10 @@ function AusruestungPageContent() {
 
           <div className="flex gap-2 pt-4">
             <Button onClick={handleUpdateEquipment} disabled={isSaving} className="flex-1">
-              {isSaving ? 'Speichert...' : 'Aktualisieren'}
+              {isSaving ? tc('saving') : tc('updateSubmit')}
             </Button>
             <Button variant="outline" onClick={() => setShowEditDialog(false)} disabled={isSaving}>
-              Abbrechen
+              {tc('cancel')}
             </Button>
           </div>
         </div>
@@ -924,15 +924,17 @@ function AusruestungPageContent() {
           setShowWeightCopyPrompt(open)
           if (!open) weightCopyPromptSettledRef.current = true
         }}
-        title="Gewicht übernehmen?"
+        title={t('copyWeightTitle')}
         description={
           replacingItem?.einzelgewicht
-            ? `Die Details ähneln dem bisherigen Eintrag. Soll das alte Gewicht (${formatWeightForDisplay(replacingItem.einzelgewicht)} kg) übernommen werden?`
-            : 'Die Details ähneln dem bisherigen Eintrag. Soll das alte Gewicht übernommen werden?'
+            ? t('copyWeightWithValue', {
+                weight: formatWeightForDisplay(replacingItem.einzelgewicht),
+              })
+            : t('copyWeight')
         }
-        confirmLabel="Übernehmen"
-        cancelLabel="Nicht übernehmen"
-        loadingLabel="Übernimmt…"
+        confirmLabel={tc('apply')}
+        cancelLabel={t('dontCopy')}
+        loadingLabel={t('copying')}
         variant="default"
         onConfirm={() => {
           if (!replacingItem?.einzelgewicht) return
@@ -968,11 +970,12 @@ function AusruestungPageContent() {
 }
 
 export default function AusruestungPage() {
+  const tc = useTranslations('common')
   return (
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Laden…
+          {tc('loading')}
         </div>
       }
     >

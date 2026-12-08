@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 /**
  * Ausrüstungsimport (#324) als eigenständiger Assistent – heute aus Ausrüstung → ⋮,
  * später auch im Onboarding eines neuen Tenants nutzbar (funktioniert mit leeren Stammdaten).
@@ -39,7 +40,8 @@ import { useImportProfiles } from '@/hooks/use-import-profiles'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import {
-  DUPLICATE_MODE_LABELS,
+  DUPLICATE_MODES,
+  type ImportIssue,
   EMPTY_VALUE_MAPS,
   IMPORT_MAX_ROWS,
   completeValueMaps,
@@ -89,12 +91,6 @@ function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const STATE_LABEL: Record<PreviewRow['state'], string> = {
-  new: 'Neu',
-  update: 'Aktualisieren',
-  skip: 'Übersprungen',
-  error: 'Fehler',
-}
 const STATE_CLASS: Record<PreviewRow['state'], string> = {
   new: 'bg-primary/10 text-primary',
   update: 'bg-accent-orange/15 text-accent-orange',
@@ -103,6 +99,9 @@ const STATE_CLASS: Record<PreviewRow['state'], string> = {
 }
 
 export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props) {
+  const ti = useTranslations('equipment.import')
+  const tc = useTranslations('common')
+  const issueText = (issue: ImportIssue) => ti(`issue.${issue.code}`, { value: issue.value ?? '' })
   const queryClient = useQueryClient()
   const profiles = useImportProfiles()
   const categoriesQuery = useCategoriesQuery()
@@ -197,11 +196,11 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
 
   const startWith = (t: ParsedTable, source: string, template: boolean) => {
     if (t.rows.length === 0) {
-      toast.error('Keine Datenzeilen gefunden – erste Zeile muss die Überschriften enthalten.')
+      toast.error(ti('noRows'))
       return
     }
     if (t.rows.length > IMPORT_MAX_ROWS) {
-      toast.warning(`Nur die ersten ${IMPORT_MAX_ROWS} Zeilen werden übernommen.`)
+      toast.warning(ti('tooManyRows', { max: IMPORT_MAX_ROWS }))
     }
     setTable(t)
     setQuelle(source)
@@ -218,7 +217,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           : guessColumnTargets(t.headers, stamm.mitreisende)
       if (profile) {
         nextMaps = profile.maps
-        toast.message('Gespeicherte Zuordnung für diese Spalten übernommen')
+        toast.message(ti('profileApplied'))
       }
     }
     setTargets(nextTargets)
@@ -230,7 +229,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
   const onFile = async (file: File | undefined) => {
     if (!file) return
     if (file.size > MAX_FILE_BYTES) {
-      toast.error('Datei zu groß (max. 5 MB)')
+      toast.error(ti('fileTooLarge'))
       return
     }
     setBusy(true)
@@ -241,13 +240,13 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
         const r = await readXlsx(buffer)
         startWith(r.table, file.name, r.isTemplate)
       } else if (/\.xls$/i.test(file.name)) {
-        toast.error('Altes .xls-Format – bitte in Excel als .xlsx speichern.')
+        toast.error(ti('xlsOld'))
       } else {
         const text = decodeCsvBytes(buffer)
         startWith(parseDelimited(text), file.name, false)
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Datei konnte nicht gelesen werden')
+      toast.error(e instanceof Error ? e.message : ti('fileReadFailed'))
     } finally {
       setBusy(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -257,7 +256,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
   const onPaste = () => {
     const text = pasteText.trim()
     if (!text) return
-    startWith(parseDelimited(text, detectDelimiter(text)), 'Eingefügt', false)
+    startWith(parseDelimited(text, detectDelimiter(text)), ti('pasted'), false)
   }
 
   const downloadTemplate = async (prefill: boolean) => {
@@ -274,9 +273,9 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
         },
         prefill ? rows.map((r) => draftToTemplateRow(r, maps, stamm)) : []
       )
-      downloadBlob(blob, prefill ? 'CampCheck-Ausruestung-vorbefuellt.xlsx' : 'CampCheck-Ausruestung-Vorlage.xlsx')
+      downloadBlob(blob, prefill ? ti('prefilledFileName') : ti('templateFileName'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Vorlage konnte nicht erstellt werden')
+      toast.error(e instanceof Error ? e.message : ti('templateFailed'))
     } finally {
       setBusy(false)
     }
@@ -324,7 +323,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
       await invalidateStamm()
       onImported?.()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Import fehlgeschlagen')
+      toast.error(e instanceof Error ? e.message : tc('importFailed'))
     } finally {
       setBusy(false)
     }
@@ -337,14 +336,14 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
         method: 'POST',
       })
       toast.success(
-        `Import rückgängig gemacht: ${r.deleted} entfernt, ${r.restored} zurückgesetzt` +
-          (r.keptInUse > 0 ? ` – ${r.keptInUse} stehen schon auf Packlisten und bleiben` : '')
+        ti('undoDone', { deleted: r.deleted, restored: r.restored }) +
+          (r.keptInUse > 0 ? ti('undoKept', { count: r.keptInUse }) : '')
       )
       await invalidateStamm()
       onImported?.()
       if (result?.importId === importId) close(false)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Rückgängig fehlgeschlagen')
+      toast.error(e instanceof Error ? e.message : ti('undoFailed'))
     } finally {
       setBusy(false)
     }
@@ -360,14 +359,16 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
   }
   const payload = resolved?.payload
   const structureParts = payload
-    ? [
-        [payload.newHauptkategorien.length, 'Hauptkategorie', 'Hauptkategorien'],
-        [payload.newKategorien.length, 'Kategorie', 'Kategorien'],
-        [payload.newTransportmittel.length, 'Transportmittel', 'Transportmittel'],
-        [payload.newTags.length, 'Tag', 'Tags'],
-      ]
-        .filter(([n]) => Number(n) > 0)
-        .map(([n, s, p]) => `${n} ${n === 1 ? s : p}`)
+    ? (
+        [
+          ['hauptkategorien', payload.newHauptkategorien.length],
+          ['kategorien', payload.newKategorien.length],
+          ['transportmittel', payload.newTransportmittel.length],
+          ['tags', payload.newTags.length],
+        ] as const
+      )
+        .filter(([, n]) => n > 0)
+        .map(([key, count]) => ti(`structure.${key}`, { count }))
     : []
   const rowByLine = new Map(rows.map((r) => [r.line, r]))
   const visiblePreview = (onlyProblems
@@ -375,21 +376,14 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
     : preview
   ).slice(0, PREVIEW_LIMIT)
 
-  const title =
-    step === 'source'
-      ? 'Ausrüstung importieren'
-      : step === 'mapping'
-        ? 'Zuordnung'
-        : step === 'preview'
-          ? 'Vorschau'
-          : 'Import abgeschlossen'
+  const title = ti(`title.${step}`)
 
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={close}
       title={title}
-      description={quelle && step !== 'source' ? `Quelle: ${quelle}` : undefined}
+      description={quelle && step !== 'source' ? ti('source', { name: quelle }) : undefined}
       contentClassName="sm:max-w-4xl"
     >
       {step === 'source' && (
@@ -402,8 +396,8 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
               disabled={busy}
             >
               <FileSpreadsheet className="h-5 w-5 text-primary mb-2" aria-hidden />
-              <span className="block font-medium text-sm">Excel-Datei wählen</span>
-              <span className="block text-xs text-muted-foreground">.xlsx, auch CSV</span>
+              <span className="block font-medium text-sm">{ti('pickFile')}</span>
+              <span className="block text-xs text-muted-foreground">{ti('pickFileHint')}</span>
             </button>
             <button
               type="button"
@@ -415,8 +409,8 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
               aria-expanded={pasteOpen}
             >
               <ClipboardPaste className="h-5 w-5 text-primary mb-2" aria-hidden />
-              <span className="block font-medium text-sm">Einfügen</span>
-              <span className="block text-xs text-muted-foreground">aus Excel oder Google Sheets kopiert</span>
+              <span className="block font-medium text-sm">{ti('paste')}</span>
+              <span className="block text-xs text-muted-foreground">{ti('pasteHint')}</span>
             </button>
             <button
               type="button"
@@ -425,8 +419,8 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
               disabled={busy}
             >
               <Download className="h-5 w-5 text-primary mb-2" aria-hidden />
-              <span className="block font-medium text-sm">Vorlage herunterladen</span>
-              <span className="block text-xs text-muted-foreground">mit Auswahllisten deiner Stammdaten</span>
+              <span className="block font-medium text-sm">{ti('downloadTemplate')}</span>
+              <span className="block text-xs text-muted-foreground">{ti('downloadTemplateHint')}</span>
             </button>
           </div>
           <input
@@ -440,28 +434,27 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           />
           {pasteOpen && (
             <div className="space-y-2">
-              <Label htmlFor="import-paste">Zellen inkl. Überschriftenzeile markieren, kopieren und hier einfügen</Label>
+              <Label htmlFor="import-paste">{ti('pasteLabel')}</Label>
               <Textarea
                 id="import-paste"
                 rows={6}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
-                placeholder={'Gegenstand\tKategorie\tGewicht\nTopf\tKüche\t0,8'}
+                placeholder={ti('pastePlaceholder')}
                 className="font-mono text-xs"
               />
               <Button type="button" onClick={onPaste} disabled={!pasteText.trim()}>
-                Übernehmen
+                {tc('apply')}
               </Button>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Die ausgefüllte Vorlage wird beim Import ohne Zuordnung erkannt. Fehlende Kategorien,
-            Transportmittel und Tags werden angelegt. Max. {IMPORT_MAX_ROWS} Zeilen je Import.
+            {ti('sourceHint', { max: IMPORT_MAX_ROWS })}
           </p>
 
           {(importsQuery.data?.length ?? 0) > 0 && (
             <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-brand-heading">Letzte Importe</h3>
+              <h3 className="text-sm font-semibold text-brand-heading">{ti('recentImports')}</h3>
               <ul className="space-y-1.5">
                 {importsQuery.data!.slice(0, 5).map((imp) => (
                   <li
@@ -469,15 +462,21 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                     className="flex items-center gap-3 rounded-xl border border-subtle px-3 py-2 text-sm"
                   >
                     <span className="min-w-0 flex-1 truncate">
-                      {formatDateTime(new Date(`${imp.created_at.replace(' ', 'T')}Z`), {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
+                      {ti('recentLine', {
+                        date: formatDateTime(new Date(`${imp.created_at.replace(' ', 'T')}Z`), {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        }),
+                        source: imp.quelle ? ti('recentSource', { name: imp.quelle }) : '',
+                        created: imp.anzahl_neu,
+                        updated:
+                          imp.anzahl_aktualisiert > 0
+                            ? ti('recentUpdated', { count: imp.anzahl_aktualisiert })
+                            : '',
                       })}
-                      {imp.quelle ? ` · ${imp.quelle}` : ''} · {imp.anzahl_neu} neu
-                      {imp.anzahl_aktualisiert > 0 ? `, ${imp.anzahl_aktualisiert} aktualisiert` : ''}
                     </span>
                     {imp.rueckgaengig_am ? (
-                      <span className="text-xs text-muted-foreground">rückgängig gemacht</span>
+                      <span className="text-xs text-muted-foreground">{ti('undone')}</span>
                     ) : (
                       <Button
                         type="button"
@@ -487,7 +486,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                         onClick={() => void undo(imp.id)}
                       >
                         <Undo2 className="h-4 w-4 mr-1.5" aria-hidden />
-                        Rückgängig
+                        {tc('undo')}
                       </Button>
                     )}
                   </li>
@@ -519,20 +518,20 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
               onCheckedChange={(v) => setRememberProfile(Boolean(v))}
             />
             <Label htmlFor="import-remember" className="text-sm font-normal">
-              Zuordnung für Dateien mit diesen Spalten merken
+              {ti('rememberProfile')}
             </Label>
           </div>
           <div className="flex flex-wrap gap-2 justify-between">
             <Button type="button" variant="ghost" onClick={reset}>
-              Zurück
+              {ti('back')}
             </Button>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={busy} onClick={() => void downloadTemplate(true)}>
                 <Download className="h-4 w-4 mr-2" aria-hidden />
-                In Vorlage übernehmen
+                {ti('toTemplate')}
               </Button>
               <Button type="button" onClick={goPreview} disabled={!fields.has('was')}>
-                Weiter zur Vorschau
+                {ti('toPreview')}
               </Button>
             </div>
           </div>
@@ -544,16 +543,19 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           <div className="flex flex-wrap gap-2 text-xs">
             {(['new', 'update', 'skip', 'error'] as const).map((s) => (
               <span key={s} className={cn('rounded-full px-2.5 py-1 font-medium', STATE_CLASS[s])}>
-                {counts[s]} {STATE_LABEL[s]}
+                {ti('stateCount', { count: counts[s], label: ti(`state.${s}`) })}
               </span>
             ))}
           </div>
           {structureParts.length > 0 && (
             <p className="text-sm">
-              Wird neu angelegt: <strong>{structureParts.join(', ')}</strong>
+              {ti.rich('willCreate', {
+                list: structureParts.join(', '),
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
               {payload!.newTransportmittel.length > 0 && (
                 <span className="block text-xs text-muted-foreground">
-                  Neue Transportmittel bekommen Platzhalter-Gewichte – bitte danach in den Stammdaten ergänzen.
+                  {ti('newTransportHint')}
                 </span>
               )}
             </p>
@@ -563,16 +565,16 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
             {counts.dup > 0 && (
               <div className="space-y-1">
                 <Label htmlFor="import-dup" className="text-xs text-muted-foreground">
-                  Bereits vorhanden ({counts.dup})
+                  {ti('existing', { count: counts.dup })}
                 </Label>
                 <Select value={duplicateMode} onValueChange={(v) => setDuplicateMode(v as DuplicateMode)}>
                   <SelectTrigger id="import-dup" className="h-9 w-44">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(Object.keys(DUPLICATE_MODE_LABELS) as DuplicateMode[]).map((m) => (
+                    {DUPLICATE_MODES.map((m) => (
                       <SelectItem key={m} value={m}>
-                        {DUPLICATE_MODE_LABELS[m]}
+                        {ti(`duplicateMode.${m}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -587,7 +589,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                   onCheckedChange={(v) => setCreateMissingTags(Boolean(v))}
                 />
                 <Label htmlFor="import-tags" className="text-sm font-normal">
-                  Fehlende Tags anlegen
+                  {ti('createMissingTags')}
                 </Label>
               </div>
             )}
@@ -598,22 +600,22 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                 onCheckedChange={(v) => setOnlyProblems(Boolean(v))}
               />
               <Label htmlFor="import-problems" className="text-sm font-normal">
-                Nur Zeilen mit Hinweisen
+                {ti('onlyProblems')}
               </Label>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-subtle" role="region" aria-label="Vorschau" tabIndex={0}>
+          <div className="overflow-x-auto rounded-xl border border-subtle" role="region" aria-label={ti('previewLabel')} tabIndex={0}>
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-2 text-left font-medium w-10">Z.</th>
-                  <th className="px-2 py-2 text-left font-medium">Status</th>
-                  <th className="px-2 py-2 text-left font-medium min-w-[12rem]">Gegenstand</th>
-                  <th className="px-2 py-2 text-left font-medium min-w-[10rem]">Kategorie</th>
-                  <th className="px-2 py-2 text-left font-medium w-24">Gewicht</th>
-                  <th className="px-2 py-2 text-left font-medium w-20">Anzahl</th>
-                  <th className="px-2 py-2 text-left font-medium min-w-[12rem]">Hinweise</th>
+                  <th className="px-2 py-2 text-left font-medium w-10">{ti('col.line')}</th>
+                  <th className="px-2 py-2 text-left font-medium">{ti('col.status')}</th>
+                  <th className="px-2 py-2 text-left font-medium min-w-[12rem]">{ti('col.was')}</th>
+                  <th className="px-2 py-2 text-left font-medium min-w-[10rem]">{ti('col.kategorie')}</th>
+                  <th className="px-2 py-2 text-left font-medium w-24">{ti('col.gewicht')}</th>
+                  <th className="px-2 py-2 text-left font-medium w-20">{ti('col.anzahl')}</th>
+                  <th className="px-2 py-2 text-left font-medium min-w-[12rem]">{ti('col.hinweise')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -628,20 +630,20 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                             value={rowModes[p.line] ?? duplicateMode}
                             onValueChange={(v) => setRowModes((m) => ({ ...m, [p.line]: v as DuplicateMode }))}
                           >
-                            <SelectTrigger className="h-8 w-36 text-xs" aria-label={`Dublette in Zeile ${p.line}`}>
+                            <SelectTrigger className="h-8 w-36 text-xs" aria-label={ti('duplicateInLine', { line: p.line })}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {(Object.keys(DUPLICATE_MODE_LABELS) as DuplicateMode[]).map((m) => (
+                              {DUPLICATE_MODES.map((m) => (
                                 <SelectItem key={m} value={m}>
-                                  {DUPLICATE_MODE_LABELS[m]}
+                                  {ti(`duplicateMode.${m}`)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         ) : (
                           <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', STATE_CLASS[p.state])}>
-                            {STATE_LABEL[p.state]}
+                            {ti(`state.${p.state}`)}
                           </span>
                         )}
                       </td>
@@ -650,7 +652,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                           className="h-8"
                           value={r.was}
                           onChange={(e) => editRow(p.line, { was: e.target.value })}
-                          aria-label={`Gegenstand, Zeile ${p.line}`}
+                          aria-label={ti('cellLabel', { column: ti('col.was'), line: p.line })}
                         />
                       </td>
                       <td className="px-2 py-1.5">
@@ -658,10 +660,12 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                           className="h-8"
                           value={r.kategorie || r.hauptkategorie}
                           onChange={(e) => editRow(p.line, { kategorie: e.target.value })}
-                          aria-label={`Kategorie, Zeile ${p.line}`}
+                          aria-label={ti('cellLabel', { column: ti('col.kategorie'), line: p.line })}
                           disabled={!fields.has('kategorie')}
                         />
-                        <span className="block text-[11px] text-muted-foreground truncate mt-0.5">{p.kategorieLabel}</span>
+                        <span className="block text-[11px] text-muted-foreground truncate mt-0.5">
+                          {p.kategorieNeu ? ti('kategorieNeu', { label: p.kategorieLabel }) : p.kategorieLabel}
+                        </span>
                       </td>
                       <td className="px-2 py-1.5">
                         <Input
@@ -669,7 +673,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                           inputMode="decimal"
                           value={r.einzelgewicht}
                           onChange={(e) => editRow(p.line, { einzelgewicht: e.target.value })}
-                          aria-label={`Gewicht, Zeile ${p.line}`}
+                          aria-label={ti('cellLabel', { column: ti('col.gewicht'), line: p.line })}
                           disabled={!fields.has('einzelgewicht')}
                         />
                       </td>
@@ -679,20 +683,23 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                           inputMode="numeric"
                           value={r.standard_anzahl}
                           onChange={(e) => editRow(p.line, { standard_anzahl: e.target.value })}
-                          aria-label={`Anzahl, Zeile ${p.line}`}
+                          aria-label={ti('cellLabel', { column: ti('col.anzahl'), line: p.line })}
                           disabled={!fields.has('standard_anzahl')}
                         />
                       </td>
                       <td className="px-2 py-1.5 text-xs">
                         {p.messages.map((m) => (
-                          <span key={m} className={cn('block', p.state === 'error' ? 'text-destructive-text' : 'text-muted-foreground')}>
-                            {m}
+                          <span
+                            key={`${m.code}:${m.value ?? ''}`}
+                            className={cn('block', p.state === 'error' ? 'text-destructive-text' : 'text-muted-foreground')}
+                          >
+                            {issueText(m)}
                           </span>
                         ))}
                         {p.warnings.map((w) => (
-                          <span key={w} className="flex items-start gap-1 text-accent-orange">
+                          <span key={`${w.code}:${w.value ?? ''}`} className="flex items-start gap-1 text-accent-orange">
                             <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" aria-hidden />
-                            {w}
+                            {issueText(w)}
                           </span>
                         ))}
                       </td>
@@ -704,16 +711,16 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           </div>
           {preview.length > PREVIEW_LIMIT && (
             <p className="text-xs text-muted-foreground">
-              Angezeigt werden {PREVIEW_LIMIT} von {preview.length} Zeilen – importiert werden alle.
+              {ti('previewLimit', { shown: PREVIEW_LIMIT, total: preview.length })}
             </p>
           )}
 
           <div className="flex flex-wrap gap-2 justify-between">
             <Button type="button" variant="ghost" onClick={() => (isTemplate ? reset() : setStep('mapping'))}>
-              Zurück
+              {ti('back')}
             </Button>
             <Button type="button" onClick={() => void runImport()} disabled={busy || counts.new + counts.update === 0}>
-              {counts.new + counts.update} {counts.new + counts.update === 1 ? 'Gegenstand' : 'Gegenstände'} importieren
+              {ti('runImport', { count: counts.new + counts.update })}
             </Button>
           </div>
         </div>
@@ -725,20 +732,26 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
             <CheckCircle2 className="h-6 w-6 text-primary shrink-0" aria-hidden />
             <div className="space-y-1 text-sm">
               <p className="font-medium">
-                {result.created} neu angelegt
-                {result.updated > 0 ? `, ${result.updated} aktualisiert` : ''}.
+                {ti('doneCreated', {
+                  created: result.created,
+                  updated: result.updated > 0 ? ti('doneUpdated', { count: result.updated }) : '',
+                })}
               </p>
               {result.newKategorien + result.newHauptkategorien + result.newTransportmittel + result.newTags > 0 && (
                 <p className="text-muted-foreground">
-                  Neu in den Stammdaten:{' '}
-                  {[
-                    result.newHauptkategorien && `${result.newHauptkategorien} Hauptkategorien`,
-                    result.newKategorien && `${result.newKategorien} Kategorien`,
-                    result.newTransportmittel && `${result.newTransportmittel} Transportmittel`,
-                    result.newTags && `${result.newTags} Tags`,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+                  {ti('doneStructure', {
+                    list: (
+                      [
+                        ['hauptkategorien', result.newHauptkategorien],
+                        ['kategorien', result.newKategorien],
+                        ['transportmittel', result.newTransportmittel],
+                        ['tags', result.newTags],
+                      ] as const
+                    )
+                      .filter(([, n]) => n > 0)
+                      .map(([key, count]) => ti(`structure.${key}`, { count }))
+                      .join(', '),
+                  })}
                 </p>
               )}
             </div>
@@ -746,10 +759,10 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           <div className="flex flex-wrap gap-2 justify-between">
             <Button type="button" variant="outline" disabled={busy} onClick={() => void undo(result.importId)}>
               <Undo2 className="h-4 w-4 mr-2" aria-hidden />
-              Import rückgängig machen
+              {ti('undoImport')}
             </Button>
             <Button type="button" onClick={() => close(false)}>
-              Fertig
+              {tc('done')}
             </Button>
           </div>
         </div>

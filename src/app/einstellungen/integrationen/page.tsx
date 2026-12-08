@@ -290,7 +290,7 @@ export default function IntegrationenPage() {
         setCreatedToken(json.data.token)
         await loadData()
       } else {
-        setMessage(json.error ?? ti('createFailed'))
+        setMessage(json.error ?? tc('createError'))
       }
     } catch {
       setMessage(ti('tokenCreateFailed'))
@@ -330,7 +330,7 @@ export default function IntegrationenPage() {
         setCreatedWebhookSecret(json.data.signing_secret)
         await loadData()
       } else {
-        setMessage(json.error ?? ti('createFailed'))
+        setMessage(json.error ?? tc('createError'))
       }
     } catch {
       setMessage(ti('webhookCreateFailed'))
@@ -408,7 +408,7 @@ export default function IntegrationenPage() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setDetailToken(t)}>
           <Eye className="h-4 w-4 mr-2" />
-          {ti('details')}
+          {tc('details')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -431,7 +431,7 @@ export default function IntegrationenPage() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setDetailWebhook(wh)}>
           <Eye className="h-4 w-4 mr-2" />
-          {ti('details')}
+          {tc('details')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => testWebhook(wh.id)} disabled={busy || !wh.enabled}>
           <Send className="h-4 w-4 mr-2" />
@@ -441,12 +441,12 @@ export default function IntegrationenPage() {
           {wh.enabled ? (
             <>
               <PowerOff className="h-4 w-4 mr-2" />
-              {ti('disable')}
+              {tc('disable')}
             </>
           ) : (
             <>
               <Power className="h-4 w-4 mr-2" />
-              {ti('enable')}
+              {tc('enable')}
             </>
           )}
         </DropdownMenuItem>
@@ -579,7 +579,7 @@ export default function IntegrationenPage() {
                         </div>
                         <pre className="text-xs bg-slate-950 text-slate-50 rounded-lg p-3 overflow-auto max-h-96">
                           {previewLoading
-                            ? ti('loading')
+                            ? tc('loading')
                             : previewJson ?? ti('noData')}
                         </pre>
                         <p className="text-xs text-muted-foreground">
@@ -690,7 +690,7 @@ export default function IntegrationenPage() {
                         title={wh.name}
                         badge={
                           <Badge variant={wh.enabled ? 'default' : 'secondary'} className="text-xs">
-                            {wh.enabled ? ti('active') : ti('inactive')}
+                            {wh.enabled ? tc('active') : tc('inactive')}
                           </Badge>
                         }
                         onOpen={() => setDetailWebhook(wh)}
@@ -745,7 +745,7 @@ export default function IntegrationenPage() {
                 {tc('cancel')}
               </Button>
               <Button onClick={createToken} disabled={busy || !newTokenName.trim()}>
-                {ti('create')}
+                {tc('createSubmit')}
               </Button>
             </div>
           </div>
@@ -824,7 +824,7 @@ export default function IntegrationenPage() {
                 onClick={createWebhook}
                 disabled={busy || !newWebhookName.trim() || !newWebhookUrl.trim()}
               >
-                {ti('create')}
+                {tc('createSubmit')}
               </Button>
             </div>
           </div>
@@ -869,7 +869,7 @@ export default function IntegrationenPage() {
             <div>
               <p className="text-muted-foreground text-xs">{ti('status')}</p>
               <Badge variant={detailWebhook.enabled ? 'default' : 'secondary'} className="mt-1">
-                {detailWebhook.enabled ? ti('active') : ti('inactive')}
+                {detailWebhook.enabled ? tc('active') : tc('inactive')}
               </Badge>
             </div>
             <div>
@@ -904,7 +904,7 @@ export default function IntegrationenPage() {
             : ''
         }
         confirmLabel={deleteTarget?.kind === 'token' ? ti('revoke') : tc('delete')}
-        loadingLabel={deleteTarget?.kind === 'token' ? ti('revoking') : ti('deleting')}
+        loadingLabel={deleteTarget?.kind === 'token' ? ti('revoking') : tc('deleting')}
         onConfirm={handleConfirmDelete}
         isLoading={busy}
       />

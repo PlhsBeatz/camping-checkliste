@@ -240,13 +240,13 @@ export function FeedbackPage() {
 
       const saved = await savePushSettings(next)
       if (!saved) {
-        setPromptError(tPush('settings.saveFailed'))
+        setPromptError(tc('saveFailed'))
         return
       }
       setPushSettings(saved)
       setNotifyPromptOpen(false)
     } catch {
-      setPromptError(tPush('settings.saveFailed'))
+      setPromptError(tc('saveFailed'))
     } finally {
       setPromptSaving(false)
     }
@@ -437,7 +437,7 @@ export function FeedbackPage() {
               disabled={promptSaving}
               onClick={dismissNotifyPrompt}
             >
-              {t('prompt.notNow')}
+              {tc('notNow')}
             </Button>
             <Button
               type="button"

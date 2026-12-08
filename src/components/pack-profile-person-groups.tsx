@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
@@ -61,8 +62,9 @@ export function PackProfilePersonGroups({
   selectedProfile,
   onProfileSelect,
   showOwnGroupLabel = false,
-  ownGroupLabel = 'Mein Haushalt',
+  ownGroupLabel,
 }: PackProfilePersonGroupsProps) {
+  const t = useTranslations('packliste.profile')
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const allNames = [...ownGroup, ...otherGroups.flatMap((g) => g.members)].map((m) => m.name)
 
@@ -76,7 +78,7 @@ export function PackProfilePersonGroups({
         <div className="space-y-2">
           {showOwnGroupLabel && (
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-0.5">
-              {ownGroupLabel}
+              {ownGroupLabel ?? t('ownGroup')}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -97,7 +99,7 @@ export function PackProfilePersonGroups({
       {otherGroups.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-0.5">
-            Weitere Haushalte
+            {t('otherGroups')}
           </p>
           {otherGroups.map((group) => {
             const open = expandedGroups[group.id] ?? false

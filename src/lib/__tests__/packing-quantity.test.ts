@@ -4,7 +4,6 @@ import {
   berechneReiseTage,
   istKind,
   parseRegel,
-  regelKurzLabel,
   regelToStandardAnzahl,
   serializeRegel,
   type MengenRegel,
@@ -118,18 +117,11 @@ describe('Regel-Serialisierung', () => {
   })
 })
 
-describe('regelToStandardAnzahl / regelKurzLabel', () => {
+describe('regelToStandardAnzahl', () => {
   it('nutzt 7 Tage für variable Regeln und den Fallback ohne Regel', () => {
     expect(regelToStandardAnzahl(null, 4)).toBe(4)
     expect(regelToStandardAnzahl({ typ: 'fest', anzahl: 0 })).toBe(0)
     expect(regelToStandardAnzahl({ typ: 'pro_tag', proTag: 1, reserve: 1 })).toBe(8)
     expect(regelToStandardAnzahl({ typ: 'pro_n_tage', n: 100 })).toBe(1)
-  })
-
-  it('beschreibt die Regel lesbar', () => {
-    expect(regelKurzLabel({ typ: 'pro_tag', proTag: 1, reserve: 2, max: 9 })).toBe(
-      'Pro Tag 1 +2 Reserve (max 9)'
-    )
-    expect(regelKurzLabel(null)).toBe('')
   })
 })

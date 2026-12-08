@@ -23,6 +23,7 @@ const ZEILENUMBRUCH = '\n'
  */
 export function BuchungsmailAbsenderCard() {
   const t = useTranslations('buchungsmailAbsender')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
   const { data, isPending, isError } = useQuery({
     queryKey: queryKeys.integrationen.buchungsmailAbsender,
@@ -44,7 +45,7 @@ export function BuchungsmailAbsenderCard() {
   }
 
   const fehler = (e: unknown) =>
-    setMeldung({ art: 'fehler', text: e instanceof ApiQueryError ? e.message : t('saveFailed') })
+    setMeldung({ art: 'fehler', text: e instanceof ApiQueryError ? e.message : tc('saveFailed') })
 
   const speichern = async () => {
     const { eintraege, ungueltig } = parseAbsenderListe(text)
@@ -62,7 +63,7 @@ export function BuchungsmailAbsenderCard() {
           body: JSON.stringify({ absender: eintraege }),
         })
       )
-      setMeldung({ art: 'ok', text: t('saved') })
+      setMeldung({ art: 'ok', text: tc('saved') })
     } catch (e) {
       fehler(e)
     } finally {
@@ -135,7 +136,7 @@ export function BuchungsmailAbsenderCard() {
               </p>
             )}
             <Button size="sm" onClick={() => void speichern()} disabled={isPending || busy || !geaendert}>
-              {busy ? t('saving') : t('save')}
+              {busy ? tc('savingProgress') : tc('save')}
             </Button>
 
             {data &&

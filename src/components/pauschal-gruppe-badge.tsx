@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
@@ -45,6 +46,16 @@ function BadgeChip({
   onClick?: () => void
   className?: string
 }) {
+  const t = useTranslations('packliste.pauschalBadge')
+  // Feste Beschriftungen übersetzen; Gruppen-Badges tragen Haushaltsnamen
+  const text =
+    variant === 'offen'
+      ? t('offen')
+      : variant === 'alle_haushalte'
+        ? t('alleHaushalte')
+        : variant === 'gemeinsam'
+          ? t('gemeinsam')
+          : label
   const isOwn = variant === 'gruppe' && gruppeId && gruppeId === ownGruppeId
   const displayVariant =
     !highlightOwnGruppe && isOwn ? ('mehrere' as PauschalBadgeVariant) : variant
@@ -73,7 +84,7 @@ function BadgeChip({
         className
       )}
     >
-      {label}
+      {text}
     </Badge>
   )
 }

@@ -31,8 +31,9 @@ function toDate(value: DateInput): Date {
 }
 
 // Intl-Formatter sind teuer im Aufbau – je Sprache und Optionen einmal anlegen
-const cache = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator>()
-function cached<T extends Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator>(
+type CachedFormatter = Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator | Intl.ListFormat
+const cache = new Map<string, CachedFormatter>()
+function cached<T extends CachedFormatter>(
   key: string,
   create: () => T
 ): T {
@@ -101,6 +102,16 @@ export function formatCurrency(
 export function compareText(a: string, b: string, locale?: Locale): number {
   const tag = intlTag(locale)
   return cached(`c|${tag}`, () => new Intl.Collator(tag)).compare(a, b)
+}
+
+/** Aufzählung („A, B und C“ bzw. mit `disjunction` „A, B oder C“) */
+export function formatList(
+  items: readonly string[],
+  type: 'conjunction' | 'disjunction' = 'conjunction',
+  locale?: Locale
+): string {
+  const tag = intlTag(locale)
+  return cached(`l|${tag}|${type}`, () => new Intl.ListFormat(tag, { style: 'long', type })).format(items)
 }
 
 /** Locale-Objekt für date-fns (`format`, `formatDistance`, Kalender) */

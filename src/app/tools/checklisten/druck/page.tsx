@@ -24,6 +24,7 @@ import type { ChecklisteMitStruktur } from '@/lib/db/types'
 
 function DruckInner() {
   const t = useTranslations('checklisten.druck')
+  const tp = useTranslations('print')
   const id = useSearchParams().get('id')
   const presets = usePrintPresets(
     'checkliste',
@@ -73,7 +74,7 @@ function DruckInner() {
         >
           <PrintSwitch
             id="print-open"
-            label={t('nurOffenes')}
+            label={tp('onlyOpen')}
             checked={o.onlyOpen}
             onChange={(onlyOpen) => presets.setOptions({ onlyOpen })}
           />
@@ -88,9 +89,9 @@ function DruckInner() {
 }
 
 export default function ChecklisteDruckPage() {
-  const t = useTranslations('checklisten.druck')
+  const tp = useTranslations('print')
   return (
-    <Suspense fallback={<BrandSpinner label={t('pageLoading')} />}>
+    <Suspense fallback={<BrandSpinner label={tp('pageLoading')} />}>
       <DruckInner />
     </Suspense>
   )

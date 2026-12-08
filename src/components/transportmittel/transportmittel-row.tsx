@@ -118,7 +118,7 @@ export function TransportmittelRow({
                   : 'bg-muted text-muted-foreground'
               )}
             >
-              {isActive ? tm('active') : tm('inactive')}
+              {isActive ? tc('active') : tc('inactive')}
             </span>
           </p>
           <p className="text-xs text-muted-foreground">

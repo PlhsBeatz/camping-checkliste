@@ -44,5 +44,5 @@ export function buildChecklistePrint(
     })
     .filter((s) => s.blocks.length > 0)
 
-  return { title: list.titel, subtitle: null, doneLabel: 'erledigt', total, done, sections }
+  return { title: list.titel, subtitle: null, kind: 'checkliste', total, done, sections }
 }

@@ -3,6 +3,7 @@
  * Eine Gruppe hat mindestens zwei Seiten (option_index): 1 gegen 1 oder 1 gegen mehrere.
  */
 import type { D1Database } from '@cloudflare/workers-types'
+import { formatList } from '@/lib/i18n/format'
 
 export type AlternativeItem = {
   gegenstand_id: string
@@ -32,15 +33,11 @@ type ItemRow = {
 }
 
 export function formatOptionLabel(items: Array<{ was: string }>): string {
-  const names = items.map((i) => i.was).filter(Boolean)
-  if (names.length === 0) return ''
-  if (names.length === 1) return names[0] ?? ''
-  if (names.length === 2) return `${names[0]} und ${names[1]}`
-  return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`
+  return formatList(items.map((i) => i.was).filter(Boolean))
 }
 
 export function formatXorChoice(options: Array<{ items: Array<{ was: string }> }>): string {
-  return options.map((o) => formatOptionLabel(o.items)).filter(Boolean).join(' oder ')
+  return formatList(options.map((o) => formatOptionLabel(o.items)).filter(Boolean), 'disjunction')
 }
 
 export function optionsFromItems(items: AlternativeItem[]): AlternativeOption[] {

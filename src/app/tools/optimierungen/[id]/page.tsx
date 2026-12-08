@@ -113,6 +113,7 @@ export default function OptimierungDetailPage() {
   const t = useTranslations('optimierungen')
   const tDetail = useTranslations('optimierungen.detail')
   const tToast = useTranslations('optimierungen.toast')
+  const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
   const tCommon = useTranslations('common')
   const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
@@ -194,7 +195,7 @@ export default function OptimierungDetailPage() {
         )
         toast({
           title: tToast('statusFailed'),
-          description: result.error || t('unknownError'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return false
@@ -208,7 +209,7 @@ export default function OptimierungDetailPage() {
       if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItem, toast, t, tToast]
+    [mutate, setItem, toast, tc, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -246,8 +247,8 @@ export default function OptimierungDetailPage() {
       })
       if (!result.ok && !result.queued) {
         toast({
-          title: tToast('deleteFailed'),
-          description: result.error || t('unknownError'),
+          title: tc('deleteFailed'),
+          description: result.error || tc('unknownError'),
           variant: 'destructive',
         })
         return
@@ -266,8 +267,8 @@ export default function OptimierungDetailPage() {
     } catch (e) {
       console.error(e)
       toast({
-        title: tToast('deleteFailed'),
-        description: t('networkError'),
+        title: tc('deleteFailed'),
+        description: tc('networkError'),
         variant: 'destructive',
       })
     } finally {
@@ -297,7 +298,7 @@ export default function OptimierungDetailPage() {
                   variant="ghost"
                   size="icon"
                   className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-                  aria-label={t('list.moreActions')}
+                  aria-label={tc('moreActions')}
                 >
                   <MoreVertical className="h-5 w-5" />
                 </Button>
@@ -308,7 +309,7 @@ export default function OptimierungDetailPage() {
                   onClick={() => setEditOpen(true)}
                 >
                   <Pencil className="h-4 w-4" />
-                  {t('actions.edit')}
+                  {tc('edit')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -316,7 +317,7 @@ export default function OptimierungDetailPage() {
                   onClick={() => setShowDeleteConfirm(true)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  {t('actions.delete')}
+                  {tc('delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -348,7 +349,7 @@ export default function OptimierungDetailPage() {
                 <StatusHeader item={item} />
                 <CardContent className="space-y-6 p-4 pt-4 md:p-6 md:pt-6">
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">{tDetail('details')}</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{tc('details')}</h2>
                     <dl className="space-y-2 text-sm">
                       <div className="flex flex-wrap items-center gap-x-2">
                         <dt className="text-muted-foreground shrink-0">{tDetail('statusLabel')}</dt>
@@ -487,7 +488,7 @@ export default function OptimierungDetailPage() {
             ? tConfirm('deleteDescription', { titel: item.titel })
             : tConfirm('deleteDescriptionFallback')
         }
-        confirmLabel={t('actions.delete')}
+        confirmLabel={tc('delete')}
         onConfirm={handleDelete}
         isLoading={deleteBusy}
       />

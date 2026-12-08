@@ -34,23 +34,11 @@ export interface EquipmentFormValues {
   ausgemustert_am: string
 }
 
-export const MITREISENDEN_TYP_TRIGGER_LABELS: Record<
-  EquipmentFormValues['mitreisenden_typ'],
-  string
-> = {
-  pauschal: '📦 Pauschal',
-  alle: '👥 Alle',
-  ausgewaehlte: '👤 Individuell',
-}
-
-export const MITREISENDEN_TYP_OPTIONS: Array<{
-  value: EquipmentFormValues['mitreisenden_typ']
-  label: string
-  description: string
-}> = [
-  { value: 'pauschal', label: '📦 Pauschal', description: 'Gemeinsam' },
-  { value: 'alle', label: '👥 Alle', description: 'Für jeden einzeln' },
-  { value: 'ausgewaehlte', label: '👤 Individuell', description: 'Nur für einzelne Personen' },
+/** Reihenfolge der „Gepackt für“-Optionen; Texte unter `equipment.mitreisendenTyp.*`. */
+export const MITREISENDEN_TYPEN_FORM: EquipmentFormValues['mitreisenden_typ'][] = [
+  'pauschal',
+  'alle',
+  'ausgewaehlte',
 ]
 
 export type PacklistAssignmentState = {
@@ -189,12 +177,15 @@ export function applyEquipmentStatusChange(
   return normalizeEquipmentFormForStatus(next)
 }
 
-export function getEquipmentFormValidationError(form: EquipmentFormValues): string | null {
+/** Prüfcode – Text über `equipment.form.validation.<code>` */
+export type EquipmentFormValidationCode = 'required' | 'festInstalliertTransport'
+
+export function getEquipmentFormValidationError(form: EquipmentFormValues): EquipmentFormValidationCode | null {
   if (!form.was.trim() || !form.kategorie_id) {
-    return 'Bitte füllen Sie alle Pflichtfelder aus'
+    return 'required'
   }
   if (isFestInstalliertStatus(form.status) && (!form.transport_id || form.transport_id === 'none')) {
-    return 'Bei Status „Fest Installiert“ muss ein Transportmittel gewählt werden'
+    return 'festInstalliertTransport'
   }
   return null
 }

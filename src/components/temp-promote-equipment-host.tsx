@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import { TempPromoteEquipmentDialog } from '@/components/temp-promote-equipment-dialog'
 import { useTempPromoteEquipment } from '@/hooks/use-temp-promote-equipment'
@@ -17,6 +18,7 @@ export function TempPromoteEquipmentHost({
   onRequestClear: () => void
   onCompleted: () => void | Promise<void>
 }) {
+  const t = useTranslations('packliste.tempPromote')
   const { opening, openingId, openForSuggestionId, dialogState } = useTempPromoteEquipment({
     onCompleted,
   })
@@ -43,7 +45,7 @@ export function TempPromoteEquipmentHost({
     <>
       {(opening || openingId) && (
         <span className="sr-only" aria-live="polite">
-          Ausrüstungs-Dialog wird vorbereitet…
+          {t('preparing')}
         </span>
       )}
       <TempPromoteEquipmentDialog state={dialogState} />

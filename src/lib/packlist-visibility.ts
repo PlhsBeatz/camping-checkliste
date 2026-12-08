@@ -5,7 +5,7 @@ import {
   passesPauschalGruppenFilter,
   type PauschalGruppenFilter,
 } from '@/lib/pauschal-gruppen'
-import { compareText } from '@/lib/i18n/format'
+import { compareText, formatDate } from '@/lib/i18n/format'
 
 export type PacklistHideReason = 'dauerausstattung' | 'abreisetag' | 'gepackt'
 
@@ -35,10 +35,15 @@ export function toPacklistYYYYMMDD(d: string): string {
   return ''
 }
 
-export function formatPacklistDateDe(ymd: string): string {
+/** Kalendertag (YYYY-MM-DD) zweistellig in der Sprache der Seite (de: „05.12.2026“) */
+export function formatPacklistDate(ymd: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
   if (!m) return ymd
-  return `${m[3]}.${m[2]}.${m[1]}`
+  return formatDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
 }
 
 export function isImmerGepacktStatus(item: Pick<PackingItem, 'status'>): boolean {
@@ -117,24 +122,23 @@ export function applyEquipmentStatusToPackingItems(
   return changed ? next : items
 }
 
-export function formatAusgemustertHint(
+/** Art des Ausgemustert-Hinweises – Text kommt aus `packliste.item.ausgemustertHint.*` */
+export type AusgemustertHintKey = 'successorOnListRemove' | 'successorWasOnList' | 'successor' | 'remove'
+
+export function ausgemustertHint(
   successorWas: string | null | undefined,
   successorAlreadyOnList = false,
   opts?: { showRemoveHint?: boolean }
-): string | null {
+): { key: AusgemustertHintKey; name: string } | null {
   const showRemoveHint = opts?.showRemoveHint !== false
-  const name = successorWas?.trim()
+  const name = successorWas?.trim() ?? ''
   if (name && successorAlreadyOnList) {
-    return showRemoveHint
-      ? `Ausgemustert – Ersatz „${name}“ ist bereits auf der Liste. Diesen Eintrag von der Packliste entfernen.`
-      : `Ausgemustert – Ersatz „${name}“ war bereits auf der Liste.`
+    return { key: showRemoveHint ? 'successorOnListRemove' : 'successorWasOnList', name }
   }
-  if (name) {
-    return `Ausgemustert – Ersatz in der Ausrüstung: „${name}“.`
-  }
+  if (name) return { key: 'successor', name }
   // Vergangene Urlaube: kein Aufräum-Hinweis
   if (!showRemoveHint) return null
-  return 'Ausgemustert – von der Packliste entfernen.'
+  return { key: 'remove', name }
 }
 
 export function getTodayLocalYmd(): string {

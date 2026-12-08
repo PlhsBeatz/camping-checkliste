@@ -17,16 +17,6 @@ export function clonePackingItemSnapshot(item: PackingItem): PackingItem {
   return structuredClone(item)
 }
 
-export function formatDeleteUndoMessage(itemName: string): string {
-  return `„${truncateForDeleteUndoToast(itemName)}" von der Packliste entfernt`
-}
-
-export function formatBulkDeleteUndoMessage(count: number): string {
-  return count === 1
-    ? '1 Eintrag von der Packliste entfernt'
-    : `${count} Einträge von der Packliste entfernt`
-}
-
 export function buildPackingItemRestorePayload(item: PackingItem) {
   return {
     id: item.id,

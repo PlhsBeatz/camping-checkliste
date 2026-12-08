@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -16,35 +17,6 @@ interface BulkPackingDeleteDialogProps {
   semantics?: BulkDeleteSemantics
   onConfirm: () => void | Promise<void>
   isLoading?: boolean
-}
-
-function deleteCopy(semantics: BulkDeleteSemantics, count: number) {
-  const entries = count === 1 ? 'Eintrag' : 'Einträge'
-  switch (semantics) {
-    case 'person':
-      return {
-        title: `${count} ${entries} entfernen?`,
-        description:
-          'Die Zuordnung wird für die gewählten Personen aufgehoben. Einträge können für andere Personen auf der Packliste bleiben.',
-        confirmCheckbox: `Ich verstehe, dass ${count} Zuordnungen aufgehoben werden.`,
-        confirmButton: `${count} entfernen`,
-      }
-    case 'mixed':
-      return {
-        title: `${count} ${entries} entfernen?`,
-        description:
-          'Ganze Einträge werden gelöscht. Bei personenbezogenen Einträgen wird nur die Zuordnung für die gewählten Personen aufgehoben.',
-        confirmCheckbox: `Ich verstehe die Auswirkungen für ${count} ausgewählte Einträge.`,
-        confirmButton: `${count} bestätigen`,
-      }
-    default:
-      return {
-        title: `${count} ${entries} löschen?`,
-        description: 'Diese Einträge werden aus der Packliste entfernt.',
-        confirmCheckbox: `Ich verstehe, dass ${count} Einträge gelöscht werden.`,
-        confirmButton: `${count} löschen`,
-      }
-  }
 }
 
 const PREVIEW_LIMIT = 5
@@ -77,7 +49,15 @@ export function BulkPackingDeleteDialog({
   const needsTypedCount = count >= TYPE_COUNT_FROM
   const typedOk = !needsTypedCount || typedCount.trim() === String(count)
   const canDelete = (!needsCheckbox || confirmed) && typedOk && !isLoading
-  const copy = deleteCopy(semantics, count)
+  const t = useTranslations('packliste.bulkDelete')
+  const tc = useTranslations('common')
+  const copyKey = semantics === 'person' || semantics === 'mixed' ? semantics : 'whole'
+  const copy = {
+    title: t(`${copyKey}.title`, { count }),
+    description: t(`${copyKey}.description`),
+    confirmCheckbox: t(`${copyKey}.confirmCheckbox`, { count }),
+    confirmButton: t(`${copyKey}.confirmButton`, { count }),
+  }
 
   const handleConfirm = async () => {
     if (!canDelete) return
@@ -98,7 +78,7 @@ export function BulkPackingDeleteDialog({
           {preview.map((name, i) => (
             <li key={`${name}-${i}`}>{name}</li>
           ))}
-          {rest > 0 && <li className="text-muted-foreground">… und {rest} weitere</li>}
+          {rest > 0 && <li className="text-muted-foreground">{t('more', { count: rest })}</li>}
         </ul>
 
         {needsCheckbox && (
@@ -115,7 +95,7 @@ export function BulkPackingDeleteDialog({
         {needsTypedCount && (
           <div>
             <Label htmlFor="bulk-delete-count" className="text-sm">
-              Zur Bestätigung „{count}“ eingeben
+              {t('typeCount', { count })}
             </Label>
             <Input
               id="bulk-delete-count"
@@ -130,7 +110,7 @@ export function BulkPackingDeleteDialog({
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {tc('cancel')}
           </Button>
           <Button
             type="button"
@@ -138,7 +118,7 @@ export function BulkPackingDeleteDialog({
             disabled={!canDelete}
             onClick={() => void handleConfirm()}
           >
-            {isLoading ? 'Wird verarbeitet…' : copy.confirmButton}
+            {isLoading ? t('processing') : copy.confirmButton}
           </Button>
         </div>
       </div>

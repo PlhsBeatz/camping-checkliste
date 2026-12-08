@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 import {
   EquipmentItemFormFields,
   type EquipmentFormCategory,
@@ -63,9 +64,9 @@ export function EquipmentAddDialog({
   mitreisende,
   onSave,
   isSaving = false,
-  title = 'Neuen Gegenstand hinzufügen',
+  title,
   description,
-  saveLabel = 'Speichern',
+  saveLabel,
   idPrefix = 'add-eq',
   categorySelectScrollTarget = null,
   individuelleMitreisendeExtraOpen,
@@ -76,11 +77,28 @@ export function EquipmentAddDialog({
   footerExtra,
   afterFields,
 }: EquipmentAddDialogProps) {
+  const t = useTranslations('equipment.addDialog')
+  const tf = useTranslations('equipment.form')
+  const tc = useTranslations('common')
+  const fieldLabel = (field: TempPromotePrefillHint['field']) => {
+    switch (field) {
+      case 'kategorie_id':
+        return tf('kategorieShort')
+      case 'transport_id':
+        return tf('transport')
+      case 'einzelgewicht':
+        return tf('gewicht')
+      case 'standard_anzahl':
+        return tf('anzahl')
+      default:
+        return field
+    }
+  }
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={title}
+      title={title ?? t('title')}
       description={description}
       contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
       noPadding
@@ -91,14 +109,16 @@ export function EquipmentAddDialog({
             className="rounded-md border border-amber-600/30 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
             role="status"
           >
-            <p className="font-medium mb-1">Vormerkung aus temporären Einträgen</p>
-            <p className="text-muted-foreground dark:text-amber-100/80 mb-1.5">
-              Es wurden zuletzt genutzte Werte eingetragen. Andere Vorkommen weichen ab:
-            </p>
+            <p className="font-medium mb-1">{t('prefillTitle')}</p>
+            <p className="text-muted-foreground dark:text-amber-100/80 mb-1.5">{t('prefillHint')}</p>
             <ul className="list-disc pl-4 space-y-0.5">
               {prefillHints.map((h) => (
                 <li key={h.field}>
-                  <span className="font-medium">{fieldLabel(h.field)}:</span> {h.message}
+                  {t.rich('hintLine', {
+                    field: fieldLabel(h.field),
+                    message: h.message,
+                    strong: (chunks) => <span className="font-medium">{chunks}</span>,
+                  })}
                 </li>
               ))}
             </ul>
@@ -126,28 +146,13 @@ export function EquipmentAddDialog({
 
         <div className="flex gap-2 pt-4">
           <Button onClick={() => void onSave()} disabled={isSaving} className="flex-1">
-            {isSaving ? 'Speichert...' : saveLabel}
+            {isSaving ? tc('saving') : (saveLabel ?? tc('save'))}
           </Button>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            Abbrechen
+            {tc('cancel')}
           </Button>
         </div>
       </div>
     </ResponsiveModal>
   )
-}
-
-function fieldLabel(field: TempPromotePrefillHint['field']): string {
-  switch (field) {
-    case 'kategorie_id':
-      return 'Kategorie'
-    case 'transport_id':
-      return 'Transport'
-    case 'einzelgewicht':
-      return 'Gewicht'
-    case 'standard_anzahl':
-      return 'Anzahl'
-    default:
-      return field
-  }
 }
