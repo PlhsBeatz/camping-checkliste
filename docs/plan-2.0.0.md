@@ -1,7 +1,7 @@
 # Plan 1.8.0 / 2.0.0 – Mandantenfähigkeit und Mehrsprachigkeit
 
-Stand: 02.12.2026 · Grundlage: Issues #248, #250, #253, #254, #255, #256, Abgleich mit dem Code (`main` nach 1.7.1)
-und die Entscheidungen vom 30.11. und 02.12.2026.
+Stand: 12.12.2026 · Grundlage: Issues #248, #250, #253, #254, #255, #256, Abgleich mit dem Code (`main` nach 1.7.1)
+und die Entscheidungen vom 30.11., 02.12. und 12.12.2026 (#400).
 
 ## 1. Ziel und Entscheidungen
 
@@ -12,7 +12,10 @@ erst danach entschieden.
 | Thema | Entscheidung |
 |---|---|
 | Bereitstellung (#253) | **Variante C**: eine Installation, eine D1, Trennung über `mandant_id` |
-| Mandant ↔ Haushalt | Getrennte Begriffe (§2). Fall „anderer Haushalt im gemeinsamen Urlaub“ über **Gastmitgliedschaft** (Möglichkeit A), geteilte Urlaube über Mandantengrenzen erst später |
+| Mandant ↔ Haushalt | Getrennte Begriffe (§2). Fall „anderer Haushalt im gemeinsamen Urlaub“ über **Gastmitgliedschaft** (Möglichkeit A), geteilte Urlaube über Mandantengrenzen erst später – **A reicht für 2.0, entschieden 12.12.2026** |
+| Anzeigename des Mandanten | **Team** (z. B. „Team wechseln“, „Gast im Team ‚Familie Müller‘“); im Code bleibt `mandant` – **entschieden 12.12.2026** |
+| Gast | Zugriff über die **Teilnahme** am Urlaub, keine eigene Freigabe-Tabelle (§2.1) – **entschieden 12.12.2026** |
+| Testkreis | Nur die eigene Familie (zwei Teams), in **Produktion** nach der Generalprobe auf Staging – **entschieden 12.12.2026** |
 | Mehrere Mandanten je Nutzer | **In 2.0 umgesetzt** (n:m-Mitgliedschaft mit Mandanten-Wechsler) |
 | Rollen | Je Mandant Gast / Mitglied / Admin / Inhaber, dazu Betreiber über der App (§3) – **bestätigt 02.12.2026** |
 | Sprache | `next-intl`, 2.0 vollständig auf Deutsch aus `messages/de.json`; **Englisch in 2.1** |
@@ -26,10 +29,10 @@ erst danach entschieden.
 
 | Begriff | Bedeutung | Im Code |
 |---|---|---|
-| **Mandant** | Eigentümer der Daten: Ausrüstung, Kategorien, Urlaube, Einstellungen, Module, Lizenz, Kontingente | neu: `mandanten`, `mandant_id` |
+| **Mandant** (Anzeige: **Team**) | Eigentümer der Daten: Ausrüstung, Kategorien, Urlaube, Einstellungen, Module, Lizenz, Kontingente | neu: `mandanten`, `mandant_id` |
 | **Mitgliedschaft** | Ein Nutzer gehört mit einer Rolle zu einem Mandanten; ein Nutzer kann mehreren Mandanten angehören | neu: `mandant_mitglieder` |
 | **Haushalt** | Eine Familie bzw. Personengruppe **innerhalb** eines Mandanten | vorhanden: Reisegruppe `mitreisenden_gruppe` |
-| **Gast** | Mitglied eines fremden Mandanten, das nur freigegebene Urlaube sieht | neu: Rolle `guest` + `urlaub_freigaben` |
+| **Gast** | Mitglied mit Rolle Gast; sieht nur die Urlaube, an denen einer seiner Mitreisenden teilnimmt (§2.1) | neu: Rolle `guest` |
 
 Die drei Fälle:
 
@@ -39,9 +42,26 @@ Die drei Fälle:
    **Gast** in eurem. Für den gemeinsamen Urlaub packen sie in eurem Mandanten.
 3. **Haushalt mit eigenem Mandanten**: eigenständige Nutzung.
 
-Noch offen und näher zu beleuchten (siehe §13): Sollen Gäste für einen gemeinsamen Urlaub ihre **eigene** Ausrüstung
-nutzen können (Möglichkeit B, „Urlaub teilen“)? Der Code wird in 2.0 so gebaut, dass B später nur eine Stelle
-erweitert (`resolveUrlaubZugriff`, §5.3).
+Ob Gäste für einen gemeinsamen Urlaub ihre **eigene** Ausrüstung nutzen können (Möglichkeit B, „Urlaub teilen“),
+wird in 2.1 entschieden. Der Code wird in 2.0 so gebaut, dass B später nur eine Stelle erweitert
+(`resolveUrlaubZugriff`, §5.3).
+
+### 2.1 Gast (entschieden 12.12.2026, #400)
+
+| Punkt | Regel |
+|---|---|
+| Zugriff | Allein über die **Teilnahme**: Der Gastgeber nimmt die Mitreisenden des Gastes in den Urlaub auf. Keine Tabelle `urlaub_freigaben`, keine Rechte je Freigabe |
+| Mitreisende | Der **Gastgeber** legt im eigenen Team einen Haushalt für die Gäste an und lädt den Gast mit Verknüpfung auf dessen Mitreisenden ein (wie Einladungen heute) |
+| Im Urlaub | Wie ein Mitglied mit Teilnahme heute: Reiseplan, Stationen, Wetter lesen; für den eigenen Haushalt packen; pauschale Einträge zuordnen (mit `can_edit_pauschal_entries`); Vorgemerkt bei eigenen Kindern freigeben. Den Urlaub selbst nicht bearbeiten |
+| Ausrüstung | Gäste nutzen die Ausrüstung des Gastgebers inkl. Zuordnung zu Haushalten. Sichtbar **nur in der Auswahl „Gegenstand hinzufügen“** der Packliste, keine Ausrüstungsseite. Eigene Sachen als **temporäre Einträge** |
+| Entfernen | Nur Zuordnungen des eigenen Haushalts und selbst angelegte temporäre Einträge; Einträge des Gastgebers bleiben (heute darf ein Mitglied jeden Eintrag löschen) |
+| Buchungen | Vollständig sichtbar: Preise, Zahlungen, Buchungsmails |
+| Push | Nur zur Packliste des gemeinsamen Urlaubs. Zahlungs-, Verbrauchs-, Wartungs- und Optimierungs-Erinnerungen nur im eigenen Team |
+| Nach dem Urlaub | Zugang bleibt bestehen (vergangener Urlaub lesbar); der Gastgeber kann den Gast jederzeit entfernen |
+| Sonst | Nichts weiter vom Team: keine Stammdaten, Tools, Campingplätze, Rastplätze, anderen Urlaube |
+
+Vom Mitglied unterscheidet sich der Gast damit nur durch das, was er **außerhalb** der Urlaube sieht, und durch das
+eingeschränkte Entfernen – abgebildet in der Rechte-Matrix (`faehigkeiten.ts`), nicht in einer eigenen Tabelle.
 
 ## 3. Rollen
 
@@ -51,7 +71,7 @@ Je Mandant (an der Mitgliedschaft, ein Nutzer kann in verschiedenen Mandanten ve
 
 | Schlüssel im Code | Anzeige (de) | Heute | Darf |
 |---|---|---|---|
-| `guest` | **Gast** | – (neu) | Nur freigegebene Urlaube; dort Packliste der eigenen Mitreisenden. Keine Stammdaten, Ausrüstung, Tools |
+| `guest` | **Gast** | – (neu) | Nur Urlaube mit Teilnahme; dort packen für den eigenen Haushalt (§2.1). Keine Stammdaten, Ausrüstung (außer Auswahl in der Packliste), Tools |
 | `member` | **Mitglied** | `standard` | Wie heute `standard`: eigene Urlaube, Packen, feine Rechte über `mitreisende_berechtigungen` |
 | `admin` | **Admin** | `admin` | Wie heute: Urlaube, Ausrüstung, Kategorien, Transportmittel, Mitreisende, Einladungen |
 | `owner` | **Inhaber** | `system_admin` | Zusätzlich: Integrationen, Datensicherung/Export/Import, Mandant umbenennen, Lizenz einsehen, Mandant löschen, Mitglieder zu Admin/Inhaber machen |
@@ -109,7 +129,6 @@ mandanten (id, name, zeitzone DEFAULT 'Europe/Berlin', waehrung DEFAULT 'EUR', s
            status CHECK (status IN ('aktiv','gesperrt','loeschung_angefordert')), erstellt_am, geloescht_am)
 mandant_mitglieder (user_id, mandant_id, rolle CHECK (rolle IN ('guest','member','admin','owner')),
                     mitreisender_id, erstellt_am, PRIMARY KEY (user_id, mandant_id))
-urlaub_freigaben (urlaub_id, mandant_id, user_id, rechte, PRIMARY KEY (urlaub_id, user_id))   -- Gäste
 mandant_module (mandant_id, modul, aktiv, PRIMARY KEY (mandant_id, modul))                    -- #255
 api_nutzung (mandant_id, anbieter, modul, monat, aufrufe, tokens_ein, tokens_aus, kosten_mikro_usd,
              PRIMARY KEY (mandant_id, anbieter, modul, monat))                                -- §7
@@ -135,12 +154,12 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
   Fremde ID → 404.
 - Vitest-Test prüft alle SQL-Strings in `src/lib/db/` auf den Filter; ESLint erlaubt `getDB` nur in `api-handler.ts`,
   Crons und Worker.
-- Isolations-E2E: zwei Mandanten plus ein Gast; alle ID-Routen von A aus B und als Gast → 404, außer freigegebene Urlaube.
+- Isolations-E2E: zwei Mandanten plus ein Gast; alle ID-Routen von A aus B und als Gast → 404, außer Urlauben mit Teilnahme.
 
 ### 5.3 Zugriff auf Urlaube
 
 Eine einzige Funktion `resolveUrlaubZugriff(db, tenant, urlaubId)` liefert Eigentümer-Mandant und Rechte
-(Mitglied/Admin wie heute, Gast über `urlaub_freigaben`). Routen, Durable Object, Push und Druckansicht nutzen nur sie.
+(Mitglied/Admin wie heute, Gast über die Teilnahme seiner Mitreisenden, §2.1). Routen, Durable Object, Push und Druckansicht nutzen nur sie.
 Ein späteres „Urlaub teilen“ (Möglichkeit B) erweitert diese Funktion statt ~150 Routen.
 
 ### 5.4 Außerhalb normaler Routen
@@ -276,13 +295,13 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 13. Datenschicht `src/lib/db/*` mit `mandantId`-Pflichtparameter (je Fachmodul ein PR auf `feat/mandanten`)
 14. Statischer SQL-Test + ESLint-Regel
 15. Mandanten-Wechsler und mehrere Mitgliedschaften je Nutzer
-16. Gastrolle und `urlaub_freigaben`
+16. Gastrolle (Zugriff über Teilnahme, §2.1)
 17. Durable Object, R2-Präfixe, Backup/Export je Mandant
 18. Crons je Mandant, Zeitzone je Mandant
 19. Buchungsimport-Adresse und Integrations-Tokens je Mandant
 20. Betriebsbereich `/betrieb` inkl. Cloudflare Access und Protokoll
 21. **#255** Module je Mandant + Kontingente
-22. **#256** Onboarding mit Starter-Vorlagen
+22. **#256** Onboarding: Katalog mit Detailgrad, ohne Stöbern (§12.1)
 23. Restliche Texte nach `messages/de.json`, ESLint-Regel auf `error`; Server-Texte über Übersetzungen
 24. Isolations-E2E-Suite (zwei Mandanten + Gast)
 25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250)
@@ -293,7 +312,8 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 ### Milestone 2.1 – Englisch und Auswertung des Testkreises
 
 27. `messages/en.json`, Sprachwahl, Starter-Vorlagen auf Englisch
-28. Auswertung Ressourcenverbrauch (Requests, CPU, D1-Zeilen) → Entscheidung Workers Paid
+28. Auswertung Ressourcenverbrauch (Requests, CPU, D1-Zeilen) → Entscheidung Workers Paid; mit zwei Teams im Testkreis nur
+    begrenzt aussagekräftig, ggf. hochrechnen
 29. BYOK für OpenRouter
 30. Entscheidung „Urlaub teilen“ (Möglichkeit B)
 
@@ -305,7 +325,7 @@ Zahlungsanbieter; Name und Domain.
 
 ## 12. Ausblick: zentrale Daten und Einnahmen
 
-### 12.1 Starter-Ausrüstung mit Detailgrad – **stark empfohlen**
+### 12.1 Starter-Ausrüstung mit Detailgrad – **in 2.0, ohne Stöbern (entschieden 12.12.2026)**
 
 Zentraler, vom Betreiber gepflegter **Katalog von Gegenstandsarten** (keine Produkte), hierarchisch:
 „Abspannmaterial“ → „FixClip-Klammern“, „Haken für Dachstange“, „Haken für Wigo-Welle“. Beim Onboarding wählt man
@@ -347,10 +367,17 @@ Verbrauch, Buchungsimport, KI-Funktionen mit Kontingent und mehr Fotospeicher. D
 Kontingente) entsteht in 2.0 ohnehin. Für den Testkreis reicht eine freiwillige Unterstützung (z. B. Ko-fi oder
 GitHub Sponsors) ohne Abrechnungstechnik.
 
-## 13. Offene Punkte
+## 13. Entscheidungen vom 12.12.2026 (#400)
 
-1. **Mandant/Haushalt/Gast:** Reicht Möglichkeit A für 2.0? Was dürfen Gäste am Urlaub (lesen / eigene Packliste /
-   Stationen bearbeiten)? Sehen Gäste Buchungsdetails (Preise, Buchungsmails)?
-2. ~~Rollennamen~~ – entschieden: Gast / Mitglied / Admin / Inhaber / Betreiber.
-3. **Anzeigename für den Mandanten** in der Oberfläche (z. B. „Camp“, „Bereich“, „Familienkonto“).
-4. **Testkreis:** Wer, wie viele Mandanten, ab wann? Davon hängt ab, ob 2.0 Staging oder Produktion nutzt.
+1. **Mandant/Haushalt/Gast:** Möglichkeit A reicht für 2.0. Gastregeln in §2.1 – Zugriff über Teilnahme, packen für
+   den eigenen Haushalt, Ausrüstung des Gastgebers nur in der Auswahl, eigene Sachen als temporäre Einträge, nur
+   eigene Zuordnungen entfernen, Buchungsdetails vollständig sichtbar, Push nur zur Packliste, Zugang bleibt nach dem
+   Urlaub. `urlaub_freigaben` entfällt. Möglichkeit B wird in 2.1 entschieden.
+2. **Rollennamen:** Gast / Mitglied / Admin / Inhaber / Betreiber (02.12.2026).
+3. **Anzeigename für den Mandanten:** **Team**. Verworfen: „Haushalt“ (in der Oberfläche die Reisegruppe), „Konto“
+   (Benutzerkonto), „Camp“ (Nähe zu Campingplatz), „Basislager“, „Crew“, „Familienkonto“, „Bereich“.
+4. **Testkreis:** Nur die eigene Familie – euer Team und das der Schwiegereltern (eigenes Team und Gast in eurem).
+   2.0 läuft in **Produktion** nach der Generalprobe auf Staging (#417); eure Daten werden das erste Team.
+5. **Umfang 2.0:** wie geplant, inkl. Lizenz und Kontingente (#255, #410), obwohl der Testkreis sie noch nicht braucht.
+6. **Onboarding (#256):** Katalog im Zielformat ohne Stöbern – hierarchische Gegenstandsarten als JSON im Repo, je
+   Eintrag Reisearten und Detailgrad, Import als Kopie mit `katalog_artikel_id`.

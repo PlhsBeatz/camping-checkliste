@@ -28,3 +28,19 @@ Vorschläge für 2.1.
 | Admin (Haushalt) | Rolle mit Verwaltungsrechten im Haushalt | Admin |
 | System-Admin | Inhaber der Instanz (Integrationen, Datensicherung) | Owner |
 | Standard | Rolle ohne Verwaltungsrechte | Member |
+
+## Ab 2.0.0: Teams und Rollen
+
+Entschieden am 12.12.2026 (#400, `docs/plan-2.0.0.md` §2, §3, §13). Bis zur Umstellung zeigt die Oberfläche noch
+„Admin“, „System-Admin“ und „Standard“ (`user-role-labels.ts`); mit 2.0.0 lösen die Begriffe unten diese ab.
+
+| Begriff | Bedeutung | Im Code | Englisch (Vorschlag) |
+|---------|-----------|---------|----------------------|
+| Team | Eigentümer aller Daten (Ausrüstung, Urlaube, Einstellungen, Module); ein Benutzer kann mehreren Teams angehören. **Nicht** „Haushalt“ (= Reisegruppe innerhalb eines Teams), **nicht** „Konto“ (= Benutzerkonto) | `mandant` | Team |
+| Team wechseln | Aktives Team umschalten (nur bei mehreren Mitgliedschaften) | Mandanten-Wechsler | Switch team |
+| Gast | Rolle: sieht nur die Urlaube, an denen einer seiner Mitreisenden teilnimmt, und packt dort für den eigenen Haushalt | `guest` | Guest |
+| Gastgeber | Team, in dessen Urlaub ein Gast mitreist | – | Host |
+| Mitglied | Rolle ohne Verwaltungsrechte (bisher „Standard“) | `member` | Member |
+| Admin | Rolle mit Verwaltungsrechten im Team (Urlaube, Ausrüstung, Mitreisende, Einladungen) | `admin` | Admin |
+| Inhaber | Rolle mit allen Rechten im Team, zusätzlich Integrationen, Datensicherung, Team umbenennen/löschen (bisher „System-Admin“) | `owner` | Owner |
+| Betreiber | Betreibt die Installation: Teams anlegen und sperren, Module, Lizenzen, Kontingente; ohne Zugriff auf Inhalte eines Teams | `users.ist_betreiber` | Operator |
