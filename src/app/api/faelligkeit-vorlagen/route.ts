@@ -22,15 +22,15 @@ const vorlageSchema = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const data = await getFaelligkeitVorlagen(db)
+  async ({ db, tenant }) => {
+    const data = await getFaelligkeitVorlagen(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/faelligkeit-vorlagen', permission: requireReadWartung }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.name?.trim()) {
       return NextResponse.json({ error: 'name ist erforderlich' }, { status: 400 })
     }
@@ -38,7 +38,7 @@ export const POST = withAuth(
       return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
     }
 
-    const created = await createFaelligkeitVorlage(db, {
+    const created = await createFaelligkeitVorlage(db, tenant.id, {
       name: body.name.trim(),
       kategorie: body.kategorie,
       typ: normalizeFaelligkeitTyp(body.typ),

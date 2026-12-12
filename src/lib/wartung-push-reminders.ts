@@ -10,12 +10,26 @@ import {
   listUsersWithWartungPush,
   markFaelligkeitDueSent,
   markFaelligkeitPushSent,
+  type Faelligkeit,
 } from '@/lib/db/wartung'
+import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { buildWartungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
 import { todayInAppTimezone } from '@/lib/app-timezone'
 import { buildWartungWebhookPayload } from '@/lib/wartung-webhook-payload'
 import { buildWartungCloudEvent, deliverEventToAllWebhooks } from '@/lib/webhooks'
+
+/** Fälligkeiten aus den Cron-Listen nach Team gruppieren (#403) */
+function nachTeam(items: Faelligkeit[]): Map<string, Faelligkeit[]> {
+  const map = new Map<string, Faelligkeit[]>()
+  for (const item of items) {
+    const mandantId = item.mandant_id ?? BESTAND_MANDANT_ID
+    const list = map.get(mandantId) ?? []
+    list.push(item)
+    map.set(mandantId, list)
+  }
+  return map
+}
 
 export async function processWartungFaelligkeitPush(
   db: D1Database
@@ -33,19 +47,21 @@ export async function processWartungFaelligkeitPush(
   let reminderPushes = 0
   let reminderNotified = 0
 
-  if (reminderItems.length > 0) {
-    for (const item of reminderItems) {
+  // Je Team: Push nur an dessen Mitglieder, Markierung nur auf dessen Fälligkeiten
+  for (const [mandantId, items] of nachTeam(reminderItems)) {
+    for (const item of items) {
       const payload = buildWartungWebhookPayload(item, 'reminder', today)
+      // Webhooks sind noch nicht je Team getrennt – folgt mit dem Integrations-Modul (#403)
       await deliverEventToAllWebhooks(
         db,
         buildWartungCloudEvent('de.camping-packliste.wartung.reminder', payload)
       )
     }
 
-    const recipients = await listUsersWithWartungPush(db)
+    const recipients = await listUsersWithWartungPush(db, mandantId)
     if (recipients.length > 0) {
       const pushPayload = buildWartungDuePush({
-        items: reminderItems.map((i) => ({
+        items: items.map((i) => ({
           id: i.id,
           name: i.name,
           ampel_status: i.ampel_status ?? 'bald_faellig',
@@ -63,13 +79,14 @@ export async function processWartungFaelligkeitPush(
 
     await markFaelligkeitPushSent(
       db,
-      reminderItems.map((i) => i.id)
+      mandantId,
+      items.map((i) => i.id)
     )
   }
 
   const dueItems = await listFaelligkeitenDueForWebhook(db)
-  if (dueItems.length > 0) {
-    for (const item of dueItems) {
+  for (const [mandantId, items] of nachTeam(dueItems)) {
+    for (const item of items) {
       const payload = buildWartungWebhookPayload(item, 'due', today)
       await deliverEventToAllWebhooks(
         db,
@@ -78,7 +95,8 @@ export async function processWartungFaelligkeitPush(
     }
     await markFaelligkeitDueSent(
       db,
-      dueItems.map((i) => i.id)
+      mandantId,
+      items.map((i) => i.id)
     )
   }
 

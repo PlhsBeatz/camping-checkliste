@@ -11,6 +11,8 @@ export type IntegrationTokenRow = {
   created_at: string
   last_used_at: string | null
   revoked_at: string | null
+  /** Team, dessen Daten der Token liest (#403) */
+  mandant_id: string
 }
 
 export const CALENDAR_TOKEN_NAME = 'Urlaubs-Kalender'

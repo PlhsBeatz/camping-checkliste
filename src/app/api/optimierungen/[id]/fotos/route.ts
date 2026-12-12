@@ -15,14 +15,14 @@ const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
+  async ({ db, params, tenant }) => {
     const { id } = params
-    const opt = await getOptimierungById(db, id)
+    const opt = await getOptimierungById(db, tenant.id, id)
     if (!opt) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const fotos = await getOptimierungFotos(db, id)
+    const fotos = await getOptimierungFotos(db, tenant.id, id)
     return NextResponse.json({ success: true, data: fotos })
   },
   { route: 'GET /api/optimierungen/[id]/fotos', permission: requireReadOptimierung }
@@ -30,9 +30,9 @@ export const GET = withAuth<{ id: string }>(
 
 /** Upload als multipart/form-data – daher ohne Body-Schema */
 export const POST = withAuth<{ id: string }>(
-  async ({ db, env, request, params }) => {
+  async ({ db, env, request, params, tenant }) => {
     const { id: optimierungId } = params
-    const opt = await getOptimierungById(db, optimierungId)
+    const opt = await getOptimierungById(db, tenant.id, optimierungId)
     if (!opt) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -77,7 +77,7 @@ export const POST = withAuth<{ id: string }>(
     const outBytes = optimized.ok ? optimized.data : buf
     const outMime: string = optimized.ok ? 'image/webp' : mime
 
-    const created = await createOptimierungFoto(db, {
+    const created = await createOptimierungFoto(db, tenant.id, {
       optimierung_id: optimierungId,
       content_type: outMime,
     })
@@ -90,7 +90,7 @@ export const POST = withAuth<{ id: string }>(
 
     const objectKey = buildOptimierungFotoObjectKey(optimierungId, created.id, outMime)
     await bucket.put(objectKey, outBytes, { httpMetadata: { contentType: outMime } })
-    const updated = await updateOptimierungFotoR2(db, created.id, objectKey, outMime)
+    const updated = await updateOptimierungFotoR2(db, tenant.id, created.id, objectKey, outMime)
     return NextResponse.json({ success: true, data: updated }, { status: 201 })
   },
   { route: 'POST /api/optimierungen/[id]/fotos', permission: requireWriteOptimierung }

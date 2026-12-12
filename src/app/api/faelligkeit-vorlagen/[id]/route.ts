@@ -21,12 +21,12 @@ const vorlageSchema = z.object({
 })
 
 export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     if (body.name !== undefined && !body.name.trim()) {
       return NextResponse.json({ error: 'name darf nicht leer sein' }, { status: 400 })
     }
 
-    const updated = await updateFaelligkeitVorlage(db, params.id, {
+    const updated = await updateFaelligkeitVorlage(db, tenant.id, params.id, {
       name: body.name?.trim(),
       kategorie: body.kategorie,
       typ: body.typ ? normalizeFaelligkeitTyp(body.typ) : undefined,
@@ -49,8 +49,8 @@ export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
 )
 
 export const DELETE = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const ok = await deleteFaelligkeitVorlage(db, params.id)
+  async ({ db, params, tenant }) => {
+    const ok = await deleteFaelligkeitVorlage(db, tenant.id, params.id)
     if (!ok) {
       return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 400 })
     }

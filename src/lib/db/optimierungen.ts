@@ -1,5 +1,9 @@
 /**
  * Optimierungen (Tools, Admin)
+ *
+ * Mandantenfähig (#403): Funktionen bekommen das aktive Team (`mandantId`) und filtern jede Abfrage
+ * danach, auch Links und Fotos. Fremde IDs verhalten sich wie unbekannte. Kind-Zeilen übernehmen
+ * `mandant_id` vom Eltern-Datensatz.
  */
 
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
@@ -12,7 +16,17 @@ import type {
   OptimierungStatus,
   OptimierungZeitfenster,
 } from './types'
+import type { Vacation } from './types'
 import { getVacations } from './vacations'
+
+/**
+ * Urlaube des Teams für die Fälligkeitsberechnung. Bis das Urlaubs-Modul umgestellt ist (#403),
+ * liefert `getVacations` alle Teams; die Zeilen tragen `mandant_id` (SELECT u.*).
+ */
+async function urlaubeDesTeams(db: D1Database, mandantId: string): Promise<Vacation[]> {
+  const alle = await getVacations(db)
+  return alle.filter((v) => (v as Vacation & { mandant_id?: string }).mandant_id === mandantId)
+}
 
 // --- Optimierungen (Tools, Admin) ---
 
@@ -95,6 +109,7 @@ function sortOptimierungen(items: Optimierung[]): Optimierung[] {
 
 async function attachOptimierungRelations(
   db: D1Database,
+  mandantId: string,
   items: Optimierung[]
 ): Promise<Optimierung[]> {
   if (items.length === 0) return items
@@ -105,24 +120,24 @@ async function attachOptimierungRelations(
     db
       .prepare(
         `SELECT id, optimierung_id, url, reihenfolge, created_at
-         FROM optimierungen_links WHERE optimierung_id IN (${ph})
+         FROM optimierungen_links WHERE mandant_id = ? AND optimierung_id IN (${ph})
          ORDER BY optimierung_id, reihenfolge ASC, created_at ASC`
       )
-      .bind(...ids)
+      .bind(mandantId, ...ids)
       .all(),
     db
       .prepare(
         `SELECT optimierung_id,
                 COUNT(*) AS foto_count,
                 (SELECT f2.id FROM optimierungen_fotos f2
-                 WHERE f2.optimierung_id = f.optimierung_id
+                 WHERE f2.optimierung_id = f.optimierung_id AND f2.mandant_id = f.mandant_id
                  ORDER BY f2.sort_index ASC, f2.created_at ASC
                  LIMIT 1) AS cover_id
          FROM optimierungen_fotos f
-         WHERE f.optimierung_id IN (${ph})
+         WHERE f.mandant_id = ? AND f.optimierung_id IN (${ph})
          GROUP BY f.optimierung_id`
       )
-      .bind(...ids)
+      .bind(mandantId, ...ids)
       .all(),
   ])
 
@@ -156,33 +171,30 @@ async function attachOptimierungRelations(
 
 export async function getOptimierungen(
   db: D1Database,
+  mandantId: string,
   statusFilter?: OptimierungStatus,
   options?: { relations?: boolean }
 ): Promise<Optimierung[]> {
   try {
     const slim = options?.relations === false
     let sql: string
-    const binds: string[] = []
+    const binds: string[] = [mandantId]
     if (slim) {
       sql = `SELECT id, titel, status, zeitfenster, faelligkeit_modus, faellig_am, reihenfolge, created_at
              FROM optimierungen
-             WHERE status IN ('geplant', 'in_arbeit')`
-      if (statusFilter) {
-        sql += ' AND status = ?'
-        binds.push(statusFilter)
-      }
-    } else if (statusFilter) {
-      sql = 'SELECT * FROM optimierungen WHERE status = ?'
-      binds.push(statusFilter)
+             WHERE mandant_id = ? AND status IN ('geplant', 'in_arbeit')`
     } else {
-      sql = 'SELECT * FROM optimierungen'
+      sql = 'SELECT * FROM optimierungen WHERE mandant_id = ?'
     }
-    const res =
-      binds.length > 0 ? await db.prepare(sql).bind(...binds).all() : await db.prepare(sql).all()
+    if (statusFilter) {
+      sql += ' AND status = ?'
+      binds.push(statusFilter)
+    }
+    const res = await db.prepare(sql).bind(...binds).all()
     const rows = (res.results || []) as Record<string, unknown>[]
     const sorted = sortOptimierungen(rows.map(mapOptimierungRow))
     if (slim) return sorted
-    return attachOptimierungRelations(db, sorted)
+    return attachOptimierungRelations(db, mandantId, sorted)
   } catch (error) {
     console.error('Error getOptimierungen:', error)
     return []
@@ -191,15 +203,16 @@ export async function getOptimierungen(
 
 export async function getOptimierungById(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<Optimierung | null> {
   try {
     const row = await db
-      .prepare('SELECT * FROM optimierungen WHERE id = ?')
-      .bind(id)
+      .prepare('SELECT * FROM optimierungen WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first()
     if (!row) return null
-    const [withRel] = await attachOptimierungRelations(db, [
+    const [withRel] = await attachOptimierungRelations(db, mandantId, [
       mapOptimierungRow(row as Record<string, unknown>),
     ])
     return withRel ?? null
@@ -209,26 +222,28 @@ export async function getOptimierungById(
   }
 }
 
+/** Links ersetzen – nur für eine Optimierung des Teams (in einem Batch) */
 export async function replaceOptimierungLinks(
   db: D1Database,
+  mandantId: string,
   optimierungId: string,
   urls: string[]
 ): Promise<boolean> {
   try {
-    await db
-      .prepare('DELETE FROM optimierungen_links WHERE optimierung_id = ?')
-      .bind(optimierungId)
-      .run()
     const cleaned = urls.map((u) => u.trim()).filter((u) => u.length > 0)
-    for (let i = 0; i < cleaned.length; i++) {
-      await db
-        .prepare(
-          `INSERT INTO optimierungen_links (id, optimierung_id, url, reihenfolge)
-           VALUES (?, ?, ?, ?)`
-        )
-        .bind(crypto.randomUUID(), optimierungId, cleaned[i], i)
-        .run()
-    }
+    await db.batch([
+      db
+        .prepare('DELETE FROM optimierungen_links WHERE optimierung_id = ? AND mandant_id = ?')
+        .bind(optimierungId, mandantId),
+      ...cleaned.map((url, i) =>
+        db
+          .prepare(
+            `INSERT INTO optimierungen_links (id, optimierung_id, url, reihenfolge, mandant_id)
+             SELECT ?, o.id, ?, ?, o.mandant_id FROM optimierungen o WHERE o.id = ? AND o.mandant_id = ?`
+          )
+          .bind(crypto.randomUUID(), url, i, optimierungId, mandantId)
+      ),
+    ])
     return true
   } catch (error) {
     console.error('Error replaceOptimierungLinks:', error)
@@ -250,13 +265,15 @@ export type CreateOptimierungInput = {
 
 export async function createOptimierung(
   db: D1Database,
+  mandantId: string,
   input: CreateOptimierungInput
 ): Promise<string | null> {
   try {
     const { computeFaelligAm } = await import('@/lib/optimierung-faelligkeit')
     const id = input.id?.trim() || crypto.randomUUID()
     const maxRow = await db
-      .prepare('SELECT MAX(reihenfolge) as m FROM optimierungen')
+      .prepare('SELECT MAX(reihenfolge) as m FROM optimierungen WHERE mandant_id = ?')
+      .bind(mandantId)
       .first<{ m: number | null }>()
     const reihenfolge = (maxRow?.m ?? -1) + 1
     const titel = input.titel.trim()
@@ -266,7 +283,7 @@ export async function createOptimierung(
     const status = input.status ?? 'idee'
     const clearFaelligkeit = status === 'idee' || status === 'verworfen'
     const modus = clearFaelligkeit ? null : (input.faelligkeit_modus ?? null)
-    const vacations = clearFaelligkeit || !modus ? [] : await getVacations(db)
+    const vacations = clearFaelligkeit || !modus ? [] : await urlaubeDesTeams(db, mandantId)
     const bezugAm =
       !clearFaelligkeit && modus === 'saisonstart' ? todayInAppTimezone() : null
     const faelligAm =
@@ -277,12 +294,13 @@ export async function createOptimierung(
     await db
       .prepare(
         `INSERT INTO optimierungen (
-          id, titel, notiz, bereich, status, prioritaet,
+          id, mandant_id, titel, notiz, bereich, status, prioritaet,
           faelligkeit_modus, faellig_am, faelligkeit_bezug_am, reihenfolge
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
+        mandantId,
         titel,
         input.notiz?.trim() || null,
         input.bereich ?? 'ausstattung',
@@ -295,7 +313,7 @@ export async function createOptimierung(
       )
       .run()
     if (input.links) {
-      await replaceOptimierungLinks(db, id, input.links)
+      await replaceOptimierungLinks(db, mandantId, id, input.links)
     }
     return id
   } catch (error) {
@@ -317,13 +335,15 @@ export type UpdateOptimierungInput = {
 
 export async function updateOptimierung(
   db: D1Database,
+  mandantId: string,
   id: string,
   fields: UpdateOptimierungInput
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
     const { computeFaelligAm } = await import('@/lib/optimierung-faelligkeit')
-    const existing = await getOptimierungById(db, id)
-    if (!existing) return false
+    const existing = await getOptimierungById(db, mandantId, id)
+    // null = unbekannt oder anderes Team
+    if (!existing) return null
 
     const titel =
       fields.titel !== undefined ? fields.titel.trim() : existing.titel
@@ -365,7 +385,7 @@ export async function updateOptimierung(
 
     const vacations =
       !clearFaelligkeit && modus && modus !== 'irgendwann'
-        ? await getVacations(db)
+        ? await urlaubeDesTeams(db, mandantId)
         : []
     const faelligAm =
       clearFaelligkeit || !modus
@@ -382,7 +402,7 @@ export async function updateOptimierung(
           push_reminder_4w_sent = CASE WHEN ? = 1 THEN 0 ELSE COALESCE(push_reminder_4w_sent, 0) END,
           push_reminder_2w_sent = CASE WHEN ? = 1 THEN 0 ELSE COALESCE(push_reminder_2w_sent, 0) END,
           reihenfolge = ?
-        WHERE id = ?`
+        WHERE id = ? AND mandant_id = ?`
       )
       .bind(
         titel,
@@ -396,12 +416,13 @@ export async function updateOptimierung(
         faelligChanged ? 1 : 0,
         faelligChanged ? 1 : 0,
         reihenfolge,
-        id
+        id,
+        mandantId
       )
       .run()
 
     if (fields.links !== undefined) {
-      await replaceOptimierungLinks(db, id, fields.links)
+      await replaceOptimierungLinks(db, mandantId, id, fields.links)
     }
     return true
   } catch (error) {
@@ -410,19 +431,22 @@ export async function updateOptimierung(
   }
 }
 
-/** Alle Optimierungen mit Urlaubs-bezogener Fälligkeit neu berechnen */
+/** Optimierungen des Teams mit Urlaubs-bezogener Fälligkeit neu berechnen */
 export async function recalculateAllOptimierungFaelligkeiten(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<number> {
   try {
     const { computeFaelligAm } = await import('@/lib/optimierung-faelligkeit')
-    const vacations = await getVacations(db)
+    const vacations = await urlaubeDesTeams(db, mandantId)
     const res = await db
       .prepare(
         `SELECT id, faelligkeit_modus, faelligkeit_bezug_am, faellig_am FROM optimierungen
-         WHERE faelligkeit_modus IN ('naechster_urlaub', 'saisonstart')
+         WHERE mandant_id = ?
+           AND faelligkeit_modus IN ('naechster_urlaub', 'saisonstart')
            AND status NOT IN ('idee', 'verworfen')`
       )
+      .bind(mandantId)
       .all<{
         id: string
         faelligkeit_modus: string
@@ -450,9 +474,9 @@ export async function recalculateAllOptimierungFaelligkeiten(
               faellig_am = ?,
               push_reminder_4w_sent = 0,
               push_reminder_2w_sent = 0
-             WHERE id = ?`
+             WHERE id = ? AND mandant_id = ?`
           )
-          .bind(faelligAm, row.id)
+          .bind(faelligAm, row.id, mandantId)
       )
     }
     if (statements.length === 0) return 0
@@ -468,17 +492,47 @@ export async function recalculateAllOptimierungFaelligkeiten(
   }
 }
 
+/** Nach Änderung eines Urlaubs: Fälligkeiten im Team dieses Urlaubs neu berechnen */
+export async function recalculateOptimierungFaelligkeitenFuerUrlaub(
+  db: D1Database,
+  urlaubId: string
+): Promise<number> {
+  const row = await db
+    .prepare('SELECT mandant_id FROM urlaube WHERE id = ?')
+    .bind(urlaubId)
+    .first<{ mandant_id: string }>()
+  if (!row) return 0
+  return recalculateAllOptimierungFaelligkeiten(db, row.mandant_id)
+}
+
+/** Cron: Fälligkeiten aller Teams neu berechnen, je Team mit dessen Urlauben */
+export async function recalculateOptimierungFaelligkeitenAlleTeams(db: D1Database): Promise<number> {
+  const res = await db
+    .prepare(
+      `SELECT DISTINCT mandant_id FROM optimierungen
+       WHERE faelligkeit_modus IN ('naechster_urlaub', 'saisonstart')
+         AND status NOT IN ('idee', 'verworfen')`
+    )
+    .all<{ mandant_id: string }>()
+  let summe = 0
+  for (const { mandant_id } of res.results || []) {
+    summe += await recalculateAllOptimierungFaelligkeiten(db, mandant_id)
+  }
+  return summe
+}
+
 export async function listOptimierungFotoR2Keys(
   db: D1Database,
+  mandantId: string,
   optimierungId: string
 ): Promise<string[]> {
   try {
     const res = await db
       .prepare(
         `SELECT r2_object_key FROM optimierungen_fotos
-         WHERE optimierung_id = ? AND r2_object_key IS NOT NULL`
+         WHERE optimierung_id = ? AND mandant_id = ? AND r2_object_key IS NOT NULL`
       )
-      .bind(optimierungId)
+      .bind(optimierungId, mandantId)
       .all<{ r2_object_key: string }>()
     return (res.results || [])
       .map((r) => r.r2_object_key)
@@ -491,32 +545,31 @@ export async function listOptimierungFotoR2Keys(
 
 export async function deleteOptimierung(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<{ deleted: boolean; r2Keys: string[] }> {
-  try {
-    const r2Keys = await listOptimierungFotoR2Keys(db, id)
-    const r = await db.prepare('DELETE FROM optimierungen WHERE id = ?').bind(id).run()
-    return {
-      deleted: r.success && (r.meta?.changes ?? 0) > 0,
-      r2Keys,
-    }
-  } catch (error) {
-    console.error('Error deleteOptimierung:', error)
-    return { deleted: false, r2Keys: [] }
-  }
+  // DB-Fehler gehen an withAuth (500); deleted=false heißt unbekannt oder anderes Team
+  const r2Keys = await listOptimierungFotoR2Keys(db, mandantId, id)
+  const r = await db
+    .prepare('DELETE FROM optimierungen WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
+  const deleted = (r.meta?.changes ?? 0) > 0
+  return { deleted, r2Keys: deleted ? r2Keys : [] }
 }
 
 export async function getOptimierungFotos(
   db: D1Database,
+  mandantId: string,
   optimierungId: string
 ): Promise<OptimierungFoto[]> {
   try {
     const res = await db
       .prepare(
-        `SELECT * FROM optimierungen_fotos WHERE optimierung_id = ?
+        `SELECT * FROM optimierungen_fotos WHERE optimierung_id = ? AND mandant_id = ?
          ORDER BY sort_index ASC, created_at ASC`
       )
-      .bind(optimierungId)
+      .bind(optimierungId, mandantId)
       .all()
     return ((res.results || []) as Record<string, unknown>[]).map(mapOptimierungFotoRow)
   } catch (error) {
@@ -527,12 +580,13 @@ export async function getOptimierungFotos(
 
 export async function getOptimierungFotoById(
   db: D1Database,
+  mandantId: string,
   fotoId: string
 ): Promise<OptimierungFoto | null> {
   try {
     const row = await db
-      .prepare('SELECT * FROM optimierungen_fotos WHERE id = ?')
-      .bind(fotoId)
+      .prepare('SELECT * FROM optimierungen_fotos WHERE id = ? AND mandant_id = ?')
+      .bind(fotoId, mandantId)
       .first()
     if (!row) return null
     return mapOptimierungFotoRow(row as Record<string, unknown>)
@@ -554,6 +608,7 @@ export function buildOptimierungFotoObjectKey(
 
 export async function createOptimierungFoto(
   db: D1Database,
+  mandantId: string,
   opts: {
     optimierung_id: string
     r2_object_key?: string | null
@@ -561,27 +616,22 @@ export async function createOptimierungFoto(
   }
 ): Promise<OptimierungFoto | null> {
   try {
-    const countRow = await db
-      .prepare(`SELECT COUNT(*) as n FROM optimierungen_fotos WHERE optimierung_id = ?`)
-      .bind(opts.optimierung_id)
-      .first<{ n: number }>()
-    const n = Number(countRow?.n ?? 0)
     const id = crypto.randomUUID()
-    await db
+    // Nur zu einer Optimierung des Teams; mandant_id kommt vom Eltern-Datensatz
+    const r = await db
       .prepare(
         `INSERT INTO optimierungen_fotos (
-          id, optimierung_id, sort_index, r2_object_key, content_type
-        ) VALUES (?, ?, ?, ?, ?)`
+          id, optimierung_id, sort_index, r2_object_key, content_type, mandant_id
+        )
+        SELECT ?, o.id,
+               (SELECT COUNT(*) FROM optimierungen_fotos f WHERE f.optimierung_id = o.id AND f.mandant_id = o.mandant_id),
+               ?, ?, o.mandant_id
+        FROM optimierungen o WHERE o.id = ? AND o.mandant_id = ?`
       )
-      .bind(
-        id,
-        opts.optimierung_id,
-        n,
-        opts.r2_object_key ?? null,
-        opts.content_type ?? 'image/jpeg'
-      )
+      .bind(id, opts.r2_object_key ?? null, opts.content_type ?? 'image/jpeg', opts.optimierung_id, mandantId)
       .run()
-    return getOptimierungFotoById(db, id)
+    if ((r.meta?.changes ?? 0) === 0) return null
+    return getOptimierungFotoById(db, mandantId, id)
   } catch (error) {
     console.error('Error createOptimierungFoto:', error)
     return null
@@ -590,6 +640,7 @@ export async function createOptimierungFoto(
 
 export async function updateOptimierungFotoR2(
   db: D1Database,
+  mandantId: string,
   fotoId: string,
   r2_object_key: string,
   content_type?: string
@@ -599,11 +650,11 @@ export async function updateOptimierungFotoR2(
       .prepare(
         `UPDATE optimierungen_fotos SET r2_object_key = ?,
          content_type = COALESCE(?, content_type)
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(r2_object_key, content_type ?? null, fotoId)
+      .bind(r2_object_key, content_type ?? null, fotoId, mandantId)
       .run()
-    return getOptimierungFotoById(db, fotoId)
+    return getOptimierungFotoById(db, mandantId, fotoId)
   } catch (error) {
     console.error('Error updateOptimierungFotoR2:', error)
     return null
@@ -612,6 +663,7 @@ export async function updateOptimierungFotoR2(
 
 export async function deleteOptimierungFoto(
   db: D1Database,
+  mandantId: string,
   optimierungId: string,
   fotoId: string
 ): Promise<{ deleted: boolean; r2_object_key: string | null }> {
@@ -619,13 +671,16 @@ export async function deleteOptimierungFoto(
     const row = await db
       .prepare(
         `SELECT r2_object_key FROM optimierungen_fotos
-         WHERE id = ? AND optimierung_id = ?`
+         WHERE id = ? AND optimierung_id = ? AND mandant_id = ?`
       )
-      .bind(fotoId, optimierungId)
+      .bind(fotoId, optimierungId, mandantId)
       .first<{ r2_object_key: string | null }>()
     if (!row) return { deleted: false, r2_object_key: null }
     const r2Key = row.r2_object_key != null ? String(row.r2_object_key) : null
-    await db.prepare('DELETE FROM optimierungen_fotos WHERE id = ?').bind(fotoId).run()
+    await db
+      .prepare('DELETE FROM optimierungen_fotos WHERE id = ? AND mandant_id = ?')
+      .bind(fotoId, mandantId)
+      .run()
     return { deleted: true, r2_object_key: r2Key }
   } catch (error) {
     console.error('Error deleteOptimierungFoto:', error)
@@ -633,17 +688,19 @@ export async function deleteOptimierungFoto(
   }
 }
 
+/** Reihenfolge; IDs anderer Teams werden übergangen */
 export async function reorderOptimierungen(
   db: D1Database,
+  mandantId: string,
   orderedIds: string[]
 ): Promise<boolean> {
   try {
-    for (let i = 0; i < orderedIds.length; i++) {
-      await db
-        .prepare('UPDATE optimierungen SET reihenfolge = ? WHERE id = ?')
-        .bind(i, orderedIds[i])
-        .run()
-    }
+    if (orderedIds.length === 0) return true
+    await db.batch(
+      orderedIds.map((id, i) =>
+        db.prepare('UPDATE optimierungen SET reihenfolge = ? WHERE id = ? AND mandant_id = ?').bind(i, id, mandantId)
+      )
+    )
     return true
   } catch (error) {
     console.error('Error reorderOptimierungen:', error)

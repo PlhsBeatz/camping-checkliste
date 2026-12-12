@@ -19,6 +19,14 @@ const UMGESTELLTE_TABELLEN = new Set([
   'checklisten',
   'checklisten_kategorien',
   'checklisten_eintraege',
+  // Wartung (#403)
+  'faelligkeiten',
+  'faelligkeiten_historie',
+  'faelligkeit_vorlagen',
+  // Optimierungen (#403)
+  'optimierungen',
+  'optimierungen_links',
+  'optimierungen_fotos',
 ])
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */

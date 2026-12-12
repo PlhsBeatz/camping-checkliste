@@ -1,5 +1,9 @@
 /**
- * D1 CRUD für Wartung: Fälligkeiten und Historie.
+ * D1 CRUD für Wartung: Fälligkeiten, Historie und Vorlagen.
+ *
+ * Mandantenfähig (#403): Funktionen für Routen bekommen das aktive Team (`mandantId`) und filtern
+ * jede Abfrage danach; fremde IDs verhalten sich wie unbekannte. Die Cron-Funktionen
+ * (`…DueForPush`, `…DueForWebhook`) laufen über alle Teams und liefern `mandant_id` je Zeile mit.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import {
@@ -53,6 +57,8 @@ export interface Faelligkeit {
   equipment_was?: string | null
   transport_name?: string | null
   ampel_status?: FaelligkeitAmpelStatus
+  /** Team der Fälligkeit – nur in den Cron-Listen über alle Teams gesetzt */
+  mandant_id?: string
 }
 
 export interface FaelligkeitHistorie {
@@ -90,8 +96,8 @@ export interface FaelligkeitDashboard {
   nur_info: Faelligkeit[]
 }
 
-const FAELLIGKEIT_SELECT = `
-  SELECT f.id, f.name, f.kategorie, f.typ,
+const FAELLIGKEIT_SPALTEN = `
+  SELECT f.id, f.mandant_id, f.name, f.kategorie, f.typ,
          f.equipment_id, f.transport_id,
          f.bezug_datum, f.gueltig_bis, f.letzte_erledigung_am, f.initial_erledigung_am, f.naechste_faelligkeit,
          f.intervall_einheit, f.intervall_wert, f.intervall_rhythmus, f.warnung_tage_vorher,
@@ -100,17 +106,26 @@ const FAELLIGKEIT_SELECT = `
          a.was AS equipment_was,
          t.name AS transport_name
   FROM faelligkeiten f
-  LEFT JOIN ausruestungsgegenstaende a ON a.id = f.equipment_id
-  LEFT JOIN transportmittel t ON t.id = f.transport_id
-`
+  LEFT JOIN ausruestungsgegenstaende a ON a.id = f.equipment_id AND a.mandant_id = f.mandant_id
+  LEFT JOIN transportmittel t ON t.id = f.transport_id AND t.mandant_id = f.mandant_id`
 
+/** Fälligkeiten eines Teams – erster Bind-Wert ist immer `mandantId`, weitere Bedingungen mit `AND` */
+const FAELLIGKEIT_SELECT = `${FAELLIGKEIT_SPALTEN}
+  WHERE f.mandant_id = ?`
+
+/** Nur für Crons: Fälligkeiten aller Teams, `mandant_id` steht in jeder Zeile */
+const FAELLIGKEIT_SELECT_ALLE_TEAMS = `${FAELLIGKEIT_SPALTEN}
+  WHERE f.mandant_id IS NOT NULL`
+
+/** Historie eines Teams – erster Bind-Wert `mandantId`; Name über die Mitgliedschaft im selben Team */
 const HISTORIE_SELECT = `
   SELECT h.id, h.faelligkeit_id, h.ereignis_typ, h.datum, h.user_id, h.notiz, h.created_at,
          COALESCE(m.name, u.email) AS user_name
   FROM faelligkeiten_historie h
   LEFT JOIN users u ON u.id = h.user_id
-  LEFT JOIN mitreisende m ON m.id = u.mitreisender_id
-`
+  LEFT JOIN mandant_mitglieder mm ON mm.user_id = h.user_id AND mm.mandant_id = h.mandant_id
+  LEFT JOIN mitreisende m ON m.id = mm.mitreisender_id
+  WHERE h.mandant_id = ?`
 
 function mapFaelligkeitRow(row: Record<string, unknown>): Faelligkeit {
   const item: Faelligkeit = {
@@ -149,6 +164,7 @@ function mapFaelligkeitRow(row: Record<string, unknown>): Faelligkeit {
     updated_at: String(row.updated_at || ''),
     equipment_was: row.equipment_was != null ? String(row.equipment_was) : null,
     transport_name: row.transport_name != null ? String(row.transport_name) : null,
+    ...(row.mandant_id != null ? { mandant_id: String(row.mandant_id) } : {}),
   }
   item.ampel_status = computeAmpelStatus(item)
   return item
@@ -169,11 +185,12 @@ function mapHistorieRow(row: Record<string, unknown>): FaelligkeitHistorie {
 
 export async function getFaelligkeiten(
   db: D1Database,
+  mandantId: string,
   options?: { includeArchived?: boolean; equipmentId?: string; transportId?: string }
 ): Promise<Faelligkeit[]> {
   try {
     const conditions: string[] = []
-    const binds: string[] = []
+    const binds: string[] = [mandantId]
     if (!options?.includeArchived) {
       conditions.push('f.is_archived = 0')
     }
@@ -185,7 +202,7 @@ export async function getFaelligkeiten(
       conditions.push('f.transport_id = ?')
       binds.push(options.transportId)
     }
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+    const where = conditions.map((c) => `AND ${c}`).join(' ')
     const res = await db
       .prepare(
         `${FAELLIGKEIT_SELECT} ${where}
@@ -204,7 +221,7 @@ export async function getFaelligkeiten(
 }
 
 /** Hub/Attention: ohne Equipment-/Transport-Joins (nur Ampel + Name). */
-export async function getFaelligkeitenForHub(db: D1Database): Promise<Faelligkeit[]> {
+export async function getFaelligkeitenForHub(db: D1Database, mandantId: string): Promise<Faelligkeit[]> {
   try {
     const res = await db
       .prepare(
@@ -214,12 +231,13 @@ export async function getFaelligkeitenForHub(db: D1Database): Promise<Faelligkei
                 f.intervall_einheit, f.intervall_wert, f.intervall_rhythmus, f.warnung_tage_vorher,
                 f.sicherheitsrelevant, f.is_archived
          FROM faelligkeiten f
-         WHERE f.is_archived = 0
+         WHERE f.mandant_id = ? AND f.is_archived = 0
          ORDER BY
            CASE WHEN f.naechste_faelligkeit IS NULL THEN 1 ELSE 0 END,
            f.naechste_faelligkeit ASC,
            f.name COLLATE NOCASE ASC`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapFaelligkeitRow)
   } catch (error) {
@@ -228,11 +246,15 @@ export async function getFaelligkeitenForHub(db: D1Database): Promise<Faelligkei
   }
 }
 
-export async function getFaelligkeit(db: D1Database, id: string): Promise<Faelligkeit | null> {
+export async function getFaelligkeit(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<Faelligkeit | null> {
   try {
     const row = await db
-      .prepare(`${FAELLIGKEIT_SELECT} WHERE f.id = ?`)
-      .bind(id)
+      .prepare(`${FAELLIGKEIT_SELECT} AND f.id = ?`)
+      .bind(mandantId, id)
       .first<Record<string, unknown>>()
     if (!row) return null
     return mapFaelligkeitRow(row)
@@ -242,8 +264,11 @@ export async function getFaelligkeit(db: D1Database, id: string): Promise<Faelli
   }
 }
 
-export async function getFaelligkeitDashboard(db: D1Database): Promise<FaelligkeitDashboard> {
-  const items = await getFaelligkeiten(db)
+export async function getFaelligkeitDashboard(
+  db: D1Database,
+  mandantId: string
+): Promise<FaelligkeitDashboard> {
+  const items = await getFaelligkeiten(db, mandantId)
   const dashboard: FaelligkeitDashboard = {
     ueberfaellig: [],
     bald_faellig: [],
@@ -258,7 +283,10 @@ export async function getFaelligkeitDashboard(db: D1Database): Promise<Faelligke
 }
 
 /** Alle Fälligkeiten mit Ausrüstungs-Zuordnung (ohne ID-Liste, z. B. für Ausrüstungs-Übersicht). */
-export async function getAllFaelligkeitEquipmentLinks(db: D1Database): Promise<{
+export async function getAllFaelligkeitEquipmentLinks(
+  db: D1Database,
+  mandantId: string
+): Promise<{
   ampel: Map<string, FaelligkeitAmpelStatus>
   faelligkeitId: Map<string, string>
 }> {
@@ -268,8 +296,9 @@ export async function getAllFaelligkeitEquipmentLinks(db: D1Database): Promise<{
     const res = await db
       .prepare(
         `${FAELLIGKEIT_SELECT}
-         WHERE f.is_archived = 0 AND f.equipment_id IS NOT NULL`
+         AND f.is_archived = 0 AND f.equipment_id IS NOT NULL`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     const rank: Record<FaelligkeitAmpelStatus, number> = {
       ueberfaellig: 4,
@@ -296,6 +325,7 @@ export async function getAllFaelligkeitEquipmentLinks(db: D1Database): Promise<{
 /** Batch: schlechtester Ampel-Status und zugehörige Fälligkeit pro equipment_id. */
 export async function getFaelligkeitSummaryByEquipmentIds(
   db: D1Database,
+  mandantId: string,
   equipmentIds: string[]
 ): Promise<{
   ampel: Map<string, FaelligkeitAmpelStatus>
@@ -310,9 +340,9 @@ export async function getFaelligkeitSummaryByEquipmentIds(
     const res = await db
       .prepare(
         `${FAELLIGKEIT_SELECT}
-         WHERE f.is_archived = 0 AND f.equipment_id IN (${placeholders})`
+         AND f.is_archived = 0 AND f.equipment_id IN (${placeholders})`
       )
-      .bind(...unique)
+      .bind(mandantId, ...unique)
       .all<Record<string, unknown>>()
     const rank: Record<FaelligkeitAmpelStatus, number> = {
       ueberfaellig: 4,
@@ -339,15 +369,17 @@ export async function getFaelligkeitSummaryByEquipmentIds(
 /** Batch: schlechtester Ampel-Status pro equipment_id (für Badge). */
 export async function getFaelligkeitAmpelByEquipmentIds(
   db: D1Database,
+  mandantId: string,
   equipmentIds: string[]
 ): Promise<Map<string, FaelligkeitAmpelStatus>> {
-  const { ampel } = await getFaelligkeitSummaryByEquipmentIds(db, equipmentIds)
+  const { ampel } = await getFaelligkeitSummaryByEquipmentIds(db, mandantId, equipmentIds)
   return ampel
 }
 
 /** Anzahl Fälligkeiten pro transport_id. */
 export async function getFaelligkeitCountByTransportIds(
   db: D1Database,
+  mandantId: string,
   transportIds: string[]
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>()
@@ -359,10 +391,10 @@ export async function getFaelligkeitCountByTransportIds(
       .prepare(
         `SELECT transport_id, COUNT(*) AS cnt
          FROM faelligkeiten
-         WHERE is_archived = 0 AND transport_id IN (${placeholders})
+         WHERE mandant_id = ? AND is_archived = 0 AND transport_id IN (${placeholders})
          GROUP BY transport_id`
       )
-      .bind(...unique)
+      .bind(mandantId, ...unique)
       .all<{ transport_id: string; cnt: number }>()
     for (const row of res.results || []) {
       map.set(String(row.transport_id), Number(row.cnt))
@@ -373,8 +405,35 @@ export async function getFaelligkeitCountByTransportIds(
   return map
 }
 
+/**
+ * Gehören Ausrüstung bzw. Transportmittel zum Team? Verhindert, dass eine Fälligkeit auf einen
+ * Gegenstand eines anderen Teams zeigt. `null`/fehlend gilt als erlaubt.
+ */
+export async function faelligkeitReferenzenImTeam(
+  db: D1Database,
+  mandantId: string,
+  refs: { equipment_id?: string | null; transport_id?: string | null }
+): Promise<boolean> {
+  if (refs.equipment_id) {
+    const a = await db
+      .prepare('SELECT 1 AS x FROM ausruestungsgegenstaende WHERE id = ? AND mandant_id = ?')
+      .bind(refs.equipment_id, mandantId)
+      .first<{ x: number }>()
+    if (!a) return false
+  }
+  if (refs.transport_id) {
+    const t = await db
+      .prepare('SELECT 1 AS x FROM transportmittel WHERE id = ? AND mandant_id = ?')
+      .bind(refs.transport_id, mandantId)
+      .first<{ x: number }>()
+    if (!t) return false
+  }
+  return true
+}
+
 export async function createFaelligkeit(
   db: D1Database,
+  mandantId: string,
   data: {
     name: string
     kategorie?: FaelligkeitKategorie
@@ -394,6 +453,7 @@ export async function createFaelligkeit(
   }
 ): Promise<Faelligkeit | null> {
   try {
+    // Referenzen prüft die Route vorher (faelligkeitReferenzenImTeam) und antwortet mit 404
     const id = crypto.randomUUID()
     const persisted = computePersistedFaelligkeitFields({
       typ: data.typ,
@@ -407,14 +467,15 @@ export async function createFaelligkeit(
     await db
       .prepare(
         `INSERT INTO faelligkeiten (
-          id, name, kategorie, typ, equipment_id, transport_id,
+          id, mandant_id, name, kategorie, typ, equipment_id, transport_id,
           bezug_datum, gueltig_bis, letzte_erledigung_am, initial_erledigung_am, naechste_faelligkeit,
           intervall_einheit, intervall_wert, intervall_rhythmus, warnung_tage_vorher,
           sicherheitsrelevant, quittierung_erforderlich, notizen
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
+        mandantId,
         data.name,
         data.kategorie ?? 'sonstiges',
         data.typ,
@@ -434,7 +495,7 @@ export async function createFaelligkeit(
         data.notizen ?? null
       )
       .run()
-    return getFaelligkeit(db, id)
+    return getFaelligkeit(db, mandantId, id)
   } catch (error) {
     console.error('Error createFaelligkeit:', error)
     return null
@@ -443,6 +504,7 @@ export async function createFaelligkeit(
 
 export async function updateFaelligkeit(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     name: string
@@ -466,8 +528,9 @@ export async function updateFaelligkeit(
   }>
 ): Promise<Faelligkeit | null> {
   try {
-    const existing = await getFaelligkeit(db, id)
+    const existing = await getFaelligkeit(db, mandantId, id)
     if (!existing) return null
+    if (!(await faelligkeitReferenzenImTeam(db, mandantId, updates))) return null
 
     const merged = {
       typ: updates.typ ?? existing.typ,
@@ -563,9 +626,12 @@ export async function updateFaelligkeit(
 
     if (fields.length === 0) return existing
 
-    values.push(id)
-    await db.prepare(`UPDATE faelligkeiten SET ${fields.join(', ')} WHERE id = ?`).bind(...values).run()
-    return getFaelligkeit(db, id)
+    values.push(id, mandantId)
+    await db
+      .prepare(`UPDATE faelligkeiten SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
+      .bind(...values)
+      .run()
+    return getFaelligkeit(db, mandantId, id)
   } catch (error) {
     console.error('Error updateFaelligkeit:', error)
     return null
@@ -580,18 +646,19 @@ export type EquipmentFaelligkeitDisposition =
 
 export async function applyEquipmentFaelligkeitDisposition(
   db: D1Database,
+  mandantId: string,
   sourceEquipmentId: string,
   disposition: EquipmentFaelligkeitDisposition,
   opts?: { successorId?: string; successorAnschaffungsdatum?: string | null }
 ): Promise<boolean> {
   if (disposition === 'keep') return true
-  const open = await getFaelligkeiten(db, { equipmentId: sourceEquipmentId })
+  const open = await getFaelligkeiten(db, mandantId, { equipmentId: sourceEquipmentId })
   if (open.length === 0) return true
 
   try {
     if (disposition === 'archive') {
       for (const item of open) {
-        const updated = await updateFaelligkeit(db, item.id, { is_archived: true })
+        const updated = await updateFaelligkeit(db, mandantId, item.id, { is_archived: true })
         if (!updated) return false
       }
       return true
@@ -605,20 +672,20 @@ export async function applyEquipmentFaelligkeitDisposition(
 
     if (disposition === 'transfer') {
       for (const item of open) {
-        const patch: Parameters<typeof updateFaelligkeit>[2] = { equipment_id: successorId }
+        const patch: Parameters<typeof updateFaelligkeit>[3] = { equipment_id: successorId }
         if (item.typ === 'alter_anzeige' && successorBezug) {
           patch.bezug_datum = successorBezug
         }
-        const updated = await updateFaelligkeit(db, item.id, patch)
+        const updated = await updateFaelligkeit(db, mandantId, item.id, patch)
         if (!updated) return false
       }
       return true
     }
 
     for (const item of open) {
-      const archived = await updateFaelligkeit(db, item.id, { is_archived: true })
+      const archived = await updateFaelligkeit(db, mandantId, item.id, { is_archived: true })
       if (!archived) return false
-      const created = await createFaelligkeit(db, {
+      const created = await createFaelligkeit(db, mandantId, {
         name: item.name,
         kategorie: item.kategorie,
         typ: item.typ,
@@ -646,9 +713,12 @@ export async function applyEquipmentFaelligkeitDisposition(
   }
 }
 
-export async function deleteFaelligkeit(db: D1Database, id: string): Promise<boolean> {
+export async function deleteFaelligkeit(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    const r = await db.prepare('DELETE FROM faelligkeiten WHERE id = ?').bind(id).run()
+    const r = await db
+      .prepare('DELETE FROM faelligkeiten WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
     return r.success && (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleteFaelligkeit:', error)
@@ -658,13 +728,14 @@ export async function deleteFaelligkeit(db: D1Database, id: string): Promise<boo
 
 export async function getFaelligkeitHistorieView(
   db: D1Database,
+  mandantId: string,
   faelligkeitId: string,
   limit = 50,
   offset = 0
 ): Promise<FaelligkeitHistorieView | null> {
-  const faelligkeit = await getFaelligkeit(db, faelligkeitId)
+  const faelligkeit = await getFaelligkeit(db, mandantId, faelligkeitId)
   if (!faelligkeit) return null
-  const entries = await getFaelligkeitHistorie(db, faelligkeitId, limit, offset)
+  const entries = await getFaelligkeitHistorie(db, mandantId, faelligkeitId, limit, offset)
   return {
     initial: faelligkeitToHistorieInitial(faelligkeit),
     entries,
@@ -673,6 +744,7 @@ export async function getFaelligkeitHistorieView(
 
 export async function getFaelligkeitHistorie(
   db: D1Database,
+  mandantId: string,
   faelligkeitId: string,
   limit = 50,
   offset = 0
@@ -681,11 +753,11 @@ export async function getFaelligkeitHistorie(
     const res = await db
       .prepare(
         `${HISTORIE_SELECT}
-         WHERE h.faelligkeit_id = ?
+         AND h.faelligkeit_id = ?
          ORDER BY h.datum DESC, h.created_at DESC
          LIMIT ? OFFSET ?`
       )
-      .bind(faelligkeitId, limit, offset)
+      .bind(mandantId, faelligkeitId, limit, offset)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapHistorieRow)
   } catch (error) {
@@ -696,12 +768,13 @@ export async function getFaelligkeitHistorie(
 
 export async function getFaelligkeitHistorieEntry(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<FaelligkeitHistorie | null> {
   try {
     const row = await db
-      .prepare(`${HISTORIE_SELECT} WHERE h.id = ?`)
-      .bind(id)
+      .prepare(`${HISTORIE_SELECT} AND h.id = ?`)
+      .bind(mandantId, id)
       .first<Record<string, unknown>>()
     return row ? mapHistorieRow(row) : null
   } catch (error) {
@@ -712,26 +785,28 @@ export async function getFaelligkeitHistorieEntry(
 
 async function getFaelligkeitHistorieRow(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<FaelligkeitHistorie | null> {
-  return getFaelligkeitHistorieEntry(db, id)
+  return getFaelligkeitHistorieEntry(db, mandantId, id)
 }
 
 async function recomputeLetzteErledigungFromHistorie(
   db: D1Database,
+  mandantId: string,
   faelligkeitId: string
 ): Promise<void> {
   const row = await db
     .prepare(
       `SELECT datum FROM faelligkeiten_historie
-       WHERE faelligkeit_id = ? AND ereignis_typ IN ('erledigt', 'quittiert')
+       WHERE faelligkeit_id = ? AND mandant_id = ? AND ereignis_typ IN ('erledigt', 'quittiert')
        ORDER BY datum DESC, created_at DESC
        LIMIT 1`
     )
-    .bind(faelligkeitId)
+    .bind(faelligkeitId, mandantId)
     .first<{ datum: string }>()
 
-  await updateFaelligkeit(db, faelligkeitId, {
+  await updateFaelligkeit(db, mandantId, faelligkeitId, {
     letzte_erledigung_am: row ? normalizeCalendarDate(row.datum) : null,
     push_reminder_sent: false,
     push_due_sent: false,
@@ -744,6 +819,7 @@ function historieAffectsLetzteErledigung(ereignisTyp: FaelligkeitEreignisTyp): b
 
 export async function addFaelligkeitHistorie(
   db: D1Database,
+  mandantId: string,
   data: {
     faelligkeit_id: string
     ereignis_typ: FaelligkeitEreignisTyp
@@ -758,26 +834,29 @@ export async function addFaelligkeitHistorie(
   try {
     const id = crypto.randomUUID()
     const datum = data.datum ? normalizeCalendarDate(data.datum) : todayInAppTimezone()
-    await db
+    // Nur zu einer Fälligkeit des Teams; mandant_id kommt vom Eltern-Datensatz
+    const ins = await db
       .prepare(
-        `INSERT INTO faelligkeiten_historie (id, faelligkeit_id, ereignis_typ, datum, user_id, notiz)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO faelligkeiten_historie (id, faelligkeit_id, ereignis_typ, datum, user_id, notiz, mandant_id)
+         SELECT ?, f.id, ?, ?, ?, ?, f.mandant_id
+         FROM faelligkeiten f WHERE f.id = ? AND f.mandant_id = ?`
       )
-      .bind(id, data.faelligkeit_id, data.ereignis_typ, datum, data.user_id ?? null, data.notiz ?? null)
+      .bind(id, data.ereignis_typ, datum, data.user_id ?? null, data.notiz ?? null, data.faelligkeit_id, mandantId)
       .run()
+    if ((ins.meta?.changes ?? 0) === 0) return null
 
     if (
       data.updateLetzteErledigung !== false &&
       historieAffectsLetzteErledigung(data.ereignis_typ)
     ) {
-      const patch: Parameters<typeof updateFaelligkeit>[2] = {
+      const patch: Parameters<typeof updateFaelligkeit>[3] = {
         letzte_erledigung_am: datum,
         push_reminder_sent: false,
         push_due_sent: false,
       }
 
       if (data.ereignis_typ === 'erledigt') {
-        const faelligkeit = await getFaelligkeit(db, data.faelligkeit_id)
+        const faelligkeit = await getFaelligkeit(db, mandantId, data.faelligkeit_id)
         if (faelligkeit?.typ === 'alter_anzeige') {
           if (data.bezug_datum !== undefined) {
             patch.bezug_datum = data.bezug_datum
@@ -792,12 +871,12 @@ export async function addFaelligkeitHistorie(
         }
       }
 
-      await updateFaelligkeit(db, data.faelligkeit_id, patch)
+      await updateFaelligkeit(db, mandantId, data.faelligkeit_id, patch)
     }
 
     const row = await db
-      .prepare(`${HISTORIE_SELECT} WHERE h.id = ?`)
-      .bind(id)
+      .prepare(`${HISTORIE_SELECT} AND h.id = ?`)
+      .bind(mandantId, id)
       .first<Record<string, unknown>>()
     return row ? mapHistorieRow(row) : null
   } catch (error) {
@@ -808,6 +887,7 @@ export async function addFaelligkeitHistorie(
 
 export async function updateFaelligkeitHistorie(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: {
     ereignis_typ?: FaelligkeitEreignisTyp
@@ -816,7 +896,7 @@ export async function updateFaelligkeitHistorie(
   }
 ): Promise<FaelligkeitHistorie | null> {
   try {
-    const existing = await getFaelligkeitHistorieRow(db, id)
+    const existing = await getFaelligkeitHistorieRow(db, mandantId, id)
     if (!existing) return null
 
     const fields: string[] = []
@@ -838,9 +918,9 @@ export async function updateFaelligkeitHistorie(
 
     if (fields.length === 0) return existing
 
-    values.push(id)
+    values.push(id, mandantId)
     await db
-      .prepare(`UPDATE faelligkeiten_historie SET ${fields.join(', ')} WHERE id = ?`)
+      .prepare(`UPDATE faelligkeiten_historie SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
       .bind(...values)
       .run()
 
@@ -848,26 +928,33 @@ export async function updateFaelligkeitHistorie(
       historieAffectsLetzteErledigung(existing.ereignis_typ) ||
       historieAffectsLetzteErledigung(nextTyp)
     ) {
-      await recomputeLetzteErledigungFromHistorie(db, existing.faelligkeit_id)
+      await recomputeLetzteErledigungFromHistorie(db, mandantId, existing.faelligkeit_id)
     }
 
-    return getFaelligkeitHistorieRow(db, id)
+    return getFaelligkeitHistorieRow(db, mandantId, id)
   } catch (error) {
     console.error('Error updateFaelligkeitHistorie:', error)
     return null
   }
 }
 
-export async function deleteFaelligkeitHistorie(db: D1Database, id: string): Promise<boolean> {
+export async function deleteFaelligkeitHistorie(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<boolean> {
   try {
-    const existing = await getFaelligkeitHistorieRow(db, id)
+    const existing = await getFaelligkeitHistorieRow(db, mandantId, id)
     if (!existing) return false
 
-    const r = await db.prepare('DELETE FROM faelligkeiten_historie WHERE id = ?').bind(id).run()
+    const r = await db
+      .prepare('DELETE FROM faelligkeiten_historie WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
     if ((r.meta.changes ?? 0) === 0) return false
 
     if (historieAffectsLetzteErledigung(existing.ereignis_typ)) {
-      await recomputeLetzteErledigungFromHistorie(db, existing.faelligkeit_id)
+      await recomputeLetzteErledigungFromHistorie(db, mandantId, existing.faelligkeit_id)
     }
     return true
   } catch (error) {
@@ -876,7 +963,10 @@ export async function deleteFaelligkeitHistorie(db: D1Database, id: string): Pro
   }
 }
 
-export async function getWartungStatusForIntegration(db: D1Database): Promise<{
+export async function getWartungStatusForIntegration(
+  db: D1Database,
+  mandantId: string
+): Promise<{
   overdue_count: number
   due_soon_count: number
   items: Array<{
@@ -886,7 +976,7 @@ export async function getWartungStatusForIntegration(db: D1Database): Promise<{
     naechste_faelligkeit: string | null
   }>
 }> {
-  const items = await getFaelligkeiten(db)
+  const items = await getFaelligkeiten(db, mandantId)
   const relevant = items.filter((i) => i.ampel_status === 'ueberfaellig' || i.ampel_status === 'bald_faellig')
   return {
     overdue_count: items.filter((i) => i.ampel_status === 'ueberfaellig').length,
@@ -900,6 +990,7 @@ export async function getWartungStatusForIntegration(db: D1Database): Promise<{
   }
 }
 
+/** Cron: Erinnerungen aller Teams; `mandant_id` steht in jeder Fälligkeit */
 export async function listFaelligkeitenDueForPush(
   db: D1Database
 ): Promise<Faelligkeit[]> {
@@ -907,8 +998,8 @@ export async function listFaelligkeitenDueForPush(
   try {
     const res = await db
       .prepare(
-        `${FAELLIGKEIT_SELECT}
-         WHERE f.is_archived = 0
+        `${FAELLIGKEIT_SELECT_ALLE_TEAMS}
+         AND f.is_archived = 0
            AND f.naechste_faelligkeit IS NOT NULL
            AND f.naechste_faelligkeit != ''
            AND COALESCE(f.push_reminder_sent, 0) = 0
@@ -923,7 +1014,7 @@ export async function listFaelligkeitenDueForPush(
   }
 }
 
-/** Fälligkeiten, deren Fälligkeitstag erreicht oder überschritten ist (Webhook „due“). */
+/** Cron: Fälligkeiten aller Teams, deren Fälligkeitstag erreicht ist (Webhook „due“); mit `mandant_id` */
 export async function listFaelligkeitenDueForWebhook(
   db: D1Database
 ): Promise<Faelligkeit[]> {
@@ -931,8 +1022,8 @@ export async function listFaelligkeitenDueForWebhook(
   try {
     const res = await db
       .prepare(
-        `${FAELLIGKEIT_SELECT}
-         WHERE f.is_archived = 0
+        `${FAELLIGKEIT_SELECT_ALLE_TEAMS}
+         AND f.is_archived = 0
            AND f.naechste_faelligkeit IS NOT NULL
            AND f.naechste_faelligkeit != ''
            AND COALESCE(f.push_due_sent, 0) = 0
@@ -947,54 +1038,49 @@ export async function listFaelligkeitenDueForWebhook(
   }
 }
 
+/** Cron: als erinnert markieren – IDs aus der Liste über alle Teams */
 export async function markFaelligkeitPushSent(
   db: D1Database,
+  mandantId: string,
   ids: string[]
 ): Promise<void> {
   if (ids.length === 0) return
   const placeholders = ids.map(() => '?').join(', ')
   await db
-    .prepare(`UPDATE faelligkeiten SET push_reminder_sent = 1 WHERE id IN (${placeholders})`)
-    .bind(...ids)
+    .prepare(
+      `UPDATE faelligkeiten SET push_reminder_sent = 1 WHERE mandant_id = ? AND id IN (${placeholders})`
+    )
+    .bind(mandantId, ...ids)
     .run()
 }
 
 export async function markFaelligkeitDueSent(
   db: D1Database,
+  mandantId: string,
   ids: string[]
 ): Promise<void> {
   if (ids.length === 0) return
   const placeholders = ids.map(() => '?').join(', ')
   await db
-    .prepare(`UPDATE faelligkeiten SET push_due_sent = 1 WHERE id IN (${placeholders})`)
-    .bind(...ids)
+    .prepare(`UPDATE faelligkeiten SET push_due_sent = 1 WHERE mandant_id = ? AND id IN (${placeholders})`)
+    .bind(mandantId, ...ids)
     .run()
 }
 
-export async function listUsersWithWartungPush(db: D1Database): Promise<string[]> {
-  try {
-    const res = await db
-      .prepare(
-        `SELECT u.id AS id
-         FROM users u
-         WHERE u.push_notifications_enabled = 1
-           AND COALESCE(u.push_wartung_faellig, 1) != 0
-           AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
-      )
-      .all<{ id: string }>()
-    return (res.results || []).map((r) => r.id)
-  } catch {
-    // Migration 0042 noch nicht angewendet – alle Push-User
-    const res = await db
-      .prepare(
-        `SELECT u.id AS id
-         FROM users u
-         WHERE u.push_notifications_enabled = 1
-           AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
-      )
-      .all<{ id: string }>()
-    return (res.results || []).map((r) => r.id)
-  }
+/** Push-Empfänger für Wartung: Mitglieder des Teams mit Wartungs-Push und Abo (#408) */
+export async function listUsersWithWartungPush(db: D1Database, mandantId: string): Promise<string[]> {
+  const res = await db
+    .prepare(
+      `SELECT u.id AS id
+       FROM users u
+       JOIN mandant_mitglieder mm ON mm.user_id = u.id AND mm.mandant_id = ?
+       WHERE u.push_notifications_enabled = 1
+         AND COALESCE(u.push_wartung_faellig, 1) != 0
+         AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
+    )
+    .bind(mandantId)
+    .all<{ id: string }>()
+  return (res.results || []).map((r) => r.id)
 }
 
 export interface FaelligkeitVorlage {
@@ -1042,7 +1128,10 @@ function mapFaelligkeitVorlageRow(row: Record<string, unknown>): FaelligkeitVorl
   }
 }
 
-export async function getFaelligkeitVorlagen(db: D1Database): Promise<FaelligkeitVorlage[]> {
+export async function getFaelligkeitVorlagen(
+  db: D1Database,
+  mandantId: string
+): Promise<FaelligkeitVorlage[]> {
   try {
     const res = await db
       .prepare(
@@ -1050,8 +1139,10 @@ export async function getFaelligkeitVorlagen(db: D1Database): Promise<Faelligkei
                 warnung_tage_vorher, sicherheitsrelevant, quittierung_erforderlich,
                 notizen, hinweis, sort_order, created_at, updated_at
          FROM faelligkeit_vorlagen
+         WHERE mandant_id = ?
          ORDER BY sort_order ASC, name COLLATE NOCASE ASC`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapFaelligkeitVorlageRow)
   } catch (error) {
@@ -1062,6 +1153,7 @@ export async function getFaelligkeitVorlagen(db: D1Database): Promise<Faelligkei
 
 export async function getFaelligkeitVorlage(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<FaelligkeitVorlage | null> {
   try {
@@ -1070,9 +1162,9 @@ export async function getFaelligkeitVorlage(
         `SELECT id, name, kategorie, typ, intervall_einheit, intervall_wert, intervall_rhythmus,
                 warnung_tage_vorher, sicherheitsrelevant, quittierung_erforderlich,
                 notizen, hinweis, sort_order, created_at, updated_at
-         FROM faelligkeit_vorlagen WHERE id = ?`
+         FROM faelligkeit_vorlagen WHERE id = ? AND mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     return row ? mapFaelligkeitVorlageRow(row) : null
   } catch (error) {
@@ -1081,10 +1173,11 @@ export async function getFaelligkeitVorlage(
   }
 }
 
-async function nextFaelligkeitVorlageSortOrder(db: D1Database): Promise<number> {
+async function nextFaelligkeitVorlageSortOrder(db: D1Database, mandantId: string): Promise<number> {
   try {
     const row = await db
-      .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM faelligkeit_vorlagen')
+      .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM faelligkeit_vorlagen WHERE mandant_id = ?')
+      .bind(mandantId)
       .first<{ max_sort: number }>()
     return Number(row?.max_sort ?? 0) + 10
   } catch {
@@ -1094,6 +1187,7 @@ async function nextFaelligkeitVorlageSortOrder(db: D1Database): Promise<number> 
 
 export async function createFaelligkeitVorlage(
   db: D1Database,
+  mandantId: string,
   data: {
     name: string
     kategorie?: FaelligkeitKategorie
@@ -1112,16 +1206,17 @@ export async function createFaelligkeitVorlage(
   try {
     const id = crypto.randomUUID()
     const sortOrder =
-      data.sort_order !== undefined ? data.sort_order : await nextFaelligkeitVorlageSortOrder(db)
+      data.sort_order !== undefined ? data.sort_order : await nextFaelligkeitVorlageSortOrder(db, mandantId)
     await db
       .prepare(
         `INSERT INTO faelligkeit_vorlagen (
-          id, name, kategorie, typ, intervall_einheit, intervall_wert, intervall_rhythmus,
+          id, mandant_id, name, kategorie, typ, intervall_einheit, intervall_wert, intervall_rhythmus,
           warnung_tage_vorher, sicherheitsrelevant, quittierung_erforderlich, notizen, hinweis, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
+        mandantId,
         data.name.trim(),
         data.kategorie ?? 'sonstiges',
         data.typ,
@@ -1136,7 +1231,7 @@ export async function createFaelligkeitVorlage(
         sortOrder
       )
       .run()
-    return getFaelligkeitVorlage(db, id)
+    return getFaelligkeitVorlage(db, mandantId, id)
   } catch (error) {
     console.error('Error createFaelligkeitVorlage:', error)
     return null
@@ -1145,6 +1240,7 @@ export async function createFaelligkeitVorlage(
 
 export async function updateFaelligkeitVorlage(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     name: string
@@ -1162,7 +1258,7 @@ export async function updateFaelligkeitVorlage(
   }>
 ): Promise<FaelligkeitVorlage | null> {
   try {
-    const existing = await getFaelligkeitVorlage(db, id)
+    const existing = await getFaelligkeitVorlage(db, mandantId, id)
     if (!existing) return null
 
     const fields: string[] = []
@@ -1194,21 +1290,28 @@ export async function updateFaelligkeitVorlage(
     if (updates.sort_order !== undefined) set('sort_order', updates.sort_order)
 
     if (fields.length === 0) return existing
-    values.push(id)
+    values.push(id, mandantId)
     await db
-      .prepare(`UPDATE faelligkeit_vorlagen SET ${fields.join(', ')} WHERE id = ?`)
+      .prepare(`UPDATE faelligkeit_vorlagen SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
       .bind(...values)
       .run()
-    return getFaelligkeitVorlage(db, id)
+    return getFaelligkeitVorlage(db, mandantId, id)
   } catch (error) {
     console.error('Error updateFaelligkeitVorlage:', error)
     return null
   }
 }
 
-export async function deleteFaelligkeitVorlage(db: D1Database, id: string): Promise<boolean> {
+export async function deleteFaelligkeitVorlage(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<boolean> {
   try {
-    const r = await db.prepare('DELETE FROM faelligkeit_vorlagen WHERE id = ?').bind(id).run()
+    const r = await db
+      .prepare('DELETE FROM faelligkeit_vorlagen WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
     return r.success && (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleteFaelligkeitVorlage:', error)
