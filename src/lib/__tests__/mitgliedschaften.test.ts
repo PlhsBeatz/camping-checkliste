@@ -3,6 +3,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   addMitgliedschaft,
+  ergaenzeFehlendeMitgliedschaften,
   getBenutzerMitMitgliedschaft,
   isMitreisenderVerknuepft,
   listMitglieder,
@@ -126,6 +127,40 @@ describe('Mitglieder verwalten', () => {
     raw.exec("INSERT INTO users (id, email, password_hash, role) VALUES ('u-neu', 'neu@example.test', 'x', 'standard')")
     await addMitgliedschaft(db, { userId: 'u-neu', mandantId: 'team-b', rolle: 'member', mitreisenderId: null })
     expect((await getBenutzerMitMitgliedschaft(db, 'u-neu', null))?.mitgliedschaft?.mandantId).toBe('team-b')
+  })
+})
+
+describe('Backup aus 1.x importiert (Benutzer ohne Mitgliedschaft)', () => {
+  it('ergänzt Mitgliedschaften im Bestands-Team mit Rolle und Mitreisendem aus users', async () => {
+    raw.exec(`
+      INSERT INTO users (id, email, password_hash, role, mitreisender_id) VALUES
+        ('u-alt-admin', 'alt-admin@example.test', 'x', 'admin', 'm2'),
+        ('u-alt-inhaber', 'alt-inhaber@example.test', 'x', 'system_admin', NULL);
+    `)
+    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(2)
+    expect((await getBenutzerMitMitgliedschaft(db, 'u-alt-admin', null))?.mitgliedschaft).toMatchObject({
+      mandantId: BESTAND_MANDANT_ID,
+      rolle: 'admin',
+      mitreisenderId: 'm2',
+    })
+    expect((await getBenutzerMitMitgliedschaft(db, 'u-alt-inhaber', null))?.mitgliedschaft?.rolle).toBe('owner')
+  })
+
+  it('lässt bestehende Mitgliedschaften unberührt und ist wiederholbar', async () => {
+    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(0)
+    expect((await getBenutzerMitMitgliedschaft(db, 'u-mitglied', 'team-b'))?.mitgliedschaft?.rolle).toBe('admin')
+  })
+
+  it('ist der Mitreisende im Team schon vergeben, entsteht die Mitgliedschaft ohne ihn', async () => {
+    raw.exec("INSERT INTO users (id, email, password_hash, role) VALUES ('u-alt', 'alt@example.test', 'x', 'standard')")
+    // users.mitreisender_id ist UNIQUE – den Konflikt erzeugt eine abweichende Mitgliedschaft
+    raw.exec("UPDATE mandant_mitglieder SET mitreisender_id = 'm2' WHERE user_id = 'u-inhaber'")
+    raw.exec("UPDATE users SET mitreisender_id = 'm2' WHERE id = 'u-alt'")
+    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(1)
+    expect((await getBenutzerMitMitgliedschaft(db, 'u-alt', null))?.mitgliedschaft).toMatchObject({
+      rolle: 'member',
+      mitreisenderId: null,
+    })
   })
 })
 

@@ -238,3 +238,28 @@ export async function setMitgliedMitreisender(
   }
   await db.batch(statements)
 }
+
+/**
+ * Benutzer ohne jede Mitgliedschaft dem Bestands-Team zuordnen – Rolle und Mitreisender aus den
+ * Alt-Spalten von `users`. Nötig nach dem Import eines Backups aus 1.x (ohne `mandant_mitglieder`),
+ * sonst wären diese Konten ausgesperrt (403 `no_membership`). Ist der Mitreisende im Team schon
+ * verknüpft, bleibt die neue Mitgliedschaft ohne Mitreisenden. Liefert die Zahl ergänzter Zeilen.
+ */
+export async function ergaenzeFehlendeMitgliedschaften(db: D1Database): Promise<number> {
+  const res = await db
+    .prepare(
+      `INSERT OR IGNORE INTO mandant_mitglieder (user_id, mandant_id, rolle, mitreisender_id)
+       SELECT u.id, ?1,
+              CASE u.role WHEN 'system_admin' THEN 'owner' WHEN 'admin' THEN 'admin' ELSE 'member' END,
+              CASE WHEN u.mitreisender_id IS NULL
+                     OR EXISTS (SELECT 1 FROM mandant_mitglieder x
+                                WHERE x.mandant_id = ?1 AND x.mitreisender_id = u.mitreisender_id)
+                     OR NOT EXISTS (SELECT 1 FROM mitreisende m WHERE m.id = u.mitreisender_id)
+                   THEN NULL ELSE u.mitreisender_id END
+       FROM users u
+       WHERE NOT EXISTS (SELECT 1 FROM mandant_mitglieder mm WHERE mm.user_id = u.id)`
+    )
+    .bind(BESTAND_MANDANT_ID)
+    .run()
+  return res.meta?.changes ?? 0
+}
