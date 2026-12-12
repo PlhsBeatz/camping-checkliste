@@ -7,23 +7,23 @@ type RollenFaehigkeit = (a: { role: UserRole }) => boolean
 
 /**
  * Rechte-Matrix (#348): welche Rolle darf was. Ändert sich hier etwas, ändert sich das
- * Verhalten der App – bei der Umbenennung der Rollen in 2.0.0 muss diese Tabelle gleich bleiben.
+ * Verhalten der App – bei der Umbenennung der Rollen (#402) ist sie gleich geblieben; Gäste haben bis #406 keine Fähigkeiten.
  */
 const MATRIX: Record<string, [RollenFaehigkeit, Record<UserRole, boolean>]> = {
-  canManageStammdaten: [F.canManageStammdaten, { system_admin: true, admin: true, standard: false }],
-  canManageMembers: [F.canManageMembers, { system_admin: true, admin: true, standard: false }],
-  canManageOwners: [F.canManageOwners, { system_admin: true, admin: false, standard: false }],
-  canManageIntegrations: [F.canManageIntegrations, { system_admin: true, admin: false, standard: false }],
-  canManageBackups: [F.canManageBackups, { system_admin: true, admin: false, standard: false }],
-  canAccessSystemSettings: [F.canAccessSystemSettings, { system_admin: true, admin: false, standard: false }],
-  canViewApiNutzung: [F.canViewApiNutzung, { system_admin: true, admin: false, standard: false }],
-  canSeeAllVacations: [F.canSeeAllVacations, { system_admin: true, admin: true, standard: false }],
-  canEditVacations: [F.canEditVacations, { system_admin: true, admin: true, standard: false }],
-  canImportBookingMail: [F.canImportBookingMail, { system_admin: true, admin: true, standard: false }],
-  canManageBookingImports: [F.canManageBookingImports, { system_admin: true, admin: true, standard: false }],
-  canPackForAll: [F.canPackForAll, { system_admin: true, admin: true, standard: false }],
-  canManageSuggestions: [F.canManageSuggestions, { system_admin: true, admin: true, standard: false }],
-  canReceiveOptimierungPush: [F.canReceiveOptimierungPush, { system_admin: true, admin: true, standard: false }],
+  canManageStammdaten: [F.canManageStammdaten, { owner: true, admin: true, member: false, guest: false }],
+  canManageMembers: [F.canManageMembers, { owner: true, admin: true, member: false, guest: false }],
+  canManageOwners: [F.canManageOwners, { owner: true, admin: false, member: false, guest: false }],
+  canManageIntegrations: [F.canManageIntegrations, { owner: true, admin: false, member: false, guest: false }],
+  canManageBackups: [F.canManageBackups, { owner: true, admin: false, member: false, guest: false }],
+  canAccessSystemSettings: [F.canAccessSystemSettings, { owner: true, admin: false, member: false, guest: false }],
+  canViewApiNutzung: [F.canViewApiNutzung, { owner: true, admin: false, member: false, guest: false }],
+  canSeeAllVacations: [F.canSeeAllVacations, { owner: true, admin: true, member: false, guest: false }],
+  canEditVacations: [F.canEditVacations, { owner: true, admin: true, member: false, guest: false }],
+  canImportBookingMail: [F.canImportBookingMail, { owner: true, admin: true, member: false, guest: false }],
+  canManageBookingImports: [F.canManageBookingImports, { owner: true, admin: true, member: false, guest: false }],
+  canPackForAll: [F.canPackForAll, { owner: true, admin: true, member: false, guest: false }],
+  canManageSuggestions: [F.canManageSuggestions, { owner: true, admin: true, member: false, guest: false }],
+  canReceiveOptimierungPush: [F.canReceiveOptimierungPush, { owner: true, admin: true, member: false, guest: false }],
 }
 
 describe('Rechte-Matrix nach Rolle', () => {
@@ -34,18 +34,18 @@ describe('Rechte-Matrix nach Rolle', () => {
   }
 
   it('Rollenvergabe: Inhaber-Rolle nur durch Inhaber', () => {
-    expect(F.assignableRoles({ role: 'system_admin' })).toEqual(['system_admin', 'admin', 'standard'])
-    expect(F.assignableRoles({ role: 'admin' })).toEqual(['admin', 'standard'])
-    expect(F.canManageUserWithRole({ role: 'admin' }, 'standard')).toBe(true)
-    expect(F.canManageUserWithRole({ role: 'admin' }, 'system_admin')).toBe(false)
-    expect(F.canManageUserWithRole({ role: 'system_admin' }, 'system_admin')).toBe(true)
-    expect(F.canManageUserWithRole({ role: 'standard' }, 'standard')).toBe(false)
+    expect(F.assignableRoles({ role: 'owner' })).toEqual(['owner', 'admin', 'member'])
+    expect(F.assignableRoles({ role: 'admin' })).toEqual(['admin', 'member'])
+    expect(F.canManageUserWithRole({ role: 'admin' }, 'member')).toBe(true)
+    expect(F.canManageUserWithRole({ role: 'admin' }, 'owner')).toBe(false)
+    expect(F.canManageUserWithRole({ role: 'owner' }, 'owner')).toBe(true)
+    expect(F.canManageUserWithRole({ role: 'member' }, 'member')).toBe(false)
   })
 })
 
 describe('Fähigkeiten mit Personentyp und Einzelrechten', () => {
-  const erwachsen = { role: 'standard' as const, personentyp: 'erwachsen' as const, gruppeId: 'g1', mitreisenderId: 'm1' }
-  const kind = { role: 'standard' as const, personentyp: 'kind' as const, gruppeId: 'g1', mitreisenderId: 'k1' }
+  const erwachsen = { role: 'member' as const, personentyp: 'erwachsen' as const, gruppeId: 'g1', mitreisenderId: 'm1' }
+  const kind = { role: 'member' as const, personentyp: 'kind' as const, gruppeId: 'g1', mitreisenderId: 'k1' }
 
   it('andere Profile wählen: Admins und erwachsene Mitglieder', () => {
     expect(F.canSelectOtherProfiles({ role: 'admin' })).toBe(true)
@@ -98,7 +98,8 @@ describe('Anzeigenamen der Rollen', () => {
       expect(userRoleLabel(role)).toBeTruthy()
       expect(userRoleLabel(role, { ausfuehrlich: true })).toBeTruthy()
     }
-    expect(userRoleLabel('admin', { ausfuehrlich: true })).toBe('Admin (Haushalt)')
+    expect(userRoleLabel('owner')).toBe('Inhaber')
+    expect(userRoleLabel('guest')).toBe('Gast')
     expect(userRoleLabel(null)).toBe('')
   })
 })

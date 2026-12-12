@@ -15,7 +15,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { APP_EINSTELLUNG, getAppEinstellung } from '@/lib/db/app-einstellungen'
 import { canImportBookingMail } from '@/lib/faehigkeiten'
-import { USER_ROLES, type UserRole } from '@/lib/user-roles'
+import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
 
 export const MAX_ERLAUBTE_ABSENDER = 100
 
@@ -82,11 +82,14 @@ export async function ladeErlaubteAbsender(db: D1Database): Promise<string[]> {
 
 /** Login-Adressen der Konten, die Buchungsmails schicken dürfen – immer erlaubt */
 export async function ladeKontoAbsender(db: D1Database): Promise<string[]> {
-  const res = await db.prepare('SELECT email, role FROM users').all<{ email: string; role: string }>()
+  // Rolle je Team (#402); bis #403 gibt es nur das Bestands-Team
+  const res = await db
+    .prepare('SELECT u.email, mm.rolle FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id')
+    .all<{ email: string; rolle: string }>()
   const adressen: string[] = []
   for (const u of res.results ?? []) {
-    if (!(USER_ROLES as readonly string[]).includes(u.role)) continue
-    if (!canImportBookingMail({ role: u.role as UserRole })) continue
+    const role = normalizeUserRole(u.rolle)
+    if (!role || !canImportBookingMail({ role })) continue
     const a = normalizeAbsenderAdresse(u.email)
     if (a && !adressen.includes(a)) adressen.push(a)
   }

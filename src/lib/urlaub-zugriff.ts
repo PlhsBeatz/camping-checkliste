@@ -8,9 +8,9 @@
  * Bewusst ohne Next-/API-Abhängigkeiten: wird auch in `worker.ts` (Packlisten-WebSocket,
  * vor OpenNext) genutzt. Für Routen unter `withAuth`: `requireUrlaubZugriff` aus `vacation-access.ts`.
  *
- * Regeln heute:
- * - Admin/System-Admin: jeder Urlaub, alle Rechte
- * - Standard mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
+ * Regeln heute (immer nur Urlaube des aktiven Teams, #402):
+ * - Admin/Inhaber: jeder Urlaub des Teams, alle Rechte
+ * - Mitglied mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
  * - sonst kein Zugriff – fremde und unbekannte Urlaube sind nicht unterscheidbar (404)
  */
 
@@ -31,7 +31,7 @@ export interface UrlaubZugriff {
 }
 
 /** Nur die Felder, die die Prüfung braucht – so passt auch der schlanke Kontext des Durable Objects */
-export type ZugriffsKontext = Pick<UserContext, 'role' | 'mitreisenderId'>
+export type ZugriffsKontext = Pick<UserContext, 'role' | 'mitreisenderId' | 'mandantId'>
 
 export const URLAUB_NICHT_GEFUNDEN = 'Urlaub nicht gefunden'
 
@@ -53,9 +53,9 @@ export async function resolveUrlaubZugriff(
                 WHERE um.urlaub_id = u.id AND um.mitreisender_id = ?
               ) AS zugriff_mitglied
        FROM urlaube u
-       WHERE u.id = ?`
+       WHERE u.id = ? AND u.mandant_id = ?`
     )
-    .bind(ctx.mitreisenderId ?? '', urlaubId)
+    .bind(ctx.mitreisenderId ?? '', urlaubId, ctx.mandantId)
     .first<Vacation & { zugriff_mitglied: number }>()
   if (!row) return null
 

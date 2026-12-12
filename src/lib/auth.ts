@@ -4,10 +4,9 @@
  */
 
 import * as jose from 'jose'
-import type { SessionUser, UserRole } from '@/lib/user-roles'
 
 export type { SessionUser, UserRole } from '@/lib/user-roles'
-export { isAdminRole, isSystemAdminRole } from '@/lib/user-roles'
+export { isAdminRole, isOwnerRole } from '@/lib/user-roles'
 
 const SALT_LENGTH = 16
 const ITERATIONS = 100_000
@@ -20,11 +19,16 @@ const TOKEN_AGE_SEC = 90 * 24 * 60 * 60 // 90 Tage (aktive Nutzer bleiben über 
 /** Wenn die verbleibende JWT-Lebensdauer darunter fällt, wird in der Middleware neu ausgestellt */
 export const TOKEN_ROTATE_IF_REMAINING_SEC = 14 * 24 * 60 * 60 // 14 Tage
 
+/**
+ * Inhalt des Session-JWT. Rolle und Mitreisender stehen bewusst **nicht** darin – sie hängen an der
+ * Mitgliedschaft im aktiven Team und kommen bei jeder Anfrage aus D1 (#402). Alt-Tokens aus 1.x
+ * enthalten noch `role`/`mitreisender_id`; beides wird ignoriert.
+ */
 export interface JWTPayload {
   sub: string // user id
   email: string
-  role: UserRole
-  mitreisender_id?: string | null
+  /** Aktives Team (Mandant); fehlt bei Alt-Tokens → älteste Mitgliedschaft */
+  mid: string | null
   /** users.token_version beim Ausstellen – Abweichung = widerrufen (fehlt bei Alt-Tokens → 0) */
   tv: number
   exp?: number
@@ -32,8 +36,20 @@ export interface JWTPayload {
 }
 
 /** Session aus dem JWT inkl. Token-Version (nur serverseitig) */
-export interface AuthSession extends SessionUser {
+export interface AuthSession {
+  id: string
+  email: string
+  /** Aktives Team laut JWT – maßgeblich ist die Mitgliedschaft in D1 (`requireAuth`) */
+  mandantId: string | null
   tokenVersion: number
+}
+
+/** Angaben zum Ausstellen eines Session-JWT */
+export interface TokenSubject {
+  id: string
+  email: string
+  /** Aktives Team; `null` = älteste Mitgliedschaft */
+  mandantId: string | null
 }
 
 /** Passwort hashen mit PBKDF2-SHA256 */
@@ -140,16 +156,15 @@ function getJwtSecret(): Uint8Array {
 }
 
 /** JWT erstellen; tokenVersion = aktuelle users.token_version */
-export async function createToken(user: SessionUser, tokenVersion = 0): Promise<string> {
+export async function createToken(subject: TokenSubject, tokenVersion = 0): Promise<string> {
   const secret = getJwtSecret()
   const jwt = await new jose.SignJWT({
-    email: user.email,
-    role: user.role,
-    mitreisender_id: user.mitreisender_id,
+    email: subject.email,
+    ...(subject.mandantId ? { mid: subject.mandantId } : {}),
     tv: tokenVersion
   })
     .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(user.id)
+    .setSubject(subject.id)
     .setIssuedAt()
     .setExpirationTime(TOKEN_AGE_SEC + 's')
     .sign(secret)
@@ -178,8 +193,7 @@ export async function verifyTokenWithSecret(
     return {
       sub: payload.sub as string,
       email: payload.email as string,
-      role: payload.role as UserRole,
-      mitreisender_id: (payload.mitreisender_id as string | null) ?? null,
+      mid: typeof payload.mid === 'string' && payload.mid ? payload.mid : null,
       tv: typeof payload.tv === 'number' ? payload.tv : 0,
       exp: payload.exp,
       iat: payload.iat
@@ -211,8 +225,7 @@ export async function getSession(request: Request): Promise<AuthSession | null> 
   return {
     id: payload.sub,
     email: payload.email,
-    role: payload.role,
-    mitreisender_id: payload.mitreisender_id ?? null,
+    mandantId: payload.mid,
     tokenVersion: payload.tv
   }
 }

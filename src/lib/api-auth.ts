@@ -7,7 +7,7 @@ import type { NextRequest } from 'next/server'
 import { getSession, isAdminRole, clearAuthCookie } from '@/lib/auth'
 import { userTokenVersion } from '@/lib/db/token-version'
 import { getDB, CloudflareEnv } from '@/lib/db/client'
-import { getUserById } from '@/lib/db/users'
+import { getBenutzerMitMitgliedschaft } from '@/lib/db/mitgliedschaften'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
   canManageBackups,
@@ -30,17 +30,20 @@ export async function requireAuth(
   }
   const env = process.env as unknown as CloudflareEnv
   const db = await getDB(env)
-  const user = await getUserById(db, session.id)
+  // Benutzer + Mitgliedschaft im aktiven Team (JWT `mid`, sonst älteste) in einer Abfrage (#402)
+  const user = await getBenutzerMitMitgliedschaft(db, session.id, session.mandantId)
   // User gelöscht oder Sitzung widerrufen (token_version hochgezählt)
   if (!user || userTokenVersion(user) !== session.tokenVersion) {
     return clearAuthCookie(apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet'))
   }
-  const userContext = await buildUserContext(db, {
-    id: user.id,
-    email: user.email,
-    role: user.role,
-    mitreisender_id: user.mitreisender_id,
-  })
+  const mitgliedschaft = user.mitgliedschaft
+  if (!mitgliedschaft) {
+    return apiErrorResponse(403, 'no_membership')
+  }
+  if (mitgliedschaft.mandant.status !== 'aktiv') {
+    return apiErrorResponse(403, 'tenant_locked')
+  }
+  const userContext = await buildUserContext(db, user, mitgliedschaft)
   return { session, userContext }
 }
 
@@ -60,7 +63,7 @@ export async function requireSession(
   return { session }
 }
 
-/** Haushalt-Admin oder System-Admin */
+/** Admin oder Inhaber des aktiven Teams */
 export function requireAdmin(userContext: UserContext): NextResponse | null {
   if (!isAdminRole(userContext.role)) {
     return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
@@ -80,13 +83,13 @@ export function requireFaehigkeit(
 /** Integrationen (Tokens, Webhooks, Kalender-Feed, manueller Cron) */
 export const requireManageIntegrations = requireFaehigkeit(
   canManageIntegrations,
-  'Keine Berechtigung (System-Admin erforderlich)'
+  'Keine Berechtigung (Inhaber erforderlich)'
 )
 
 /** Nutzung kostenpflichtiger APIs einsehen (#352) */
 export const requireViewApiNutzung = requireFaehigkeit(
   canViewApiNutzung,
-  'Keine Berechtigung (System-Admin erforderlich)'
+  'Keine Berechtigung (Inhaber erforderlich)'
 )
 
 /** Offene Buchungsimporte (Liste, Mailinhalt, Zuordnen) – #418 */
@@ -95,7 +98,7 @@ export const requireManageBookingImports = requireFaehigkeit(canManageBookingImp
 /** Datensicherung (Export, Import, R2-Dateien) */
 export const requireManageBackups = requireFaehigkeit(
   canManageBackups,
-  'Keine Berechtigung (System-Admin erforderlich)'
+  'Keine Berechtigung (Inhaber erforderlich)'
 )
 
 export function requireReadWartung(userContext: UserContext): NextResponse | null {

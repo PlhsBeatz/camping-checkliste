@@ -51,10 +51,11 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
       prepare: () => ({
         all: async () => ({
           results: [
-            { email: 'Inhaber@Example.org', role: 'system_admin' },
-            { email: 'admin@example.org', role: 'admin' },
-            { email: 'kind@example.org', role: 'standard' },
-            { email: 'alt@example.org', role: 'unbekannt' },
+            { email: 'Inhaber@Example.org', rolle: 'owner' },
+            { email: 'admin@example.org', rolle: 'admin' },
+            { email: 'kind@example.org', rolle: 'member' },
+            { email: 'gast@example.org', rolle: 'guest' },
+            { email: 'alt@example.org', rolle: 'unbekannt' },
           ],
         }),
       }),

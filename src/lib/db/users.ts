@@ -7,6 +7,11 @@ import type { UserPushSettings } from '../push-settings'
 import { DEFAULT_REISE_GPS_MODE, parseReiseGpsMode, type ReiseGpsMode } from '../reise-gps-settings'
 import type { Einladung, User, UserRole } from './types'
 import type { InvitableRole } from '../user-roles'
+import {
+  invitableRoleFromLegacy,
+  toLegacyInvitableRole,
+  toLegacyUserRole,
+} from '../mandanten/legacy-rollen'
 
 // --- Auth: Users ---
 
@@ -392,29 +397,6 @@ export async function getUsersCount(db: D1Database): Promise<number> {
   return r?.c ?? 0
 }
 
-/** Alle User (für Admin: Passwort zurücksetzen, etc.) */
-export async function getUsers(
-  db: D1Database
-): Promise<Array<{ id: string; email: string; role: UserRole; mitreisender_id: string | null; mitreisender_name?: string | null }>> {
-  try {
-    const result = await db
-      .prepare(
-        'SELECT u.id, u.email, u.role, u.mitreisender_id, m.name as mitreisender_name FROM users u LEFT JOIN mitreisende m ON u.mitreisender_id = m.id ORDER BY u.email'
-      )
-      .all<{ id: string; email: string; role: string; mitreisender_id: string | null; mitreisender_name: string | null }>()
-    return (result.results || []).map((r) => ({
-      id: r.id,
-      email: r.email,
-      role: r.role as UserRole,
-      mitreisender_id: r.mitreisender_id,
-      mitreisender_name: r.mitreisender_name ?? null
-    }))
-  } catch (error) {
-    console.error('Error fetching users:', error)
-    return []
-  }
-}
-
 export async function createUser(
   db: D1Database,
   email: string,
@@ -428,46 +410,13 @@ export async function createUser(
       .prepare(
         'INSERT INTO users (id, email, password_hash, role, mitreisender_id) VALUES (?, ?, ?, ?, ?)'
       )
-      .bind(id, email.toLowerCase().trim(), passwordHash, role, mitreisenderId)
+      // users.role = Spiegel der Rolle im Bestands-Team im Altformat (#402)
+      .bind(id, email.toLowerCase().trim(), passwordHash, toLegacyUserRole(role), mitreisenderId)
       .run()
     return id
   } catch (error) {
     console.error('Error creating user:', error)
     return null
-  }
-}
-
-export async function updateUserRole(
-  db: D1Database,
-  userId: string,
-  role: UserRole
-): Promise<boolean> {
-  try {
-    await db
-      .prepare('UPDATE users SET role = ?, updated_at = datetime(\'now\') WHERE id = ?')
-      .bind(role, userId)
-      .run()
-    return true
-  } catch (error) {
-    console.error('Error updating user role:', error)
-    return false
-  }
-}
-
-export async function updateUserMitreisender(
-  db: D1Database,
-  userId: string,
-  mitreisenderId: string | null
-): Promise<boolean> {
-  try {
-    await db
-      .prepare('UPDATE users SET mitreisender_id = ?, updated_at = datetime(\'now\') WHERE id = ?')
-      .bind(mitreisenderId, userId)
-      .run()
-    return true
-  } catch (error) {
-    console.error('Error updating user mitreisender:', error)
-    return false
   }
 }
 
@@ -548,12 +497,14 @@ export async function getInvitationByToken(
        WHERE e.token = ? AND e.angenommen_am IS NULL`
     )
     .bind(token)
-    .first<Einladung & { mitreisender_name: string }>()
-  return row
+    .first<Omit<Einladung, 'role'> & { role: string; mitreisender_name: string }>()
+  // einladungen.role speichert noch die Altwerte 'admin'/'standard' (CHECK in der Tabelle)
+  return row ? { ...row, role: invitableRoleFromLegacy(row.role) } : null
 }
 
 export async function createInvitation(
   db: D1Database,
+  mandantId: string,
   mitreisenderId: string,
   role: InvitableRole,
   createdByUserId: string
@@ -563,9 +514,9 @@ export async function createInvitation(
     const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
     await db
       .prepare(
-        'INSERT INTO einladungen (id, token, mitreisender_id, role, erstellt_von) VALUES (?, ?, ?, ?, ?)'
+        'INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von) VALUES (?, ?, ?, ?, ?, ?)'
       )
-      .bind(id, token, mitreisenderId, role, createdByUserId)
+      .bind(id, token, mandantId, mitreisenderId, toLegacyInvitableRole(role), createdByUserId)
       .run()
     return { id, token }
   } catch (error) {

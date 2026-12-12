@@ -34,7 +34,8 @@ import {
   normalizeCampingplatzForOfflineCache,
 } from './offline-db'
 import type { PackStatusData } from '@/lib/db/pack-status'
-import type { UserRole } from '@/lib/user-roles'
+import { GUEST_ROLE, type UserRole } from '@/lib/user-roles'
+import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
 import type {
   Vacation,
   EquipmentItem,
@@ -442,7 +443,8 @@ export async function getCachedAuthUser(): Promise<{
   return {
     id: row.user_id,
     email: row.email,
-    role: row.role,
+    // Cache aus 1.x enthält noch Altwerte ('system_admin' …); Unbekanntes = Gast (keine Rechte)
+    role: normalizeUserRole(row.role) ?? GUEST_ROLE,
     mitreisender_id: row.mitreisender_id,
     personentyp: row.personentyp ?? null,
     gruppe_id: row.gruppe_id ?? null,

@@ -32,9 +32,11 @@ async function listAdminUsersWithOptimierungPush(
 ): Promise<string[]> {
   const res = await db
     .prepare(
-      `SELECT u.id AS id
+      // Rolle je Team (#402); bis #403 gibt es nur das Bestands-Team – danach je Team filtern (#408)
+      `SELECT DISTINCT u.id AS id
        FROM users u
-       WHERE u.role IN (${OPTIMIERUNG_PUSH_ROLES.map(() => '?').join(', ')})
+       JOIN mandant_mitglieder mm ON mm.user_id = u.id
+       WHERE mm.rolle IN (${OPTIMIERUNG_PUSH_ROLES.map(() => '?').join(', ')})
          AND u.push_notifications_enabled = 1
          AND COALESCE(u.push_optimierung_faelligkeit, 1) != 0
          AND EXISTS (

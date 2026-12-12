@@ -101,6 +101,17 @@ Die Alternative „Hauptadmin“ wurde verworfen (zweites „Admin“-Wort neben
   `canManageIntegrations(ctx)`, `canManageBackups(ctx)`. Dann ist die Umbenennung in 2.0 eine Änderung an einer Stelle.
 - 2.0.0: `standard`→`member`, `admin`→`admin`, `system_admin`→`owner` in `mandant_mitglieder`; Andreas zusätzlich
   `ist_betreiber = 1`. `users.role` entfällt.
+- **Umgesetzt in #402:** Rollen-Schlüssel `owner`/`admin`/`member`/`guest` (`user-roles.ts`), Rolle und Mitreisender
+  je Team aus `mandant_mitglieder`. Altwerte (`users.role` als Spiegel fürs Bestands-Team, `einladungen.role`,
+  Offline-Cache, alte JWTs) übersetzt nur `mandanten/legacy-rollen.ts`. Das JWT trägt das aktive Team (`mid`), keine
+  Rolle mehr; `requireAuth` lädt Benutzer + Mitgliedschaft in **einer** Abfrage (`db/mitgliedschaften.ts`) und gibt
+  `tenant` an `withAuth`-Handler. Ist `mid` keine Mitgliedschaft mehr (oder fehlt bei Alt-Tokens), gilt die älteste
+  übrige; `/api/auth/me` schreibt sie ins Cookie. Ohne Mitgliedschaft 403 `no_membership`, gesperrtes Team 403
+  `tenant_locked`. Bestehende Anmeldungen bleiben gültig (keine Token-Version erhöht). Der letzte Inhaber eines Teams
+  kann nicht herabgestuft werden. Gast hat bis #406 keine Fähigkeiten und ist weder einlad- noch vergebbar.
+- **Betreiber** setzt Andreas nach dem Deploy von Hand (gehört in die Release-Notizen von 2.0.0, Adresse dort nicht
+  ins Repo schreiben):
+  `npx wrangler d1 execute camping-db --remote --command "UPDATE users SET ist_betreiber = 1 WHERE email = '<adresse>'"`
 
 ## 4. Befunde aus dem Code
 
@@ -152,7 +163,8 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
    Bestands-Team `mandant_bestand` („Mein Team“); `mandant_id` an 59 Tabellen mit **Default = Bestands-Team**, damit
    der laufende Code unverändert weiterschreibt. Mitgliedschaften aus `users`, bis #402 per Trigger synchron.
    Ohne Fremdschlüssel auf `mandanten` (SQLite erlaubt `ADD COLUMN … REFERENCES` nur mit Default NULL).
-2. **#402**: Rollen und JWT auf `mandant_mitglieder` umstellen, Trigger entfernen.
+2. **#402** (`0084_mandanten_rollen.sql`): Rollen und JWT auf `mandant_mitglieder` umstellen, Trigger entfernen
+   (Details §3.3). Urlaubszugriff (`resolveUrlaubZugriff`) prüft zusätzlich `urlaube.mandant_id`.
 3. **#403** je Fachmodul: Code setzt und filtert `mandant_id`; im selben PR eindeutige Schlüssel je Team
    (Upsert-Ziele wie `app_einstellungen.schluessel`, `attention_snooze.item_key`, `smart_vorschlaege (kind, fingerprint)`;
    fest eingebaute `UNIQUE` in `hauptkategorien.titel`, `packlisten_vorlagen.titel`, `verbrauch_medien.schluessel`
@@ -306,7 +318,7 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 ### Milestone 2.0.0 – Mandanten für den Testkreis
 
 11. Tabellen `mandanten`, `mandant_mitglieder`, Migration aller fachlichen Tabellen + Datenübernahme
-12. Rollen umstellen (§3.3), JWT mit `mid`, Token-Version aller Nutzer erhöhen
+12. Rollen umstellen (§3.3), JWT mit `mid` (Anmeldungen bleiben gültig, entschieden in #402)
 13. Datenschicht `src/lib/db/*` mit `mandantId`-Pflichtparameter (je Fachmodul ein PR auf `feat/mandanten`)
 14. Statischer SQL-Test + ESLint-Regel
 15. Mandanten-Wechsler und mehrere Mitgliedschaften je Nutzer

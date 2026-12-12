@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getUserById, updateUserPassword } from '@/lib/db/users'
+import { getMitgliedRolle } from '@/lib/db/mitgliedschaften'
 import { hashPassword } from '@/lib/auth'
 import { canManageUserWithRole } from '@/lib/faehigkeiten'
 import { isPasswordLongEnough } from '@/lib/password-policy'
@@ -26,13 +27,15 @@ export const POST = withAuth(
   async ({ db, body, userContext }) => {
     const { userId, newPassword } = body
 
-    const targetUser = await getUserById(db, userId)
-    if (!targetUser) {
+    // Nur Mitglieder des eigenen Teams; fremde Benutzer wie unbekannt (404)
+    const targetRole = await getMitgliedRolle(db, userContext.mandantId, userId)
+    const targetUser = targetRole ? await getUserById(db, userId) : null
+    if (!targetRole || !targetUser) {
       throw new ApiError(404, 'not_found', 'Benutzer nicht gefunden')
     }
-    // Sonst könnte ein Haushalts-Admin über das temporäre Passwort System-Admin werden
-    if (!canManageUserWithRole(userContext, targetUser.role)) {
-      throw new ApiError(403, 'forbidden', 'Nur System-Admins können das Passwort eines System-Admins zurücksetzen')
+    // Sonst könnte ein Admin über das temporäre Passwort Inhaber werden
+    if (!canManageUserWithRole(userContext, targetRole)) {
+      throw new ApiError(403, 'forbidden', 'Nur Inhaber können das Passwort eines Inhabers zurücksetzen')
     }
 
     const temporaryPassword = isPasswordLongEnough(newPassword)

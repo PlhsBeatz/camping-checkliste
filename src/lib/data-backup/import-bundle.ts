@@ -8,6 +8,7 @@ import { BACKUP_FORMAT_VERSION } from './types'
 import { BACKUP_TABLE_ORDER } from './tables'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
+import { ergaenzeFehlendeMitgliedschaften } from '@/lib/db/mitgliedschaften'
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>
@@ -610,6 +611,18 @@ export async function importBackupBundle(
       }
     } catch (e) {
       warnings.push(`mitreisende.user_id konnte nicht nachgezogen werden: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
+  // Backup aus 1.x enthält keine Mitgliedschaften – Konten sonst ohne Team ausgesperrt (#402)
+  if (!opts.dryRun && userBundleRows.length > 0) {
+    try {
+      const ergaenzt = await ergaenzeFehlendeMitgliedschaften(db)
+      if (ergaenzt > 0) {
+        warnings.push(`${ergaenzt} Benutzerkonto(n) ohne Team wurden dem Bestands-Team zugeordnet (Rolle aus dem Backup).`)
+      }
+    } catch (e) {
+      warnings.push(`Mitgliedschaften konnten nicht ergänzt werden: ${e instanceof Error ? e.message : String(e)}`)
     }
   }
 

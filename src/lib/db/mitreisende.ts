@@ -4,7 +4,8 @@
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { getTransportGruppeIdsForVacation, pruneVacationTransportsToGruppen } from './transport'
-import type { MitreisendenGruppe, Mitreisender, Personentyp, UserRole } from './types'
+import type { MitreisendenGruppe, Mitreisender, Personentyp } from './types'
+import { normalizeUserRole } from '../mandanten/legacy-rollen'
 
 /**
  * ========================================
@@ -23,6 +24,8 @@ type MitreisenderRowRaw = {
   id: string
   name: string
   user_id?: string | null
+  /** Verknüpftes Konto laut Mitgliedschaft im Team des Mitreisenden (#402) */
+  mm_user_id?: string | null
   user_email?: string | null
   user_role?: string | null
   gruppe_name?: string | null
@@ -40,9 +43,9 @@ function mapMitreisenderRow(r: MitreisenderRowRaw): Mitreisender {
   return {
     id: r.id,
     name: r.name,
-    user_id: r.user_id ?? null,
+    user_id: r.mm_user_id ?? null,
     user_email: r.user_email ?? null,
-    user_role: (r.user_role as UserRole | null) ?? null,
+    user_role: normalizeUserRole(r.user_role),
     is_default_member: sqliteBool(r.is_default_member),
     personentyp: (r.personentyp === 'kind' ? 'kind' : 'erwachsen') as Personentyp,
     gruppe_id: r.gruppe_id ?? null,
@@ -56,10 +59,11 @@ function mapMitreisenderRow(r: MitreisenderRowRaw): Mitreisender {
 }
 
 const MITREISENDE_SELECT = `
-  SELECT m.*, u.email as user_email, u.role as user_role,
+  SELECT m.*, mm.user_id as mm_user_id, u.email as user_email, mm.rolle as user_role,
          g.name as gruppe_name, g.urlaub_standard_mitnehmen
   FROM mitreisende m
-  LEFT JOIN users u ON m.user_id = u.id
+  LEFT JOIN mandant_mitglieder mm ON mm.mitreisender_id = m.id AND mm.mandant_id = m.mandant_id
+  LEFT JOIN users u ON u.id = mm.user_id
   LEFT JOIN mitreisenden_gruppe g ON m.gruppe_id = g.id
 `
 
@@ -250,12 +254,13 @@ export async function getMitreisendeForVacation(db: D1Database, vacationId: stri
   try {
     const result = await db
       .prepare(`
-        SELECT m.*, u.email as user_email, u.role as user_role,
+        SELECT m.*, mm.user_id as mm_user_id, u.email as user_email, mm.rolle as user_role,
                g.name as gruppe_name, g.urlaub_standard_mitnehmen,
                um.transport_id as sitz_transport_id
         FROM mitreisende m
         INNER JOIN urlaub_mitreisende um ON m.id = um.mitreisender_id
-        LEFT JOIN users u ON m.user_id = u.id
+        LEFT JOIN mandant_mitglieder mm ON mm.mitreisender_id = m.id AND mm.mandant_id = m.mandant_id
+        LEFT JOIN users u ON u.id = mm.user_id
         LEFT JOIN mitreisenden_gruppe g ON m.gruppe_id = g.id
         WHERE um.urlaub_id = ?
         ORDER BY m.name
@@ -278,6 +283,7 @@ export async function createMitreisender(
   db: D1Database,
   name: string,
   options: {
+    /** @deprecated wird ignoriert – Verknüpfung über mandant_mitglieder (#402) */
     userId?: string | null
     isDefaultMember?: boolean
     gruppeId?: string | null
@@ -308,7 +314,7 @@ export async function createMitreisender(
       .bind(
         id,
         name,
-        options.userId || null,
+        null, // Konto-Verknüpfung nur über Einladung/„Mir zuordnen“ (#402)
         isDefault ? 1 : 0,
         options.farbe || null,
         gruppeId,
@@ -331,6 +337,7 @@ export async function updateMitreisender(
   id: string,
   name: string,
   options: {
+    /** @deprecated wird ignoriert – Verknüpfung über mandant_mitglieder (#402) */
     userId?: string | null
     isDefaultMember?: boolean
     gruppeId?: string | null
@@ -340,12 +347,10 @@ export async function updateMitreisender(
   } = {}
 ): Promise<boolean> {
   try {
-    const fields: string[] = ['name = ?', 'user_id = ?', 'farbe = ?']
-    const values: (string | number | null)[] = [
-      name,
-      options.userId ?? null,
-      options.farbe ?? null,
-    ]
+    // user_id wird nicht mehr hier gesetzt: die Verknüpfung mit einem Konto entsteht nur über
+    // Einladung bzw. „Mir zuordnen“ und steht in mandant_mitglieder (#402)
+    const fields: string[] = ['name = ?', 'farbe = ?']
+    const values: (string | number | null)[] = [name, options.farbe ?? null]
 
     if (options.isDefaultMember !== undefined) {
       fields.push('is_default_member = ?')

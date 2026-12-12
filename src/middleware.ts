@@ -69,12 +69,10 @@ export async function middleware(request: NextRequest) {
   const res = NextResponse.next()
   const nowSec = Math.floor(Date.now() / 1000)
   if (shouldRotateAuthToken(payload, nowSec)) {
-    const newToken = await createToken({
-      id: payload.sub,
-      email: payload.email,
-      role: payload.role,
-      mitreisender_id: payload.mitreisender_id ?? null
-    }, payload.tv)
+    const newToken = await createToken(
+      { id: payload.sub, email: payload.email, mandantId: payload.mid },
+      payload.tv
+    )
     res.cookies.set(COOKIE_NAME, newToken, getAuthCookieOptions())
   }
   return res

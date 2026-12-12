@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useTranslations } from 'next-intl'
 import { countUnsentChanges } from '@/lib/offline-db'
+import { userRoleLabel } from '@/lib/user-role-labels'
 
 export default function MeinKontoPage() {
   const { user, logout } = useAuth()
@@ -73,7 +74,7 @@ export default function MeinKontoPage() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">{t('role')}</p>
-              <p className="font-medium capitalize">{user?.role}</p>
+              <p className="font-medium">{userRoleLabel(user?.role)}</p>
             </div>
             <Button
               asChild

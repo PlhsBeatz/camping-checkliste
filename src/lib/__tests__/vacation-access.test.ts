@@ -11,13 +11,15 @@ function fakeDb(row: Record<string, unknown> | null) {
 }
 
 const urlaub = { id: 'u1', titel: 'Ostsee', startdatum: '2027-07-01', enddatum: '2027-07-14' }
-const admin: ZugriffsKontext = { role: 'admin', mitreisenderId: null }
-const systemAdmin: ZugriffsKontext = { role: 'system_admin', mitreisenderId: 'm9' }
-const mitglied: ZugriffsKontext = { role: 'standard', mitreisenderId: 'm1' }
-const ohneMitreisender: ZugriffsKontext = { role: 'standard', mitreisenderId: null }
+const T = 'team1'
+const admin: ZugriffsKontext = { role: 'admin', mitreisenderId: null, mandantId: T }
+const systemAdmin: ZugriffsKontext = { role: 'owner', mitreisenderId: 'm9', mandantId: T }
+const mitglied: ZugriffsKontext = { role: 'member', mitreisenderId: 'm1', mandantId: T }
+const ohneMitreisender: ZugriffsKontext = { role: 'member', mitreisenderId: null, mandantId: T }
+const gast: ZugriffsKontext = { role: 'guest', mitreisenderId: 'm1', mandantId: T }
 
 describe('resolveUrlaubZugriff', () => {
-  it('Admin und System-Admin: jeder vorhandene Urlaub, alle Rechte', async () => {
+  it('Admin und Inhaber: jeder vorhandene Urlaub, alle Rechte', async () => {
     for (const ctx of [admin, systemAdmin]) {
       const { db } = fakeDb({ ...urlaub, zugriff_mitglied: 0 })
       expect(await resolveUrlaubZugriff(db, ctx, 'u1')).toEqual({
@@ -37,7 +39,12 @@ describe('resolveUrlaubZugriff', () => {
       packen: true,
       bearbeiten: false,
     })
-    expect(bind).toHaveBeenCalledWith('m1', 'u1')
+    expect(bind).toHaveBeenCalledWith('m1', 'u1', T)
+  })
+
+  it('Gast: bis #406 kein Zugriff, auch mit Teilnahme', async () => {
+    const { db } = fakeDb({ ...urlaub, zugriff_mitglied: 1 })
+    expect(await resolveUrlaubZugriff(db, gast, 'u1')).toBeNull()
   })
 
   it('Mitglied ohne Teilnahme: kein Zugriff', async () => {
@@ -45,7 +52,7 @@ describe('resolveUrlaubZugriff', () => {
     expect(await resolveUrlaubZugriff(db, mitglied, 'u1')).toBeNull()
   })
 
-  it('Standard ohne verknüpften Mitreisenden: kein Zugriff', async () => {
+  it('Mitglied ohne verknüpften Mitreisenden: kein Zugriff', async () => {
     const { db } = fakeDb({ ...urlaub, zugriff_mitglied: 1 })
     expect(await resolveUrlaubZugriff(db, ohneMitreisender, 'u1')).toBeNull()
   })
