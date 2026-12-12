@@ -13,7 +13,7 @@ vi.mock('@/lib/api-auth', async () => {
   return {
     requireAuth: mocks.requireAuth,
     requireAdmin: (ctx: { role: string }) =>
-      ctx.role === 'admin' || ctx.role === 'system_admin'
+      ctx.role === 'admin' || ctx.role === 'owner'
         ? null
         : R.json({ error: 'Keine Berechtigung' }, { status: 403 }),
   }
@@ -68,7 +68,7 @@ describe('withAuth', () => {
   })
 
   it('prüft die Mindestrolle', async () => {
-    authAs('standard')
+    authAs('member')
     const handler = vi.fn()
     expect((await withAuth(handler, { route: 'x', role: 'admin' })(req(), ctx)).status).toBe(403)
     expect(handler).not.toHaveBeenCalled()
@@ -148,7 +148,7 @@ describe('withAuth', () => {
     const anon = await withAuth(vi.fn(), { route: 'x' })(req(), ctx)
     expect(((await anon.json()) as { code: string }).code).toBe('unauthorized')
 
-    authAs('standard')
+    authAs('member')
     const verboten = await withAuth(vi.fn(), { route: 'x', role: 'admin' })(req(), ctx)
     expect(((await verboten.json()) as { code: string }).code).toBe('forbidden')
   })

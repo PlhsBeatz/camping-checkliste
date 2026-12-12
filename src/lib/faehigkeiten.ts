@@ -7,7 +7,7 @@
  */
 
 import type { Personentyp } from '@/lib/db/types'
-import { isAdminRole, isMemberRole, isSystemAdminRole, USER_ROLES, type UserRole } from './user-roles'
+import { isAdminRole, isMemberRole, isOwnerRole, OWNER_ROLE, type UserRole } from './user-roles'
 import {
   BERECHTIGUNG_CAN_EDIT_PAUSCHAL,
   BERECHTIGUNG_GEPACKT_ELTERN,
@@ -40,35 +40,39 @@ export function canManageMembers(a: MitRolle): boolean {
   return isAdminRole(a.role)
 }
 
-/** Inhaber-Rechte vergeben bzw. Inhaber verwalten (Rolle/Passwort eines System-Admins) */
+/** Inhaber-Rechte vergeben bzw. Inhaber verwalten (Rolle/Passwort eines Inhabers) */
 export function canManageOwners(a: MitRolle): boolean {
-  return isSystemAdminRole(a.role)
+  return isOwnerRole(a.role)
 }
 
-/** Rollen, die diese Person vergeben darf (Inhaber-Rolle nur durch Inhaber) */
+/**
+ * Rollen, die diese Person per Rollenwechsel vergeben darf: Inhaber nur durch Inhaber.
+ * Gast entsteht nur über die Gast-Einladung (#406), nicht über den Rollenwechsel.
+ */
 export function assignableRoles(a: MitRolle): UserRole[] {
-  return canManageOwners(a) ? [...USER_ROLES] : USER_ROLES.filter((r) => !isSystemAdminRole(r))
+  const ohneInhaber: UserRole[] = ['admin', 'member']
+  return canManageOwners(a) ? [OWNER_ROLE, ...ohneInhaber] : ohneInhaber
 }
 
 /** Darf Rolle bzw. Passwort eines Benutzers mit dieser Rolle ändern (Inhaber nur durch Inhaber) */
 export function canManageUserWithRole(a: MitRolle, targetRole: UserRole): boolean {
   if (!canManageMembers(a)) return false
-  return !isSystemAdminRole(targetRole) || canManageOwners(a)
+  return !isOwnerRole(targetRole) || canManageOwners(a)
 }
 
 /** Integrationen: Tokens, Webhooks, Kalender-Feed, Vorschau, manueller Cron */
 export function canManageIntegrations(a: MitRolle): boolean {
-  return isSystemAdminRole(a.role)
+  return isOwnerRole(a.role)
 }
 
 /** Datensicherung: Export, Import, R2-Dateien */
 export function canManageBackups(a: MitRolle): boolean {
-  return isSystemAdminRole(a.role)
+  return isOwnerRole(a.role)
 }
 
 /** Nutzung kostenpflichtiger APIs (Google, OpenRouter) einsehen (#352) */
 export function canViewApiNutzung(a: MitRolle): boolean {
-  return isSystemAdminRole(a.role)
+  return isOwnerRole(a.role)
 }
 
 /** System-Bereich der Einstellungen sichtbar (Integrationen, Datensicherung) */

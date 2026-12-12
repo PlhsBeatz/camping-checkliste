@@ -1,8 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
+import { schemaDb } from './helpers/sqlite-d1'
 
 /**
  * Wächter für die Mandantentrennung im Schema (#401): Jede fachliche Tabelle trägt `mandant_id`.
@@ -24,7 +23,6 @@ const GLOBALE_TABELLEN = new Set([
   'campingplatz_segment_routen_cache',
 ])
 
-const root = process.cwd()
 let db: DatabaseSync
 
 function alle<T>(sql: string): T[] {
@@ -32,17 +30,7 @@ function alle<T>(sql: string): T[] {
 }
 
 beforeAll(() => {
-  db = new DatabaseSync(':memory:')
-  db.exec(readFileSync(join(root, 'e2e/fixtures/schema.sql'), 'utf8'))
-  const angewendet = new Set(
-    [...readFileSync(join(root, 'e2e/fixtures/migrations-applied.sql'), 'utf8').matchAll(/'([^']+\.sql)'/g)].map(
-      (m) => m[1]
-    )
-  )
-  const neuere = readdirSync(join(root, 'migrations'))
-    .filter((f) => f.endsWith('.sql') && !angewendet.has(f))
-    .sort()
-  for (const f of neuere) db.exec(readFileSync(join(root, 'migrations', f), 'utf8'))
+  db = schemaDb()
 })
 
 describe('Schema: Mandantentrennung (#401)', () => {
@@ -69,26 +57,18 @@ describe('Schema: Mandantentrennung (#401)', () => {
     ])
   })
 
-  it('hält Mitgliedschaften bis #402 mit users deckungsgleich', () => {
+  it('Mitgliedschaften pflegt seit #402 der Code – keine Sync-Trigger mehr auf users', () => {
+    expect(alle<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'mandant_%'")).toEqual(
+      []
+    )
+  })
+
+  it('löscht Mitgliedschaften mit dem Benutzer', () => {
     db.exec(`
-      INSERT INTO mitreisenden_gruppe (id, name) VALUES ('g-test', 'Familie');
-      INSERT INTO mitreisende (id, name, gruppe_id) VALUES ('m-test', 'Test', 'g-test');
-      INSERT INTO users (id, email, password_hash, role, mitreisender_id)
-        VALUES ('u-test', 'test@example.test', 'x', 'standard', 'm-test');
+      INSERT INTO users (id, email, password_hash, role) VALUES ('u-test', 'test@example.test', 'x', 'standard');
+      INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle) VALUES ('u-test', 'mandant_bestand', 'member');
+      DELETE FROM users WHERE id = 'u-test';
     `)
-    const mitglied = () =>
-      alle<{ mandant_id: string; rolle: string; mitreisender_id: string | null }>(
-        "SELECT mandant_id, rolle, mitreisender_id FROM mandant_mitglieder WHERE user_id = 'u-test'"
-      )
-    expect(mitglied()).toEqual([{ mandant_id: BESTAND_MANDANT_ID, rolle: 'member', mitreisender_id: 'm-test' }])
-
-    db.exec("UPDATE users SET role = 'system_admin' WHERE id = 'u-test'")
-    expect(mitglied()[0]?.rolle).toBe('owner')
-
-    db.exec("UPDATE users SET mitreisender_id = NULL WHERE id = 'u-test'")
-    expect(mitglied()[0]?.mitreisender_id).toBeNull()
-
-    db.exec("DELETE FROM users WHERE id = 'u-test'")
-    expect(mitglied()).toEqual([])
+    expect(alle("SELECT * FROM mandant_mitglieder WHERE user_id = 'u-test'")).toEqual([])
   })
 })

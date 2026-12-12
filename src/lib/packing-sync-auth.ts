@@ -4,19 +4,20 @@
  * Der WebSocket wird in worker.ts direkt an das Durable Object weitergeleitet –
  * also vor OpenNext und vor der Next-Middleware. Deshalb prüfen wir hier selbst:
  * gültiges JWT, User existiert noch in D1, Sitzung nicht widerrufen
- * (token_version), Zugriff auf den Urlaub (`resolveUrlaubZugriff`, #349).
+ * (token_version), Mitgliedschaft im aktiven Team (#402), Zugriff auf den Urlaub
+ * (`resolveUrlaubZugriff`, #349).
  * Läuft nur beim Verbindungsaufbau (nicht pro Nachricht): max. 2 D1-Abfragen.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { getTokenFromRequest, verifyTokenWithSecret } from './auth'
 import { resolveUrlaubZugriff } from './urlaub-zugriff'
-import type { UserRole } from './user-roles'
 import { userTokenVersion } from '@/lib/db/token-version'
+import { getBenutzerMitMitgliedschaft } from '@/lib/db/mitgliedschaften'
 
 export type PackingSyncAuthResult =
   | { ok: true }
-  | { ok: false; status: 401 | 404 | 500; message: string }
+  | { ok: false; status: 401 | 403 | 404 | 500; message: string }
 
 export async function authorizePackingSyncSocket(
   request: Request,
@@ -35,26 +36,20 @@ export async function authorizePackingSyncSocket(
   const payload = await verifyTokenWithSecret(token, new TextEncoder().encode(jwtSecret))
   if (!payload?.sub) return { ok: false, status: 401, message: 'Unauthorized' }
 
-  // Rolle und Mitreisenden-Zuordnung aus der DB, nicht aus dem JWT.
-  // SELECT *: funktioniert auch vor Migration 0079 (token_version fehlt → 0)
-  const user = await db
-    .prepare('SELECT * FROM users WHERE id = ?')
-    .bind(payload.sub)
-    .first<{
-      id: string
-      email: string
-      role: UserRole
-      mitreisender_id: string | null
-      token_version?: number | null
-    }>()
+  // Rolle und Mitreisender aus der Mitgliedschaft im aktiven Team (D1), nicht aus dem JWT
+  const user = await getBenutzerMitMitgliedschaft(db, payload.sub, payload.mid)
   if (!user || userTokenVersion(user) !== payload.tv) {
     return { ok: false, status: 401, message: 'Unauthorized' }
+  }
+  const mitglied = user.mitgliedschaft
+  if (!mitglied || mitglied.mandant.status !== 'aktiv') {
+    return { ok: false, status: 403, message: 'Forbidden' }
   }
 
   // Gleiche Regel wie in den API-Routen; fremde und unbekannte Urlaube einheitlich 404
   const zugriff = await resolveUrlaubZugriff(
     db,
-    { role: user.role, mitreisenderId: user.mitreisender_id },
+    { role: mitglied.rolle, mitreisenderId: mitglied.mitreisenderId, mandantId: mitglied.mandantId },
     vacationId
   )
   if (!zugriff) return { ok: false, status: 404, message: 'Not Found' }

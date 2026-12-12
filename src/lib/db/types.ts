@@ -477,7 +477,12 @@ export interface User {
   id: string
   email: string
   password_hash: string
-  role: UserRole
+  /**
+   * @deprecated Altwert ('system_admin' | 'admin' | 'standard'), nur noch Spiegel für das Bestands-Team.
+   * Rolle je Team: `mandant_mitglieder.rolle` (#402); entfällt mit dem Aufräumen am Ende von #403.
+   */
+  role: import('../mandanten/legacy-rollen').LegacyUserRole
+  /** @deprecated Spiegel für das Bestands-Team; Verknüpfung je Team: `mandant_mitglieder.mitreisender_id` */
   mitreisender_id: string | null
   password_reset_token?: string | null
   password_reset_expires?: string | null
@@ -510,6 +515,8 @@ export interface User {
 export interface Einladung {
   id: string
   token: string
+  /** Einladendes Team */
+  mandant_id: string
   mitreisender_id: string
   role: import('../user-roles').InvitableRole
   erstellt_von: string | null

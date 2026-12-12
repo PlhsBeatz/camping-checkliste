@@ -16,6 +16,10 @@ export const API_ERROR_CODES = [
   /** Anmeldung: zu viele Fehlversuche, Sperre läuft */
   'too_many_attempts',
   'forbidden',
+  /** Angemeldet, aber in keinem Team Mitglied (#402) */
+  'no_membership',
+  /** Aktives Team ist gesperrt bzw. zur Löschung vorgemerkt (#402) */
+  'tenant_locked',
   'not_found',
   'method_not_allowed',
   'conflict',
@@ -68,6 +72,8 @@ export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   invalid_credentials: 'Ungültige E-Mail oder Passwort',
   too_many_attempts: 'Zu viele fehlgeschlagene Anmeldeversuche',
   forbidden: 'Keine Berechtigung',
+  no_membership: 'Dein Konto gehört zu keinem Team',
+  tenant_locked: 'Dieses Team ist gesperrt',
   not_found: 'Nicht gefunden',
   method_not_allowed: 'Methode nicht erlaubt',
   conflict: 'Konflikt mit dem aktuellen Stand',

@@ -35,6 +35,7 @@ import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
 import type { UserContext } from '@/lib/permissions'
 import type { AuthSession } from '@/lib/auth'
+import type { MandantKontext } from '@/lib/db/mitgliedschaften'
 import {
   API_ERROR_DEFAULT_MESSAGES,
   apiErrorCodeForStatus,
@@ -192,6 +193,8 @@ export interface AuthedContext<TBody, TQuery, TParams> {
   env: CloudflareEnv
   session: AuthSession
   userContext: UserContext
+  /** Aktives Team (Mandant) – nie aus Body/Query, sondern aus JWT + Mitgliedschaft (#402) */
+  tenant: MandantKontext
   body: TBody
   query: TQuery
   params: TParams
@@ -250,6 +253,7 @@ export function withAuth<
         env,
         session,
         userContext,
+        tenant: userContext.mandant,
         body: body as Infer<TBody>,
         query: query as Infer<TQuery>,
         params,

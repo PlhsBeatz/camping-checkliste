@@ -5,6 +5,7 @@
 
 import type { UserRole } from './user-roles'
 import type { D1Database } from '@cloudflare/workers-types'
+import type { MandantKontext, Mitgliedschaft } from '@/lib/db/mitgliedschaften'
 import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import type { Personentyp } from '@/lib/db/types'
@@ -16,7 +17,12 @@ export * from './faehigkeiten'
 export interface UserContext {
   userId: string
   email: string
+  /** Aktives Team (Mandant) der Anfrage */
+  mandantId: string
+  mandant: MandantKontext
+  /** Rolle im aktiven Team (`mandant_mitglieder.rolle`) */
   role: UserRole
+  /** Verknüpfter Mitreisender im aktiven Team */
   mitreisenderId: string | null
   /** Personentyp des verknüpften Mitreisenden */
   personentyp: Personentyp | null
@@ -40,15 +46,17 @@ export function hasPermission(ctx: UserContext, key: string): boolean {
 
 export async function buildUserContext(
   db: D1Database,
-  session: { id: string; email: string; role: UserRole; mitreisender_id: string | null }
+  user: { id: string; email: string },
+  mitgliedschaft: Mitgliedschaft
 ): Promise<UserContext> {
   let permissions: string[] = []
   let personentyp: Personentyp | null = null
   let gruppeId: string | null = null
+  const mitreisenderId = mitgliedschaft.mitreisenderId
 
-  if (session.mitreisender_id) {
-    permissions = await getMitreisendeBerechtigungen(db, session.mitreisender_id)
-    const stamm = await getMitreisenderStammdaten(db, session.mitreisender_id)
+  if (mitreisenderId) {
+    permissions = await getMitreisendeBerechtigungen(db, mitreisenderId)
+    const stamm = await getMitreisenderStammdaten(db, mitreisenderId)
     if (stamm) {
       personentyp = stamm.personentyp
       gruppeId = stamm.gruppe_id
@@ -56,10 +64,12 @@ export async function buildUserContext(
   }
 
   return {
-    userId: session.id,
-    email: session.email,
-    role: session.role,
-    mitreisenderId: session.mitreisender_id,
+    userId: user.id,
+    email: user.email,
+    mandantId: mitgliedschaft.mandantId,
+    mandant: mitgliedschaft.mandant,
+    role: mitgliedschaft.rolle,
+    mitreisenderId,
     personentyp,
     gruppeId,
     permissions,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { getUserByEmail } from '@/lib/db/users'
+import { getBenutzerMitMitgliedschaft } from '@/lib/db/mitgliedschaften'
 import { verifyPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import {
   getLoginRateLimitKeys,
@@ -71,12 +72,14 @@ export async function POST(request: NextRequest) {
 
     await safely('Erfolg', () => recordLoginSuccess(db, keys, nowSec), undefined)
 
-    const token = await createToken({
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      mitreisender_id: user.mitreisender_id
-    }, userTokenVersion(user))
+    // Aktives Team = älteste Mitgliedschaft; ohne Mitgliedschaft kein Zugang (#402)
+    const mitglied = await getBenutzerMitMitgliedschaft(db, user.id)
+    if (!mitglied?.mitgliedschaft) return apiErrorResponse(403, 'no_membership')
+
+    const token = await createToken(
+      { id: user.id, email: user.email, mandantId: mitglied.mitgliedschaft.mandantId },
+      userTokenVersion(user)
+    )
 
     const response = NextResponse.json({ success: true })
     response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())

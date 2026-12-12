@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server'
  * ohne dass die Datenbank gelesen wird.
  */
 const mocks = vi.hoisted(() => ({
-  role: 'standard' as string,
+  role: 'member' as string,
   count: vi.fn(),
   list: vi.fn(),
   get: vi.fn(),
@@ -54,7 +54,7 @@ beforeEach(() => {
 
 describe('/api/booking-import – Berechtigung (#418)', () => {
   it.each(['', '?count=1', '?id=p1'])('GET%s als Mitglied → 403 ohne DB-Zugriff', async (query) => {
-    mocks.role = 'standard'
+    mocks.role = 'member'
     const res = await get(query)
     expect(res.status).toBe(403)
     const json = (await res.json()) as { success: boolean; code: string }
@@ -65,7 +65,7 @@ describe('/api/booking-import – Berechtigung (#418)', () => {
   })
 
   it('POST als Mitglied → 403', async () => {
-    mocks.role = 'standard'
+    mocks.role = 'member'
     const res = await POST(
       new NextRequest('https://x.test/api/booking-import', {
         method: 'POST',
@@ -76,7 +76,7 @@ describe('/api/booking-import – Berechtigung (#418)', () => {
     expect(res.status).toBe(403)
   })
 
-  it.each(['admin', 'system_admin'])('GET als %s liefert die Liste', async (role) => {
+  it.each(['admin', 'owner'])('GET als %s liefert die Liste', async (role) => {
     mocks.role = role
     const res = await get()
     expect(res.status).toBe(200)

@@ -1,0 +1,240 @@
+/**
+ * Mitgliedschaften: Benutzer ↔ Team (Mandant) mit Rolle und Mitreisendem (#402).
+ *
+ * Ohne Next-Abhängigkeiten – auch in `worker.ts` (Packlisten-WebSocket) nutzbar.
+ * Für das Bestands-Team werden `users.role` und `users.mitreisender_id` als Spiegel mitgeschrieben
+ * (Rücksprung auf 1.8.x); das entfällt mit dem Aufräumen am Ende von #403.
+ */
+
+import type { D1Database } from '@cloudflare/workers-types'
+import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
+import { normalizeUserRole, toLegacyUserRole } from '@/lib/mandanten/legacy-rollen'
+import type { UserRole } from '@/lib/user-roles'
+
+export type MandantStatus = 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
+
+/** Aktives Team einer Anfrage – in `withAuth` als `tenant` verfügbar */
+export interface MandantKontext {
+  id: string
+  name: string
+  status: MandantStatus
+  zeitzone: string
+  waehrung: string
+  sprache: string
+}
+
+export interface Mitgliedschaft {
+  mandantId: string
+  rolle: UserRole
+  mitreisenderId: string | null
+  mandant: MandantKontext
+}
+
+/** Benutzerzeile mit der Mitgliedschaft im aktiven Team (`null`-Felder: keine Mitgliedschaft) */
+export interface BenutzerMitMitgliedschaft {
+  id: string
+  email: string
+  token_version?: number | null
+  must_change_password?: number | null
+  mitgliedschaft: Mitgliedschaft | null
+}
+
+interface Zeile {
+  id: string
+  email: string
+  token_version: number | null
+  must_change_password: number | null
+  mm_mandant_id: string | null
+  mm_rolle: string | null
+  mm_mitreisender_id: string | null
+  m_name: string | null
+  m_status: MandantStatus | null
+  m_zeitzone: string | null
+  m_waehrung: string | null
+  m_sprache: string | null
+}
+
+/**
+ * Benutzer samt Mitgliedschaft im gewünschten Team – in **einer** D1-Abfrage.
+ * Ist der Benutzer dort nicht (mehr) Mitglied oder fehlt `mandantId` (Alt-Token), gilt die
+ * älteste übrige Mitgliedschaft. `null`, wenn es den Benutzer nicht gibt.
+ */
+export async function getBenutzerMitMitgliedschaft(
+  db: D1Database,
+  userId: string,
+  mandantId?: string | null
+): Promise<BenutzerMitMitgliedschaft | null> {
+  const row = await db
+    .prepare(
+      `SELECT u.id, u.email, u.token_version, u.must_change_password,
+              mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
+              m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
+              m.waehrung AS m_waehrung, m.sprache AS m_sprache
+       FROM users u
+       LEFT JOIN mandant_mitglieder mm ON mm.user_id = u.id
+       LEFT JOIN mandanten m ON m.id = mm.mandant_id
+       WHERE u.id = ?
+       ORDER BY CASE WHEN mm.mandant_id = ? THEN 0 ELSE 1 END, mm.erstellt_am, mm.mandant_id
+       LIMIT 1`
+    )
+    .bind(userId, mandantId ?? '')
+    .first<Zeile>()
+  if (!row) return null
+  return {
+    id: row.id,
+    email: row.email,
+    token_version: row.token_version,
+    must_change_password: row.must_change_password,
+    mitgliedschaft: zeileZuMitgliedschaft(row),
+  }
+}
+
+function zeileZuMitgliedschaft(row: Zeile): Mitgliedschaft | null {
+  const rolle = normalizeUserRole(row.mm_rolle)
+  if (!row.mm_mandant_id || !rolle || !row.m_status) return null
+  return {
+    mandantId: row.mm_mandant_id,
+    rolle,
+    mitreisenderId: row.mm_mitreisender_id,
+    mandant: {
+      id: row.mm_mandant_id,
+      name: row.m_name ?? '',
+      status: row.m_status,
+      zeitzone: row.m_zeitzone ?? 'Europe/Berlin',
+      waehrung: row.m_waehrung ?? 'EUR',
+      sprache: row.m_sprache ?? 'de',
+    },
+  }
+}
+
+/** Mitglieder eines Teams (Benutzerverwaltung) */
+export async function listMitglieder(
+  db: D1Database,
+  mandantId: string
+): Promise<
+  Array<{ id: string; email: string; role: UserRole; mitreisender_id: string | null; mitreisender_name: string | null }>
+> {
+  const result = await db
+    .prepare(
+      `SELECT u.id, u.email, mm.rolle, mm.mitreisender_id, mr.name AS mitreisender_name
+       FROM mandant_mitglieder mm
+       JOIN users u ON u.id = mm.user_id
+       LEFT JOIN mitreisende mr ON mr.id = mm.mitreisender_id
+       WHERE mm.mandant_id = ?
+       ORDER BY u.email`
+    )
+    .bind(mandantId)
+    .all<{ id: string; email: string; rolle: string; mitreisender_id: string | null; mitreisender_name: string | null }>()
+  return (result.results ?? []).flatMap((r) => {
+    const role = normalizeUserRole(r.rolle)
+    return role
+      ? [{ id: r.id, email: r.email, role, mitreisender_id: r.mitreisender_id, mitreisender_name: r.mitreisender_name }]
+      : []
+  })
+}
+
+/** Rolle eines Benutzers im Team; `null` = kein Mitglied */
+export async function getMitgliedRolle(
+  db: D1Database,
+  mandantId: string,
+  userId: string
+): Promise<UserRole | null> {
+  const row = await db
+    .prepare('SELECT rolle FROM mandant_mitglieder WHERE mandant_id = ? AND user_id = ?')
+    .bind(mandantId, userId)
+    .first<{ rolle: string }>()
+  return row ? normalizeUserRole(row.rolle) : null
+}
+
+/** Ist der Mitreisende im Team schon mit einem Benutzer verknüpft? */
+export async function isMitreisenderVerknuepft(
+  db: D1Database,
+  mandantId: string,
+  mitreisenderId: string
+): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS x FROM mandant_mitglieder WHERE mandant_id = ? AND mitreisender_id = ?')
+    .bind(mandantId, mitreisenderId)
+    .first<{ x: number }>()
+  return !!row
+}
+
+/** Neue Mitgliedschaft (Bootstrap, angenommene Einladung) */
+export async function addMitgliedschaft(
+  db: D1Database,
+  input: { userId: string; mandantId: string; rolle: UserRole; mitreisenderId: string | null }
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle, mitreisender_id) VALUES (?, ?, ?, ?)
+       ON CONFLICT (user_id, mandant_id) DO UPDATE SET rolle = excluded.rolle, mitreisender_id = excluded.mitreisender_id`
+    )
+    .bind(input.userId, input.mandantId, input.rolle, input.mitreisenderId)
+    .run()
+}
+
+export type RollenwechselErgebnis = 'ok' | 'kein_mitglied' | 'letzter_inhaber'
+
+/**
+ * Rolle im Team ändern. Der letzte Inhaber eines Teams kann nicht herabgestuft werden –
+ * geprüft in derselben Anweisung, damit zwei gleichzeitige Wechsel kein Team ohne Inhaber hinterlassen.
+ */
+export async function updateMitgliedRolle(
+  db: D1Database,
+  mandantId: string,
+  userId: string,
+  rolle: UserRole
+): Promise<RollenwechselErgebnis> {
+  const update = db
+    .prepare(
+      `UPDATE mandant_mitglieder SET rolle = ?
+       WHERE mandant_id = ? AND user_id = ?
+         AND (? = 'owner' OR rolle <> 'owner'
+              OR (SELECT COUNT(*) FROM mandant_mitglieder WHERE mandant_id = ? AND rolle = 'owner') > 1)`
+    )
+    .bind(rolle, mandantId, userId, rolle, mandantId)
+  const res = await update.run()
+  if ((res.meta?.changes ?? 0) === 0) {
+    const vorher = await getMitgliedRolle(db, mandantId, userId)
+    return vorher ? 'letzter_inhaber' : 'kein_mitglied'
+  }
+  if (mandantId === BESTAND_MANDANT_ID) {
+    await db
+      .prepare("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(toLegacyUserRole(rolle), userId)
+      .run()
+  }
+  return 'ok'
+}
+
+/**
+ * Benutzer im Team mit einem Mitreisenden verknüpfen (bzw. lösen mit `null`).
+ * Hält die Alt-Spalten `users.mitreisender_id` und `mitreisende.user_id` für das Bestands-Team mit.
+ */
+export async function setMitgliedMitreisender(
+  db: D1Database,
+  mandantId: string,
+  userId: string,
+  mitreisenderId: string | null
+): Promise<void> {
+  const statements = [
+    db
+      .prepare('UPDATE mandant_mitglieder SET mitreisender_id = ? WHERE mandant_id = ? AND user_id = ?')
+      .bind(mitreisenderId, mandantId, userId),
+  ]
+  if (mandantId === BESTAND_MANDANT_ID) {
+    statements.push(
+      db
+        .prepare("UPDATE users SET mitreisender_id = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(mitreisenderId, userId)
+    )
+    if (mitreisenderId) {
+      statements.push(
+        db
+          .prepare("UPDATE mitreisende SET user_id = ?, updated_at = datetime('now') WHERE id = ?")
+          .bind(userId, mitreisenderId)
+      )
+    }
+  }
+  await db.batch(statements)
+}

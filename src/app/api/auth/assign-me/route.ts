@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { updateUserMitreisender, updateMitreisenderUserId } from '@/lib/db/users'
+import { isMitreisenderVerknuepft, setMitgliedMitreisender } from '@/lib/db/mitgliedschaften'
 import { z } from 'zod'
 import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
 
@@ -21,9 +21,9 @@ export const POST = withAuth(
     }
 
     const mitreisender = await db
-      .prepare('SELECT user_id FROM mitreisende WHERE id = ?')
-      .bind(mitreisenderId)
-      .first<{ user_id: string | null }>()
+      .prepare('SELECT id FROM mitreisende WHERE id = ? AND mandant_id = ?')
+      .bind(mitreisenderId, userContext.mandantId)
+      .first<{ id: string }>()
 
     if (!mitreisender) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export const POST = withAuth(
         { status: 404 }
       )
     }
-    if (mitreisender.user_id) {
+    if (await isMitreisenderVerknuepft(db, userContext.mandantId, mitreisenderId)) {
       return NextResponse.json(
         { success: false, error: 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer' },
         { status: 400 }
@@ -49,8 +49,7 @@ export const POST = withAuth(
       )
     }
 
-    await updateUserMitreisender(db, userId, mitreisenderId)
-    await updateMitreisenderUserId(db, mitreisenderId, userId)
+    await setMitgliedMitreisender(db, userContext.mandantId, userId, mitreisenderId)
 
     return NextResponse.json({ success: true })
   },

@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     // Alle anderen Sitzungen abmelden; dieses Gerät bekommt ein frisches Token
     const newVersion = await bumpTokenVersion(db, session.id)
     const token = await createToken(
-      { id: user.id, email: user.email, role: user.role, mitreisender_id: user.mitreisender_id },
+      { id: user.id, email: user.email, mandantId: session.mandantId },
       newVersion
     )
     const response = NextResponse.json({ success: true })

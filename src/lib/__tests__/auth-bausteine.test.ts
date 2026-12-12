@@ -13,7 +13,7 @@ const DAY = 24 * 60 * 60
 const NOW = 1_800_000_000
 
 function payload(exp?: number): JWTPayload {
-  return { sub: 'u1', email: 'a@example.org', role: 'admin', tv: 0, exp }
+  return { sub: 'u1', email: 'a@example.org', mid: null, tv: 0, exp }
 }
 
 describe('shouldRotateAuthToken', () => {

@@ -2,13 +2,14 @@ import type { UserRole } from '@/lib/user-roles'
 import type { Personentyp } from '@/lib/db/types'
 
 /**
- * Anzeigenamen der Rollen – nur hier (#348, Vorbereitung für Übersetzungen und die
- * Umbenennung in 2.0.0). `ausfuehrlich` für Auswahllisten („Admin (Haushalt)“).
+ * Anzeigenamen der Rollen – nur hier (#348; Begriffe im Glossar, seit #402 je Team).
+ * `ausfuehrlich` für Auswahllisten.
  */
 const ROLLEN_NAMEN: Record<UserRole, { kurz: string; ausfuehrlich: string }> = {
-  system_admin: { kurz: 'System-Admin', ausfuehrlich: 'System-Admin' },
-  admin: { kurz: 'Admin', ausfuehrlich: 'Admin (Haushalt)' },
-  standard: { kurz: 'Standard', ausfuehrlich: 'Standard' },
+  owner: { kurz: 'Inhaber', ausfuehrlich: 'Inhaber (alle Rechte im Team)' },
+  admin: { kurz: 'Admin', ausfuehrlich: 'Admin (verwaltet das Team)' },
+  member: { kurz: 'Mitglied', ausfuehrlich: 'Mitglied' },
+  guest: { kurz: 'Gast', ausfuehrlich: 'Gast (nur gemeinsame Urlaube)' },
 }
 
 export function userRoleLabel(
