@@ -168,19 +168,24 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
 3. **#403** je Fachmodul: Code setzt und filtert `mandant_id`; im selben PR eindeutige Schlüssel je Team
    (Upsert-Ziele wie `app_einstellungen.schluessel`, `attention_snooze.item_key`, `smart_vorschlaege (kind, fingerprint)`;
    fest eingebaute `UNIQUE` in `hauptkategorien.titel`, `packlisten_vorlagen.titel`, `verbrauch_medien.schluessel`
-   per Tabellen-Neuaufbau) und Default entfernen. Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
-   streichen.
-4. **Regel:** Kein zweites Team, solange eine Tabelle den Default auf das Bestands-Team trägt – ein vergessenes
-   `INSERT` landete sonst unbemerkt bei euch. Prüfung im Schema-Test (`mandanten-schema.test.ts`) und vor #417.
+   per Tabellen-Neuaufbau, dort dann ohne Default). Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
+   streichen. Muster und Wächter mit dem ersten Modul (Checklisten).
+4. **Default bleibt (entschieden 12.12.2026 in #403):** Kein Neuaufbau aller 59 Tabellen nur für den Default – in
+   SQLite/D1 löscht `DROP TABLE` bei aktiven Fremdschlüsseln die Kinder per `ON DELETE CASCADE` mit (49 solche
+   Verweise), ein Fehler in der Reihenfolge kostet Produktionsdaten. Stattdessen sichert der SQL-Wächter
+   (`mandanten-sql-waechter.test.ts`) ab: Jede Anweisung auf einer umgestellten Tabelle muss `mandant_id` nennen.
+5. **Regel:** Kein zweites Team, bevor der Wächter alle Tabellen mit `mandant_id` abdeckt – ein vergessenes
+   `INSERT` landete sonst unbemerkt beim Bestands-Team. Prüfung vor #417.
 
 ### 5.2 Erzwungene Trennung
 
 - `withAuth` liefert `tenant: { mandantId, rolle, module, zeitzone, sprache }` aus JWT (`mid`) und **einer** Abfrage.
   Der aktive Mandant kommt nie aus Body/Query; der Wechsler stellt ein neues JWT aus.
-- Alle Funktionen in `src/lib/db/*` bekommen `mandantId` als ersten Pflichtparameter; jede Abfrage filtert danach.
-  Fremde ID → 404.
-- Vitest-Test prüft alle SQL-Strings in `src/lib/db/` auf den Filter; ESLint erlaubt `getDB` nur in `api-handler.ts`,
-  Crons und Worker.
+- Alle Funktionen in `src/lib/db/*` bekommen `mandantId` als ersten Pflichtparameter (nach `db`); jede Abfrage
+  filtert danach, auch auf Kind-Tabellen. Fremde ID verhält sich wie unbekannte → 404. Kind-Zeilen übernehmen
+  `mandant_id` beim Anlegen vom Eltern-Datensatz (`INSERT … SELECT … FROM eltern WHERE id = ? AND mandant_id = ?`).
+- Vitest-Wächter (`mandanten-sql-waechter.test.ts`) prüft alle SQL-Strings unter `src/` auf umgestellten Tabellen auf
+  `mandant_id`; die Tabellenliste wächst je Modul-PR. ESLint erlaubt `getDB` nur in `api-handler.ts`, Crons und Worker.
 - Isolations-E2E: zwei Mandanten plus ein Gast; alle ID-Routen von A aus B und als Gast → 404, außer Urlauben mit Teilnahme.
 
 ### 5.3 Zugriff auf Urlaube
