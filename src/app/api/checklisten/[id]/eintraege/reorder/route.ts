@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { reorderChecklisteEintraege } from '@/lib/db/checklisten'
-import { withAuth, zId } from '@/lib/api-handler'
+import { ApiError, withAuth, zId } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const reorderSchema = z.object({
@@ -11,15 +11,13 @@ const reorderSchema = z.object({
 })
 
 export const PUT = withAuth<{ id: string }, typeof reorderSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const updates = body.updates
     if (!updates || updates.length === 0) {
       return NextResponse.json({ error: 'updates[] erforderlich' }, { status: 400 })
     }
-    const ok = await reorderChecklisteEintraege(db, params.id, updates)
-    if (!ok) {
-      return NextResponse.json({ error: 'Sortierung fehlgeschlagen' }, { status: 400 })
-    }
+    const ok = await reorderChecklisteEintraege(db, tenant.id, params.id, updates)
+    if (!ok) throw new ApiError(404, 'not_found', 'Eintrag oder Kategorie nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/checklisten/[id]/eintraege/reorder', schema: reorderSchema, role: 'admin' }

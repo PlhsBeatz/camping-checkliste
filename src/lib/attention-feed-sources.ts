@@ -268,6 +268,8 @@ async function buildVerbrauchEndstandItems(
 export async function loadAttentionFeedInput(
   db: D1Database,
   opts: {
+    /** Aktives Team (#403) – bisher nur für umgestellte Quellen genutzt (Checklisten) */
+    mandantId: string
     includeAdminItems: boolean
     includeWartungItems: boolean
     includeOptimierungItems: boolean
@@ -319,7 +321,7 @@ export async function loadAttentionFeedInput(
       ? getCampingStaysForVacation(db, hubVacation.id)
       : Promise.resolve<VacationCampingStay[]>([]),
     opts.includeWartungItems ? getFaelligkeitenForHub(db) : Promise.resolve([]),
-    getChecklistenHubSummaries(db),
+    getChecklistenHubSummaries(db, opts.mandantId),
     opts.snoozes ? Promise.resolve(opts.snoozes) : getAttentionSnoozes(db),
     (full || needsSonnenContext) && opts.userId
       ? getUserById(db, opts.userId)

@@ -25,6 +25,7 @@ export function schemaDb(): DatabaseSync {
 /** Schlanker D1-Ersatz über node:sqlite – genug für prepare/bind/first/all/run/batch */
 export function asD1(db: DatabaseSync): D1Database {
   const statement = (sql: string, args: SQLInputValue[] = []) => ({
+    sql,
     bind: (...next: unknown[]) => statement(sql, next as SQLInputValue[]),
     first: async () => (db.prepare(sql).get(...args) as unknown) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) as unknown[], success: true, meta: {} }),
@@ -35,11 +36,12 @@ export function asD1(db: DatabaseSync): D1Database {
   })
   return {
     prepare: (sql: string) => statement(sql),
-    batch: async (stmts: Array<{ run: () => Promise<unknown> }>) => {
+    batch: async (stmts: Array<{ sql: string; run: () => Promise<unknown>; all: () => Promise<unknown> }>) => {
       db.exec('BEGIN')
       try {
         const out = []
-        for (const s of stmts) out.push(await s.run())
+        // Wie D1: SELECTs liefern im Batch ihre Zeilen, alles andere das run()-Ergebnis
+        for (const s of stmts) out.push(await (/^\s*select\b/i.test(s.sql) ? s.all() : s.run()))
         db.exec('COMMIT')
         return out
       } catch (e) {

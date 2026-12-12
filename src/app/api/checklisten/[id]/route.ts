@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { updateCheckliste, deleteCheckliste } from '@/lib/db/checklisten'
 import { isChecklisteHubAnlass } from '@/lib/checkliste-hub-anlass'
-import { withAuth, zReihenfolge, zText } from '@/lib/api-handler'
+import { ApiError, withAuth, zReihenfolge, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const updateSchema = z.object({
@@ -12,7 +12,7 @@ const updateSchema = z.object({
 })
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const titel = body.titel ?? undefined
     const reihenfolge = body.reihenfolge
     const hub_anlass = isChecklisteHubAnlass(body.hub_anlass) ? body.hub_anlass : undefined
@@ -22,21 +22,17 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     if (titel !== undefined && !titel) {
       return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
     }
-    const ok = await updateCheckliste(db, params.id, { titel, reihenfolge, hub_anlass })
-    if (!ok) {
-      return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 500 })
-    }
+    const ok = await updateCheckliste(db, tenant.id, params.id, { titel, reihenfolge, hub_anlass })
+    if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/checklisten/[id]', schema: updateSchema, role: 'admin' }
 )
 
 export const DELETE = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const ok = await deleteCheckliste(db, params.id)
-    if (!ok) {
-      return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 500 })
-    }
+  async ({ db, params, tenant }) => {
+    const ok = await deleteCheckliste(db, tenant.id, params.id)
+    if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { route: 'DELETE /api/checklisten/[id]', role: 'admin' }

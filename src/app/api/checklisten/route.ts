@@ -13,20 +13,20 @@ const createSchema = z.object({
 const reorderSchema = z.object({ orderedIds: zIdList(1000).nullish() })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const data = await getChecklistenFullTree(db)
+  async ({ db, tenant }) => {
+    const data = await getChecklistenFullTree(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/checklisten' }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const titel = body.titel ?? ''
     if (!titel) {
       return NextResponse.json({ error: 'titel ist erforderlich' }, { status: 400 })
     }
-    const id = await createCheckliste(db, titel, normalizeHubAnlass(body.hub_anlass))
+    const id = await createCheckliste(db, tenant.id, titel, normalizeHubAnlass(body.hub_anlass))
     if (!id) {
       return NextResponse.json({ error: 'Checkliste konnte nicht angelegt werden' }, { status: 500 })
     }
@@ -37,15 +37,12 @@ export const POST = withAuth(
 
 /** Reihenfolge der Checklisten (Übersicht) */
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const orderedIds = body.orderedIds
     if (!orderedIds || orderedIds.length === 0) {
       return NextResponse.json({ error: 'orderedIds (string[]) erforderlich' }, { status: 400 })
     }
-    const ok = await reorderChecklisten(db, orderedIds)
-    if (!ok) {
-      return NextResponse.json({ error: 'Sortierung fehlgeschlagen' }, { status: 500 })
-    }
+    await reorderChecklisten(db, tenant.id, orderedIds)
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/checklisten', schema: reorderSchema, role: 'admin' }

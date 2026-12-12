@@ -64,6 +64,7 @@ export const POST = withAuth(
 
     const snoozes = await getAttentionSnoozes(db)
     const input = await loadAttentionFeedInput(db, {
+      mandantId: userContext.mandantId,
       includeAdminItems,
       includeWartungItems,
       includeOptimierungItems,

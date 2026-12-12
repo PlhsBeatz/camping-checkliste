@@ -27,6 +27,7 @@ export const GET = withAuth(
     const userPosition = parseGeoPoint(query.lat ?? null, query.lng ?? null)
 
     const input = await loadAttentionFeedInput(db, {
+      mandantId: userContext.mandantId,
       includeAdminItems,
       includeWartungItems,
       includeOptimierungItems,

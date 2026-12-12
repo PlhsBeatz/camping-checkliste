@@ -4,7 +4,7 @@ import {
   deleteChecklisteEintrag,
   setChecklisteEintragErledigt,
 } from '@/lib/db/checklisten'
-import { withAuth, zOptId, zReihenfolge, zText } from '@/lib/api-handler'
+import { ApiError, withAuth, zOptId, zReihenfolge, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 type Params = { id: string; eintragId: string }
@@ -18,7 +18,7 @@ const updateSchema = z.object({
 const erledigtSchema = z.object({ erledigt: z.boolean().optional() })
 
 export const PUT = withAuth<Params, typeof updateSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const text = body.text ?? undefined
     const kategorie_id = body.kategorieId ?? undefined
     const reihenfolge = body.reihenfolge
@@ -28,14 +28,12 @@ export const PUT = withAuth<Params, typeof updateSchema>(
     if (text !== undefined && !text) {
       return NextResponse.json({ error: 'text darf nicht leer sein' }, { status: 400 })
     }
-    const ok = await updateChecklisteEintrag(db, params.id, params.eintragId, {
+    const ok = await updateChecklisteEintrag(db, tenant.id, params.id, params.eintragId, {
       text,
       kategorie_id,
       reihenfolge,
     })
-    if (!ok) {
-      return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 400 })
-    }
+    if (!ok) throw new ApiError(404, 'not_found', 'Eintrag nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { route: 'PUT /api/checklisten/[id]/eintraege/[eintragId]', schema: updateSchema, role: 'admin' }
@@ -43,11 +41,11 @@ export const PUT = withAuth<Params, typeof updateSchema>(
 
 /** Abhaken – dürfen alle Angemeldeten */
 export const PATCH = withAuth<Params, typeof erledigtSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     if (typeof body.erledigt !== 'boolean') {
       return NextResponse.json({ error: 'erledigt (boolean) erforderlich' }, { status: 400 })
     }
-    const ok = await setChecklisteEintragErledigt(db, params.id, params.eintragId, body.erledigt)
+    const ok = await setChecklisteEintragErledigt(db, tenant.id, params.id, params.eintragId, body.erledigt)
     if (!ok) {
       return NextResponse.json({ error: 'Eintrag nicht gefunden' }, { status: 404 })
     }
@@ -57,11 +55,9 @@ export const PATCH = withAuth<Params, typeof erledigtSchema>(
 )
 
 export const DELETE = withAuth<Params>(
-  async ({ db, params }) => {
-    const ok = await deleteChecklisteEintrag(db, params.id, params.eintragId)
-    if (!ok) {
-      return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 400 })
-    }
+  async ({ db, params, tenant }) => {
+    const ok = await deleteChecklisteEintrag(db, tenant.id, params.id, params.eintragId)
+    if (!ok) throw new ApiError(404, 'not_found', 'Eintrag nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { route: 'DELETE /api/checklisten/[id]/eintraege/[eintragId]', role: 'admin' }
