@@ -9,6 +9,7 @@ import type { BackupPreset } from './types'
  * urlaube vor rastplaetze (entdeckt_urlaub_id), booking_import_pending vor urlaub_campingplatz_emails.
  */
 export const BACKUP_TABLE_ORDER: string[] = [
+  'mandanten',
   'mitreisenden_gruppe',
   'transportmittel',
   'hauptkategorien',
@@ -16,6 +17,7 @@ export const BACKUP_TABLE_ORDER: string[] = [
   'mitreisende',
   'tag_kategorien',
   'users',
+  'mandant_mitglieder',
   'kategorien',
   'tags',
   'campingplaetze',
@@ -158,7 +160,9 @@ export const WARTUNG_TABLES = new Set([
   'verbrauch_ereignisse',
 ])
 export const AUTH_TABLES = new Set([
+  'mandanten',
   'users',
+  'mandant_mitglieder',
   'einladungen',
   'mitreisende_berechtigungen',
   'campingplatz_routen_cache',
@@ -173,6 +177,8 @@ export const PK_PARTS: Record<string, string[]> = {
   mitreisende: ['id'],
   tag_kategorien: ['id'],
   users: ['id'],
+  mandanten: ['id'],
+  mandant_mitglieder: ['user_id', 'mandant_id'],
   kategorien: ['id'],
   tags: ['id'],
   campingplaetze: ['id'],

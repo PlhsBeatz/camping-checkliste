@@ -127,6 +127,21 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
 - Datenübernahme in einer Migration (Probe auf Staging mit Prod-Kopie): Mandant „Familie …“ anlegen, alle Zeilen
   zuordnen, Rollen wie in §3.3 übertragen.
 
+**Umsetzung in Schritten (Vorgehen A, entschieden 12.12.2026):**
+
+1. **#401** (`0083_mandanten_datenmodell.sql`): `mandanten`, `mandant_mitglieder`, neue Spalten an `users`;
+   Bestands-Team `mandant_bestand` („Mein Team“); `mandant_id` an 59 Tabellen mit **Default = Bestands-Team**, damit
+   der laufende Code unverändert weiterschreibt. Mitgliedschaften aus `users`, bis #402 per Trigger synchron.
+   Ohne Fremdschlüssel auf `mandanten` (SQLite erlaubt `ADD COLUMN … REFERENCES` nur mit Default NULL).
+2. **#402**: Rollen und JWT auf `mandant_mitglieder` umstellen, Trigger entfernen.
+3. **#403** je Fachmodul: Code setzt und filtert `mandant_id`; im selben PR eindeutige Schlüssel je Team
+   (Upsert-Ziele wie `app_einstellungen.schluessel`, `attention_snooze.item_key`, `smart_vorschlaege (kind, fingerprint)`;
+   fest eingebaute `UNIQUE` in `hauptkategorien.titel`, `packlisten_vorlagen.titel`, `verbrauch_medien.schluessel`
+   per Tabellen-Neuaufbau) und Default entfernen. Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
+   streichen.
+4. **Regel:** Kein zweites Team, solange eine Tabelle den Default auf das Bestands-Team trägt – ein vergessenes
+   `INSERT` landete sonst unbemerkt bei euch. Prüfung im Schema-Test (`mandanten-schema.test.ts`) und vor #417.
+
 ### 5.2 Erzwungene Trennung
 
 - `withAuth` liefert `tenant: { mandantId, rolle, module, zeitzone, sprache }` aus JWT (`mid`) und **einer** Abfrage.
