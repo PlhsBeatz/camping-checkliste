@@ -11,6 +11,7 @@ import { getUserById } from '@/lib/db/users'
 import { buildUserContext, type UserContext } from '@/lib/permissions'
 import {
   canManageBackups,
+  canManageBookingImports,
   canViewApiNutzung,
   canManageIntegrations,
   canReadOptimierung,
@@ -87,6 +88,9 @@ export const requireViewApiNutzung = requireFaehigkeit(
   canViewApiNutzung,
   'Keine Berechtigung (System-Admin erforderlich)'
 )
+
+/** Offene Buchungsimporte (Liste, Mailinhalt, Zuordnen) – #418 */
+export const requireManageBookingImports = requireFaehigkeit(canManageBookingImports)
 
 /** Datensicherung (Export, Import, R2-Dateien) */
 export const requireManageBackups = requireFaehigkeit(
