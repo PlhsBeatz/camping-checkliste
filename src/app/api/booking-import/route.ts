@@ -18,6 +18,7 @@ import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/b
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { ParsedBookingFields } from '@/lib/booking-types'
 import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { requireManageBookingImports } from '@/lib/api-auth'
 import { z } from 'zod'
 import { zCampingStayEmailTyp, zNullableDate, zStayBookingFields } from '@/lib/api-schemas'
 
@@ -84,7 +85,7 @@ export const GET = withAuth(
     const list = await listPendingBookingImports(db)
     return NextResponse.json({ success: true, data: { count, list } })
   },
-  { route: 'GET /api/booking-import', query: getQuery }
+  { route: 'GET /api/booking-import', query: getQuery, permission: requireManageBookingImports }
 )
 
 export const POST = withAuth(
@@ -236,5 +237,5 @@ export const POST = withAuth(
       { status: 400 }
     )
   },
-  { route: 'POST /api/booking-import', schema: actionSchema, role: 'admin' }
+  { route: 'POST /api/booking-import', schema: actionSchema, permission: requireManageBookingImports }
 )

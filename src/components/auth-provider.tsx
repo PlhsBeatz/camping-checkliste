@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { UserRole } from '@/lib/user-roles'
 import {
   canAccessSystemSettings,
+  canManageBookingImports,
   canManageStammdaten,
   canEditPauschalEntries as faehigkeitEditPauschal,
   canReadOptimierung as faehigkeitReadOptimierung,
@@ -65,6 +66,8 @@ interface AuthContextValue {
   refetch: () => Promise<void>
   canAccessConfig: boolean
   canAccessSystemAdmin: boolean
+  /** Offene Buchungsimporte sehen und zuordnen (#418) */
+  canManageBookingImports: boolean
   canSelectOtherProfiles: boolean
   gepacktRequiresParentApproval: boolean
   canEditPauschalEntries: boolean
@@ -222,6 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const darf = (pruefung: (a: Akteur) => boolean) => (akteur ? pruefung(akteur) : false)
   const canAccessConfig = darf(canManageStammdaten)
   const canAccessSystemAdmin = darf(canAccessSystemSettings)
+  const canManageBookingImportsFlag = darf(canManageBookingImports)
   const canSelectOtherProfiles = darf(faehigkeitSelectOtherProfiles)
   const gepacktRequiresParentApproval = darf(faehigkeitParentApproval)
   const canEditPauschalEntries = darf(faehigkeitEditPauschal)
@@ -240,6 +244,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refetch: fetchUser,
         canAccessConfig,
         canAccessSystemAdmin,
+        canManageBookingImports: canManageBookingImportsFlag,
         canSelectOtherProfiles,
         gepacktRequiresParentApproval,
         canEditPauschalEntries,

@@ -94,6 +94,14 @@ export function canImportBookingMail(a: MitRolle): boolean {
   return canEditVacations(a)
 }
 
+/**
+ * Offene Buchungsimporte sehen, zuordnen und verwerfen (#418): Sie enthalten Mailinhalte mit
+ * Namen, Adressen und Preisen – nur für Personen, die Urlaube bearbeiten.
+ */
+export function canManageBookingImports(a: MitRolle): boolean {
+  return canEditVacations(a)
+}
+
 /** In jeder Packliste für alle packen, abhaken und freigeben (auch pauschal und für jeden Haushalt) */
 export function canPackForAll(a: MitRolle): boolean {
   return isAdminRole(a.role)
