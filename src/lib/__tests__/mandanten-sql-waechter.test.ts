@@ -37,6 +37,15 @@ const UMGESTELLTE_TABELLEN = new Set([
   'urlaub_transportmittel',
   'transportmittel',
   'transportmittel_festgewicht_manuell',
+  // Packliste (#403)
+  'packlisten',
+  'packlisten_eintraege',
+  'packlisten_eintraege_temporaer',
+  'packlisten_eintrag_gruppen',
+  'packlisten_eintrag_gruppen_temporaer',
+  'packlisten_eintrag_mitreisende',
+  'packlisten_eintrag_mitreisende_temporaer',
+  'packliste_xor_ignoriert',
 ])
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */

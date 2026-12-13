@@ -40,7 +40,7 @@ const batchSchema = z.object({
 
 /** Batch: mehrere Packlisten-Einträge in einem Request – D1 batch statt N Einzel-INSERTs */
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, items } = body
 
     if (!vacationId || !items || !Array.isArray(items) || items.length === 0) {
@@ -52,12 +52,12 @@ export const POST = withAuth(
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const packlisteId = await getPacklisteId(db, vacationId)
+    const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
       return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
     }
 
-    const results = await addPackingItemsBatch(db, packlisteId, items)
+    const results = await addPackingItemsBatch(db, tenant.id, packlisteId, items)
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
     await notifyPackingSyncChange(cfEnv, vacationId)

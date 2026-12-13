@@ -17,7 +17,7 @@ const setAnzahlSchema = z.object({
 })
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packingItemId, mitreisenderId, anzahl, transportId } = body
 
     if (!packingItemId || !mitreisenderId || anzahl === undefined || anzahl < 0) {
@@ -27,12 +27,12 @@ export const PUT = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
 
-    const success = await setMitreisenderAnzahl(db, packingItemId, mitreisenderId, anzahl, transportId)
+    const success = await setMitreisenderAnzahl(db, tenant.id, packingItemId, mitreisenderId, anzahl, transportId)
 
     if (!success) {
       return NextResponse.json(

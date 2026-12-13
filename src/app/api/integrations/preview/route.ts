@@ -42,7 +42,7 @@ export const GET = withAuth(
       const vacations = await getVacations(db, tenant.id)
       const summaries = await Promise.all(
         vacations.map(async (v) => {
-          const items = await getPackingItems(db, v.id)
+          const items = await getPackingItems(db, tenant.id, v.id)
           const status = buildTripStatusPayload(v, items)
           return {
             id: v.id,
@@ -78,7 +78,7 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'Kein relevanter Urlaub gefunden' }, { status: 404 })
     }
 
-    const items = await getPackingItems(db, vacation.id)
+    const items = await getPackingItems(db, tenant.id, vacation.id)
 
     if (endpoint === 'open-items') {
       const departureDate = getDepartureDate(vacation)

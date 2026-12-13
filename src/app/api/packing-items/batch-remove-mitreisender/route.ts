@@ -21,7 +21,7 @@ const removeSchema = z.object({
 const MAX_BATCH_SIZE = 40
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, removals } = body
     if (!vacationId || !Array.isArray(removals) || removals.length === 0) {
       return NextResponse.json(
@@ -39,7 +39,7 @@ export const POST = withAuth(
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packingItemIds = removals.map((r) => r.packingItemId).filter(Boolean)
-    const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)
+    const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, packingItemIds)
 
     let removed = 0
     let failed = 0
@@ -54,7 +54,7 @@ export const POST = withAuth(
         failed += 1
         continue
       }
-      const success = await removeMitreisenderFromPackingItem(db, packingItemId, mitreisenderId)
+      const success = await removeMitreisenderFromPackingItem(db, tenant.id, packingItemId, mitreisenderId)
       if (success) removed += 1
       else failed += 1
     }

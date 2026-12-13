@@ -532,9 +532,9 @@ export async function undoImport(
   const inUse = await db
     .prepare(
       `SELECT COUNT(DISTINCT gegenstand_id) AS n FROM packlisten_eintraege
-       WHERE gegenstand_id IN (SELECT value FROM json_each(?))`
+       WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`
     )
-    .bind(json(undo.items))
+    .bind(mandantId, json(undo.items))
     .first<{ n: number }>()
   const keptInUse = Number(inUse?.n ?? 0)
 
@@ -545,9 +545,9 @@ export async function undoImport(
         .prepare(
           `DELETE FROM ausruestungsgegenstaende
            WHERE id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT gegenstand_id FROM packlisten_eintraege)`
+             AND id NOT IN (SELECT gegenstand_id FROM packlisten_eintraege WHERE mandant_id = ?)`
         )
-        .bind(json(undo.items))
+        .bind(json(undo.items), mandantId)
     )
   }
 
@@ -613,9 +613,11 @@ export async function undoImport(
         .prepare(
           `DELETE FROM kategorien WHERE id IN (SELECT value FROM json_each(?))
              AND id NOT IN (SELECT kategorie_id FROM ausruestungsgegenstaende)
-             AND id NOT IN (SELECT kategorie_id FROM packlisten_eintraege_temporaer WHERE kategorie_id IS NOT NULL)`
+             AND id NOT IN (
+               SELECT kategorie_id FROM packlisten_eintraege_temporaer WHERE mandant_id = ? AND kategorie_id IS NOT NULL
+             )`
         )
-        .bind(json(undo.kategorien))
+        .bind(json(undo.kategorien), mandantId)
     )
   }
   if (undo.hauptkategorien.length > 0) {

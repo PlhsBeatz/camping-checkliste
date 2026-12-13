@@ -35,7 +35,7 @@ function tokenOverlap(a: string, b: string): number {
 type EquipmentNameRow = { id: string; was: string; kategorie_id: string }
 type TempNameRow = { was: string; kategorie_id: string; n: number }
 
-export async function loadCategorySuggestCorpus(db: D1Database): Promise<{
+export async function loadCategorySuggestCorpus(db: D1Database, mandantId: string): Promise<{
   equipment: EquipmentNameRow[]
   tempByName: TempNameRow[]
   categories: Array<{ id: string; titel: string; hauptkategorie_titel: string }>
@@ -51,8 +51,10 @@ export async function loadCategorySuggestCorpus(db: D1Database): Promise<{
       .prepare(
         `SELECT was, kategorie_id, COUNT(*) as n
          FROM packlisten_eintraege_temporaer
+         WHERE mandant_id = ?
          GROUP BY was, kategorie_id`
       )
+      .bind(mandantId)
       .all<TempNameRow>(),
     db
       .prepare(
@@ -170,12 +172,13 @@ async function aiSuggest(
 
 export async function suggestCategoryForName(
   db: D1Database,
+  mandantId: string,
   name: string,
   opts: { apiKey?: string | null; allowAi: boolean }
 ): Promise<CategorySuggestMatch | null> {
   const trimmed = name.trim()
   if (trimmed.length < 2) return null
-  const corpus = await loadCategorySuggestCorpus(db)
+  const corpus = await loadCategorySuggestCorpus(db, mandantId)
   const ruled = ruleSuggest(trimmed, corpus)
   if (ruled) return ruled
   if (!opts.allowAi || !opts.apiKey) return null

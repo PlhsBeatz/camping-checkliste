@@ -4,7 +4,7 @@
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { effectiveStuetzlast, isAnbau, isGezogen, isZugfaehig } from '../transport-types'
-import { isTemporaryPackingEintrag } from './packing-mitreisende'
+import { packEintragArt } from './packing-mitreisende'
 import { getVacationTransports } from './transport'
 
 export interface PackStatusTransportOverview {
@@ -67,8 +67,8 @@ export async function getPackStatus(
 ): Promise<PackStatusData | null> {
   try {
     const packlisteResult = await db
-      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ?')
-      .bind(vacationId)
+      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
       .first<{ id: string }>()
     const packlisteId = packlisteResult?.id
     if (!packlisteId) return null
@@ -122,8 +122,8 @@ export async function getPackStatus(
         ), 0) as gewicht
       FROM packlisten_eintraege pe
       JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
-      LEFT JOIN packlisten_eintrag_mitreisende pem ON pem.packlisten_eintrag_id = pe.id
-      WHERE pe.packliste_id = ? AND pe.transport_id IS NOT NULL
+      LEFT JOIN packlisten_eintrag_mitreisende pem ON pem.packlisten_eintrag_id = pe.id AND pem.mandant_id = pe.mandant_id
+      WHERE pe.packliste_id = ? AND pe.mandant_id = ? AND pe.transport_id IS NOT NULL
         AND (ag.mitreisenden_typ = 'pauschal' OR pem.mitreisender_id IS NOT NULL)
         AND (
           (ag.mitreisenden_typ = 'pauschal' AND COALESCE(pe.einzelgewicht_override, ag.einzelgewicht) IS NOT NULL AND COALESCE(pe.einzelgewicht_override, ag.einzelgewicht) > 0)
@@ -133,7 +133,7 @@ export async function getPackStatus(
     `
     const beladungResult = await db
       .prepare(beladungQuery)
-      .bind(packlisteId)
+      .bind(packlisteId, mandantId)
       .all<{ transport_id: string; gewicht: number }>()
     const beladungByTransport = new Map<string, number>()
     for (const t of transporte) {
@@ -154,8 +154,8 @@ export async function getPackStatus(
           END
         ), 0) as gewicht
       FROM packlisten_eintraege_temporaer pet
-      LEFT JOIN packlisten_eintrag_mitreisende_temporaer pem ON pem.packlisten_eintrag_id = pet.id
-      WHERE pet.packliste_id = ? AND pet.transport_id IS NOT NULL
+      LEFT JOIN packlisten_eintrag_mitreisende_temporaer pem ON pem.packlisten_eintrag_id = pet.id AND pem.mandant_id = pet.mandant_id
+      WHERE pet.packliste_id = ? AND pet.mandant_id = ? AND pet.transport_id IS NOT NULL
         AND (
           (pem.mitreisender_id IS NULL AND pet.einzelgewicht IS NOT NULL AND pet.einzelgewicht > 0)
           OR (pem.mitreisender_id IS NOT NULL AND COALESCE(pem.einzelgewicht_override, pet.einzelgewicht) IS NOT NULL AND COALESCE(pem.einzelgewicht_override, pet.einzelgewicht) > 0)
@@ -170,7 +170,7 @@ export async function getPackStatus(
     `
     const tempBeladungResult = await db
       .prepare(tempBeladungQuery)
-      .bind(packlisteId)
+      .bind(packlisteId, mandantId)
       .all<{ transport_id: string; gewicht: number }>()
     for (const r of tempBeladungResult.results || []) {
       if (!transportIdSet.has(r.transport_id)) continue
@@ -196,11 +196,11 @@ export async function getPackStatus(
            AND EXISTS (
              SELECT 1 FROM packlisten_eintraege pe
              JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
-             WHERE pe.packliste_id = ? AND ag.kategorie_id = k.id
+             WHERE pe.packliste_id = ? AND pe.mandant_id = ? AND ag.kategorie_id = k.id
                AND COALESCE(ag.in_pauschale_inbegriffen, 0) = 1
            )`
       )
-      .bind(packlisteId)
+      .bind(packlisteId, mandantId)
       .all<{ id: string; pauschalgewicht: number; pauschal_pro_person?: number; pauschal_transport_id?: string | null }>()
 
     for (const row of kategorienPauschalResult.results || []) {
@@ -223,12 +223,12 @@ export async function getPackStatus(
              SELECT 1 FROM packlisten_eintraege pe
              JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
              JOIN kategorien k ON ag.kategorie_id = k.id
-             WHERE pe.packliste_id = ? AND k.hauptkategorie_id = hk.id
+             WHERE pe.packliste_id = ? AND pe.mandant_id = ? AND k.hauptkategorie_id = hk.id
                AND COALESCE(ag.in_pauschale_inbegriffen, 0) = 1
                AND (k.pauschalgewicht IS NULL OR k.pauschalgewicht = 0)
            )`
       )
-      .bind(packlisteId)
+      .bind(packlisteId, mandantId)
       .all<{ id: string; pauschalgewicht: number; pauschal_pro_person?: number; pauschal_transport_id?: string | null }>()
 
     for (const row of hauptkategorienPauschalResult.results || []) {
@@ -362,7 +362,7 @@ export async function getPackStatus(
         JOIN kategorien k ON ag.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
         LEFT JOIN transportmittel t ON pe.transport_id = t.id AND t.mandant_id = pe.mandant_id
-        WHERE pe.packliste_id = ? AND ag.status != 'Fest Installiert'
+        WHERE pe.packliste_id = ? AND pe.mandant_id = ? AND ag.status != 'Fest Installiert'
           AND COALESCE(ag.in_pauschale_inbegriffen, 0) = 0
           AND (
             (COALESCE(ag.mitreisenden_typ, 'pauschal') = 'pauschal'
@@ -409,7 +409,7 @@ export async function getPackStatus(
         JOIN kategorien k ON pet.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
         LEFT JOIN transportmittel t ON pet.transport_id = t.id AND t.mandant_id = pet.mandant_id
-        WHERE pet.packliste_id = ?
+        WHERE pet.packliste_id = ? AND pet.mandant_id = ?
           AND (
             (NOT EXISTS (
               SELECT 1 FROM packlisten_eintrag_mitreisende_temporaer x WHERE x.packlisten_eintrag_id = pet.id
@@ -429,7 +429,7 @@ export async function getPackStatus(
     `
     const ohneGewichtResult = await db
       .prepare(ohneGewichtQuery)
-      .bind(packlisteId, packlisteId)
+      .bind(packlisteId, mandantId, packlisteId, mandantId)
       .all<{
         id: string
         gegenstand_id: string | null
@@ -469,14 +469,14 @@ export async function getPackStatus(
       JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
       JOIN kategorien k ON ag.kategorie_id = k.id
       JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-      LEFT JOIN packlisten_eintrag_mitreisende pem ON pem.packlisten_eintrag_id = pe.id
-      WHERE pe.packliste_id = ? AND ag.status != 'Fest Installiert'
+      LEFT JOIN packlisten_eintrag_mitreisende pem ON pem.packlisten_eintrag_id = pe.id AND pem.mandant_id = pe.mandant_id
+      WHERE pe.packliste_id = ? AND pe.mandant_id = ? AND ag.status != 'Fest Installiert'
       GROUP BY hk.id, hk.titel, hk.reihenfolge
       ORDER BY hk.reihenfolge
     `
     const progressResult = await db
       .prepare(progressQuery)
-      .bind(packlisteId)
+      .bind(packlisteId, mandantId)
       .all<{ hauptkategorie: string; gesamt: number; gepackt: number }>()
 
     const progressHauptkategorien: PackStatusProgressHauptkategorie[] = (
@@ -510,6 +510,7 @@ export type PackEntryWeightScope = 'equipment' | 'packlist'
  */
 export async function setPackEntryWeight(
   db: D1Database,
+  mandantId: string,
   packEntryId: string,
   weight: number,
   scope: PackEntryWeightScope
@@ -517,42 +518,47 @@ export async function setPackEntryWeight(
   if (weight <= 0 || !Number.isFinite(weight)) return false
 
   try {
-    const temp = await isTemporaryPackingEintrag(db, packEntryId)
-    if (temp) {
+    const art = await packEintragArt(db, mandantId, packEntryId)
+    if (!art) return false
+    if (art === 'temporaer') {
       const r = await db
         .prepare(
-          'UPDATE packlisten_eintraege_temporaer SET einzelgewicht = ?, updated_at = datetime(\'now\') WHERE id = ?'
+          `UPDATE packlisten_eintraege_temporaer SET einzelgewicht = ?, updated_at = datetime('now')
+           WHERE id = ? AND mandant_id = ?`
         )
-        .bind(weight, packEntryId)
+        .bind(weight, packEntryId, mandantId)
         .run()
       return r.meta.changes > 0
     }
 
     const entry = await db
-      .prepare('SELECT gegenstand_id FROM packlisten_eintraege WHERE id = ?')
-      .bind(packEntryId)
+      .prepare('SELECT gegenstand_id FROM packlisten_eintraege WHERE id = ? AND mandant_id = ?')
+      .bind(packEntryId, mandantId)
       .first<{ gegenstand_id: string }>()
     if (!entry?.gegenstand_id) return false
 
     if (scope === 'equipment') {
-      await db
-        .prepare('UPDATE ausruestungsgegenstaende SET einzelgewicht = ? WHERE id = ?')
-        .bind(weight, entry.gegenstand_id)
-        .run()
-      await db
-        .prepare(
-          'UPDATE packlisten_eintraege SET einzelgewicht_override = NULL, updated_at = datetime(\'now\') WHERE id = ?'
-        )
-        .bind(packEntryId)
-        .run()
+      // Ausrüstung desselben Teams (Spalte seit 0083; Modul Ausrüstung folgt, #403)
+      await db.batch([
+        db
+          .prepare('UPDATE ausruestungsgegenstaende SET einzelgewicht = ? WHERE id = ? AND mandant_id = ?')
+          .bind(weight, entry.gegenstand_id, mandantId),
+        db
+          .prepare(
+            `UPDATE packlisten_eintraege SET einzelgewicht_override = NULL, updated_at = datetime('now')
+             WHERE id = ? AND mandant_id = ?`
+          )
+          .bind(packEntryId, mandantId),
+      ])
       return true
     }
 
     const r = await db
       .prepare(
-        'UPDATE packlisten_eintraege SET einzelgewicht_override = ?, updated_at = datetime(\'now\') WHERE id = ?'
+        `UPDATE packlisten_eintraege SET einzelgewicht_override = ?, updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(weight, packEntryId)
+      .bind(weight, packEntryId, mandantId)
       .run()
     return r.meta.changes > 0
   } catch (error) {
@@ -566,30 +572,34 @@ export async function setPackEntryWeight(
  */
 export async function clearPackEntryWeightOverride(
   db: D1Database,
+  mandantId: string,
   packEntryId: string,
   mitreisenderId?: string
 ): Promise<boolean> {
   try {
     if (mitreisenderId) {
-      return clearPackEntryPersonWeightOverride(db, packEntryId, mitreisenderId)
+      return clearPackEntryPersonWeightOverride(db, mandantId, packEntryId, mitreisenderId)
     }
 
-    const temp = await isTemporaryPackingEintrag(db, packEntryId)
-    if (temp) {
+    const art = await packEintragArt(db, mandantId, packEntryId)
+    if (!art) return false
+    if (art === 'temporaer') {
       const r = await db
         .prepare(
-          'UPDATE packlisten_eintraege_temporaer SET einzelgewicht = NULL, updated_at = datetime(\'now\') WHERE id = ?'
+          `UPDATE packlisten_eintraege_temporaer SET einzelgewicht = NULL, updated_at = datetime('now')
+           WHERE id = ? AND mandant_id = ?`
         )
-        .bind(packEntryId)
+        .bind(packEntryId, mandantId)
         .run()
       return r.meta.changes > 0
     }
 
     const r = await db
       .prepare(
-        'UPDATE packlisten_eintraege SET einzelgewicht_override = NULL, updated_at = datetime(\'now\') WHERE id = ?'
+        `UPDATE packlisten_eintraege SET einzelgewicht_override = NULL, updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(packEntryId)
+      .bind(packEntryId, mandantId)
       .run()
     return r.meta.changes > 0
   } catch (error) {
@@ -603,6 +613,7 @@ export async function clearPackEntryWeightOverride(
  */
 export async function setPackEntryPersonWeight(
   db: D1Database,
+  mandantId: string,
   packEntryId: string,
   mitreisenderId: string,
   weight: number
@@ -610,15 +621,17 @@ export async function setPackEntryPersonWeight(
   if (weight <= 0 || !Number.isFinite(weight)) return false
 
   try {
-    const temp = await isTemporaryPackingEintrag(db, packEntryId)
-    const table = temp
+    const art = await packEintragArt(db, mandantId, packEntryId)
+    if (!art) return false
+    const table = art === 'temporaer'
       ? 'packlisten_eintrag_mitreisende_temporaer'
       : 'packlisten_eintrag_mitreisende'
     const r = await db
       .prepare(
-        `UPDATE ${table} SET einzelgewicht_override = ? WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`
+        `UPDATE ${table} SET einzelgewicht_override = ?
+         WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
       )
-      .bind(weight, packEntryId, mitreisenderId)
+      .bind(weight, packEntryId, mitreisenderId, mandantId)
       .run()
     return r.meta.changes > 0
   } catch (error) {
@@ -632,19 +645,22 @@ export async function setPackEntryPersonWeight(
  */
 export async function clearPackEntryPersonWeightOverride(
   db: D1Database,
+  mandantId: string,
   packEntryId: string,
   mitreisenderId: string
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packEntryId)
-    const table = temp
+    const art = await packEintragArt(db, mandantId, packEntryId)
+    if (!art) return false
+    const table = art === 'temporaer'
       ? 'packlisten_eintrag_mitreisende_temporaer'
       : 'packlisten_eintrag_mitreisende'
     const r = await db
       .prepare(
-        `UPDATE ${table} SET einzelgewicht_override = NULL WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`
+        `UPDATE ${table} SET einzelgewicht_override = NULL
+         WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
       )
-      .bind(packEntryId, mitreisenderId)
+      .bind(packEntryId, mitreisenderId, mandantId)
       .run()
     return r.meta.changes > 0
   } catch (error) {

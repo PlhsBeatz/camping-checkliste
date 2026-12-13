@@ -22,7 +22,7 @@ const confirmSchema = z.object({
 })
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packingItemId, mitreisenderId } = body
 
     if (!packingItemId) {
@@ -32,7 +32,7 @@ export const POST = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
@@ -51,8 +51,8 @@ export const POST = withAuth(
     }
 
     const success = mitreisenderId
-      ? await confirmVorgemerktForMitreisender(db, packingItemId, mitreisenderId)
-      : await confirmVorgemerktPauschal(db, packingItemId)
+      ? await confirmVorgemerktForMitreisender(db, tenant.id, packingItemId, mitreisenderId)
+      : await confirmVorgemerktPauschal(db, tenant.id, packingItemId)
 
     if (!success) {
       return NextResponse.json(

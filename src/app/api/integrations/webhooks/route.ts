@@ -134,7 +134,7 @@ export const PATCH = withAuth(
     if (!vacation) {
       return NextResponse.json({ error: 'Kein Urlaub für Test-Event' }, { status: 404 })
     }
-    const items = await getPackingItems(db, vacation.id)
+    const items = await getPackingItems(db, tenant.id, vacation.id)
     const payload = buildTripStatusPayload(vacation, items)
     const result = await deliverTestWebhook(db, body.id, payload)
 

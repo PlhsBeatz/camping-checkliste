@@ -36,7 +36,7 @@ const MAX_BATCH = 20
  * Ein Sync-Broadcast + ein Integrations-Update statt N× Full-Scan.
  */
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packingItemId, updates } = body
 
     if (!packingItemId || !Array.isArray(updates) || updates.length === 0) {
@@ -52,7 +52,7 @@ export const PUT = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     let mitreisendeNames = new Map<string, string>()
     if (vacationId) {
       // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
@@ -76,12 +76,14 @@ export const PUT = withAuth(
       const ok = useVorgemerkt
         ? await togglePackingItemVorgemerktForMitreisender(
             db,
+            tenant.id,
             packingItemId,
             u.mitreisenderId,
             u.gepackt
           )
         : await togglePackingItemForMitreisender(
             db,
+            tenant.id,
             packingItemId,
             u.mitreisenderId,
             u.gepackt,

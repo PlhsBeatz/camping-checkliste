@@ -20,7 +20,7 @@ const batchDeleteSchema = z.object({
 const MAX_BATCH_SIZE = 40
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, itemIds } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0) {
       return NextResponse.json({ error: 'vacationId and itemIds required' }, { status: 400 })
@@ -34,11 +34,11 @@ export const POST = withAuth(
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const vacationById = await getVacationIdsFromPackingItems(db, itemIds)
+    const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, itemIds)
     const validIds = filterPackingItemIdsForVacation(vacationById, itemIds, vacationId)
     const failedLookup = itemIds.length - validIds.length
 
-    const deleted = await deletePackingItemsBatch(db, validIds)
+    const deleted = await deletePackingItemsBatch(db, tenant.id, validIds)
     const deletedCount = Math.min(deleted, validIds.length)
     const deleteFailed = validIds.length - deletedCount
 

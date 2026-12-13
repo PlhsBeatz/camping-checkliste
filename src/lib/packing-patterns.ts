@@ -433,8 +433,11 @@ export async function vacationPacklisteHasItems(
        FROM packlisten p
        WHERE p.urlaub_id = ?
          AND (
-           EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id)
-           OR EXISTS (SELECT 1 FROM packlisten_eintraege_temporaer pet WHERE pet.packliste_id = p.id)
+           EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id AND pe.mandant_id = p.mandant_id)
+           OR EXISTS (
+             SELECT 1 FROM packlisten_eintraege_temporaer pet
+             WHERE pet.packliste_id = p.id AND pet.mandant_id = p.mandant_id
+           )
          )
        LIMIT 1`
     )
@@ -467,7 +470,7 @@ export async function publishPatternSuggestions(
       db
         .prepare(
           `SELECT pe.gegenstand_id FROM packlisten_eintraege pe
-           JOIN packlisten p ON pe.packliste_id = p.id
+           JOIN packlisten p ON pe.packliste_id = p.id AND p.mandant_id = pe.mandant_id
            WHERE p.urlaub_id = ?`
         )
         .bind(next.id)

@@ -25,7 +25,7 @@ const restoreMitSchema = z.object({
 })
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packingItemId, mitreisender } = body
     const mitreisenderId = mitreisender?.mitreisender_id
     if (!packingItemId || !mitreisenderId) {
@@ -35,14 +35,14 @@ export const POST = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (!vacationId) {
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const success = await restoreMitreisenderOnPackingItem(db, packingItemId, {
+    const success = await restoreMitreisenderOnPackingItem(db, tenant.id, packingItemId, {
       ...mitreisender,
       mitreisender_id: mitreisenderId,
     })

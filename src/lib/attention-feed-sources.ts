@@ -309,11 +309,11 @@ export async function loadAttentionFeedInput(
     restzahlungStays,
     suggestionRows,
   ] = await Promise.all([
-    relevant ? getPackingItemsForHub(db, relevant.id) : Promise.resolve<PackingItem[]>([]),
+    relevant ? getPackingItemsForHub(db, opts.mandantId, relevant.id) : Promise.resolve<PackingItem[]>([]),
     relevant ? getPackStatus(db, opts.mandantId, relevant.id) : Promise.resolve<PackStatusData | null>(null),
     // Extra-Hub-Packliste nur im Full-Feed (Tile/Travel)
     full && hubVacation && !sameHub
-      ? getPackingItemsForHub(db, hubVacation.id)
+      ? getPackingItemsForHub(db, opts.mandantId, hubVacation.id)
       : Promise.resolve<PackingItem[] | null>(null),
     full && hubVacation && !sameHub
       ? getPackStatus(db, opts.mandantId, hubVacation.id)
@@ -367,7 +367,7 @@ export async function loadAttentionFeedInput(
       } else if (hubVacation && !sameHub) {
         packingIds = full
           ? packingGegenstandIds(hubPackingExtra ?? [])
-          : new Set(await getPackingGegenstandIdsForVacation(db, reichweiteVacation.id))
+          : new Set(await getPackingGegenstandIdsForVacation(db, opts.mandantId, reichweiteVacation.id))
       } else {
         packingIds = packingGegenstandIds(packingItems)
       }

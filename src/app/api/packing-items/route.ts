@@ -66,14 +66,14 @@ async function cloudflareEnv(): Promise<CloudflareEnv> {
 }
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
-    const items = await getPackingItems(db, vacationId)
+    const items = await getPackingItems(db, tenant.id, vacationId)
 
     return NextResponse.json({ success: true, data: items })
   },
@@ -81,7 +81,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const {
       vacationId,
       gegenstandId,
@@ -97,7 +97,7 @@ export const POST = withAuth(
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const packlisteId = await getPacklisteId(db, vacationId)
+    const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
       return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
     }
@@ -110,6 +110,7 @@ export const POST = withAuth(
       const mitreisendeIds = (mitreisende ?? []).map((m) => (typeof m === 'string' ? m : m.id))
       itemId = await addTemporaryPackingItem(
         db,
+        tenant.id,
         packlisteId,
         was.trim(),
         kategorieId,
@@ -122,6 +123,7 @@ export const POST = withAuth(
     } else if (gegenstandId) {
       itemId = await addPackingItem(
         db,
+        tenant.id,
         packlisteId,
         gegenstandId,
         anzahl || 1,
@@ -148,10 +150,10 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { id, gepackt, anzahl, bemerkung, transport_id, gegenstandId, was, kategorieId } = body
 
-    const vacationId = await getVacationIdFromPackingItem(db, id)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, id)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
@@ -172,7 +174,7 @@ export const PUT = withAuth(
     if (transport_id !== undefined) updates.transport_id = transport_id
 
     if (gegenstandId !== undefined) {
-      const isTempReplace = await isTemporaryPackingEintrag(db, id)
+      const isTempReplace = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (isTempReplace) {
         return NextResponse.json(
           { error: 'Ersatz nur für Einträge aus der Ausrüstung möglich' },
@@ -191,15 +193,15 @@ export const PUT = withAuth(
         return NextResponse.json({ error: 'Ersatz wurde in der Ausrüstung nicht gefunden' }, { status: 404 })
       }
       const packRow = await db
-        .prepare('SELECT packliste_id FROM packlisten_eintraege WHERE id = ? LIMIT 1')
-        .bind(id)
+        .prepare('SELECT packliste_id FROM packlisten_eintraege WHERE id = ? AND mandant_id = ? LIMIT 1')
+        .bind(id, tenant.id)
         .first<{ packliste_id: string }>()
       if (packRow?.packliste_id) {
         const duplicate = await db
           .prepare(
-            'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? AND id != ? LIMIT 1'
+            'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND mandant_id = ? AND gegenstand_id = ? AND id != ? LIMIT 1'
           )
-          .bind(packRow.packliste_id, nextId, id)
+          .bind(packRow.packliste_id, tenant.id, nextId, id)
           .first()
         if (duplicate) {
           return NextResponse.json(
@@ -212,7 +214,7 @@ export const PUT = withAuth(
     }
 
     if (kategorieId !== undefined) {
-      const isTempKat = await isTemporaryPackingEintrag(db, id)
+      const isTempKat = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTempKat) {
         return NextResponse.json(
           { error: 'Kategorie kann nur bei temporären Einträgen geändert werden' },
@@ -230,7 +232,7 @@ export const PUT = withAuth(
       updates.kategorie_id = kid
     }
     if (was !== undefined) {
-      const isTemp = await isTemporaryPackingEintrag(db, id)
+      const isTemp = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTemp) {
         return NextResponse.json(
           { error: 'Bezeichnung kann nur bei temporären Einträgen geändert werden' },
@@ -246,7 +248,7 @@ export const PUT = withAuth(
     if (gepackt !== undefined) {
       if (gepacktRequiresParentApproval(userContext)) {
         if (!gepackt) {
-          const current = await getPackingItemPauschalVorgemerkt(db, id)
+          const current = await getPackingItemPauschalVorgemerkt(db, tenant.id, id)
           if (current?.gepackt_vorgemerkt && current.gepackt_vorgemerkt_durch !== userContext.mitreisenderId) {
             return NextResponse.json(
               { error: 'Nur die eigene Vormerkung kann entfernt werden' },
@@ -265,7 +267,7 @@ export const PUT = withAuth(
         }
       }
     }
-    const success = await updatePackingItem(db, id, updates)
+    const success = await updatePackingItem(db, tenant.id, id, updates)
 
     if (!success && gegenstandId !== undefined) {
       return NextResponse.json(
@@ -321,17 +323,19 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const id = query.id
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, id)
-    if (vacationId) {
-      await requireUrlaubZugriff(db, userContext, vacationId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, id)
+    // Unbekannt oder anderes Team: wie bereits gelöscht behandeln (Offline-Queue wiederholt Löschungen)
+    if (!vacationId) {
+      return NextResponse.json({ success: true })
     }
-    const success = await deletePackingItem(db, id)
+    await requireUrlaubZugriff(db, userContext, vacationId)
+    const success = await deletePackingItem(db, tenant.id, id)
 
     if (!success) {
       return NextResponse.json({ error: 'Failed to delete packing item' }, { status: 400 })

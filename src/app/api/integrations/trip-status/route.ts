@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub gefunden')
     }
 
-    const items = await getPackingItems(db, vacation.id)
+    const items = await getPackingItems(db, auth.mandantId, vacation.id)
     const data = buildTripStatusPayload(vacation, items)
 
     return NextResponse.json({ success: true, data })
