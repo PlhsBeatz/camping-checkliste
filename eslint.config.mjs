@@ -23,6 +23,10 @@ const eslintConfig = [
       "public/workbox-*.js",
       "next-env.d.ts",
       "env.d.ts",
+      // Worktree-Kopien von Claude Code (vollständige zweite Checkouts) und Playwright-Ausgaben
+      ".claude/**",
+      "playwright-report/**",
+      "test-results/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
