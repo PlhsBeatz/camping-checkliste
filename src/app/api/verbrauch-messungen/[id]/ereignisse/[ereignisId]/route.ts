@@ -14,9 +14,9 @@ const ereignisSchema = z.object({
 })
 
 export const PUT = withAuth<Params, typeof ereignisSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     // Zugehörigkeit vor dem Schreiben prüfen – fremde Messung ändert nichts
-    const result = await updateVerbrauchEreignis(db, params.ereignisId, body, params.id)
+    const result = await updateVerbrauchEreignis(db, tenant.id, params.ereignisId, body, params.id)
     if (!result) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -33,8 +33,8 @@ export const PUT = withAuth<Params, typeof ereignisSchema>(
 )
 
 export const DELETE = withAuth<Params>(
-  async ({ db, params }) => {
-    const result = await deleteVerbrauchEreignis(db, params.ereignisId, params.id)
+  async ({ db, params, tenant }) => {
+    const result = await deleteVerbrauchEreignis(db, tenant.id, params.ereignisId, params.id)
     if (!result.ok) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }

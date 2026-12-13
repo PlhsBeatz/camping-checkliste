@@ -1,5 +1,10 @@
 /**
  * D1 CRUD für Verbrauch: Medien-Konfiguration und Verbrauchsmessungen.
+ *
+ * Mandantenfähig (#403): Funktionen bekommen das aktive Team (`mandantId`) und filtern jede Abfrage
+ * danach, auch Auffüllungen und Ausrüstungs-Zuordnungen. Fremde IDs verhalten sich wie unbekannte.
+ * Medien-Schlüssel (`gas`, `custom_…`) sind je Team eindeutig (Migration 0085); Messungen finden
+ * ihr Medium über `typ = schluessel` im selben Team.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { differenceCalendarDays, normalizeCalendarDate } from '@/lib/app-timezone'
@@ -11,6 +16,8 @@ import {
 
 /** D1 erlaubt max. 99 Bound-Parameter pro Statement. */
 const D1_MAX_BIND_PARAMS = 99
+/** Platz für IN-Listen, wenn das Team als erster Parameter gebunden ist */
+const D1_MAX_IN_MIT_TEAM = D1_MAX_BIND_PARAMS - 1
 
 /** Medien-Schlüssel (Katalog oder custom_…). */
 export type VerbrauchMessungTyp = string
@@ -146,23 +153,27 @@ function computeVerbrauchValues(
   }
 }
 
+/** Erster Parameter: Team; weitere Bedingungen mit AND anhängen */
 const MEDIUM_SELECT = `
   SELECT id, schluessel, name, einheit, messmodus,
          label_wert_start, label_wert_ende, dichte_kg_pro_l, leergewicht_kg,
          ist_aktiv, sort_order, created_at, updated_at
   FROM verbrauch_medien
+  WHERE mandant_id = ?
 `
 
 // --- Medien ---
 
 export async function getVerbrauchMedien(
   db: D1Database,
+  mandantId: string,
   options?: { onlyActive?: boolean }
 ): Promise<VerbrauchMedium[]> {
   try {
-    const where = options?.onlyActive ? 'WHERE ist_aktiv = 1' : ''
+    const aktiv = options?.onlyActive ? 'AND ist_aktiv = 1' : ''
     const res = await db
-      .prepare(`${MEDIUM_SELECT} ${where} ORDER BY sort_order ASC, name ASC`)
+      .prepare(`${MEDIUM_SELECT} ${aktiv} ORDER BY sort_order ASC, name ASC`)
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapMediumRow)
   } catch (error) {
@@ -173,12 +184,13 @@ export async function getVerbrauchMedien(
 
 export async function getVerbrauchMedium(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<VerbrauchMedium | null> {
   try {
     const row = await db
-      .prepare(`${MEDIUM_SELECT} WHERE id = ?`)
-      .bind(id)
+      .prepare(`${MEDIUM_SELECT} AND id = ?`)
+      .bind(mandantId, id)
       .first<Record<string, unknown>>()
     return row ? mapMediumRow(row) : null
   } catch (error) {
@@ -189,12 +201,13 @@ export async function getVerbrauchMedium(
 
 export async function getVerbrauchMediumBySchluessel(
   db: D1Database,
+  mandantId: string,
   schluessel: string
 ): Promise<VerbrauchMedium | null> {
   try {
     const row = await db
-      .prepare(`${MEDIUM_SELECT} WHERE schluessel = ?`)
-      .bind(schluessel)
+      .prepare(`${MEDIUM_SELECT} AND schluessel = ?`)
+      .bind(mandantId, schluessel)
       .first<Record<string, unknown>>()
     return row ? mapMediumRow(row) : null
   } catch (error) {
@@ -205,35 +218,39 @@ export async function getVerbrauchMediumBySchluessel(
 
 export async function activateVerbrauchMediumFromKatalog(
   db: D1Database,
+  mandantId: string,
   schluessel: string
 ): Promise<VerbrauchMedium | null> {
   const katalog = getKatalogEintrag(schluessel)
   if (!katalog) return null
 
   try {
-    const existing = await getVerbrauchMediumBySchluessel(db, schluessel)
+    const existing = await getVerbrauchMediumBySchluessel(db, mandantId, schluessel)
     if (existing) {
       if (!existing.ist_aktiv) {
         await db
-          .prepare('UPDATE verbrauch_medien SET ist_aktiv = 1 WHERE id = ?')
-          .bind(existing.id)
+          .prepare('UPDATE verbrauch_medien SET ist_aktiv = 1 WHERE id = ? AND mandant_id = ?')
+          .bind(existing.id, mandantId)
           .run()
-        return getVerbrauchMedium(db, existing.id)
+        return getVerbrauchMedium(db, mandantId, existing.id)
       }
       return existing
     }
 
-    const id = schluessel
+    // Bestand hat id = schluessel (z. B. 'gas'); neue Medien bekommen eine UUID, weil die id
+    // über alle Teams eindeutig ist und jedes Team denselben Katalog-Schlüssel aktivieren darf
+    const id = crypto.randomUUID()
     await db
       .prepare(
         `INSERT INTO verbrauch_medien (
-          id, schluessel, name, einheit, messmodus,
+          id, mandant_id, schluessel, name, einheit, messmodus,
           label_wert_start, label_wert_ende, dichte_kg_pro_l, leergewicht_kg,
           ist_aktiv, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
       )
       .bind(
         id,
+        mandantId,
         katalog.schluessel,
         katalog.name,
         katalog.einheit,
@@ -245,7 +262,7 @@ export async function activateVerbrauchMediumFromKatalog(
         katalog.sort_order
       )
       .run()
-    return getVerbrauchMedium(db, id)
+    return getVerbrauchMedium(db, mandantId, id)
   } catch (error) {
     console.error('Error activateVerbrauchMediumFromKatalog:', error)
     return null
@@ -254,6 +271,7 @@ export async function activateVerbrauchMediumFromKatalog(
 
 export async function createCustomVerbrauchMedium(
   db: D1Database,
+  mandantId: string,
   data: {
     name: string
     einheit: string
@@ -280,13 +298,14 @@ export async function createCustomVerbrauchMedium(
     await db
       .prepare(
         `INSERT INTO verbrauch_medien (
-          id, schluessel, name, einheit, messmodus,
+          id, mandant_id, schluessel, name, einheit, messmodus,
           label_wert_start, label_wert_ende, dichte_kg_pro_l, leergewicht_kg,
           ist_aktiv, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
       )
       .bind(
         id,
+        mandantId,
         schluessel,
         data.name.trim(),
         data.einheit.trim() || 'kg',
@@ -298,7 +317,7 @@ export async function createCustomVerbrauchMedium(
         sortOrder
       )
       .run()
-    return getVerbrauchMedium(db, id)
+    return getVerbrauchMedium(db, mandantId, id)
   } catch (error) {
     console.error('Error createCustomVerbrauchMedium:', error)
     return null
@@ -307,6 +326,7 @@ export async function createCustomVerbrauchMedium(
 
 export async function updateVerbrauchMedium(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     name: string
@@ -321,7 +341,7 @@ export async function updateVerbrauchMedium(
   }>
 ): Promise<VerbrauchMedium | null> {
   try {
-    const existing = await getVerbrauchMedium(db, id)
+    const existing = await getVerbrauchMedium(db, mandantId, id)
     if (!existing) return null
 
     const fields: string[] = []
@@ -344,50 +364,52 @@ export async function updateVerbrauchMedium(
     if (updates.sort_order !== undefined) set('sort_order', updates.sort_order)
 
     if (fields.length === 0) return existing
-    values.push(id)
+    values.push(id, mandantId)
     await db
-      .prepare(`UPDATE verbrauch_medien SET ${fields.join(', ')} WHERE id = ?`)
+      .prepare(`UPDATE verbrauch_medien SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
       .bind(...values)
       .run()
-    return getVerbrauchMedium(db, id)
+    return getVerbrauchMedium(db, mandantId, id)
   } catch (error) {
     console.error('Error updateVerbrauchMedium:', error)
     return null
   }
 }
 
-export async function deleteVerbrauchMedium(db: D1Database, id: string): Promise<boolean> {
-  try {
-    const medium = await getVerbrauchMedium(db, id)
-    if (!medium) return false
-    const r = await db.prepare('DELETE FROM verbrauch_medien WHERE id = ?').bind(id).run()
-    return r.success && (r.meta?.changes ?? 0) > 0
-  } catch (error) {
-    console.error('Error deleteVerbrauchMedium:', error)
-    return false
-  }
+/** false = unbekannt oder anderes Team; DB-Fehler gehen an withAuth (500) */
+export async function deleteVerbrauchMedium(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<boolean> {
+  const r = await db
+    .prepare('DELETE FROM verbrauch_medien WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
 }
 
 // --- Messungen ---
 
 async function getEreignisseForMessungIds(
   db: D1Database,
+  mandantId: string,
   messungIds: string[]
 ): Promise<Map<string, VerbrauchEreignis[]>> {
   const map = new Map<string, VerbrauchEreignis[]>()
   if (messungIds.length === 0) return map
   try {
-    for (let i = 0; i < messungIds.length; i += D1_MAX_BIND_PARAMS) {
-      const chunk = messungIds.slice(i, i + D1_MAX_BIND_PARAMS)
+    for (let i = 0; i < messungIds.length; i += D1_MAX_IN_MIT_TEAM) {
+      const chunk = messungIds.slice(i, i + D1_MAX_IN_MIT_TEAM)
       const placeholders = chunk.map(() => '?').join(',')
       const res = await db
         .prepare(
           `SELECT id, messung_id, typ, datum, menge, notizen, created_at
            FROM verbrauch_ereignisse
-           WHERE messung_id IN (${placeholders})
+           WHERE mandant_id = ? AND messung_id IN (${placeholders})
            ORDER BY COALESCE(datum, created_at) ASC, created_at ASC`
         )
-        .bind(...chunk)
+        .bind(mandantId, ...chunk)
         .all<Record<string, unknown>>()
       for (const row of res.results || []) {
         const e = mapEreignisRow(row)
@@ -418,9 +440,10 @@ function attachEreignisse(
 
 async function recalculateMessungVerbrauchFrom(
   db: D1Database,
+  mandantId: string,
   existing: VerbrauchMessung
 ): Promise<VerbrauchMessung> {
-  const messmodus = await resolveMessmodusForTyp(db, existing.typ)
+  const messmodus = await resolveMessmodusForTyp(db, mandantId, existing.typ)
   const auffuellungen = existing.auffuellungen_summe ?? 0
   const { verbrauch_gesamt, verbrauch_pro_tag } = computeVerbrauchValues(
     existing.wert_start,
@@ -434,9 +457,9 @@ async function recalculateMessungVerbrauchFrom(
     .prepare(
       `UPDATE verbrauch_messungen
        SET verbrauch_gesamt = ?, verbrauch_pro_tag = ?
-       WHERE id = ?`
+       WHERE id = ? AND mandant_id = ?`
     )
-    .bind(verbrauch_gesamt, verbrauch_pro_tag, existing.id)
+    .bind(verbrauch_gesamt, verbrauch_pro_tag, existing.id, mandantId)
     .run()
   return {
     ...existing,
@@ -447,6 +470,7 @@ async function recalculateMessungVerbrauchFrom(
 
 export async function getVerbrauchMessungen(
   db: D1Database,
+  mandantId: string,
   options?: {
     typ?: VerbrauchMessungTyp
     urlaubId?: string
@@ -460,8 +484,8 @@ export async function getVerbrauchMessungen(
   }
 ): Promise<VerbrauchMessung[]> {
   try {
-    const conditions: string[] = []
-    const binds: (string | number)[] = []
+    const conditions: string[] = ['v.mandant_id = ?']
+    const binds: (string | number)[] = [mandantId]
     if (options?.typ) {
       conditions.push('v.typ = ?')
       binds.push(options.typ)
@@ -476,7 +500,6 @@ export async function getVerbrauchMessungen(
       )
       binds.push(options.sinceYmd)
     }
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
     const res = await db
       .prepare(
         `SELECT v.id, v.typ, v.urlaub_id, v.equipment_id, v.transport_id,
@@ -484,8 +507,8 @@ export async function getVerbrauchMessungen(
                 v.einheit, v.verbrauch_gesamt, v.verbrauch_pro_tag, v.notizen, v.created_at,
                 u.titel AS urlaub_titel
          FROM verbrauch_messungen v
-         LEFT JOIN urlaube u ON u.id = v.urlaub_id
-         ${where}
+         LEFT JOIN urlaube u ON u.id = v.urlaub_id AND u.mandant_id = v.mandant_id
+         WHERE ${conditions.join(' AND ')}
          ORDER BY v.messdatum_ende DESC, v.created_at DESC`
       )
       .bind(...binds)
@@ -494,6 +517,7 @@ export async function getVerbrauchMessungen(
     if (options?.withEreignisse === false) return items
     const byMessung = await getEreignisseForMessungIds(
       db,
+      mandantId,
       items.map((i) => i.id)
     )
     return attachEreignisse(items, byMessung)
@@ -510,7 +534,8 @@ export async function getVerbrauchMessungen(
  */
 /**
  * Offene Messungen (Start ohne Ende) für einen oder mehrere Urlaube.
- * Mit Medium-Namen für Hub-/Push-Texte.
+ * Mit Medium-Namen für Hub-/Push-Texte. Auch im Cron über alle Teams: die Urlaube bestimmen das
+ * Team, Messung und Medium müssen im Team des Urlaubs liegen.
  */
 export async function getOpenVerbrauchEndstandMessungen(
   db: D1Database,
@@ -529,7 +554,8 @@ export async function getOpenVerbrauchEndstandMessungen(
                   v.einheit, v.verbrauch_gesamt, v.verbrauch_pro_tag, v.notizen, v.created_at,
                   COALESCE(m.name, v.typ) AS medium_name
            FROM verbrauch_messungen v
-           LEFT JOIN verbrauch_medien m ON m.schluessel = v.typ
+           JOIN urlaube u ON u.id = v.urlaub_id AND u.mandant_id = v.mandant_id
+           LEFT JOIN verbrauch_medien m ON m.schluessel = v.typ AND m.mandant_id = v.mandant_id
            WHERE v.urlaub_id IN (${placeholders})
              AND v.wert_start IS NOT NULL
              AND v.wert_ende IS NULL
@@ -553,10 +579,11 @@ export async function getOpenVerbrauchEndstandMessungen(
 
 export async function getVerbrauchMessungenForReichweite(
   db: D1Database,
+  mandantId: string,
   opts: { sinceYmd: string; includeUrlaubId?: string }
 ): Promise<VerbrauchMessung[]> {
   try {
-    const binds: (string | number)[] = [opts.sinceYmd]
+    const binds: (string | number)[] = [mandantId, opts.sinceYmd]
     let urlaubClause = ''
     if (opts.includeUrlaubId) {
       urlaubClause = ' OR v.urlaub_id = ?'
@@ -568,9 +595,10 @@ export async function getVerbrauchMessungenForReichweite(
                 v.messdatum_start, v.messdatum_ende, v.wert_start, v.wert_ende,
                 v.einheit, v.verbrauch_gesamt, v.verbrauch_pro_tag, v.notizen, v.created_at
          FROM verbrauch_messungen v
-         WHERE COALESCE(v.messdatum_ende, v.messdatum_start, substr(v.created_at, 1, 10)) >= ?
+         WHERE v.mandant_id = ?
+           AND (COALESCE(v.messdatum_ende, v.messdatum_start, substr(v.created_at, 1, 10)) >= ?
             OR v.wert_ende IS NULL
-            ${urlaubClause}
+            ${urlaubClause})
          ORDER BY v.messdatum_ende DESC, v.created_at DESC`
       )
       .bind(...binds)
@@ -584,7 +612,7 @@ export async function getVerbrauchMessungenForReichweite(
       )
       .map((m) => m.id)
     if (needAuffuellIds.length === 0) return items
-    const byMessung = await getEreignisseForMessungIds(db, needAuffuellIds)
+    const byMessung = await getEreignisseForMessungIds(db, mandantId, needAuffuellIds)
     const needSet = new Set(needAuffuellIds)
     return items.map((m) => {
       if (!needSet.has(m.id)) return m
@@ -659,6 +687,7 @@ export async function getVerbrauchClimateStayHints(
 
 export async function getVerbrauchMessung(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<VerbrauchMessung | null> {
   try {
@@ -669,14 +698,14 @@ export async function getVerbrauchMessung(
                 v.einheit, v.verbrauch_gesamt, v.verbrauch_pro_tag, v.notizen, v.created_at,
                 u.titel AS urlaub_titel
          FROM verbrauch_messungen v
-         LEFT JOIN urlaube u ON u.id = v.urlaub_id
-         WHERE v.id = ?`
+         LEFT JOIN urlaube u ON u.id = v.urlaub_id AND u.mandant_id = v.mandant_id
+         WHERE v.id = ? AND v.mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     if (!row) return null
     const item = mapVerbrauchRow(row)
-    const byMessung = await getEreignisseForMessungIds(db, [id])
+    const byMessung = await getEreignisseForMessungIds(db, mandantId, [id])
     return attachEreignisse([item], byMessung)[0] ?? item
   } catch (error) {
     console.error('Error getVerbrauchMessung:', error)
@@ -686,16 +715,40 @@ export async function getVerbrauchMessung(
 
 async function resolveMessmodusForTyp(
   db: D1Database,
+  mandantId: string,
   typ: string
 ): Promise<VerbrauchMessmodus> {
-  const medium = await getVerbrauchMediumBySchluessel(db, typ)
+  const medium = await getVerbrauchMediumBySchluessel(db, mandantId, typ)
   if (medium) return medium.messmodus
   const katalog = getKatalogEintrag(typ)
   return katalog?.messmodus ?? 'abnahme'
 }
 
+/**
+ * Gehören Urlaub, Ausrüstung bzw. Fahrzeug einer Messung zum Team? `null`/fehlend gilt als erlaubt.
+ * Die Routen prüfen vor dem Speichern und antworten sonst mit 404.
+ */
+export async function verbrauchReferenzenImTeam(
+  db: D1Database,
+  mandantId: string,
+  refs: { urlaub_id?: string | null; equipment_id?: string | null; transport_id?: string | null }
+): Promise<boolean> {
+  const pruefungen: Array<[string, string]> = []
+  if (refs.urlaub_id) pruefungen.push(['SELECT 1 AS x FROM urlaube WHERE id = ? AND mandant_id = ?', refs.urlaub_id])
+  if (refs.equipment_id) {
+    pruefungen.push(['SELECT 1 AS x FROM ausruestungsgegenstaende WHERE id = ? AND mandant_id = ?', refs.equipment_id])
+  }
+  if (refs.transport_id) {
+    pruefungen.push(['SELECT 1 AS x FROM transportmittel WHERE id = ? AND mandant_id = ?', refs.transport_id])
+  }
+  if (pruefungen.length === 0) return true
+  const ergebnisse = await db.batch(pruefungen.map(([sql, id]) => db.prepare(sql).bind(id, mandantId)))
+  return ergebnisse.every((r) => (r?.results?.length ?? 0) > 0)
+}
+
 export async function createVerbrauchMessung(
   db: D1Database,
+  mandantId: string,
   data: {
     typ?: VerbrauchMessungTyp
     urlaub_id?: string | null
@@ -711,7 +764,7 @@ export async function createVerbrauchMessung(
 ): Promise<VerbrauchMessung | null> {
   try {
     const typ = data.typ ?? 'gas'
-    const medium = await getVerbrauchMediumBySchluessel(db, typ)
+    const medium = await getVerbrauchMediumBySchluessel(db, mandantId, typ)
     if (!medium || !medium.ist_aktiv) {
       console.error('createVerbrauchMessung: Medium nicht aktiv:', typ)
       return null
@@ -729,13 +782,14 @@ export async function createVerbrauchMessung(
     await db
       .prepare(
         `INSERT INTO verbrauch_messungen (
-          id, typ, urlaub_id, equipment_id, transport_id,
+          id, mandant_id, typ, urlaub_id, equipment_id, transport_id,
           messdatum_start, messdatum_ende, wert_start, wert_ende, einheit,
           verbrauch_gesamt, verbrauch_pro_tag, notizen
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
+        mandantId,
         typ,
         data.urlaub_id ?? null,
         data.equipment_id ?? null,
@@ -750,7 +804,7 @@ export async function createVerbrauchMessung(
         data.notizen ?? null
       )
       .run()
-    return getVerbrauchMessung(db, id)
+    return getVerbrauchMessung(db, mandantId, id)
   } catch (error) {
     console.error('Error createVerbrauchMessung:', error)
     return null
@@ -759,6 +813,7 @@ export async function createVerbrauchMessung(
 
 export async function updateVerbrauchMessung(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     typ: VerbrauchMessungTyp
@@ -774,12 +829,12 @@ export async function updateVerbrauchMessung(
   }>
 ): Promise<VerbrauchMessung | null> {
   try {
-    const existing = await getVerbrauchMessung(db, id)
+    const existing = await getVerbrauchMessung(db, mandantId, id)
     if (!existing) return null
 
     const typ = updates.typ !== undefined ? updates.typ : existing.typ
     if (updates.typ !== undefined) {
-      const medium = await getVerbrauchMediumBySchluessel(db, typ)
+      const medium = await getVerbrauchMediumBySchluessel(db, mandantId, typ)
       if (!medium || !medium.ist_aktiv) {
         console.error('updateVerbrauchMessung: Medium nicht aktiv:', typ)
         return null
@@ -794,7 +849,7 @@ export async function updateVerbrauchMessung(
       messdatum_ende:
         updates.messdatum_ende !== undefined ? updates.messdatum_ende : existing.messdatum_ende,
     }
-    const messmodus = await resolveMessmodusForTyp(db, typ)
+    const messmodus = await resolveMessmodusForTyp(db, mandantId, typ)
     const auffuellungen =
       messmodus === 'abnahme' ? (existing.auffuellungen_summe ?? 0) : 0
     const { verbrauch_gesamt, verbrauch_pro_tag } = computeVerbrauchValues(
@@ -840,23 +895,29 @@ export async function updateVerbrauchMessung(
     }
 
     if (fields.length === 0) return existing
-    values.push(id)
-    await db.prepare(`UPDATE verbrauch_messungen SET ${fields.join(', ')} WHERE id = ?`).bind(...values).run()
-    return getVerbrauchMessung(db, id)
+    values.push(id, mandantId)
+    await db
+      .prepare(`UPDATE verbrauch_messungen SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
+      .bind(...values)
+      .run()
+    return getVerbrauchMessung(db, mandantId, id)
   } catch (error) {
     console.error('Error updateVerbrauchMessung:', error)
     return null
   }
 }
 
-export async function deleteVerbrauchMessung(db: D1Database, id: string): Promise<boolean> {
-  try {
-    const r = await db.prepare('DELETE FROM verbrauch_messungen WHERE id = ?').bind(id).run()
-    return r.success && (r.meta?.changes ?? 0) > 0
-  } catch (error) {
-    console.error('Error deleteVerbrauchMessung:', error)
-    return false
-  }
+/** false = unbekannt oder anderes Team; DB-Fehler gehen an withAuth (500) */
+export async function deleteVerbrauchMessung(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<boolean> {
+  const r = await db
+    .prepare('DELETE FROM verbrauch_messungen WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
 }
 
 // --- Ereignisse (Auffüllungen) ---
@@ -868,6 +929,7 @@ export type VerbrauchEreignisMutationResult = {
 
 export async function createVerbrauchEreignis(
   db: D1Database,
+  mandantId: string,
   data: {
     messung_id: string
     menge: number
@@ -876,18 +938,20 @@ export async function createVerbrauchEreignis(
   }
 ): Promise<VerbrauchEreignisMutationResult | null> {
   try {
-    const messung = await getVerbrauchMessung(db, data.messung_id)
+    const messung = await getVerbrauchMessung(db, mandantId, data.messung_id)
     if (!messung) return null
     if (!(data.menge > 0)) return null
 
     const id = crypto.randomUUID()
     const datum = data.datum ? normalizeCalendarDate(data.datum) : null
+    // mandant_id kommt von der Messung
     await db
       .prepare(
-        `INSERT INTO verbrauch_ereignisse (id, messung_id, typ, datum, menge, notizen)
-         VALUES (?, ?, 'auffuellung', ?, ?, ?)`
+        `INSERT INTO verbrauch_ereignisse (id, messung_id, typ, datum, menge, notizen, mandant_id)
+         SELECT ?, v.id, 'auffuellung', ?, ?, ?, v.mandant_id
+         FROM verbrauch_messungen v WHERE v.id = ? AND v.mandant_id = ?`
       )
-      .bind(id, data.messung_id, datum, data.menge, data.notizen ?? null)
+      .bind(id, datum, data.menge, data.notizen ?? null, data.messung_id, mandantId)
       .run()
 
     const ereignis: VerbrauchEreignis = {
@@ -905,7 +969,7 @@ export async function createVerbrauchEreignis(
       ereignisse,
       auffuellungen_summe: sumAuffuellungen(ereignisse),
     }
-    const messungOut = await recalculateMessungVerbrauchFrom(db, updated)
+    const messungOut = await recalculateMessungVerbrauchFrom(db, mandantId, updated)
     return { ereignis, messung: messungOut }
   } catch (error) {
     console.error('Error createVerbrauchEreignis:', error)
@@ -915,6 +979,7 @@ export async function createVerbrauchEreignis(
 
 export async function updateVerbrauchEreignis(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     menge: number
@@ -928,9 +993,9 @@ export async function updateVerbrauchEreignis(
     const row = await db
       .prepare(
         `SELECT id, messung_id, typ, datum, menge, notizen, created_at
-         FROM verbrauch_ereignisse WHERE id = ?`
+         FROM verbrauch_ereignisse WHERE id = ? AND mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     if (!row) return null
     if (messungId !== undefined && row.messung_id !== messungId) return null
@@ -952,14 +1017,14 @@ export async function updateVerbrauchEreignis(
     if (updates.notizen !== undefined) set('notizen', updates.notizen)
 
     if (fields.length > 0) {
-      values.push(id)
+      values.push(id, mandantId)
       await db
-        .prepare(`UPDATE verbrauch_ereignisse SET ${fields.join(', ')} WHERE id = ?`)
+        .prepare(`UPDATE verbrauch_ereignisse SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
         .bind(...values)
         .run()
     }
 
-    const messung = await getVerbrauchMessung(db, existing.messung_id)
+    const messung = await getVerbrauchMessung(db, mandantId, existing.messung_id)
     if (!messung) return null
     const ereignis =
       (messung.ereignisse ?? []).find((e) => e.id === id) ??
@@ -975,7 +1040,7 @@ export async function updateVerbrauchEreignis(
         notizen: updates.notizen !== undefined ? updates.notizen : existing.notizen,
       } satisfies VerbrauchEreignis)
 
-    const messungOut = await recalculateMessungVerbrauchFrom(db, {
+    const messungOut = await recalculateMessungVerbrauchFrom(db, mandantId, {
       ...messung,
       auffuellungen_summe: sumAuffuellungen(messung.ereignisse ?? []),
     })
@@ -988,24 +1053,28 @@ export async function updateVerbrauchEreignis(
 
 export async function deleteVerbrauchEreignis(
   db: D1Database,
+  mandantId: string,
   id: string,
   /** Nur löschen, wenn das Ereignis zu dieser Messung gehört */
   messungId?: string
 ): Promise<{ ok: true; messung: VerbrauchMessung | null } | { ok: false }> {
   try {
     const row = await db
-      .prepare('SELECT messung_id FROM verbrauch_ereignisse WHERE id = ?')
-      .bind(id)
+      .prepare('SELECT messung_id FROM verbrauch_ereignisse WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first<{ messung_id: string }>()
     if (!row) return { ok: false }
     if (messungId !== undefined && row.messung_id !== messungId) return { ok: false }
-    const r = await db.prepare('DELETE FROM verbrauch_ereignisse WHERE id = ?').bind(id).run()
+    const r = await db
+      .prepare('DELETE FROM verbrauch_ereignisse WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
     const deleted = r.success && (r.meta?.changes ?? 0) > 0
     if (!deleted) return { ok: false }
 
-    const messung = await getVerbrauchMessung(db, row.messung_id)
+    const messung = await getVerbrauchMessung(db, mandantId, row.messung_id)
     if (!messung) return { ok: true, messung: null }
-    const messungOut = await recalculateMessungVerbrauchFrom(db, messung)
+    const messungOut = await recalculateMessungVerbrauchFrom(db, mandantId, messung)
     return { ok: true, messung: messungOut }
   } catch (error) {
     console.error('Error deleteVerbrauchEreignis:', error)
@@ -1024,17 +1093,18 @@ export type VerbrauchMediumAusruestungLink = {
 
 export async function getVerbrauchMedienAusruestungLinks(
   db: D1Database,
+  mandantId: string,
   mediumId?: string
 ): Promise<VerbrauchMediumAusruestungLink[]> {
   try {
-    const where = mediumId ? 'WHERE vma.medium_id = ?' : ''
-    const binds = mediumId ? [mediumId] : []
+    const mediumFilter = mediumId ? 'AND vma.medium_id = ?' : ''
+    const binds = mediumId ? [mandantId, mediumId] : [mandantId]
     const res = await db
       .prepare(
         `SELECT vma.medium_id, vma.equipment_id, ag.was, ag.status
          FROM verbrauch_medien_ausruestung vma
-         JOIN ausruestungsgegenstaende ag ON ag.id = vma.equipment_id
-         ${where}
+         JOIN ausruestungsgegenstaende ag ON ag.id = vma.equipment_id AND ag.mandant_id = vma.mandant_id
+         WHERE vma.mandant_id = ? ${mediumFilter}
          ORDER BY ag.was COLLATE NOCASE ASC`
       )
       .bind(...binds)
@@ -1051,28 +1121,33 @@ export async function getVerbrauchMedienAusruestungLinks(
   }
 }
 
+/**
+ * Zuordnungen eines Mediums ersetzen. Gegenstände anderer Teams werden übergangen
+ * (INSERT … SELECT mit Team-Filter); die Route prüft das Medium vorher.
+ */
 export async function setVerbrauchMediumAusruestung(
   db: D1Database,
+  mandantId: string,
   mediumId: string,
   equipmentIds: string[]
 ): Promise<VerbrauchMediumAusruestungLink[]> {
-  const medium = await getVerbrauchMedium(db, mediumId)
-  if (!medium) return []
-
   const unique = [...new Set(equipmentIds.map((id) => id.trim()).filter(Boolean))]
 
   try {
     const statements = [
       db
-        .prepare('DELETE FROM verbrauch_medien_ausruestung WHERE medium_id = ?')
-        .bind(mediumId),
+        .prepare('DELETE FROM verbrauch_medien_ausruestung WHERE medium_id = ? AND mandant_id = ?')
+        .bind(mediumId, mandantId),
       ...unique.map((equipmentId) =>
         db
           .prepare(
-            `INSERT INTO verbrauch_medien_ausruestung (medium_id, equipment_id)
-             VALUES (?, ?)`
+            `INSERT INTO verbrauch_medien_ausruestung (medium_id, equipment_id, mandant_id)
+             SELECT m.id, ag.id, m.mandant_id
+             FROM verbrauch_medien m
+             JOIN ausruestungsgegenstaende ag ON ag.id = ? AND ag.mandant_id = m.mandant_id
+             WHERE m.id = ? AND m.mandant_id = ?`
           )
-          .bind(mediumId, equipmentId)
+          .bind(equipmentId, mediumId, mandantId)
       ),
     ]
     await db.batch(statements)
@@ -1080,5 +1155,5 @@ export async function setVerbrauchMediumAusruestung(
     console.error('Error setVerbrauchMediumAusruestung:', error)
   }
 
-  return getVerbrauchMedienAusruestungLinks(db, mediumId)
+  return getVerbrauchMedienAusruestungLinks(db, mandantId, mediumId)
 }

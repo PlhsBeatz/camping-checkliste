@@ -5,8 +5,8 @@ import { withAuth } from '@/lib/api-handler'
 
 /** Alle Medium↔Ausrüstung-Links in einer Abfrage (kein N+1 pro Medium). */
 export const GET = withAuth(
-  async ({ db }) => {
-    const links = await getVerbrauchMedienAusruestungLinks(db)
+  async ({ db, tenant }) => {
+    const links = await getVerbrauchMedienAusruestungLinks(db, tenant.id)
     return NextResponse.json({ success: true, data: links })
   },
   { route: 'GET /api/verbrauch-medien/ausruestung', permission: requireReadWartung }

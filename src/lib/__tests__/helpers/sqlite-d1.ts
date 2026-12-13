@@ -6,7 +6,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 /**
  * Schema wie in den E2E-Tests (Snapshot + neuere Migrationen) in einer SQLite-DB im Speicher.
  */
-export function schemaDb(): DatabaseSync {
+export function schemaDb(opts?: { bis?: string }): DatabaseSync {
   const root = process.cwd()
   const db = new DatabaseSync(':memory:')
   db.exec(readFileSync(join(root, 'e2e/fixtures/schema.sql'), 'utf8'))
@@ -18,6 +18,8 @@ export function schemaDb(): DatabaseSync {
   const neuere = readdirSync(join(root, 'migrations'))
     .filter((f) => f.endsWith('.sql') && !angewendet.has(f))
     .sort()
+    // `bis`: Migrationen ab dieser Datei weglassen (zum Testen einer Migration mit Altdaten)
+    .filter((f) => !opts?.bis || f < opts.bis)
   for (const f of neuere) db.exec(readFileSync(join(root, 'migrations', f), 'utf8'))
   return db
 }

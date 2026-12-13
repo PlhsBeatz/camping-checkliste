@@ -12,8 +12,8 @@ const ereignisSchema = z.object({
 })
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const messung = await getVerbrauchMessung(db, params.id)
+  async ({ db, params, tenant }) => {
+    const messung = await getVerbrauchMessung(db, tenant.id, params.id)
     if (!messung) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -23,12 +23,12 @@ export const GET = withAuth<{ id: string }>(
 )
 
 export const POST = withAuth<{ id: string }, typeof ereignisSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     if (body.menge == null || !(Number(body.menge) > 0)) {
       return NextResponse.json({ error: 'menge muss > 0 sein' }, { status: 400 })
     }
 
-    const result = await createVerbrauchEreignis(db, {
+    const result = await createVerbrauchEreignis(db, tenant.id, {
       messung_id: params.id,
       menge: Number(body.menge),
       datum: body.datum ?? null,

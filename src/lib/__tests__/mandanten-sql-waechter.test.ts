@@ -27,6 +27,11 @@ const UMGESTELLTE_TABELLEN = new Set([
   'optimierungen',
   'optimierungen_links',
   'optimierungen_fotos',
+  // Verbrauch (#403)
+  'verbrauch_medien',
+  'verbrauch_messungen',
+  'verbrauch_ereignisse',
+  'verbrauch_medien_ausruestung',
 ])
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */

@@ -168,12 +168,18 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
 3. **#403** je Fachmodul: Code setzt und filtert `mandant_id`; im selben PR eindeutige Schlüssel je Team
    (Upsert-Ziele wie `app_einstellungen.schluessel`, `attention_snooze.item_key`, `smart_vorschlaege (kind, fingerprint)`;
    fest eingebaute `UNIQUE` in `hauptkategorien.titel`, `packlisten_vorlagen.titel`, `verbrauch_medien.schluessel`
-   per Tabellen-Neuaufbau, dort dann ohne Default). Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
+   per Tabellen-Neuaufbau, Default bleibt auch dort – siehe Punkt 4). Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
    streichen. Muster und Wächter mit dem ersten Modul (Checklisten).
 4. **Default bleibt (entschieden 12.12.2026 in #403):** Kein Neuaufbau aller 59 Tabellen nur für den Default – in
    SQLite/D1 löscht `DROP TABLE` bei aktiven Fremdschlüsseln die Kinder per `ON DELETE CASCADE` mit (49 solche
    Verweise), ein Fehler in der Reihenfolge kostet Produktionsdaten. Stattdessen sichert der SQL-Wächter
    (`mandanten-sql-waechter.test.ts`) ab: Jede Anweisung auf einer umgestellten Tabelle muss `mandant_id` nennen.
+   Auch die neu aufgebauten Tabellen behalten den Default vorerst (entschieden 13.12.2026 mit `verbrauch_medien`,
+   0085): Der Backup-Import schreibt nur die Spalten aus dem Backup, ein 1.x-Backup kennt `mandant_id` nicht.
+   Fällt der Default, muss der Import `mandant_id` selbst setzen.
+   **Neuaufbau mit CASCADE-Kindern:** D1 führt Migrationen in einer Transaktion aus, `PRAGMA foreign_keys=OFF`
+   wirkt dort nicht. Kinder vorher in eine Sicherungstabelle kopieren und nach dem Umbenennen zurückspielen
+   (Muster: 0085, Test `migration-0085-verbrauch-medien.test.ts`, `schemaDb({ bis })`).
 5. **Regel:** Kein zweites Team, bevor der Wächter alle Tabellen mit `mandant_id` abdeckt – ein vergessenes
    `INSERT` landete sonst unbemerkt beim Bestands-Team. Prüfung vor #417.
 

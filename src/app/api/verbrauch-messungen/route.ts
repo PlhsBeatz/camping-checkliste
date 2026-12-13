@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { getVerbrauchMessungen, createVerbrauchMessung } from '@/lib/db/verbrauch'
+import { getVerbrauchMessungen, createVerbrauchMessung, verbrauchReferenzenImTeam } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { verbrauchUebersichtCutoffYmd } from '@/lib/verbrauch-uebersicht'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -28,7 +28,7 @@ const listQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const typ = query.typ
     const urlaubId = query.urlaubId
     const sinceParam = query.since
@@ -41,7 +41,7 @@ export const GET = withAuth(
         ? sinceParam
         : verbrauchUebersichtCutoffYmd()
 
-    const items = await getVerbrauchMessungen(db, {
+    const items = await getVerbrauchMessungen(db, tenant.id, {
       typ: typ ?? undefined,
       urlaubId: urlaubId ?? undefined,
       sinceYmd,
@@ -53,12 +53,17 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.typ) {
       return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
     }
 
-    const item = await createVerbrauchMessung(db, body)
+    // Urlaub, Gegenstand oder Fahrzeug eines anderen Teams verhalten sich wie unbekannte IDs (#403)
+    if (!(await verbrauchReferenzenImTeam(db, tenant.id, body))) {
+      throw new ApiError(404, 'not_found', 'Urlaub, Gegenstand oder Fahrzeug nicht gefunden')
+    }
+
+    const item = await createVerbrauchMessung(db, tenant.id, body)
     if (!item) {
       return NextResponse.json(
         { error: 'Messung konnte nicht gespeichert werden (Medium aktiv?)' },

@@ -11,29 +11,29 @@ import { z } from 'zod'
 const ausruestungSchema = z.object({ equipment_ids: z.unknown().nullish().transform(legacyNull) })
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const medium = await getVerbrauchMedium(db, params.id)
+  async ({ db, params, tenant }) => {
+    const medium = await getVerbrauchMedium(db, tenant.id, params.id)
     if (!medium) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
-    const links = await getVerbrauchMedienAusruestungLinks(db, params.id)
+    const links = await getVerbrauchMedienAusruestungLinks(db, tenant.id, params.id)
     return NextResponse.json({ success: true, data: links })
   },
   { route: 'GET /api/verbrauch-medien/[id]/ausruestung', permission: requireReadWartung }
 )
 
 export const PUT = withAuth<{ id: string }, typeof ausruestungSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const equipmentIds = Array.isArray(body.equipment_ids)
       ? body.equipment_ids.filter((x): x is string => typeof x === 'string')
       : []
 
-    const medium = await getVerbrauchMedium(db, params.id)
+    const medium = await getVerbrauchMedium(db, tenant.id, params.id)
     if (!medium) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const links = await setVerbrauchMediumAusruestung(db, params.id, equipmentIds)
+    const links = await setVerbrauchMediumAusruestung(db, tenant.id, params.id, equipmentIds)
     return NextResponse.json({ success: true, data: links })
   },
   {
