@@ -198,8 +198,8 @@ export async function seasonTagIdsForVacation(
     .first<{ startdatum: string; enddatum: string | null }>()
   if (!vac?.startdatum) return []
   const [tagsRes, katRes] = await Promise.all([
-    db.prepare('SELECT * FROM tags').all<Tag>(),
-    db.prepare('SELECT * FROM tag_kategorien').all<TagKategorie>(),
+    db.prepare('SELECT * FROM tags WHERE mandant_id = ?').bind(mandantId).all<Tag>(),
+    db.prepare('SELECT * FROM tag_kategorien WHERE mandant_id = ?').bind(mandantId).all<TagKategorie>(),
   ])
   return pickBestTimeTagIds(
     tagsRes.results || [],

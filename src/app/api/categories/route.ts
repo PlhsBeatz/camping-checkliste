@@ -29,18 +29,19 @@ const updateSchema = z.object({
 const deleteQuery = z.object({ id: zId })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const categories = await getCategoriesWithMainCategories(db)
+  async ({ db, tenant }) => {
+    const categories = await getCategoriesWithMainCategories(db, tenant.id)
     return NextResponse.json({ success: true, data: categories })
   },
   { route: 'GET /api/categories' }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { titel, hauptkategorieId, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id } = body
     const id = await createCategory(
       db,
+      tenant.id,
       titel,
       hauptkategorieId,
       reihenfolge,
@@ -55,11 +56,12 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { id, titel, hauptkategorieId, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id } =
       body
     const success = await updateCategory(
       db,
+      tenant.id,
       id,
       titel,
       hauptkategorieId,
@@ -75,8 +77,8 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
-    const success = await deleteCategory(db, query.id)
+  async ({ db, query, tenant }) => {
+    const success = await deleteCategory(db, tenant.id, query.id)
     if (!success) throw new ApiError(400, 'validation', 'Kategorie konnte nicht gelöscht werden')
     return NextResponse.json({ success: true })
   },

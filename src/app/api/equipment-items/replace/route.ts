@@ -48,12 +48,12 @@ export const POST = withAuth(
       )
     }
 
-    const source = await getEquipmentItem(db, body.source_id)
+    const source = await getEquipmentItem(db, tenant.id, body.source_id)
     if (!source) {
       return NextResponse.json({ error: 'Quell-Gegenstand nicht gefunden' }, { status: 404 })
     }
 
-    const created = await createEquipmentItem(db, {
+    const created = await createEquipmentItem(db, tenant.id, {
       id: typeof body.successor_id === 'string' && body.successor_id.trim()
         ? body.successor_id.trim()
         : undefined,
@@ -78,7 +78,7 @@ export const POST = withAuth(
       return NextResponse.json({ error: 'Nachfolger konnte nicht angelegt werden' }, { status: 500 })
     }
 
-    const retired = await updateEquipmentItem(db, source.id, {
+    const retired = await updateEquipmentItem(db, tenant.id, source.id, {
       status: 'Ausgemustert',
       ersetzt_durch_id: created.id,
     })
@@ -102,7 +102,7 @@ export const POST = withAuth(
     }
 
     if (body.replace_in_templates !== false) {
-      await replaceEquipmentInVorlagen(db, source.id, created.id)
+      await replaceEquipmentInVorlagen(db, tenant.id, source.id, created.id)
     }
 
     if (body.replace_in_future_packlists !== false) {
@@ -117,7 +117,7 @@ export const POST = withAuth(
       }
     }
 
-    const successor = await getEquipmentItem(db, created.id)
+    const successor = await getEquipmentItem(db, tenant.id, created.id)
     return NextResponse.json({
       success: true,
       data: { source: retired, successor: successor ?? created },

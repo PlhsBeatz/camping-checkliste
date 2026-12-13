@@ -1,19 +1,29 @@
 /**
  * Haupt- und Unterkategorien
+ *
+ * Mandantenfähig (#403): Jede Funktion bekommt das aktive Team (`mandantId`). Kategorien und
+ * Hauptkategorien gehören genau einem Team; Verweise (Hauptkategorie, Pauschal-Transport) müssen im
+ * selben Team liegen, sonst wird nichts geschrieben. Fremde IDs verhalten sich wie unbekannte.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import type { Category, MainCategory } from './types'
 
+/** SQL-Bedingung: optionaler Pauschal-Transport liegt im Team (Binds: transportId, transportId, mandantId) */
+const TRANSPORT_IM_TEAM =
+  '(? IS NULL OR EXISTS (SELECT 1 FROM transportmittel t WHERE t.id = ? AND t.mandant_id = ?))'
+
 /**
  * Abrufen aller Hauptkategorien
  */
-export async function getMainCategories(db: D1Database): Promise<MainCategory[]> {
+export async function getMainCategories(db: D1Database, mandantId: string): Promise<MainCategory[]> {
   try {
     const result = await db
       .prepare(
-        'SELECT id, titel, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id FROM hauptkategorien ORDER BY reihenfolge'
+        `SELECT id, titel, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id
+         FROM hauptkategorien WHERE mandant_id = ? ORDER BY reihenfolge`
       )
+      .bind(mandantId)
       .all<MainCategory & { pauschal_pro_person?: number }>()
     return (result.results || []).map((r) => ({
       id: r.id,
@@ -32,18 +42,25 @@ export async function getMainCategories(db: D1Database): Promise<MainCategory[]>
 /**
  * Abrufen aller Kategorien mit ihren Hauptkategorien
  */
-export async function getCategoriesWithMainCategories(db: D1Database): Promise<Array<Category & { hauptkategorie_titel: string }>> {
+export async function getCategoriesWithMainCategories(
+  db: D1Database,
+  mandantId: string
+): Promise<Array<Category & { hauptkategorie_titel: string }>> {
   try {
     const query = `
-      SELECT 
+      SELECT
         k.id, k.titel, k.hauptkategorie_id, k.reihenfolge,
         k.pauschalgewicht, k.pauschal_pro_person, k.pauschal_transport_id,
         hk.titel as hauptkategorie_titel
       FROM kategorien k
-      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
+      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
+      WHERE k.mandant_id = ?
       ORDER BY hk.reihenfolge, k.reihenfolge
     `
-    const result = await db.prepare(query).all<Category & { hauptkategorie_titel: string; pauschal_pro_person?: number }>()
+    const result = await db
+      .prepare(query)
+      .bind(mandantId)
+      .all<Category & { hauptkategorie_titel: string; pauschal_pro_person?: number }>()
     return (result.results || []).map((r) => ({
       ...r,
       pauschal_pro_person: !!(r.pauschal_pro_person ?? 0)
@@ -59,6 +76,7 @@ export async function getCategoriesWithMainCategories(db: D1Database): Promise<A
  */
 export async function createMainCategory(
   db: D1Database,
+  mandantId: string,
   titel: string,
   reihenfolge?: number,
   pauschalgewicht?: number | null,
@@ -68,13 +86,27 @@ export async function createMainCategory(
   try {
     const id = crypto.randomUUID()
     const order = reihenfolge ?? 999
-    await db
+    const transportId = pauschal_transport_id ?? null
+    const r = await db
       .prepare(
-        'INSERT INTO hauptkategorien (id, titel, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id) VALUES (?, ?, ?, ?, ?, ?)'
+        `INSERT INTO hauptkategorien
+         (id, titel, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id, mandant_id)
+         SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${TRANSPORT_IM_TEAM}`
       )
-      .bind(id, titel, order, pauschalgewicht ?? null, pauschal_pro_person ? 1 : 0, pauschal_transport_id ?? null)
+      .bind(
+        id,
+        titel,
+        order,
+        pauschalgewicht ?? null,
+        pauschal_pro_person ? 1 : 0,
+        transportId,
+        mandantId,
+        transportId,
+        transportId,
+        mandantId
+      )
       .run()
-    return id
+    return (r.meta?.changes ?? 0) > 0 ? id : null
   } catch (error) {
     console.error('Error creating main category:', error)
     return null
@@ -86,6 +118,7 @@ export async function createMainCategory(
  */
 export async function updateMainCategory(
   db: D1Database,
+  mandantId: string,
   id: string,
   titel: string,
   reihenfolge?: number,
@@ -108,13 +141,20 @@ export async function updateMainCategory(
       fields.push('pauschal_pro_person = ?')
       values.push(pauschal_pro_person ? 1 : 0)
     }
+    const transportId = pauschal_transport_id ?? null
     if (pauschal_transport_id !== undefined) {
       fields.push('pauschal_transport_id = ?')
-      values.push(pauschal_transport_id)
+      values.push(transportId)
     }
-    values.push(id)
-    await db.prepare(`UPDATE hauptkategorien SET ${fields.join(', ')} WHERE id = ?`).bind(...values).run()
-    return true
+    values.push(id, mandantId, transportId, transportId, mandantId)
+    const r = await db
+      .prepare(
+        `UPDATE hauptkategorien SET ${fields.join(', ')}
+         WHERE id = ? AND mandant_id = ? AND ${TRANSPORT_IM_TEAM}`
+      )
+      .bind(...values)
+      .run()
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error updating main category:', error)
     return false
@@ -124,20 +164,23 @@ export async function updateMainCategory(
 /**
  * Löschen einer Hauptkategorie
  */
-export async function deleteMainCategory(db: D1Database, id: string): Promise<boolean> {
+export async function deleteMainCategory(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
     // Check if there are categories using this main category
     const categories = await db
-      .prepare('SELECT COUNT(*) as count FROM kategorien WHERE hauptkategorie_id = ?')
-      .bind(id)
+      .prepare('SELECT COUNT(*) as count FROM kategorien WHERE hauptkategorie_id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first<{ count: number }>()
-    
+
     if (categories && categories.count > 0) {
       throw new Error('Cannot delete main category with existing categories')
     }
-    
-    await db.prepare('DELETE FROM hauptkategorien WHERE id = ?').bind(id).run()
-    return true
+
+    const r = await db
+      .prepare('DELETE FROM hauptkategorien WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting main category:', error)
     return false
@@ -145,10 +188,11 @@ export async function deleteMainCategory(db: D1Database, id: string): Promise<bo
 }
 
 /**
- * Erstellen einer neuen Kategorie
+ * Erstellen einer neuen Kategorie (nur unter einer Hauptkategorie des Teams)
  */
 export async function createCategory(
   db: D1Database,
+  mandantId: string,
   titel: string,
   hauptkategorieId: string,
   reihenfolge?: number,
@@ -159,21 +203,30 @@ export async function createCategory(
   try {
     const id = crypto.randomUUID()
     const order = reihenfolge ?? 999
-    await db
+    const transportId = pauschal_transport_id ?? null
+    const r = await db
       .prepare(
-        'INSERT INTO kategorien (id, titel, hauptkategorie_id, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        `INSERT INTO kategorien
+         (id, titel, hauptkategorie_id, reihenfolge, pauschalgewicht, pauschal_pro_person, pauschal_transport_id, mandant_id)
+         SELECT ?, ?, hk.id, ?, ?, ?, ?, hk.mandant_id
+         FROM hauptkategorien hk
+         WHERE hk.id = ? AND hk.mandant_id = ? AND ${TRANSPORT_IM_TEAM}`
       )
       .bind(
         id,
         titel,
-        hauptkategorieId,
         order,
         pauschalgewicht ?? null,
         pauschal_pro_person ? 1 : 0,
-        pauschal_transport_id ?? null
+        transportId,
+        hauptkategorieId,
+        mandantId,
+        transportId,
+        transportId,
+        mandantId
       )
       .run()
-    return id
+    return (r.meta?.changes ?? 0) > 0 ? id : null
   } catch (error) {
     console.error('Error creating category:', error)
     return null
@@ -185,6 +238,7 @@ export async function createCategory(
  */
 export async function updateCategory(
   db: D1Database,
+  mandantId: string,
   id: string,
   titel: string,
   hauptkategorieId?: string,
@@ -217,18 +271,28 @@ export async function updateCategory(
       values.push(pauschal_pro_person ? 1 : 0)
     }
 
+    const transportId = pauschal_transport_id ?? null
     if (pauschal_transport_id !== undefined) {
       fields.push('pauschal_transport_id = ?')
-      values.push(pauschal_transport_id)
+      values.push(transportId)
     }
 
-    values.push(id)
+    // Neue Hauptkategorie nur aus dem eigenen Team
+    const hauptkategorieBedingung =
+      hauptkategorieId !== undefined
+        ? 'AND EXISTS (SELECT 1 FROM hauptkategorien hk WHERE hk.id = ? AND hk.mandant_id = ?)'
+        : ''
+    values.push(id, mandantId, transportId, transportId, mandantId)
+    if (hauptkategorieId !== undefined) values.push(hauptkategorieId, mandantId)
 
-    await db
-      .prepare(`UPDATE kategorien SET ${fields.join(', ')} WHERE id = ?`)
+    const r = await db
+      .prepare(
+        `UPDATE kategorien SET ${fields.join(', ')}
+         WHERE id = ? AND mandant_id = ? AND ${TRANSPORT_IM_TEAM} ${hauptkategorieBedingung}`
+      )
       .bind(...values)
       .run()
-    return true
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error updating category:', error)
     return false
@@ -238,20 +302,23 @@ export async function updateCategory(
 /**
  * Löschen einer Kategorie
  */
-export async function deleteCategory(db: D1Database, id: string): Promise<boolean> {
+export async function deleteCategory(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
     // Check if there are equipment items using this category
     const equipment = await db
-      .prepare('SELECT COUNT(*) as count FROM ausruestungsgegenstaende WHERE kategorie_id = ?')
-      .bind(id)
+      .prepare('SELECT COUNT(*) as count FROM ausruestungsgegenstaende WHERE kategorie_id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first<{ count: number }>()
-    
+
     if (equipment && equipment.count > 0) {
       throw new Error('Cannot delete category with existing equipment items')
     }
-    
-    await db.prepare('DELETE FROM kategorien WHERE id = ?').bind(id).run()
-    return true
+
+    const r = await db
+      .prepare('DELETE FROM kategorien WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting category:', error)
     return false

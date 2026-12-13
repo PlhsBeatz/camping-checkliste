@@ -77,20 +77,16 @@ interface UndoData {
 
 const IMPORT_TAG_KATEGORIE = 'Import'
 
-async function existingIds(db: D1Database, table: string, ids: string[]): Promise<Set<string>> {
+/** Vorhandene IDs einer Tabelle – nur im Team (#403); fremde IDs gelten als unbekannt */
+async function existingIds(
+  db: D1Database,
+  mandantId: string,
+  table: string,
+  ids: string[]
+): Promise<Set<string>> {
   if (ids.length === 0) return new Set()
   const res = await db
-    .prepare(`SELECT id FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`)
-    .bind(JSON.stringify([...new Set(ids)]))
-    .all<{ id: string }>()
-  return new Set((res.results ?? []).map((r) => r.id))
-}
-
-/** Wie `existingIds`, aber nur Fahrzeuge des Teams (#403) */
-async function existingTransportIds(db: D1Database, mandantId: string, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set()
-  const res = await db
-    .prepare('SELECT id FROM transportmittel WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))')
+    .prepare(`SELECT id FROM ${table} WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))`)
     .bind(mandantId, JSON.stringify([...new Set(ids)]))
     .all<{ id: string }>()
   return new Set((res.results ?? []).map((r) => r.id))
@@ -102,7 +98,7 @@ function refIds(refs: (Ref | null | undefined)[]): string[] {
 
 export async function importEquipment(
   db: D1Database,
-  /** Team für neu angelegte Fahrzeuge (#403; Ausrüstung selbst folgt mit dem Ausrüstungs-Modul) */
+  /** Aktives Team (#403): alle Verweise und neuen Zeilen gehören zu ihm */
   mandantId: string,
   input: ImportInput,
   userId: string | null
@@ -111,12 +107,12 @@ export async function importEquipment(
 
   // --- Referenzen prüfen (je Tabelle eine Abfrage) ---------------------------
   const [hkOk, katOk, trOk, tagOk, persOk, updOk] = await Promise.all([
-    existingIds(db, 'hauptkategorien', refIds(input.newKategorien.map((k) => k.hauptkategorie))),
-    existingIds(db, 'kategorien', refIds(items.map((i) => i.kategorie))),
-    existingTransportIds(db, mandantId, refIds(items.map((i) => i.transport))),
-    existingIds(db, 'tags', refIds(items.flatMap((i) => i.tags ?? []))),
-    existingIds(db, 'mitreisende', items.flatMap((i) => i.standard_mitreisende ?? [])),
-    existingIds(db, 'ausruestungsgegenstaende', input.update.map((u) => u.id)),
+    existingIds(db, mandantId, 'hauptkategorien', refIds(input.newKategorien.map((k) => k.hauptkategorie))),
+    existingIds(db, mandantId, 'kategorien', refIds(items.map((i) => i.kategorie))),
+    existingIds(db, mandantId, 'transportmittel', refIds(items.map((i) => i.transport))),
+    existingIds(db, mandantId, 'tags', refIds(items.flatMap((i) => i.tags ?? []))),
+    existingIds(db, mandantId, 'mitreisende', items.flatMap((i) => i.standard_mitreisende ?? [])),
+    existingIds(db, mandantId, 'ausruestungsgegenstaende', input.update.map((u) => u.id)),
   ])
   const check = (ok: Set<string>, refs: (Ref | null | undefined)[], newCount: number, what: string) => {
     for (const r of refs) {
@@ -139,9 +135,9 @@ export async function importEquipment(
   }
 
   // Namensgleiche Stammdaten, die zwischenzeitlich angelegt wurden, wiederverwenden
-  const hkIds = await resolveNamed(db, 'hauptkategorien', 'titel', input.newHauptkategorien.map((h) => h.titel))
+  const hkIds = await resolveNamed(db, mandantId, 'hauptkategorien', 'titel', input.newHauptkategorien.map((h) => h.titel))
   const trIds = input.newTransportmittel.map(() => crypto.randomUUID())
-  const tagIds = await resolveNamed(db, 'tags', 'titel', input.newTags.map((t) => t.titel))
+  const tagIds = await resolveNamed(db, mandantId, 'tags', 'titel', input.newTags.map((t) => t.titel))
 
   const resolveHk = (r: Ref) => ('id' in r ? r.id : hkIds[r.ref]!.id)
   const katIds = input.newKategorien.map(() => crypto.randomUUID())
@@ -149,9 +145,9 @@ export async function importEquipment(
   const katExisting = await db
     .prepare(
       `SELECT k.id, k.titel, k.hauptkategorie_id FROM kategorien k
-       WHERE k.hauptkategorie_id IN (SELECT value FROM json_each(?))`
+       WHERE k.mandant_id = ? AND k.hauptkategorie_id IN (SELECT value FROM json_each(?))`
     )
-    .bind(JSON.stringify(input.newKategorien.map((k) => resolveHk(k.hauptkategorie))))
+    .bind(mandantId, JSON.stringify(input.newKategorien.map((k) => resolveHk(k.hauptkategorie))))
     .all<{ id: string; titel: string; hauptkategorie_id: string }>()
   const newKatRows: { id: string; titel: string; hauptkategorie_id: string }[] = []
   input.newKategorien.forEach((k, i) => {
@@ -172,15 +168,15 @@ export async function importEquipment(
   let tagKategorieNew = false
   if (tagIds.some((t) => t.isNew)) {
     const tk = await db
-      .prepare('SELECT id FROM tag_kategorien WHERE lower(titel) = lower(?) LIMIT 1')
-      .bind(IMPORT_TAG_KATEGORIE)
+      .prepare('SELECT id FROM tag_kategorien WHERE mandant_id = ? AND lower(titel) = lower(?) LIMIT 1')
+      .bind(mandantId, IMPORT_TAG_KATEGORIE)
       .first<{ id: string }>()
     tagKategorieId = tk?.id ?? crypto.randomUUID()
     tagKategorieNew = !tk
   }
 
   // --- Schnappschüsse für Updates --------------------------------------------
-  const updatedSnapshots = await snapshotItems(db, input.update.map((u) => u.id))
+  const updatedSnapshots = await snapshotItems(db, mandantId, input.update.map((u) => u.id))
 
   // --- Batch aufbauen ----------------------------------------------------------
   const today = todayInAppTimezone()
@@ -193,25 +189,25 @@ export async function importEquipment(
     stmts.push(
       db
         .prepare(
-          `INSERT INTO hauptkategorien (id, titel, reihenfolge)
+          `INSERT INTO hauptkategorien (id, titel, reihenfolge, mandant_id)
            SELECT json_extract(value, '$.id'), json_extract(value, '$.titel'),
-                  (SELECT COALESCE(MAX(reihenfolge), 0) FROM hauptkategorien) + key + 1
-           FROM json_each(?)`
+                  (SELECT COALESCE(MAX(reihenfolge), 0) FROM hauptkategorien WHERE mandant_id = ?1) + key + 1, ?1
+           FROM json_each(?2)`
         )
-        .bind(json(newHks.map((h) => ({ id: h.id, titel: h.titel }))))
+        .bind(mandantId, json(newHks.map((h) => ({ id: h.id, titel: h.titel }))))
     )
   }
   if (newKatRows.length > 0) {
     stmts.push(
       db
         .prepare(
-          `INSERT INTO kategorien (id, titel, hauptkategorie_id, reihenfolge)
+          `INSERT INTO kategorien (id, titel, hauptkategorie_id, reihenfolge, mandant_id)
            SELECT json_extract(value, '$.id'), json_extract(value, '$.titel'),
                   json_extract(value, '$.hk'),
-                  (SELECT COALESCE(MAX(reihenfolge), 0) FROM kategorien) + key + 1
-           FROM json_each(?)`
+                  (SELECT COALESCE(MAX(reihenfolge), 0) FROM kategorien WHERE mandant_id = ?1) + key + 1, ?1
+           FROM json_each(?2)`
         )
-        .bind(json(newKatRows.map((k) => ({ id: k.id, titel: k.titel, hk: k.hauptkategorie_id }))))
+        .bind(mandantId, json(newKatRows.map((k) => ({ id: k.id, titel: k.titel, hk: k.hauptkategorie_id }))))
     )
   }
   if (input.newTransportmittel.length > 0) {
@@ -234,10 +230,10 @@ export async function importEquipment(
     stmts.push(
       db
         .prepare(
-          `INSERT INTO tag_kategorien (id, titel, reihenfolge)
-           VALUES (?, ?, (SELECT COALESCE(MAX(reihenfolge), 0) + 1 FROM tag_kategorien))`
+          `INSERT INTO tag_kategorien (id, titel, reihenfolge, mandant_id)
+           VALUES (?1, ?2, (SELECT COALESCE(MAX(reihenfolge), 0) + 1 FROM tag_kategorien WHERE mandant_id = ?3), ?3)`
         )
-        .bind(tagKategorieId, IMPORT_TAG_KATEGORIE)
+        .bind(tagKategorieId, IMPORT_TAG_KATEGORIE, mandantId)
     )
   }
   const newTags = tagIds.filter((t) => t.isNew)
@@ -245,11 +241,11 @@ export async function importEquipment(
     stmts.push(
       db
         .prepare(
-          `INSERT INTO tags (id, titel, tag_kategorie_id, reihenfolge)
-           SELECT json_extract(value, '$.id'), json_extract(value, '$.titel'), ?, key
+          `INSERT INTO tags (id, titel, tag_kategorie_id, reihenfolge, mandant_id)
+           SELECT json_extract(value, '$.id'), json_extract(value, '$.titel'), ?, key, ?
            FROM json_each(?)`
         )
-        .bind(tagKategorieId, json(newTags.map((t) => ({ id: t.id, titel: t.titel }))))
+        .bind(tagKategorieId, mandantId, json(newTags.map((t) => ({ id: t.id, titel: t.titel }))))
     )
   }
 
@@ -278,17 +274,17 @@ export async function importEquipment(
         .prepare(
           `INSERT INTO ausruestungsgegenstaende
            (id, was, kategorie_id, transport_id, einzelgewicht, standard_anzahl, status, details,
-            is_standard, erst_abreisetag_gepackt, mitreisenden_typ, anschaffungsdatum, ausgemustert_am)
+            is_standard, erst_abreisetag_gepackt, mitreisenden_typ, anschaffungsdatum, ausgemustert_am, mandant_id)
            SELECT json_extract(value, '$.id'), json_extract(value, '$.was'),
                   json_extract(value, '$.kategorie_id'), json_extract(value, '$.transport_id'),
                   json_extract(value, '$.einzelgewicht'), json_extract(value, '$.standard_anzahl'),
                   json_extract(value, '$.status'), json_extract(value, '$.details'),
                   json_extract(value, '$.is_standard'), json_extract(value, '$.erst_abreisetag_gepackt'),
                   json_extract(value, '$.mitreisenden_typ'), json_extract(value, '$.anschaffungsdatum'),
-                  json_extract(value, '$.ausgemustert_am')
+                  json_extract(value, '$.ausgemustert_am'), ?
            FROM json_each(?)`
         )
-        .bind(json(createRows))
+        .bind(mandantId, json(createRows))
     )
   }
 
@@ -350,9 +346,9 @@ export async function importEquipment(
                     json_extract(value, '$.anschaffungsdatum') AS anschaffungsdatum
              FROM json_each(?)
            ) AS j
-           WHERE a.id = j.id`
+           WHERE a.id = j.id AND a.mandant_id = ?`
         )
-        .bind(json(upd))
+        .bind(json(upd), mandantId)
     )
   }
 
@@ -371,8 +367,8 @@ export async function importEquipment(
     if (replaced.length > 0) {
       stmts.push(
         db
-          .prepare(`DELETE FROM ${table} WHERE gegenstand_id IN (SELECT value FROM json_each(?))`)
-          .bind(json(replaced))
+          .prepare(`DELETE FROM ${table} WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`)
+          .bind(mandantId, json(replaced))
       )
     }
     const pairs = relItems.flatMap((r) =>
@@ -383,12 +379,13 @@ export async function importEquipment(
       db
         .prepare(
           withId
-            ? `INSERT INTO ${table} (id, gegenstand_id, ${col})
-               SELECT json_extract(value, '$.id'), json_extract(value, '$.g'), json_extract(value, '$.v') FROM json_each(?)`
-            : `INSERT OR IGNORE INTO ${table} (gegenstand_id, ${col})
-               SELECT json_extract(value, '$.g'), json_extract(value, '$.v') FROM json_each(?)`
+            ? `INSERT INTO ${table} (id, gegenstand_id, ${col}, mandant_id)
+               SELECT json_extract(value, '$.id'), json_extract(value, '$.g'), json_extract(value, '$.v'), ?
+               FROM json_each(?)`
+            : `INSERT OR IGNORE INTO ${table} (gegenstand_id, ${col}, mandant_id)
+               SELECT json_extract(value, '$.g'), json_extract(value, '$.v'), ? FROM json_each(?)`
         )
-        .bind(json(pairs))
+        .bind(mandantId, json(pairs))
     )
   }
   relation('ausruestungsgegenstaende_tags', 'tag_id', (i) => i.tags?.map(resolveTag), false)
@@ -412,10 +409,10 @@ export async function importEquipment(
   stmts.push(
     db
       .prepare(
-        `INSERT INTO ausruestung_importe (id, quelle, anzahl_neu, anzahl_aktualisiert, undo_json, created_by)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO ausruestung_importe (id, quelle, anzahl_neu, anzahl_aktualisiert, undo_json, created_by, mandant_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(importId, input.quelle.slice(0, 200), createRows.length, input.update.length, json(undo), userId)
+      .bind(importId, input.quelle.slice(0, 200), createRows.length, input.update.length, json(undo), userId, mandantId)
   )
 
   await db.batch(stmts)
@@ -434,6 +431,7 @@ export async function importEquipment(
 /** Namen → vorhandene ID (ohne Groß/Klein) oder neue UUID. */
 async function resolveNamed(
   db: D1Database,
+  mandantId: string,
   table: 'hauptkategorien' | 'tags',
   col: 'titel',
   names: string[]
@@ -442,9 +440,9 @@ async function resolveNamed(
   const res = await db
     .prepare(
       `SELECT id, ${col} AS titel FROM ${table}
-       WHERE lower(${col}) IN (SELECT lower(value) FROM json_each(?))`
+       WHERE mandant_id = ? AND lower(${col}) IN (SELECT lower(value) FROM json_each(?))`
     )
-    .bind(JSON.stringify(names.map((n) => n.trim())))
+    .bind(mandantId, JSON.stringify(names.map((n) => n.trim())))
     .all<{ id: string; titel: string }>()
   const byName = new Map((res.results ?? []).map((r) => [r.titel.trim().toLowerCase(), r.id]))
   return names.map((n) => {
@@ -453,34 +451,35 @@ async function resolveNamed(
   })
 }
 
-async function snapshotItems(db: D1Database, ids: string[]): Promise<ItemSnapshot[]> {
+async function snapshotItems(db: D1Database, mandantId: string, ids: string[]): Promise<ItemSnapshot[]> {
   if (ids.length === 0) return []
   const p = JSON.stringify(ids)
+  const m = mandantId
   const [rows, tags, links, pers] = await db.batch([
     db
       .prepare(
         `SELECT id, ${SNAPSHOT_COLUMNS.join(', ')} FROM ausruestungsgegenstaende
-         WHERE id IN (SELECT value FROM json_each(?))`
+         WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))`
       )
-      .bind(p),
+      .bind(m, p),
     db
       .prepare(
         `SELECT gegenstand_id AS g, tag_id AS v FROM ausruestungsgegenstaende_tags
-         WHERE gegenstand_id IN (SELECT value FROM json_each(?))`
+         WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`
       )
-      .bind(p),
+      .bind(m, p),
     db
       .prepare(
         `SELECT gegenstand_id AS g, url AS v FROM ausruestungsgegenstaende_links
-         WHERE gegenstand_id IN (SELECT value FROM json_each(?))`
+         WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`
       )
-      .bind(p),
+      .bind(m, p),
     db
       .prepare(
         `SELECT gegenstand_id AS g, mitreisender_id AS v FROM ausruestungsgegenstaende_standard_mitreisende
-         WHERE gegenstand_id IN (SELECT value FROM json_each(?))`
+         WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`
       )
-      .bind(p),
+      .bind(m, p),
   ])
   const group = (res: typeof tags) => {
     const m = new Map<string, string[]>()
@@ -499,13 +498,13 @@ async function snapshotItems(db: D1Database, ids: string[]): Promise<ItemSnapsho
   })
 }
 
-export async function listImports(db: D1Database, limit = 10): Promise<ImportLogEntry[]> {
+export async function listImports(db: D1Database, mandantId: string, limit = 10): Promise<ImportLogEntry[]> {
   const res = await db
     .prepare(
       `SELECT id, quelle, anzahl_neu, anzahl_aktualisiert, created_at, rueckgaengig_am
-       FROM ausruestung_importe ORDER BY created_at DESC LIMIT ?`
+       FROM ausruestung_importe WHERE mandant_id = ? ORDER BY created_at DESC LIMIT ?`
     )
-    .bind(limit)
+    .bind(mandantId, limit)
     .all<ImportLogEntry>()
   return res.results ?? []
 }
@@ -521,8 +520,8 @@ export async function undoImport(
   importId: string
 ): Promise<UndoResult | null> {
   const log = await db
-    .prepare('SELECT undo_json, rueckgaengig_am FROM ausruestung_importe WHERE id = ?')
-    .bind(importId)
+    .prepare('SELECT undo_json, rueckgaengig_am FROM ausruestung_importe WHERE id = ? AND mandant_id = ?')
+    .bind(importId, mandantId)
     .first<{ undo_json: string; rueckgaengig_am: string | null }>()
   if (!log) return null
   if (log.rueckgaengig_am) throw new ImportValidationError('Import wurde bereits rückgängig gemacht')
@@ -544,10 +543,10 @@ export async function undoImport(
       db
         .prepare(
           `DELETE FROM ausruestungsgegenstaende
-           WHERE id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT gegenstand_id FROM packlisten_eintraege WHERE mandant_id = ?)`
+           WHERE mandant_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+             AND id NOT IN (SELECT gegenstand_id FROM packlisten_eintraege WHERE mandant_id = ?1)`
         )
-        .bind(json(undo.items), mandantId)
+        .bind(mandantId, json(undo.items))
     )
   }
 
@@ -557,14 +556,16 @@ export async function undoImport(
       db
         .prepare(
           `UPDATE ausruestungsgegenstaende AS a SET ${set}, updated_at = datetime('now')
-           FROM json_each(?) AS j WHERE a.id = json_extract(j.value, '$.id')`
+           FROM json_each(?) AS j WHERE a.id = json_extract(j.value, '$.id') AND a.mandant_id = ?`
         )
-        .bind(json(undo.updated))
+        .bind(json(undo.updated), mandantId)
     )
     const ids = json(undo.updated.map((s) => s.id))
     const restoreRel = (table: string, col: string, key: 'tags' | 'links' | 'mitreisende', withId: boolean) => {
       stmts.push(
-        db.prepare(`DELETE FROM ${table} WHERE gegenstand_id IN (SELECT value FROM json_each(?))`).bind(ids)
+        db
+          .prepare(`DELETE FROM ${table} WHERE mandant_id = ? AND gegenstand_id IN (SELECT value FROM json_each(?))`)
+          .bind(mandantId, ids)
       )
       const pairs = undo.updated.flatMap((s) => s[key].map((v) => ({ id: crypto.randomUUID(), g: s.id, v })))
       if (pairs.length === 0) return
@@ -572,13 +573,17 @@ export async function undoImport(
         db
           .prepare(
             withId
-              ? `INSERT INTO ${table} (id, gegenstand_id, ${col})
-                 SELECT json_extract(value, '$.id'), json_extract(value, '$.g'), json_extract(value, '$.v') FROM json_each(?)`
-              : `INSERT OR IGNORE INTO ${table} (gegenstand_id, ${col})
-                 SELECT json_extract(value, '$.g'), json_extract(value, '$.v') FROM json_each(?)
-                 WHERE EXISTS (SELECT 1 FROM ${col === 'tag_id' ? 'tags' : 'mitreisende'} x WHERE x.id = json_extract(value, '$.v'))`
+              ? `INSERT INTO ${table} (id, gegenstand_id, ${col}, mandant_id)
+                 SELECT json_extract(value, '$.id'), json_extract(value, '$.g'), json_extract(value, '$.v'), ?1
+                 FROM json_each(?2)`
+              : `INSERT OR IGNORE INTO ${table} (gegenstand_id, ${col}, mandant_id)
+                 SELECT json_extract(value, '$.g'), json_extract(value, '$.v'), ?1 FROM json_each(?2)
+                 WHERE EXISTS (
+                   SELECT 1 FROM ${col === 'tag_id' ? 'tags' : 'mitreisende'} x
+                   WHERE x.id = json_extract(value, '$.v') AND x.mandant_id = ?1
+                 )`
           )
-          .bind(json(pairs))
+          .bind(mandantId, json(pairs))
       )
     }
     restoreRel('ausruestungsgegenstaende_tags', 'tag_id', 'tags', false)
@@ -591,58 +596,60 @@ export async function undoImport(
     stmts.push(
       db
         .prepare(
-          `DELETE FROM tags WHERE id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT tag_id FROM ausruestungsgegenstaende_tags)`
+          `DELETE FROM tags WHERE mandant_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+             AND id NOT IN (SELECT tag_id FROM ausruestungsgegenstaende_tags WHERE mandant_id = ?1)`
         )
-        .bind(json(undo.tags))
+        .bind(mandantId, json(undo.tags))
     )
   }
   if (undo.tagKategorie) {
     stmts.push(
       db
         .prepare(
-          `DELETE FROM tag_kategorien WHERE id = ?
-             AND NOT EXISTS (SELECT 1 FROM tags WHERE tag_kategorie_id = ?)`
+          `DELETE FROM tag_kategorien WHERE id = ?1 AND mandant_id = ?2
+             AND NOT EXISTS (SELECT 1 FROM tags WHERE tag_kategorie_id = ?1 AND mandant_id = ?2)`
         )
-        .bind(undo.tagKategorie, undo.tagKategorie)
+        .bind(undo.tagKategorie, mandantId)
     )
   }
   if (undo.kategorien.length > 0) {
     stmts.push(
       db
         .prepare(
-          `DELETE FROM kategorien WHERE id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT kategorie_id FROM ausruestungsgegenstaende)
+          `DELETE FROM kategorien WHERE mandant_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+             AND id NOT IN (SELECT kategorie_id FROM ausruestungsgegenstaende WHERE mandant_id = ?1)
              AND id NOT IN (
-               SELECT kategorie_id FROM packlisten_eintraege_temporaer WHERE mandant_id = ? AND kategorie_id IS NOT NULL
+               SELECT kategorie_id FROM packlisten_eintraege_temporaer WHERE mandant_id = ?1 AND kategorie_id IS NOT NULL
              )`
         )
-        .bind(json(undo.kategorien), mandantId)
+        .bind(mandantId, json(undo.kategorien))
     )
   }
   if (undo.hauptkategorien.length > 0) {
     stmts.push(
       db
         .prepare(
-          `DELETE FROM hauptkategorien WHERE id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT hauptkategorie_id FROM kategorien)`
+          `DELETE FROM hauptkategorien WHERE mandant_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+             AND id NOT IN (SELECT hauptkategorie_id FROM kategorien WHERE mandant_id = ?1)`
         )
-        .bind(json(undo.hauptkategorien))
+        .bind(mandantId, json(undo.hauptkategorien))
     )
   }
   if (undo.transportmittel.length > 0) {
     stmts.push(
       db
         .prepare(
-          `DELETE FROM transportmittel WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))
-             AND id NOT IN (SELECT transport_id FROM ausruestungsgegenstaende WHERE transport_id IS NOT NULL)
-             AND id NOT IN (SELECT transport_id FROM packlisten_eintraege WHERE transport_id IS NOT NULL)`
+          `DELETE FROM transportmittel WHERE mandant_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+             AND id NOT IN (SELECT transport_id FROM ausruestungsgegenstaende WHERE mandant_id = ?1 AND transport_id IS NOT NULL)
+             AND id NOT IN (SELECT transport_id FROM packlisten_eintraege WHERE mandant_id = ?1 AND transport_id IS NOT NULL)`
         )
         .bind(mandantId, json(undo.transportmittel))
     )
   }
   stmts.push(
-    db.prepare(`UPDATE ausruestung_importe SET rueckgaengig_am = datetime('now') WHERE id = ?`).bind(importId)
+    db
+      .prepare(`UPDATE ausruestung_importe SET rueckgaengig_am = datetime('now') WHERE id = ? AND mandant_id = ?`)
+      .bind(importId, mandantId)
   )
   await db.batch(stmts)
 

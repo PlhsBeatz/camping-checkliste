@@ -12,7 +12,7 @@ import {
 import { getTagsForEquipment, getAllTagsForEquipment } from '@/lib/db/tags'
 import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -55,25 +55,25 @@ const putSchema = z.object({ ...equipmentFields, id: zOptId.default('') })
 const idQuery = z.object({ id: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
 
     if (id) {
       // Get single equipment item with tags
-      const item = await getEquipmentItem(db, id)
+      const item = await getEquipmentItem(db, tenant.id, id)
       if (!item) {
         return NextResponse.json({ error: 'Equipment item not found' }, { status: 404 })
       }
       
       // Load tags for this item
-      const tags = await getTagsForEquipment(db, id)
+      const tags = await getTagsForEquipment(db, tenant.id, id)
       item.tags = tags
       
       return NextResponse.json({ success: true, data: item })
     } else {
       // Get all equipment items with tags (Batch-Loading)
-      const items = await getEquipmentItems(db)
-      const tagsMap = await getAllTagsForEquipment(db)
+      const items = await getEquipmentItems(db, tenant.id)
+      const tagsMap = await getAllTagsForEquipment(db, tenant.id)
       for (const item of items) {
         item.tags = tagsMap.get(item.id) || []
       }
@@ -115,7 +115,7 @@ export const POST = withAuth(
       }, { status: 400 })
     }
 
-    const item = await createEquipmentItem(db, {
+    const item = await createEquipmentItem(db, tenant.id, {
       id: typeof clientId === 'string' && clientId.trim() ? clientId.trim() : undefined,
       was,
       kategorie_id,
@@ -137,9 +137,8 @@ export const POST = withAuth(
     })
 
     if (!item) {
-      return NextResponse.json({ 
-        error: 'Failed to create equipment item' 
-      }, { status: 500 })
+      // Kategorie, Transportmittel oder Nachfolger nicht im Team (oder ID schon vergeben)
+      throw new ApiError(400, 'validation', 'Gegenstand konnte nicht angelegt werden')
     }
 
     if (replace_temp_in_future_packlists === true) {
@@ -199,8 +198,9 @@ export const PUT = withAuth(
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
-    const existing = await getEquipmentItem(db, id)
-    const item = await updateEquipmentItem(db, id, {
+    const existing = await getEquipmentItem(db, tenant.id, id)
+    if (!existing) throw new ApiError(404, 'not_found', 'Gegenstand nicht gefunden')
+    const item = await updateEquipmentItem(db, tenant.id, id, {
       was,
       kategorie_id,
       transport_id,
@@ -221,9 +221,7 @@ export const PUT = withAuth(
     })
 
     if (!item) {
-      return NextResponse.json({ 
-        error: 'Failed to update equipment item' 
-      }, { status: 500 })
+      throw new ApiError(400, 'validation', 'Gegenstand konnte nicht aktualisiert werden')
     }
 
     if (
@@ -256,7 +254,8 @@ export const DELETE = withAuth(
 
     const success = await deleteEquipmentItem(db, tenant.id, id)
 
-    if (!success) {
+    // Schon gelöscht oder fremd: wie erledigt behandeln (Offline-Queue wiederholt Löschungen)
+    if (!success && (await getEquipmentItem(db, tenant.id, id))) {
       return NextResponse.json({ 
         error: 'Failed to delete equipment item' 
       }, { status: 500 })

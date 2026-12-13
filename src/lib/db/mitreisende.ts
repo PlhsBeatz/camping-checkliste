@@ -502,54 +502,6 @@ export async function setMitreisendeForVacation(
 }
 
 /**
- * Abrufen der Standard-Mitreisenden für einen Ausrüstungsgegenstand
- */
-export async function getStandardMitreisendeForEquipment(
-  db: D1Database,
-  gegenstandId: string
-): Promise<string[]> {
-  try {
-    const result = await db
-      .prepare('SELECT mitreisender_id FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ?')
-      .bind(gegenstandId)
-      .all<{ mitreisender_id: string }>()
-    return result.results?.map(r => r.mitreisender_id) || []
-  } catch (error) {
-    console.error('Error fetching standard mitreisende for equipment:', error)
-    return []
-  }
-}
-
-/**
- * Setzen der Standard-Mitreisenden für einen Ausrüstungsgegenstand
- */
-export async function setStandardMitreisendeForEquipment(
-  db: D1Database,
-  gegenstandId: string,
-  mitreisendeIds: string[]
-): Promise<boolean> {
-  try {
-    // Erst alle bisherigen Zuordnungen löschen
-    await db
-      .prepare('DELETE FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ?')
-      .bind(gegenstandId)
-      .run()
-    
-    // Dann neue Zuordnungen hinzufügen
-    for (const mitreisenderId of mitreisendeIds) {
-      await db
-        .prepare('INSERT INTO ausruestungsgegenstaende_standard_mitreisende (gegenstand_id, mitreisender_id) VALUES (?, ?)')
-        .bind(gegenstandId, mitreisenderId)
-        .run()
-    }
-    return true
-  } catch (error) {
-    console.error('Error setting standard mitreisende for equipment:', error)
-    return false
-  }
-}
-
-/**
  * Mitreisende der Gruppen mit urlaub_standard_mitnehmen (Vorauswahl neuer Urlaube)
  */
 export async function getDefaultMitreisende(db: D1Database): Promise<Mitreisender[]> {

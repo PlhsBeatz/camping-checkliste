@@ -16,7 +16,7 @@ import {
   profileFromVacation,
 } from '@/lib/packing-trip-match'
 import { setSmartSuggestionStatus, upsertSmartSuggestion } from '@/lib/smart-suggestions'
-import { listAlternativeGroups } from '@/lib/packing-alternatives'
+import { listAlternativeGroupsAlleTeams } from '@/lib/packing-alternatives'
 import { confirmXorCandidatesWithAi } from '@/lib/xor-ai-confirm'
 import { xorItemsRelated, xorOptionsRelated } from '@/lib/xor-relatedness'
 
@@ -458,7 +458,7 @@ export async function publishPatternSuggestions(
   const next = findCurrentOrNextVacation(vacations)
   const season = seasonFromYmd(next?.startdatum)
   const existingAltIds = new Set<string>()
-  for (const g of await listAlternativeGroups(db)) {
+  for (const g of await listAlternativeGroupsAlleTeams(db)) {
     for (const item of g.items) existingAltIds.add(item.gegenstand_id)
   }
   let n = 0

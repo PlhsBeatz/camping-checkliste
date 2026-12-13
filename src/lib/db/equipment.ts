@@ -1,5 +1,10 @@
 /**
  * Ausrüstung (Gegenstände)
+ *
+ * Mandantenfähig (#403): Jede Funktion bekommt das aktive Team (`mandantId`). Gegenstände, Links,
+ * Standard-Mitreisende und Tags gehören genau einem Team. Verweise (Kategorie, Transportmittel,
+ * Nachfolger, Mitreisende, Tags) müssen im selben Team liegen, sonst wird nichts geschrieben.
+ * Fremde IDs verhalten sich wie unbekannte.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
@@ -10,10 +15,75 @@ import { setTagsForEquipment } from './tags'
 import type { EquipmentItem, EquipmentLink } from './types'
 
 /**
+ * SQL-Bedingung: optionale Verweise eines Gegenstands liegen im Team.
+ * Binds: transportId ×2, mandantId, ersetztDurchId ×2, mandantId
+ */
+const VERWEISE_IM_TEAM = `(? IS NULL OR EXISTS (SELECT 1 FROM transportmittel t WHERE t.id = ? AND t.mandant_id = ?))
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM ausruestungsgegenstaende n WHERE n.id = ? AND n.mandant_id = ?))`
+
+function verweisBinds(mandantId: string, transportId: string | null, ersetztDurchId: string | null) {
+  return [transportId, transportId, mandantId, ersetztDurchId, ersetztDurchId, mandantId]
+}
+
+/** Links, Standard-Mitreisende eines Gegenstands neu schreiben (Gegenstand ist bereits im Team geprüft) */
+function kinderStatements(
+  db: D1Database,
+  mandantId: string,
+  id: string,
+  links: string[] | undefined,
+  standardMitreisende: string[] | undefined,
+  ersetzen: boolean
+) {
+  const stmts = []
+  if (links !== undefined) {
+    if (ersetzen) {
+      stmts.push(
+        db
+          .prepare('DELETE FROM ausruestungsgegenstaende_links WHERE gegenstand_id = ? AND mandant_id = ?')
+          .bind(id, mandantId)
+      )
+    }
+    for (const url of links) {
+      stmts.push(
+        db
+          .prepare(
+            'INSERT INTO ausruestungsgegenstaende_links (id, gegenstand_id, url, mandant_id) VALUES (?, ?, ?, ?)'
+          )
+          .bind(crypto.randomUUID(), id, url, mandantId)
+      )
+    }
+  }
+  if (standardMitreisende !== undefined) {
+    if (ersetzen) {
+      stmts.push(
+        db
+          .prepare(
+            'DELETE FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ? AND mandant_id = ?'
+          )
+          .bind(id, mandantId)
+      )
+    }
+    for (const mitreisenderId of new Set(standardMitreisende)) {
+      // Nur Mitreisende des Teams
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO ausruestungsgegenstaende_standard_mitreisende (gegenstand_id, mitreisender_id, mandant_id)
+             SELECT ?, m.id, m.mandant_id FROM mitreisende m WHERE m.id = ? AND m.mandant_id = ?`
+          )
+          .bind(id, mitreisenderId, mandantId)
+      )
+    }
+  }
+  return stmts
+}
+
+
+/**
  * Abrufen aller Ausrüstungsgegenstände
  * Batch-Loading für Links, Standard-Mitreisende (kein N+1)
  */
-export async function getEquipmentItems(db: D1Database): Promise<EquipmentItem[]> {
+export async function getEquipmentItems(db: D1Database, mandantId: string): Promise<EquipmentItem[]> {
   try {
     const query = `
       SELECT 
@@ -22,19 +92,29 @@ export async function getEquipmentItems(db: D1Database): Promise<EquipmentItem[]
         hk.titel as hauptkategorie_titel,
         t.name as transport_name
       FROM ausruestungsgegenstaende ag
-      JOIN kategorien k ON ag.kategorie_id = k.id
-      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
+      JOIN kategorien k ON ag.kategorie_id = k.id AND k.mandant_id = ag.mandant_id
+      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
       LEFT JOIN transportmittel t ON ag.transport_id = t.id AND t.mandant_id = ag.mandant_id
+      WHERE ag.mandant_id = ?
       ORDER BY hk.reihenfolge, k.reihenfolge, ag.was
     `
-    const itemsResult = await db.prepare(query).all<Record<string, unknown>>()
-    const rows = itemsResult.results || []
+    // Gegenstände, Links und Standard-Mitreisende des Teams in einem Batch
+    const [itemsResult, linksResult, smResult] = await db.batch([
+      db.prepare(query).bind(mandantId),
+      db
+        .prepare(
+          'SELECT id, gegenstand_id, url, created_at FROM ausruestungsgegenstaende_links WHERE mandant_id = ?'
+        )
+        .bind(mandantId),
+      db
+        .prepare(
+          'SELECT gegenstand_id, mitreisender_id FROM ausruestungsgegenstaende_standard_mitreisende WHERE mandant_id = ?'
+        )
+        .bind(mandantId),
+    ])
+    const rows = (itemsResult?.results || []) as Record<string, unknown>[]
 
-    // Batch: Alle Links und Standard-Mitreisende in je einer Query laden
-    const linksResult = await db
-      .prepare('SELECT * FROM ausruestungsgegenstaende_links')
-      .all<EquipmentLink>()
-    const allLinks = linksResult.results || []
+    const allLinks = (linksResult?.results || []) as EquipmentLink[]
     const linksByGegenstand = new Map<string, EquipmentLink[]>()
     for (const link of allLinks) {
       const gid = String(link.gegenstand_id)
@@ -43,10 +123,7 @@ export async function getEquipmentItems(db: D1Database): Promise<EquipmentItem[]
       linksByGegenstand.set(gid, existing)
     }
 
-    const smResult = await db
-      .prepare('SELECT gegenstand_id, mitreisender_id FROM ausruestungsgegenstaende_standard_mitreisende')
-      .all<{ gegenstand_id: string; mitreisender_id: string }>()
-    const allSm = smResult.results || []
+    const allSm = (smResult?.results || []) as { gegenstand_id: string; mitreisender_id: string }[]
     const smByGegenstand = new Map<string, string[]>()
     for (const row of allSm) {
       const gid = String(row.gegenstand_id)
@@ -97,7 +174,11 @@ export async function getEquipmentItems(db: D1Database): Promise<EquipmentItem[]
 /**
  * Abrufen eines einzelnen Ausrüstungsgegenstands
  */
-export async function getEquipmentItem(db: D1Database, id: string): Promise<EquipmentItem | null> {
+export async function getEquipmentItem(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<EquipmentItem | null> {
   try {
     const query = `
       SELECT 
@@ -106,23 +187,29 @@ export async function getEquipmentItem(db: D1Database, id: string): Promise<Equi
         hk.titel as hauptkategorie_titel,
         t.name as transport_name
       FROM ausruestungsgegenstaende ag
-      JOIN kategorien k ON ag.kategorie_id = k.id
-      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
+      JOIN kategorien k ON ag.kategorie_id = k.id AND k.mandant_id = ag.mandant_id
+      JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
       LEFT JOIN transportmittel t ON ag.transport_id = t.id AND t.mandant_id = ag.mandant_id
-      WHERE ag.id = ?
+      WHERE ag.id = ? AND ag.mandant_id = ?
     `
-    const item = await db.prepare(query).bind(id).first<EquipmentItem & { mengenregel?: string | null }>()
+    const [itemRes, linksRes, smRes] = await db.batch([
+      db.prepare(query).bind(id, mandantId),
+      db
+        .prepare(
+          'SELECT id, gegenstand_id, url, created_at FROM ausruestungsgegenstaende_links WHERE gegenstand_id = ? AND mandant_id = ?'
+        )
+        .bind(id, mandantId),
+      db
+        .prepare(
+          'SELECT mitreisender_id FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ? AND mandant_id = ?'
+        )
+        .bind(id, mandantId),
+    ])
+    const item = (itemRes?.results?.[0] ?? null) as (EquipmentItem & { mengenregel?: string | null }) | null
     if (!item) return null
+    const links = { results: (linksRes?.results ?? []) as EquipmentLink[] }
+    const standardMitreisende = { results: (smRes?.results ?? []) as { mitreisender_id: string }[] }
     
-    // Fetch links for this equipment item
-    const links = await db.prepare(
-      'SELECT * FROM ausruestungsgegenstaende_links WHERE gegenstand_id = ?'
-    ).bind(id).all<EquipmentLink>()
-    
-    // Fetch standard mitreisende for this equipment item
-    const standardMitreisende = await db.prepare(
-      'SELECT mitreisender_id FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ?'
-    ).bind(id).all<{ mitreisender_id: string }>()
     
     return {
       ...item,
@@ -149,6 +236,7 @@ export async function getEquipmentItem(db: D1Database, id: string): Promise<Equi
  */
 export async function createEquipmentItem(
   db: D1Database,
+  mandantId: string,
   item: {
     was: string
     kategorie_id: string
@@ -184,17 +272,20 @@ export async function createEquipmentItem(
           ? normalizeCalendarDate(item.ausgemustert_am)
           : todayInAppTimezone()
         : null
-    await db
+    const transportId = item.transport_id || null
+    const ersetztDurchId = item.ersetzt_durch_id || null
+    // Nur mit Kategorie, Transportmittel und Nachfolger aus dem eigenen Team
+    const r = await db
       .prepare(
-        `INSERT INTO ausruestungsgegenstaende 
-         (id, was, kategorie_id, transport_id, einzelgewicht, standard_anzahl, status, details, is_standard, erst_abreisetag_gepackt, mitreisenden_typ, in_pauschale_inbegriffen, mengenregel, anschaffungsdatum, ausgemustert_am, ersetzt_durch_id) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO ausruestungsgegenstaende
+         (id, was, kategorie_id, transport_id, einzelgewicht, standard_anzahl, status, details, is_standard, erst_abreisetag_gepackt, mitreisenden_typ, in_pauschale_inbegriffen, mengenregel, anschaffungsdatum, ausgemustert_am, ersetzt_durch_id, mandant_id)
+         SELECT ?, ?, k.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, k.mandant_id
+         FROM kategorien k WHERE k.id = ? AND k.mandant_id = ? AND ${VERWEISE_IM_TEAM}`
       )
       .bind(
         id,
         item.was,
-        item.kategorie_id,
-        item.transport_id || null,
+        transportId,
         item.einzelgewicht || 0,
         item.standard_anzahl || 1,
         status,
@@ -206,35 +297,22 @@ export async function createEquipmentItem(
         serializeRegel(item.mengenregel),
         anschaffungsdatum,
         ausgemustertAm,
-        item.ersetzt_durch_id || null
+        ersetztDurchId,
+        item.kategorie_id,
+        mandantId,
+        ...verweisBinds(mandantId, transportId, ersetztDurchId)
       )
       .run()
+    if ((r.meta?.changes ?? 0) === 0) return null
 
-    // Insert links if provided
-    if (item.links && item.links.length > 0) {
-      for (const url of item.links) {
-        const linkId = crypto.randomUUID()
-        await db.prepare(
-          'INSERT INTO ausruestungsgegenstaende_links (id, gegenstand_id, url) VALUES (?, ?, ?)'
-        ).bind(linkId, id, url).run()
-      }
-    }
+    const kinder = kinderStatements(db, mandantId, id, item.links, item.standard_mitreisende, false)
+    if (kinder.length > 0) await db.batch(kinder)
 
-    // Insert standard mitreisende if provided
-    if (item.standard_mitreisende && item.standard_mitreisende.length > 0) {
-      for (const mitreisenderId of item.standard_mitreisende) {
-        await db.prepare(
-          'INSERT INTO ausruestungsgegenstaende_standard_mitreisende (gegenstand_id, mitreisender_id) VALUES (?, ?)'
-        ).bind(id, mitreisenderId).run()
-      }
-    }
-
-    // Insert tags if provided
     if (item.tags && item.tags.length > 0) {
-      await setTagsForEquipment(db, id, item.tags)
+      await setTagsForEquipment(db, mandantId, id, item.tags)
     }
 
-    return getEquipmentItem(db, id)
+    return getEquipmentItem(db, mandantId, id)
   } catch (error) {
     console.error('Error creating equipment item:', error)
     return null
@@ -246,6 +324,7 @@ export async function createEquipmentItem(
  */
 export async function updateEquipmentItem(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: {
     was?: string
@@ -269,7 +348,8 @@ export async function updateEquipmentItem(
   }
 ): Promise<EquipmentItem | null> {
   try {
-    const existing = await getEquipmentItem(db, id)
+    const existing = await getEquipmentItem(db, mandantId, id)
+    if (!existing) return null
     const fields: string[] = []
     const values: (string | number | null)[] = []
 
@@ -351,48 +431,29 @@ export async function updateEquipmentItem(
     }
 
     if (fields.length > 0) {
-      values.push(id)
-      const query = `UPDATE ausruestungsgegenstaende SET ${fields.join(', ')} WHERE id = ?`
-      await db.prepare(query).bind(...values).run()
+      // Neue Verweise nur aus dem eigenen Team (nicht übergebene bleiben unverändert → NULL-Prüfung)
+      const transportId = updates.transport_id !== undefined ? updates.transport_id || null : null
+      const ersetztDurchId = updates.ersetzt_durch_id !== undefined ? updates.ersetzt_durch_id || null : null
+      const kategorieBedingung =
+        updates.kategorie_id !== undefined
+          ? 'AND EXISTS (SELECT 1 FROM kategorien k WHERE k.id = ? AND k.mandant_id = ?)'
+          : ''
+      values.push(id, mandantId, ...verweisBinds(mandantId, transportId, ersetztDurchId))
+      if (updates.kategorie_id !== undefined) values.push(updates.kategorie_id, mandantId)
+      const query = `UPDATE ausruestungsgegenstaende SET ${fields.join(', ')}
+        WHERE id = ? AND mandant_id = ? AND ${VERWEISE_IM_TEAM} ${kategorieBedingung}`
+      const r = await db.prepare(query).bind(...values).run()
+      if ((r.meta?.changes ?? 0) === 0) return null
     }
 
-    // Update links if provided
-    if (updates.links !== undefined) {
-      // Delete existing links
-      await db.prepare('DELETE FROM ausruestungsgegenstaende_links WHERE gegenstand_id = ?').bind(id).run()
-      
-      // Insert new links
-      if (updates.links.length > 0) {
-        for (const url of updates.links) {
-          const linkId = crypto.randomUUID()
-          await db.prepare(
-            'INSERT INTO ausruestungsgegenstaende_links (id, gegenstand_id, url) VALUES (?, ?, ?)'
-          ).bind(linkId, id, url).run()
-        }
-      }
-    }
+    const kinder = kinderStatements(db, mandantId, id, updates.links, updates.standard_mitreisende, true)
+    if (kinder.length > 0) await db.batch(kinder)
 
-    // Update standard mitreisende if provided
-    if (updates.standard_mitreisende !== undefined) {
-      // Delete existing standard mitreisende
-      await db.prepare('DELETE FROM ausruestungsgegenstaende_standard_mitreisende WHERE gegenstand_id = ?').bind(id).run()
-      
-      // Insert new standard mitreisende
-      if (updates.standard_mitreisende.length > 0) {
-        for (const mitreisenderId of updates.standard_mitreisende) {
-          await db.prepare(
-            'INSERT INTO ausruestungsgegenstaende_standard_mitreisende (gegenstand_id, mitreisender_id) VALUES (?, ?)'
-          ).bind(id, mitreisenderId).run()
-        }
-      }
-    }
-
-    // Update tags if provided
     if (updates.tags !== undefined) {
-      await setTagsForEquipment(db, id, updates.tags)
+      await setTagsForEquipment(db, mandantId, id, updates.tags)
     }
 
-    return getEquipmentItem(db, id)
+    return getEquipmentItem(db, mandantId, id)
   } catch (error) {
     console.error('Error updating equipment item:', error)
     return null
@@ -402,23 +463,23 @@ export async function updateEquipmentItem(
 /** Packlisten-Vorlagen: alten Gegenstand durch Nachfolger ersetzen. */
 export async function replaceEquipmentInVorlagen(
   db: D1Database,
+  mandantId: string,
   sourceId: string,
   successorId: string
 ): Promise<void> {
-  const rows = await db
-    .prepare('SELECT vorlage_id FROM vorlagen_eintraege WHERE gegenstand_id = ?')
-    .bind(sourceId)
-    .all<{ vorlage_id: string }>()
-  for (const row of rows.results || []) {
-    await db
-      .prepare('DELETE FROM vorlagen_eintraege WHERE vorlage_id = ? AND gegenstand_id = ?')
-      .bind(row.vorlage_id, successorId)
-      .run()
-  }
-  await db
-    .prepare('UPDATE vorlagen_eintraege SET gegenstand_id = ? WHERE gegenstand_id = ?')
-    .bind(successorId, sourceId)
-    .run()
+  // Doppelte (Vorlage enthält schon den Nachfolger) zuerst entfernen, dann umhängen
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM vorlagen_eintraege
+         WHERE gegenstand_id = ? AND mandant_id = ?
+           AND vorlage_id IN (SELECT vorlage_id FROM vorlagen_eintraege WHERE gegenstand_id = ? AND mandant_id = ?)`
+      )
+      .bind(successorId, mandantId, sourceId, mandantId),
+    db
+      .prepare('UPDATE vorlagen_eintraege SET gegenstand_id = ? WHERE gegenstand_id = ? AND mandant_id = ?')
+      .bind(successorId, sourceId, mandantId),
+  ])
 }
 
 /**
@@ -659,9 +720,12 @@ export async function deleteEquipmentItem(db: D1Database, mandantId: string, id:
       .run()
 
     // Dann den Gegenstand selbst löschen
-    await db.prepare('DELETE FROM ausruestungsgegenstaende WHERE id = ?').bind(id).run()
+    const r = await db
+      .prepare('DELETE FROM ausruestungsgegenstaende WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
 
-    return true
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting equipment item:', error)
     return false

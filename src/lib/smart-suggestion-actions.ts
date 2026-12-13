@@ -38,7 +38,7 @@ export async function applySmartSuggestionAccept(
       return { ok: true }
     }
 
-    const item = await getEquipmentItem(db, gegenstandId)
+    const item = await getEquipmentItem(db, mandantId, gegenstandId)
     if (!item) return { ok: false, error: 'Gegenstand nicht in der Ausrüstung gefunden' }
     const vacation = await getVacation(db, mandantId, vacationId)
     if (!vacation) return { ok: false, error: 'Urlaub nicht gefunden' }
@@ -82,7 +82,7 @@ export async function applySmartSuggestionAccept(
     const nameList = Array.isArray(names) ? names.map(String) : []
     const titel =
       nameList.length >= 2 ? `${nameList[0]} oder ${nameList[1]}` : suggestion.titel
-    const group = await createAlternativeGroup(db, optionIds, titel)
+    const group = await createAlternativeGroup(db, mandantId, optionIds, titel)
     if (!group) return { ok: false, error: 'Gruppe konnte nicht angelegt werden' }
     await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
     return { ok: true }

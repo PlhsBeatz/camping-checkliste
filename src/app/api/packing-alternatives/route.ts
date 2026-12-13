@@ -33,7 +33,7 @@ export const GET = withAuth(
     const { vacationId, addingId, removedId } = query
     const removedWas = query.removedWas ?? ''
 
-    const groups = await listAlternativeGroups(db)
+    const groups = await listAlternativeGroups(db, tenant.id)
     if (!vacationId) {
       return NextResponse.json({
         success: true,
@@ -65,9 +65,9 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const input = body.options && body.options.length >= 2 ? body.options : (body.gegenstandIds ?? [])
-    const group = await createAlternativeGroup(db, input, body.titel ?? null)
+    const group = await createAlternativeGroup(db, tenant.id, input, body.titel ?? null)
     if (!group) {
       return NextResponse.json(
         { success: false, error: 'Mindestens zwei Gegenstände auf zwei Seiten' },

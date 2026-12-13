@@ -31,7 +31,7 @@ export const GET = withAuth(
     const packingHints = suggestions.filter(
       (s) => s.kind === 'packing_add' || s.kind === 'packing_copack' || s.kind === 'temp_promote'
     )
-    const covered = await getEquipmentByTags(db, tagIds, true)
+    const covered = await getEquipmentByTags(db, tenant.id, tagIds, true)
     const coveredIds = new Set(covered.map((item) => item.id))
     let frequentAdds = (snapshot?.frequent_adds ?? []).filter(
       (add) => !coveredIds.has(add.gegenstand_id)

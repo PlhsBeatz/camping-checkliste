@@ -46,7 +46,26 @@ const UMGESTELLTE_TABELLEN = new Set([
   'packlisten_eintrag_mitreisende',
   'packlisten_eintrag_mitreisende_temporaer',
   'packliste_xor_ignoriert',
+  // Ausrüstung, Kategorien, Tags, Vorlagen (#403)
+  'ausruestungsgegenstaende',
+  'ausruestungsgegenstaende_links',
+  'ausruestungsgegenstaende_standard_mitreisende',
+  'ausruestungsgegenstaende_tags',
+  'ausruestung_alternativgruppen',
+  'ausruestung_alternativgruppe_items',
+  'ausruestung_importe',
+  'hauptkategorien',
+  'kategorien',
+  'tags',
+  'tag_kategorien',
+  'packlisten_vorlagen',
+  'vorlagen_eintraege',
 ])
+
+/** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */
+const OHNE_APP_SQL: Record<string, string> = {
+  packlisten_vorlagen: 'Vorlagen haben keine Oberfläche mehr; Titel je Team eindeutig (Migration 0086)',
+}
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */
 const AUSNAHMEN: Record<string, string> = {
@@ -105,6 +124,7 @@ describe('SQL-Wächter: Team-Filter auf umgestellten Tabellen (#403)', () => {
 
   it('findet SQL auf den umgestellten Tabellen (Wächter läuft nicht ins Leere)', () => {
     for (const tabelle of UMGESTELLTE_TABELLEN) {
+      if (tabelle in OHNE_APP_SQL) continue
       expect(funde.some((f) => f.tabelle === tabelle), `keine Abfrage auf ${tabelle} gefunden`).toBe(true)
     }
   })

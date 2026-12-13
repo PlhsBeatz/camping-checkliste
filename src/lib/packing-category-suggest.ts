@@ -44,8 +44,9 @@ export async function loadCategorySuggestCorpus(db: D1Database, mandantId: strin
     db
       .prepare(
         `SELECT id, was, kategorie_id FROM ausruestungsgegenstaende
-         WHERE status != 'Ausgemustert'`
+         WHERE mandant_id = ? AND status != 'Ausgemustert'`
       )
+      .bind(mandantId)
       .all<EquipmentNameRow>(),
     db
       .prepare(
@@ -60,9 +61,11 @@ export async function loadCategorySuggestCorpus(db: D1Database, mandantId: strin
       .prepare(
         `SELECT k.id, k.titel, hk.titel as hauptkategorie_titel
          FROM kategorien k
-         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
+         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
+         WHERE k.mandant_id = ?
          ORDER BY hk.reihenfolge, k.reihenfolge`
       )
+      .bind(mandantId)
       .all<{ id: string; titel: string; hauptkategorie_titel: string }>(),
   ])
   return {
