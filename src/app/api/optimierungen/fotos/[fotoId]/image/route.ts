@@ -5,8 +5,8 @@ import { requireReadOptimierung } from '@/lib/api-auth'
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth<{ fotoId: string }>(
-  async ({ db, env, params }) => {
-    const foto = await getOptimierungFotoById(db, params.fotoId)
+  async ({ db, env, params, tenant }) => {
+    const foto = await getOptimierungFotoById(db, tenant.id, params.fotoId)
     if (!foto?.r2_object_key) {
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }

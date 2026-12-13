@@ -22,7 +22,7 @@ function isPreviewEndpoint(v: string | null): v is PreviewEndpoint {
 }
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const endpoint = query.endpoint ?? null
     const vacationId = query.vacationId ?? null
 
@@ -34,7 +34,7 @@ export const GET = withAuth(
     }
 
     if (endpoint === 'wartung-status') {
-      const data = await getWartungStatusForIntegration(db)
+      const data = await getWartungStatusForIntegration(db, tenant.id)
       return NextResponse.json({ success: true, data: { schema_version: 1, ...data } })
     }
 

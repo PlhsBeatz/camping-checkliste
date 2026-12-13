@@ -19,19 +19,19 @@ const historieUpdateSchema = z.object({
 type Params = { id: string; historieId: string }
 
 export const PUT = withAuth<Params, typeof historieUpdateSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const { id, historieId } = params
-    const exists = await getFaelligkeit(db, id)
+    const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const existing = await getFaelligkeitHistorieEntry(db, historieId)
+    const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
       return NextResponse.json({ error: 'Historieneintrag nicht gefunden' }, { status: 404 })
     }
 
-    const entry = await updateFaelligkeitHistorie(db, historieId, body)
+    const entry = await updateFaelligkeitHistorie(db, tenant.id, historieId, body)
     if (!entry) {
       return NextResponse.json({ error: 'Historie konnte nicht aktualisiert werden' }, { status: 500 })
     }
@@ -45,19 +45,19 @@ export const PUT = withAuth<Params, typeof historieUpdateSchema>(
 )
 
 export const DELETE = withAuth<Params>(
-  async ({ db, params }) => {
+  async ({ db, params, tenant }) => {
     const { id, historieId } = params
-    const exists = await getFaelligkeit(db, id)
+    const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const existing = await getFaelligkeitHistorieEntry(db, historieId)
+    const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
       return NextResponse.json({ error: 'Historieneintrag nicht gefunden' }, { status: 404 })
     }
 
-    const ok = await deleteFaelligkeitHistorie(db, historieId)
+    const ok = await deleteFaelligkeitHistorie(db, tenant.id, historieId)
     if (!ok) {
       return NextResponse.json({ error: 'Historie konnte nicht gelöscht werden' }, { status: 500 })
     }

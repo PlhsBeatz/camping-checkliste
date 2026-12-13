@@ -25,9 +25,9 @@ const historieSchema = z.object({
 })
 
 export const GET = withAuth<{ id: string }, undefined, typeof historieQuery>(
-  async ({ db, params, query }) => {
+  async ({ db, params, query, tenant }) => {
     const { limit, offset } = query
-    const view = await getFaelligkeitHistorieView(db, params.id, limit, offset)
+    const view = await getFaelligkeitHistorieView(db, tenant.id, params.id, limit, offset)
     if (!view) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -37,19 +37,19 @@ export const GET = withAuth<{ id: string }, undefined, typeof historieQuery>(
 )
 
 export const POST = withAuth<{ id: string }, typeof historieSchema>(
-  async ({ db, body, params, userContext }) => {
+  async ({ db, body, params, userContext, tenant }) => {
     const { id } = params
 
     if (!body.ereignis_typ) {
       return NextResponse.json({ error: 'ereignis_typ erforderlich' }, { status: 400 })
     }
 
-    const exists = await getFaelligkeit(db, id)
+    const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const entry = await addFaelligkeitHistorie(db, {
+    const entry = await addFaelligkeitHistorie(db, tenant.id, {
       faelligkeit_id: id,
       ereignis_typ: body.ereignis_typ,
       datum: body.datum,

@@ -30,7 +30,9 @@ export async function requireIntegrationAuth(
     /** Default `api` – Kalender-Token darf REST nicht nutzen und umgekehrt. */
     purpose?: IntegrationTokenPurpose
   }
-): Promise<{ tokenId: string; tokenName: string; purpose: IntegrationTokenPurpose } | NextResponse> {
+): Promise<
+  { tokenId: string; tokenName: string; purpose: IntegrationTokenPurpose; mandantId: string } | NextResponse
+> {
   const requiredPurpose = options?.purpose ?? 'api'
   const token = options?.allowQueryToken
     ? extractIntegrationToken(request)
@@ -51,7 +53,7 @@ export async function requireIntegrationAuth(
             ? 'Nur der Kalender-Token ist für diesen Endpunkt gültig'
             : 'Kalender-Token ist für die REST-API nicht gültig')
   }
-  return { tokenId: row.id, tokenName: row.name, purpose: row.purpose }
+  return { tokenId: row.id, tokenName: row.name, purpose: row.purpose, mandantId: row.mandant_id }
 }
 
 export async function requireAdminOrIntegrationAuth(

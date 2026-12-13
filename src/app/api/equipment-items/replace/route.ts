@@ -41,7 +41,7 @@ const replaceSchema = z.object({
 
 
 export const POST = withAuth(
-  async ({ db, body }) => {    if (!body.source_id || !body.was || !body.kategorie_id) {
+  async ({ db, body, tenant }) => {    if (!body.source_id || !body.was || !body.kategorie_id) {
       return NextResponse.json(
         { error: 'source_id, was und kategorie_id sind erforderlich' },
         { status: 400 }
@@ -90,7 +90,7 @@ export const POST = withAuth(
     }
 
     const disposition = body.wartung_disposition ?? 'keep'
-    const wartungOk = await applyEquipmentFaelligkeitDisposition(db, source.id, disposition, {
+    const wartungOk = await applyEquipmentFaelligkeitDisposition(db, tenant.id, source.id, disposition, {
       successorId: created.id,
       successorAnschaffungsdatum: created.anschaffungsdatum,
     })

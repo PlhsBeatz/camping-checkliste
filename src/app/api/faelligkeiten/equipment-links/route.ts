@@ -5,8 +5,8 @@ import { requireReadWartung } from '@/lib/api-auth'
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const { ampel, faelligkeitId } = await getAllFaelligkeitEquipmentLinks(db)
+  async ({ db, tenant }) => {
+    const { ampel, faelligkeitId } = await getAllFaelligkeitEquipmentLinks(db, tenant.id)
     const ampelData: Record<string, FaelligkeitAmpelStatus> = {}
     const faelligkeitIdData: Record<string, string> = {}
     ampel.forEach((v, k) => {

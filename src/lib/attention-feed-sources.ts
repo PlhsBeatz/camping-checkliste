@@ -320,14 +320,14 @@ export async function loadAttentionFeedInput(
     hubVacation && (full || needsSonnenContext)
       ? getCampingStaysForVacation(db, hubVacation.id)
       : Promise.resolve<VacationCampingStay[]>([]),
-    opts.includeWartungItems ? getFaelligkeitenForHub(db) : Promise.resolve([]),
+    opts.includeWartungItems ? getFaelligkeitenForHub(db, opts.mandantId) : Promise.resolve([]),
     getChecklistenHubSummaries(db, opts.mandantId),
     opts.snoozes ? Promise.resolve(opts.snoozes) : getAttentionSnoozes(db),
     (full || needsSonnenContext) && opts.userId
       ? getUserById(db, opts.userId)
       : Promise.resolve(null),
     opts.includeOptimierungItems
-      ? getOptimierungen(db, undefined, { relations: false })
+      ? getOptimierungen(db, opts.mandantId, undefined, { relations: false })
       : Promise.resolve([]),
     getRestzahlungAttentionStays(db),
     listSmartSuggestions(db, { status: 'open', limit: 8 }),

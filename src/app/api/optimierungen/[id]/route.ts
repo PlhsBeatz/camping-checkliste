@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { updateOptimierung, deleteOptimierung, getOptimierungById } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
-import { withAuth } from '@/lib/api-handler'
+import { ApiError, withAuth } from '@/lib/api-handler'
 import { optimierungFields } from '@/lib/optimierung-schemas'
 import { z } from 'zod'
 
@@ -12,8 +12,8 @@ const updateSchema = z.object({
 })
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const data = await getOptimierungById(db, params.id)
+  async ({ db, params, tenant }) => {
+    const data = await getOptimierungById(db, tenant.id, params.id)
     if (!data) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -23,7 +23,7 @@ export const GET = withAuth<{ id: string }>(
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     if (Object.values(body).every((v) => v === undefined)) {
       return NextResponse.json({ error: 'Keine Felder zum Aktualisieren' }, { status: 400 })
     }
@@ -31,7 +31,8 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
       return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
     }
 
-    const ok = await updateOptimierung(db, params.id, body)
+    const ok = await updateOptimierung(db, tenant.id, params.id, body)
+    if (ok === null) throw new ApiError(404, 'not_found')
     if (!ok) {
       return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 500 })
     }
@@ -41,11 +42,10 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
 )
 
 export const DELETE = withAuth<{ id: string }>(
-  async ({ db, env, params }) => {
-    const { deleted, r2Keys } = await deleteOptimierung(db, params.id)
-    if (!deleted) {
-      return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 500 })
-    }
+  async ({ db, env, params, tenant }) => {
+    const { deleted, r2Keys } = await deleteOptimierung(db, tenant.id, params.id)
+    // Unbekannt oder anderes Team
+    if (!deleted) throw new ApiError(404, 'not_found')
     if (r2Keys.length > 0) {
       const bucket = await getCampingPhotosR2(env)
       if (bucket) {

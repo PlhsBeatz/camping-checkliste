@@ -8,13 +8,13 @@ import { z } from 'zod'
 const idsQuery = z.object({ ids: z.string().max(20_000).optional() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const idsParam = query.ids
     if (!idsParam?.trim()) {
       return NextResponse.json({ success: true, data: {} })
     }
     const ids = idsParam.split(',').map((s) => s.trim()).filter(Boolean)
-    const map = await getFaelligkeitCountByTransportIds(db, ids)
+    const map = await getFaelligkeitCountByTransportIds(db, tenant.id, ids)
     const data: Record<string, number> = {}
     map.forEach((v, k) => {
       data[k] = v

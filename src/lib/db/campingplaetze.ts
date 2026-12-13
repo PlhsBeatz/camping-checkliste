@@ -3,7 +3,7 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
-import { recalculateAllOptimierungFaelligkeiten } from './optimierungen'
+import { recalculateOptimierungFaelligkeitenFuerUrlaub } from './optimierungen'
 import type { Campingplatz, CampingplatzFoto, CampingplatzTyp, VacationCampingStay } from './types'
 
 function mapCampingplatzRow(row: Record<string, unknown>): Campingplatz {
@@ -1091,5 +1091,5 @@ export async function deriveAndPersistVacationDates(
     .bind(minStart, maxEnd, vacationId)
     .run()
 
-  await recalculateAllOptimierungFaelligkeiten(db)
+  await recalculateOptimierungFaelligkeitenFuerUrlaub(db, vacationId)
 }

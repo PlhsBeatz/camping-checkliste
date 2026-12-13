@@ -11,7 +11,8 @@ export async function GET(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const data = await getWartungStatusForIntegration(db)
+    // Team des Tokens (#403)
+    const data = await getWartungStatusForIntegration(db, auth.mandantId)
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {
     return serverError(error, 'GET /api/integrations/wartung-status')

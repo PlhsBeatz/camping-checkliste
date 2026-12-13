@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getFaelligkeiten, createFaelligkeit } from '@/lib/db/wartung'
+import { getFaelligkeiten, createFaelligkeit, faelligkeitReferenzenImTeam } from '@/lib/db/wartung'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
@@ -30,11 +30,11 @@ const listQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const { equipmentId, transportId } = query
     const includeArchived = query.includeArchived === '1'
 
-    const items = await getFaelligkeiten(db, {
+    const items = await getFaelligkeiten(db, tenant.id, {
       includeArchived,
       equipmentId: equipmentId ?? undefined,
       transportId: transportId ?? undefined,
@@ -47,12 +47,17 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.name?.trim() || !body.typ) {
       return NextResponse.json({ error: 'Name und Typ erforderlich' }, { status: 400 })
     }
 
-    const item = await createFaelligkeit(db, {
+    // Ausrüstung/Fahrzeug eines anderen Teams verhält sich wie eine unbekannte ID (#403)
+    if (!(await faelligkeitReferenzenImTeam(db, tenant.id, body))) {
+      throw new ApiError(404, 'not_found', 'Gegenstand oder Fahrzeug nicht gefunden')
+    }
+
+    const item = await createFaelligkeit(db, tenant.id, {
       name: body.name.trim(),
       kategorie: body.kategorie,
       typ: body.typ,

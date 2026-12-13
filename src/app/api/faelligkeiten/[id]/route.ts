@@ -25,8 +25,8 @@ const updateSchema = z.object({
 })
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const item = await getFaelligkeit(db, params.id)
+  async ({ db, params, tenant }) => {
+    const item = await getFaelligkeit(db, tenant.id, params.id)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -36,8 +36,8 @@ export const GET = withAuth<{ id: string }>(
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
-  async ({ db, body, params }) => {
-    const item = await updateFaelligkeit(db, params.id, body)
+  async ({ db, body, params, tenant }) => {
+    const item = await updateFaelligkeit(db, tenant.id, params.id, body)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden oder Update fehlgeschlagen' }, { status: 404 })
     }
@@ -47,8 +47,8 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
 )
 
 export const DELETE = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const ok = await deleteFaelligkeit(db, params.id)
+  async ({ db, params, tenant }) => {
+    const ok = await deleteFaelligkeit(db, tenant.id, params.id)
     if (!ok) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }

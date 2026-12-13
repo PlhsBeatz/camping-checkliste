@@ -16,7 +16,7 @@ const createSchema = z.object({
 const reorderSchema = z.object({ orderedIds: zIdList(1000).nullish() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     let statusFilter: z.infer<typeof zOptimierungStatus> | undefined
     if (query.status) {
       const parsed = zOptimierungStatus.safeParse(query.status)
@@ -26,20 +26,20 @@ export const GET = withAuth(
       statusFilter = parsed.data
     }
     // Fälligkeit wird bei Urlaubs-Änderungen und im Daily-Cron neu berechnet – nicht bei jedem Lesen
-    const data = await getOptimierungen(db, statusFilter)
+    const data = await getOptimierungen(db, tenant.id, statusFilter)
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/optimierungen', query: listQuery, permission: requireReadOptimierung }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const titel = body.titel ?? ''
     if (!titel) {
       return NextResponse.json({ error: 'titel ist erforderlich' }, { status: 400 })
     }
 
-    const id = await createOptimierung(db, {
+    const id = await createOptimierung(db, tenant.id, {
       id: body.id || undefined,
       titel,
       notiz: body.notiz ?? null,
@@ -62,12 +62,12 @@ export const POST = withAuth(
 
 /** Reihenfolge der Optimierungen */
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const orderedIds = body.orderedIds
     if (!orderedIds || orderedIds.length === 0) {
       return NextResponse.json({ error: 'orderedIds (string[]) erforderlich' }, { status: 400 })
     }
-    const ok = await reorderOptimierungen(db, orderedIds)
+    const ok = await reorderOptimierungen(db, tenant.id, orderedIds)
     if (!ok) {
       return NextResponse.json({ error: 'Sortierung fehlgeschlagen' }, { status: 500 })
     }

@@ -48,7 +48,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const titel = body.titel || body.title || ''
     const startdatum = body.startdatum || body.startDate || ''
     const enddatum = body.enddatum || body.endDate || ''
@@ -70,7 +70,7 @@ export const POST = withAuth(
     })
     if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht angelegt werden')
 
-    await recalculateAllOptimierungFaelligkeiten(db)
+    await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
     await refreshAllIcalCachesSafe(db, 'ical after vacation create')
 
     return NextResponse.json({ success: true, data: vacation }, { status: 201 })
@@ -79,12 +79,12 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { id, ...updates } = body
     const vacation = await updateVacation(db, id, updates)
     if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht aktualisiert werden')
 
-    await recalculateAllOptimierungFaelligkeiten(db)
+    await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
     await notifyIntegrationChange(cfEnv, id)
@@ -96,11 +96,11 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const success = await deleteVacation(db, query.id)
     if (!success) throw new ApiError(400, 'validation', 'Urlaub konnte nicht gelöscht werden')
 
-    await recalculateAllOptimierungFaelligkeiten(db)
+    await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
     await refreshAllIcalCachesSafe(db, 'ical after vacation delete')
 
     return NextResponse.json({ success: true })

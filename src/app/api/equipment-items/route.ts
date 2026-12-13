@@ -171,7 +171,7 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const {
       id,
       was,
@@ -231,7 +231,7 @@ export const PUT = withAuth(
       item.status === 'Ausgemustert' &&
       (wartung_disposition === 'keep' || wartung_disposition === 'archive')
     ) {
-      const ok = await applyEquipmentFaelligkeitDisposition(db, id, wartung_disposition)
+      const ok = await applyEquipmentFaelligkeitDisposition(db, tenant.id, id, wartung_disposition)
       if (!ok) {
         return NextResponse.json(
           { error: 'Gegenstand gespeichert, Fälligkeiten konnten nicht angepasst werden' },

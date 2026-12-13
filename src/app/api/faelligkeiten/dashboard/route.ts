@@ -4,8 +4,8 @@ import { requireReadWartung } from '@/lib/api-auth'
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const data = await getFaelligkeitDashboard(db)
+  async ({ db, tenant }) => {
+    const data = await getFaelligkeitDashboard(db, tenant.id)
     const res = NextResponse.json({ success: true, data })
     res.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=120')
     return res

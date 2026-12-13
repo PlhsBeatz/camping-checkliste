@@ -483,7 +483,8 @@ export async function isTransportVehicleInUse(
          ) OR EXISTS (
            SELECT 1 FROM urlaub_mitreisende WHERE transport_id = ?
          ) OR EXISTS (
-           SELECT 1 FROM faelligkeiten WHERE transport_id = ?
+           SELECT 1 FROM faelligkeiten f WHERE f.transport_id = ?
+             AND f.mandant_id = (SELECT t.mandant_id FROM transportmittel t WHERE t.id = f.transport_id)
          ) OR EXISTS (
            SELECT 1 FROM verbrauch_messungen WHERE transport_id = ?
          ) OR EXISTS (
