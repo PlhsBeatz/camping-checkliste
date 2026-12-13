@@ -26,21 +26,21 @@ const createSchema = z.object({
 const listQuery = z.object({ active: z.string().max(5).optional() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const onlyActive = query.active === '1'
-    const items = await getVerbrauchMedien(db, { onlyActive })
+    const items = await getVerbrauchMedien(db, tenant.id, { onlyActive })
     return NextResponse.json({ success: true, data: items })
   },
   { route: 'GET /api/verbrauch-medien', query: listQuery, permission: requireReadWartung }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (body.schluessel) {
       if (!isKnownKatalogSchluessel(body.schluessel)) {
         return NextResponse.json({ error: 'Unbekannter Katalog-Schlüssel' }, { status: 400 })
       }
-      const item = await activateVerbrauchMediumFromKatalog(db, body.schluessel)
+      const item = await activateVerbrauchMediumFromKatalog(db, tenant.id, body.schluessel)
       if (!item) {
         return NextResponse.json({ error: 'Medium konnte nicht aktiviert werden' }, { status: 500 })
       }
@@ -54,7 +54,7 @@ export const POST = withAuth(
       )
     }
 
-    const item = await createCustomVerbrauchMedium(db, {
+    const item = await createCustomVerbrauchMedium(db, tenant.id, {
       name: body.name,
       einheit: body.einheit?.trim() || 'kg',
       messmodus: body.messmodus,

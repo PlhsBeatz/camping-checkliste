@@ -81,6 +81,8 @@ function latFromClimateHints(
 async function buildVerbrauchReichweiteItems(
   db: D1Database,
   opts: {
+    /** Aktives Team (#403) */
+    mandantId: string
     vacation: Vacation
     packingGegenstandIds: Set<string>
     campingStays: VacationCampingStay[]
@@ -90,8 +92,8 @@ async function buildVerbrauchReichweiteItems(
   }
 ): Promise<AttentionFeedInput['verbrauchReichweiteItems']> {
   const [medien, links] = await Promise.all([
-    getVerbrauchMedien(db, { onlyActive: true }),
-    getVerbrauchMedienAusruestungLinks(db),
+    getVerbrauchMedien(db, opts.mandantId, { onlyActive: true }),
+    getVerbrauchMedienAusruestungLinks(db, opts.mandantId),
   ])
   if (medien.length === 0 || links.length === 0) return []
 
@@ -101,7 +103,7 @@ async function buildVerbrauchReichweiteItems(
   if (relevantMedien.length === 0) return []
 
   const sinceYmd = verbrauchUebersichtCutoffYmd()
-  const messungen = await getVerbrauchMessungenForReichweite(db, {
+  const messungen = await getVerbrauchMessungenForReichweite(db, opts.mandantId, {
     sinceYmd,
     includeUrlaubId: opts.vacation.id,
   })
@@ -378,6 +380,7 @@ export async function loadAttentionFeedInput(
         : []
 
       verbrauchReichweiteItems = await buildVerbrauchReichweiteItems(db, {
+        mandantId: opts.mandantId,
         vacation: reichweiteVacation,
         packingGegenstandIds: packingIds,
         campingStays: reichweiteStays,

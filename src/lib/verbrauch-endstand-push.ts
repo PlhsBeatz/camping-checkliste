@@ -16,33 +16,21 @@ import {
   isFirstDayHomeAfterVacation,
 } from '@/lib/verbrauch-endstand'
 
-async function listUsersWithVerbrauchEndstandPush(db: D1Database): Promise<string[]> {
-  try {
-    const res = await db
-      .prepare(
-        `SELECT u.id AS id
-         FROM users u
-         WHERE u.push_notifications_enabled = 1
-           AND COALESCE(u.push_verbrauch_endstand, 1) != 0
-           AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
-      )
-      .all<{ id: string }>()
-    return (res.results || []).map((r) => r.id)
-  } catch {
-    try {
-      const res = await db
-        .prepare(
-          `SELECT u.id AS id
-           FROM users u
-           WHERE u.push_notifications_enabled = 1
-             AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
-        )
-        .all<{ id: string }>()
-      return (res.results || []).map((r) => r.id)
-    } catch {
-      return []
-    }
-  }
+/** Empfänger: Mitglieder des Teams, dem der Urlaub gehört, mit Endstand-Push und Abo (#403/#408) */
+async function listUsersWithVerbrauchEndstandPush(db: D1Database, urlaubId: string): Promise<string[]> {
+  const res = await db
+    .prepare(
+      `SELECT u.id AS id
+       FROM users u
+       JOIN mandant_mitglieder mm ON mm.user_id = u.id
+       JOIN urlaube ur ON ur.id = ? AND ur.mandant_id = mm.mandant_id
+       WHERE u.push_notifications_enabled = 1
+         AND COALESCE(u.push_verbrauch_endstand, 1) != 0
+         AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id)`
+    )
+    .bind(urlaubId)
+    .all<{ id: string }>()
+  return (res.results || []).map((r) => r.id)
 }
 
 export type VerbrauchEndstandNotifyResult = {
@@ -86,7 +74,7 @@ export async function notifyVerbrauchEndstandForVacation(
 
   const recipients = opts.userId
     ? [opts.userId]
-    : await listUsersWithVerbrauchEndstandPush(db)
+    : await listUsersWithVerbrauchEndstandPush(db, opts.urlaubId)
 
   let pushes = 0
   for (const userId of recipients) {

@@ -3,9 +3,10 @@ import {
   getVerbrauchMessung,
   updateVerbrauchMessung,
   deleteVerbrauchMessung,
+  verbrauchReferenzenImTeam,
 } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -23,8 +24,8 @@ const updateSchema = z.object({
 })
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const item = await getVerbrauchMessung(db, params.id)
+  async ({ db, params, tenant }) => {
+    const item = await getVerbrauchMessung(db, tenant.id, params.id)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -34,8 +35,13 @@ export const GET = withAuth<{ id: string }>(
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
-  async ({ db, body, params }) => {
-    const item = await updateVerbrauchMessung(db, params.id, body)
+  async ({ db, body, params, tenant }) => {
+    // Urlaub, Gegenstand oder Fahrzeug eines anderen Teams verhalten sich wie unbekannte IDs (#403)
+    if (!(await verbrauchReferenzenImTeam(db, tenant.id, body))) {
+      throw new ApiError(404, 'not_found', 'Urlaub, Gegenstand oder Fahrzeug nicht gefunden')
+    }
+
+    const item = await updateVerbrauchMessung(db, tenant.id, params.id, body)
     if (!item) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -45,8 +51,8 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
 )
 
 export const DELETE = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const ok = await deleteVerbrauchMessung(db, params.id)
+  async ({ db, params, tenant }) => {
+    const ok = await deleteVerbrauchMessung(db, tenant.id, params.id)
     if (!ok) {
       return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
     }
