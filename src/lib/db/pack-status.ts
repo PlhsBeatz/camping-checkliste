@@ -101,10 +101,10 @@ export async function getPackStatus(
         .prepare(
           `SELECT transport_id, COALESCE(SUM(einzelgewicht * COALESCE(standard_anzahl, 1)), 0) as s
            FROM ausruestungsgegenstaende
-           WHERE status = 'Fest Installiert' AND transport_id IN (${placeholders})
+           WHERE mandant_id = ? AND status = 'Fest Installiert' AND transport_id IN (${placeholders})
            GROUP BY transport_id`
         )
-        .bind(...transportIds)
+        .bind(mandantId, ...transportIds)
         .all<{ transport_id: string; s: number }>()
       for (const r of equipAll.results || []) {
         const entry = festSums.get(r.transport_id)

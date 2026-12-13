@@ -15,15 +15,15 @@ const updateSchema = z.object({ id: zOptId.nullish().transform(legacyNull), tite
 const idQuery = z.object({ id: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const data = await getTagKategorien(db)
+  async ({ db, tenant }) => {
+    const data = await getTagKategorien(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/tag-kategorien' }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { titel, reihenfolge } = body
 
     if (!titel?.trim()) {
@@ -31,7 +31,7 @@ export const POST = withAuth(
     }
 
     const r = reihenfolge ?? 0
-    const id = await createTagKategorie(db, titel.trim(), r)
+    const id = await createTagKategorie(db, tenant.id, titel.trim(), r)
     if (!id) {
       return NextResponse.json({ error: 'Erstellen fehlgeschlagen' }, { status: 400 })
     }
@@ -41,14 +41,14 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { id, titel, reihenfolge } = body
 
     if (!id || titel === undefined || titel === '' || reihenfolge === undefined) {
       return NextResponse.json({ error: 'id, titel und reihenfolge sind erforderlich' }, { status: 400 })
     }
 
-    const success = await updateTagKategorie(db, id, titel, reihenfolge)
+    const success = await updateTagKategorie(db, tenant.id, id, titel, reihenfolge)
     if (!success) {
       return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 400 })
     }
@@ -58,12 +58,12 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
     if (!id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
-    const success = await deleteTagKategorie(db, id)
+    const success = await deleteTagKategorie(db, tenant.id, id)
     if (!success) {
       return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 400 })
     }

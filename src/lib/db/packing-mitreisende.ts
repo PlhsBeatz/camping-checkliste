@@ -281,13 +281,13 @@ export async function restorePackingItemFromSnapshot(
           `INSERT INTO packlisten_eintraege_temporaer
            (id, packliste_id, was, kategorie_id, anzahl, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch,
             bemerkung, transport_id, einzelgewicht, pauschal_gruppen_modus, verantwortliche_gruppe_id, mandant_id)
-           SELECT ?, p.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
-           FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
+           SELECT ?, p.id, ?, k.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
+           FROM packlisten p JOIN kategorien k ON k.id = ? AND k.mandant_id = p.mandant_id
+           WHERE p.id = ? AND p.mandant_id = ?`
         )
         .bind(
           snapshot.id,
           was,
-          kategorieId,
           snapshot.anzahl,
           gepackt,
           gepacktVorgemerkt,
@@ -297,6 +297,7 @@ export async function restorePackingItemFromSnapshot(
           snapshot.einzelgewicht ?? null,
           modus,
           snapshot.verantwortliche_gruppe_id ?? null,
+          kategorieId,
           packlisteId,
           mandantId
         )
@@ -310,12 +311,12 @@ export async function restorePackingItemFromSnapshot(
           `INSERT INTO packlisten_eintraege
            (id, packliste_id, gegenstand_id, anzahl, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch,
             bemerkung, transport_id, einzelgewicht_override, pauschal_gruppen_modus, verantwortliche_gruppe_id, mandant_id)
-           SELECT ?, p.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
-           FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
+           SELECT ?, p.id, a.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
+           FROM packlisten p JOIN ausruestungsgegenstaende a ON a.id = ? AND a.mandant_id = p.mandant_id
+           WHERE p.id = ? AND p.mandant_id = ?`
         )
         .bind(
           snapshot.id,
-          snapshot.gegenstand_id,
           snapshot.anzahl,
           gepackt,
           gepacktVorgemerkt,
@@ -325,6 +326,7 @@ export async function restorePackingItemFromSnapshot(
           snapshot.einzelgewicht_override ?? null,
           modus,
           snapshot.verantwortliche_gruppe_id ?? null,
+          snapshot.gegenstand_id,
           packlisteId,
           mandantId
         )

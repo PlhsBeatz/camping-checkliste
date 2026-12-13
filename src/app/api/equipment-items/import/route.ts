@@ -58,8 +58,8 @@ const importSchema = z
 
 /** GET /api/equipment-items/import – letzte Importe (für „Rückgängig“), nur Admins */
 export const GET = withAuth(
-  async ({ db }) => {
-    const data = await listImports(db)
+  async ({ db, tenant }) => {
+    const data = await listImports(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/equipment-items/import', role: 'admin' }

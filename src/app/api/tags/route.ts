@@ -25,8 +25,8 @@ const updateSchema = z.object({
 const idQuery = z.object({ id: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const tags = await getTags(db)
+  async ({ db, tenant }) => {
+    const tags = await getTags(db, tenant.id)
 
     return NextResponse.json({ success: true, data: tags })
   },
@@ -34,7 +34,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!titel || !tagKategorieId) {
@@ -42,7 +42,7 @@ export const POST = withAuth(
     }
 
     const r = reihenfolge ?? 0
-    const id = await createTag(db, titel, tagKategorieId, r, farbe, icon, beschreibung)
+    const id = await createTag(db, tenant.id, titel, tagKategorieId, r, farbe, icon, beschreibung)
 
     if (!id) {
       return NextResponse.json({ error: 'Failed to create tag' }, { status: 400 })
@@ -54,14 +54,14 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const { id, titel, tag_kategorie_id: tagKategorieId, reihenfolge, farbe, icon, beschreibung } = body
 
     if (!id || !titel || !tagKategorieId || reihenfolge === undefined) {
       return NextResponse.json({ error: 'id, titel, tag_kategorie_id und reihenfolge sind erforderlich' }, { status: 400 })
     }
 
-    const success = await updateTag(db, id, titel, tagKategorieId, reihenfolge, farbe, icon, beschreibung)
+    const success = await updateTag(db, tenant.id, id, titel, tagKategorieId, reihenfolge, farbe, icon, beschreibung)
 
     if (!success) {
       return NextResponse.json({ error: 'Failed to update tag' }, { status: 400 })
@@ -73,14 +73,14 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
 
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
-    const success = await deleteTag(db, id)
+    const success = await deleteTag(db, tenant.id, id)
 
     if (!success) {
       return NextResponse.json({ error: 'Failed to delete tag' }, { status: 400 })

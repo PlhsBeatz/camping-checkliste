@@ -942,14 +942,16 @@ export async function addPackingItem(
       transportId
     )
     const id = crypto.randomUUID()
-    // Eintrag erbt das Team der Packliste; fremde Packliste → nichts angelegt
+    // Eintrag erbt das Team der Packliste; fremde Packliste oder fremder Gegenstand → nichts angelegt
     const r = await db
       .prepare(
         `INSERT INTO packlisten_eintraege
          (id, packliste_id, gegenstand_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus, mandant_id)
-         SELECT ?, p.id, ?, ?, ?, ?, ?, p.mandant_id FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
+         SELECT ?, p.id, a.id, ?, ?, ?, ?, p.mandant_id
+         FROM packlisten p JOIN ausruestungsgegenstaende a ON a.id = ? AND a.mandant_id = p.mandant_id
+         WHERE p.id = ? AND p.mandant_id = ?`
       )
-      .bind(id, gegenstandId, anzahl, bemerkung || null, resolvedTransportId, pauschalGruppenModus, packlisteId, mandantId)
+      .bind(id, anzahl, bemerkung || null, resolvedTransportId, pauschalGruppenModus, gegenstandId, packlisteId, mandantId)
       .run()
     if ((r.meta?.changes ?? 0) === 0) return null
 
@@ -1003,9 +1005,11 @@ export async function addTemporaryPackingItem(
       .prepare(
         `INSERT INTO packlisten_eintraege_temporaer
          (id, packliste_id, was, kategorie_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus, mandant_id)
-         SELECT ?, p.id, ?, ?, ?, ?, ?, ?, p.mandant_id FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
+         SELECT ?, p.id, ?, k.id, ?, ?, ?, ?, p.mandant_id
+         FROM packlisten p JOIN kategorien k ON k.id = ? AND k.mandant_id = p.mandant_id
+         WHERE p.id = ? AND p.mandant_id = ?`
       )
-      .bind(id, was.trim(), kategorieId, anzahl, bemerkung || null, resolvedTransportId, modus, packlisteId, mandantId)
+      .bind(id, was.trim(), anzahl, bemerkung || null, resolvedTransportId, modus, kategorieId, packlisteId, mandantId)
       .run()
     if ((r.meta?.changes ?? 0) === 0) return null
     // optionale Mitreisende-Zuordnung für temporäre Einträge
@@ -1239,13 +1243,21 @@ export async function addPackingItemsBatch(
     .bind(packlisteId, mandantId)
     .first<{ urlaub_id: string }>()
   if (!vacationRow) return items.map((item) => ({ success: false, gegenstandId: item.gegenstandId }))
+  // Nur Gegenstände des Teams
+  const gegenstaendeRes = await db
+    .prepare(
+      'SELECT id FROM ausruestungsgegenstaende WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))'
+    )
+    .bind(mandantId, JSON.stringify([...new Set(items.map((i) => i.gegenstandId).filter(Boolean))]))
+    .all<{ id: string }>()
+  const gegenstaendeImTeam = new Set((gegenstaendeRes.results ?? []).map((r) => r.id))
   const vacationIds = await getVacationTransportIds(db, mandantId, vacationRow.urlaub_id)
   const vehicles = vacationIds.length > 0 ? await getTransportVehicles(db, mandantId) : []
 
 
   items.forEach((item, itemIndex) => {
-    if (!item.gegenstandId) {
-      results.push({ success: false })
+    if (!item.gegenstandId || !gegenstaendeImTeam.has(item.gegenstandId)) {
+      results.push({ success: false, gegenstandId: item.gegenstandId || undefined })
       return
     }
     const id = crypto.randomUUID()

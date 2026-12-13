@@ -186,8 +186,8 @@ export const PUT = withAuth(
         return NextResponse.json({ error: 'gegenstandId ist erforderlich' }, { status: 400 })
       }
       const eqRow = await db
-        .prepare('SELECT id FROM ausruestungsgegenstaende WHERE id = ? LIMIT 1')
-        .bind(nextId)
+        .prepare('SELECT id FROM ausruestungsgegenstaende WHERE id = ? AND mandant_id = ? LIMIT 1')
+        .bind(nextId, tenant.id)
         .first()
       if (!eqRow) {
         return NextResponse.json({ error: 'Ersatz wurde in der Ausrüstung nicht gefunden' }, { status: 404 })
@@ -225,7 +225,10 @@ export const PUT = withAuth(
       if (!kid) {
         return NextResponse.json({ error: 'Kategorie ist erforderlich' }, { status: 400 })
       }
-      const katRow = await db.prepare('SELECT 1 as ok FROM kategorien WHERE id = ? LIMIT 1').bind(kid).first()
+      const katRow = await db
+        .prepare('SELECT 1 as ok FROM kategorien WHERE id = ? AND mandant_id = ? LIMIT 1')
+        .bind(kid, tenant.id)
+        .first()
       if (!katRow) {
         return NextResponse.json({ error: 'Ungültige Kategorie' }, { status: 400 })
       }

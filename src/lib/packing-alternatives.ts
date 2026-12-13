@@ -84,37 +84,36 @@ function mapItemRows(rows: ItemRow[] | undefined): Map<string, AlternativeItem[]
   return byGroup
 }
 
+/**
+ * Alternativ-Gruppen gehören einem Team (#403). `mandantId = null` liest bewusst alle Teams
+ * (nur `listAlternativeGroupsAlleTeams` für die teamübergreifenden Packmuster).
+ */
 const ITEMS_SQL = `SELECT i.gruppe_id, i.gegenstand_id, ag.was, i.option_index
            FROM ausruestung_alternativgruppe_items i
-           JOIN ausruestungsgegenstaende ag ON ag.id = i.gegenstand_id`
-const ITEMS_SQL_LEGACY = `SELECT i.gruppe_id, i.gegenstand_id, ag.was
-           FROM ausruestung_alternativgruppe_items i
-           JOIN ausruestungsgegenstaende ag ON ag.id = i.gegenstand_id`
+           JOIN ausruestungsgegenstaende ag ON ag.id = i.gegenstand_id AND ag.mandant_id = i.mandant_id`
 
 async function loadAlternativeItems(
   db: D1Database,
+  mandantId: string | null,
   gruppeId?: string
 ): Promise<Map<string, AlternativeItem[]>> {
-  const where = gruppeId ? ' WHERE i.gruppe_id = ?' : ''
-  try {
-    const itemRes = gruppeId
-      ? await db.prepare(`${ITEMS_SQL}${where}`).bind(gruppeId).all<ItemRow>()
-      : await db.prepare(ITEMS_SQL).all<ItemRow>()
-    return mapItemRows(itemRes.results)
-  } catch {
-    const itemRes = gruppeId
-      ? await db.prepare(`${ITEMS_SQL_LEGACY}${where}`).bind(gruppeId).all<ItemRow>()
-      : await db.prepare(ITEMS_SQL_LEGACY).all<ItemRow>()
-    return mapItemRows(itemRes.results)
-  }
+  const teamWhere = mandantId ? 'i.mandant_id = ?' : 'i.mandant_id IS NOT NULL'
+  const where = gruppeId ? ` WHERE ${teamWhere} AND i.gruppe_id = ?` : ` WHERE ${teamWhere}`
+  const binds = [...(mandantId ? [mandantId] : []), ...(gruppeId ? [gruppeId] : [])]
+  const itemRes = await db.prepare(`${ITEMS_SQL}${where}`).bind(...binds).all<ItemRow>()
+  return mapItemRows(itemRes.results)
 }
 
-export async function listAlternativeGroups(db: D1Database): Promise<AlternativeGroup[]> {
+async function listGroups(db: D1Database, mandantId: string | null): Promise<AlternativeGroup[]> {
   try {
     const groups = await db
-      .prepare('SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen')
+      .prepare(
+        `SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen
+         WHERE ${mandantId ? 'mandant_id = ?' : 'mandant_id IS NOT NULL'}`
+      )
+      .bind(...(mandantId ? [mandantId] : []))
       .all<GroupRow>()
-    const byGroup = await loadAlternativeItems(db)
+    const byGroup = await loadAlternativeItems(db, mandantId)
     return (groups.results || []).map((g) => mapGroup(g, byGroup.get(g.id) ?? []))
   } catch (error) {
     console.error('listAlternativeGroups:', error)
@@ -122,16 +121,26 @@ export async function listAlternativeGroups(db: D1Database): Promise<Alternative
   }
 }
 
+export async function listAlternativeGroups(db: D1Database, mandantId: string): Promise<AlternativeGroup[]> {
+  return listGroups(db, mandantId)
+}
+
+/** Alle Teams – nur für die teamübergreifenden Packmuster (#403, bis zum eigenen Schritt) */
+export async function listAlternativeGroupsAlleTeams(db: D1Database): Promise<AlternativeGroup[]> {
+  return listGroups(db, null)
+}
+
 export async function getAlternativeGroupById(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<AlternativeGroup | null> {
   const g = await db
-    .prepare('SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen WHERE id = ?')
-    .bind(id)
+    .prepare('SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
     .first<GroupRow>()
   if (!g) return null
-  const byGroup = await loadAlternativeItems(db, id)
+  const byGroup = await loadAlternativeItems(db, mandantId, id)
   return mapGroup(g, byGroup.get(id) ?? [])
 }
 
@@ -150,19 +159,29 @@ export function normalizeXorOptions(input: string[] | string[][]): string[][] {
 
 export async function createAlternativeGroup(
   db: D1Database,
+  mandantId: string,
   input: string[] | string[][],
   titel?: string | null
 ): Promise<AlternativeGroup | null> {
   const options = normalizeXorOptions(input)
   const allIds = options.flat()
   if (options.length < 2 || allIds.length < 2) return null
+  // Alle Gegenstände müssen zum Team gehören – sonst keine Gruppe
+  const vorhanden = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT id) AS n FROM ausruestungsgegenstaende
+       WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))`
+    )
+    .bind(mandantId, JSON.stringify([...new Set(allIds)]))
+    .first<{ n: number }>()
+  if (Number(vorhanden?.n ?? 0) !== new Set(allIds).size) return null
   const id = crypto.randomUUID()
   const statements = [
     db
       .prepare(
-        `INSERT INTO ausruestung_alternativgruppen (id, titel, genau_eines) VALUES (?, ?, 1)`
+        `INSERT INTO ausruestung_alternativgruppen (id, titel, genau_eines, mandant_id) VALUES (?, ?, 1, ?)`
       )
-      .bind(id, titel ?? null),
+      .bind(id, titel ?? null, mandantId),
   ]
   for (let i = 0; i < options.length; i++) {
     const optionIds = options[i]
@@ -172,14 +191,14 @@ export async function createAlternativeGroup(
         db
           .prepare(
             `INSERT OR IGNORE INTO ausruestung_alternativgruppe_items
-             (gruppe_id, gegenstand_id, option_index) VALUES (?, ?, ?)`
+             (gruppe_id, gegenstand_id, option_index, mandant_id) VALUES (?, ?, ?, ?)`
           )
-          .bind(id, gid, i)
+          .bind(id, gid, i, mandantId)
       )
     }
   }
   await db.batch(statements)
-  const created = await getAlternativeGroupById(db, id)
+  const created = await getAlternativeGroupById(db, mandantId, id)
   if (created) return created
   const items: AlternativeItem[] = options.flatMap((optionIds, option_index) =>
     (optionIds ?? []).map((gegenstand_id) => ({
@@ -207,9 +226,11 @@ export async function deleteAlternativeGroup(
   }
   const [, groupRes] = await db.batch([
     db
-      .prepare('DELETE FROM ausruestung_alternativgruppe_items WHERE gruppe_id = ?')
-      .bind(groupId),
-    db.prepare('DELETE FROM ausruestung_alternativgruppen WHERE id = ?').bind(groupId),
+      .prepare('DELETE FROM ausruestung_alternativgruppe_items WHERE gruppe_id = ? AND mandant_id = ?')
+      .bind(groupId, mandantId),
+    db
+      .prepare('DELETE FROM ausruestung_alternativgruppen WHERE id = ? AND mandant_id = ?')
+      .bind(groupId, mandantId),
   ])
   return (groupRes?.meta?.changes ?? 0) > 0
 }

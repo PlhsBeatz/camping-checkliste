@@ -28,7 +28,7 @@ async function ignoredIdsForVacation(
   if (!packlisteId) return []
 
   const [groups, items] = await Promise.all([
-    listAlternativeGroups(db),
+    listAlternativeGroups(db, mandantId),
     getPackingItems(db, mandantId, vacationId),
   ])
   const packedIds = items.map((i) => i.gegenstand_id).filter((id): id is string => !!id)
