@@ -80,9 +80,9 @@ export async function POST(request: NextRequest) {
       mitreisenderId: invitation.mitreisender_id,
     })
     if (imBestand) {
-      await updateMitreisenderUserId(db, invitation.mitreisender_id, userId)
+      await updateMitreisenderUserId(db, invitation.mandant_id, invitation.mitreisender_id, userId)
     }
-    await acceptInvitation(db, invitation.id)
+    await acceptInvitation(db, invitation.mandant_id, invitation.id)
 
     const jwt = await createToken({ id: userId, email, mandantId: invitation.mandant_id })
 

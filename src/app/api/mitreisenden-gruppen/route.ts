@@ -24,21 +24,21 @@ const updateSchema = z.object({ ...gruppeFields, id: zOptId.nullish().transform(
 const idQuery = z.object({ id: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const gruppen = await getMitreisendenGruppen(db)
+  async ({ db, tenant }) => {
+    const gruppen = await getMitreisendenGruppen(db, tenant.id)
     return NextResponse.json({ success: true, data: gruppen })
   },
   { route: 'GET /api/mitreisenden-gruppen', role: 'admin' }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const name = body.name?.trim()
     if (!name) {
       return NextResponse.json({ success: false, error: 'Name ist erforderlich' }, { status: 400 })
     }
 
-    const id = await createMitreisendenGruppe(db, name, {
+    const id = await createMitreisendenGruppe(db, tenant.id, name, {
       urlaubStandardMitnehmen: body.urlaubStandardMitnehmen ?? body.urlaub_standard_mitnehmen ?? false,
       sortOrder: body.sortOrder ?? body.sort_order,
     })
@@ -51,14 +51,14 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
 
     const urlaubFlag = body.urlaubStandardMitnehmen ?? body.urlaub_standard_mitnehmen
     const sortOrder = body.sortOrder ?? body.sort_order
-    const success = await updateMitreisendenGruppe(db, body.id, {
+    const success = await updateMitreisendenGruppe(db, tenant.id, body.id, {
       name: body.name,
       urlaubStandardMitnehmen: urlaubFlag,
       sortOrder,
@@ -72,13 +72,13 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
 
-    const memberCount = await countMitreisendeInGruppe(db, id)
+    const memberCount = await countMitreisendeInGruppe(db, tenant.id, id)
     if (memberCount > 0) {
       return NextResponse.json(
         {
@@ -89,7 +89,7 @@ export const DELETE = withAuth(
       )
     }
 
-    const success = await deleteMitreisendenGruppe(db, id)
+    const success = await deleteMitreisendenGruppe(db, tenant.id, id)
     if (!success) {
       return NextResponse.json({ success: false, error: 'Haushalt konnte nicht gelöscht werden' }, { status: 400 })
     }

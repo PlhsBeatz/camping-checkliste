@@ -82,9 +82,11 @@ export async function ladeErlaubteAbsender(db: D1Database): Promise<string[]> {
 
 /** Login-Adressen der Konten, die Buchungsmails schicken dürfen – immer erlaubt */
 export async function ladeKontoAbsender(db: D1Database): Promise<string[]> {
-  // Rolle je Team (#402); bis #403 gibt es nur das Bestands-Team
+  // Rolle je Team (#402). Bewusst über alle Teams, bis der Buchungsimport sein Team kennt (#403)
   const res = await db
-    .prepare('SELECT u.email, mm.rolle FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id')
+    .prepare(
+      'SELECT u.email, mm.rolle FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id WHERE mm.mandant_id IS NOT NULL'
+    )
     .all<{ email: string; rolle: string }>()
   const adressen: string[] = []
   for (const u of res.results ?? []) {

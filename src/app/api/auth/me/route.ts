@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
     let gruppe_id: string | null = null
 
     if (mitreisenderId) {
-      permissions = await getMitreisendeBerechtigungen(db, mitreisenderId)
-      const stamm = await getMitreisenderStammdaten(db, mitreisenderId)
+      permissions = await getMitreisendeBerechtigungen(db, mitglied.mandantId, mitreisenderId)
+      const stamm = await getMitreisenderStammdaten(db, mitglied.mandantId, mitreisenderId)
       if (stamm) {
         personentyp = stamm.personentyp
         gruppe_id = stamm.gruppe_id

@@ -55,8 +55,8 @@ export async function buildUserContext(
   const mitreisenderId = mitgliedschaft.mitreisenderId
 
   if (mitreisenderId) {
-    permissions = await getMitreisendeBerechtigungen(db, mitreisenderId)
-    const stamm = await getMitreisenderStammdaten(db, mitreisenderId)
+    permissions = await getMitreisendeBerechtigungen(db, mitgliedschaft.mandantId, mitreisenderId)
+    const stamm = await getMitreisenderStammdaten(db, mitgliedschaft.mandantId, mitreisenderId)
     if (stamm) {
       personentyp = stamm.personentyp
       gruppeId = stamm.gruppe_id

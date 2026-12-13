@@ -40,8 +40,8 @@ export const GET = withAuth(
     const [transports, allVehicles, gruppeIds, mitreisende] = await Promise.all([
       getVacationTransports(db, tenant.id, vacationId),
       getTransportVehicles(db, tenant.id),
-      getTransportGruppeIdsForVacation(db, vacationId),
-      getMitreisendeForVacation(db, vacationId),
+      getTransportGruppeIdsForVacation(db, tenant.id, vacationId),
+      getMitreisendeForVacation(db, tenant.id, vacationId),
     ])
 
     const eligible = filterVehiclesByGruppeIds(allVehicles, gruppeIds)
@@ -82,7 +82,7 @@ export const PUT = withAuth(
 
     const [allVehicles, gruppeIds] = await Promise.all([
       getTransportVehicles(db, tenant.id),
-      getTransportGruppeIdsForVacation(db, vacationId),
+      getTransportGruppeIdsForVacation(db, tenant.id, vacationId),
     ])
     const eligible = filterVehiclesByGruppeIds(allVehicles, gruppeIds)
     const allowed = new Set(eligible.map((v) => v.id))
@@ -121,9 +121,9 @@ export const PUT = withAuth(
     }
 
     if (body.sitzTransportByMitreisender) {
-      const mitreisende = await getMitreisendeForVacation(db, vacationId)
+      const mitreisende = await getMitreisendeForVacation(db, tenant.id, vacationId)
       const ids = mitreisende.map((m) => m.id)
-      await setMitreisendeForVacation(db, vacationId, ids, body.sitzTransportByMitreisender)
+      await setMitreisendeForVacation(db, tenant.id, vacationId, ids, body.sitzTransportByMitreisender)
     }
 
     return NextResponse.json({

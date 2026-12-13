@@ -279,8 +279,8 @@ export async function createTransportVehicle(
   const n = normalizeTransportInput(input)
   const id = crypto.randomUUID()
   try {
-    // gruppeId bereits vom Caller geprüft → direkt nutzen; sonst Default-Haushalt
-    const gruppeId = n.gruppeId || (await resolveDefaultGruppeId(db, true))
+    // gruppeId bereits vom Caller geprüft → direkt nutzen; sonst Default-Haushalt des Teams
+    const gruppeId = n.gruppeId || (await resolveDefaultGruppeId(db, mandantId, true))
     try {
       await db
         .prepare(
@@ -386,7 +386,7 @@ export async function updateTransportVehicle(
       : nameOrInput
   const n = normalizeTransportInput(input)
   try {
-    const gruppeId = n.gruppeId || (await resolveDefaultGruppeId(db, true))
+    const gruppeId = n.gruppeId || (await resolveDefaultGruppeId(db, mandantId, true))
     try {
       const r = await db
         .prepare(
@@ -641,15 +641,16 @@ export async function getVacationTransports(
 /** Haushalt-IDs für Urlaubs-Transportfilter (Mitreisende oder Standard-Haushalte). */
 export async function getTransportGruppeIdsForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<string[]> {
-  const people = await getMitreisendeForVacation(db, vacationId)
+  const people = await getMitreisendeForVacation(db, mandantId, vacationId)
   const fromPeople = [
     ...new Set(people.map((m) => m.gruppe_id).filter((id): id is string => Boolean(id))),
   ]
   if (fromPeople.length > 0) return fromPeople
 
-  const groups = await getMitreisendenGruppen(db)
+  const groups = await getMitreisendenGruppen(db, mandantId)
   const standard = groups.filter((g) => g.urlaub_standard_mitnehmen).map((g) => g.id)
   if (standard.length > 0) return standard
   return groups.length > 0 && groups[0] ? [groups[0].id] : []
@@ -904,7 +905,7 @@ export async function ensureVacationTransportDefaults(
   const existing = await getVacationTransportIds(db, mandantId, vacationId)
   if (existing.length > 0) return existing
   const vehicles = await getTransportVehicles(db, mandantId)
-  const gruppeIds = await getTransportGruppeIdsForVacation(db, vacationId)
+  const gruppeIds = await getTransportGruppeIdsForVacation(db, mandantId, vacationId)
   const eligible = filterVehiclesByGruppeIds(vehicles, gruppeIds)
   const dateYmd = vacationActivityDate({ startdatum, abfahrtdatum })
   const ids = defaultTransportIdsForDate(eligible, dateYmd)

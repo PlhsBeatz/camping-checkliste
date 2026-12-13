@@ -51,7 +51,7 @@ function suggestionUrlaubId(s: SmartSuggestion): string | null {
  */
 async function visibleFor(
   db: D1Database,
-  userContext: { role: UserRole; mitreisenderId: string | null },
+  userContext: { role: UserRole; mitreisenderId: string | null; mandantId: string },
   items: SmartSuggestion[]
 ): Promise<SmartSuggestion[]> {
   if (canManageSuggestions(userContext)) return items
@@ -60,8 +60,8 @@ async function visibleFor(
   let eigene = new Set<string>()
   if (userContext.mitreisenderId) {
     const rows = await db
-      .prepare('SELECT urlaub_id FROM urlaub_mitreisende WHERE mitreisender_id = ?')
-      .bind(userContext.mitreisenderId)
+      .prepare('SELECT urlaub_id FROM urlaub_mitreisende WHERE mitreisender_id = ? AND mandant_id = ?')
+      .bind(userContext.mitreisenderId, userContext.mandantId)
       .all<{ urlaub_id: string }>()
     eigene = new Set((rows.results ?? []).map((r) => r.urlaub_id))
   }

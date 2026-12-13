@@ -126,13 +126,14 @@ function parseTransportBody(body: Record<string, unknown>): TransportVehicleInpu
  */
 async function validateGruppeIdForWrite(
   db: D1Database,
+  mandantId: string,
   parsed: TransportVehicleInput
 ): Promise<{ error: string } | null> {
   if (!parsed.gruppeId) {
-    if (await hasAnyMitreisendenGruppe(db)) return null
+    if (await hasAnyMitreisendenGruppe(db, mandantId)) return null
     return { error: 'Bitte zuerst unter Mitreisende einen Haushalt anlegen.' }
   }
-  if (!(await mitreisendenGruppeExists(db, parsed.gruppeId))) {
+  if (!(await mitreisendenGruppeExists(db, mandantId, parsed.gruppeId))) {
     return { error: 'Haushalt nicht gefunden' }
   }
   return null
@@ -167,7 +168,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
     }
 
-    const gruppeErr = await validateGruppeIdForWrite(db, parsed)
+    const gruppeErr = await validateGruppeIdForWrite(db, tenant.id, parsed)
     if (gruppeErr) {
       return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
     }
@@ -237,7 +238,7 @@ export const PUT = withAuth(
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
     }
 
-    const gruppeErr = await validateGruppeIdForWrite(db, parsed)
+    const gruppeErr = await validateGruppeIdForWrite(db, tenant.id, parsed)
     if (gruppeErr) {
       return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
     }

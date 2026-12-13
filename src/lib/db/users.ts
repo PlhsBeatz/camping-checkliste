@@ -469,15 +469,17 @@ export async function clearUserMustChangePassword(
   }
 }
 
+/** Alt-Spalte `mitreisende.user_id` (nur Bestands-Team, fällt am Ende von #403 weg) */
 export async function updateMitreisenderUserId(
   db: D1Database,
+  mandantId: string,
   mitreisenderId: string,
   userId: string | null
 ): Promise<boolean> {
   try {
     await db
-      .prepare('UPDATE mitreisende SET user_id = ?, updated_at = datetime(\'now\') WHERE id = ?')
-      .bind(userId, mitreisenderId)
+      .prepare('UPDATE mitreisende SET user_id = ?, updated_at = datetime(\'now\') WHERE id = ? AND mandant_id = ?')
+      .bind(userId, mitreisenderId, mandantId)
       .run()
     return true
   } catch (error) {
@@ -488,6 +490,10 @@ export async function updateMitreisenderUserId(
 
 // --- Auth: Einladungen ---
 
+/**
+ * Offene Einladung zum Token. Bewusst ohne aktives Team: Der Eingeladene hat noch keins, das Token ist
+ * das Geheimnis. Die Einladung trägt ihr Team (`mandant_id`), der Mitreisende muss dazu gehören.
+ */
 export async function getInvitationByToken(
   db: D1Database,
   token: string
@@ -496,7 +502,7 @@ export async function getInvitationByToken(
     .prepare(
       `SELECT e.*, m.name as mitreisender_name 
        FROM einladungen e 
-       JOIN mitreisende m ON e.mitreisender_id = m.id 
+       JOIN mitreisende m ON e.mitreisender_id = m.id AND m.mandant_id = e.mandant_id
        WHERE e.token = ? AND e.angenommen_am IS NULL`
     )
     .bind(token)
@@ -515,13 +521,15 @@ export async function createInvitation(
   try {
     const id = crypto.randomUUID()
     const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
-    await db
+    // Nur für Mitreisende des Teams
+    const r = await db
       .prepare(
-        'INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von) VALUES (?, ?, ?, ?, ?, ?)'
+        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von)
+         SELECT ?, ?, m.mandant_id, m.id, ?, ? FROM mitreisende m WHERE m.id = ? AND m.mandant_id = ?`
       )
-      .bind(id, token, mandantId, mitreisenderId, toLegacyInvitableRole(role), createdByUserId)
+      .bind(id, token, toLegacyInvitableRole(role), createdByUserId, mitreisenderId, mandantId)
       .run()
-    return { id, token }
+    return (r.meta?.changes ?? 0) > 0 ? { id, token } : null
   } catch (error) {
     console.error('Error creating invitation:', error)
     return null
@@ -530,14 +538,15 @@ export async function createInvitation(
 
 export async function acceptInvitation(
   db: D1Database,
+  mandantId: string,
   invitationId: string
 ): Promise<boolean> {
   try {
     await db
       .prepare(
-        'UPDATE einladungen SET angenommen_am = datetime(\'now\') WHERE id = ?'
+        'UPDATE einladungen SET angenommen_am = datetime(\'now\') WHERE id = ? AND mandant_id = ?'
       )
-      .bind(invitationId)
+      .bind(invitationId, mandantId)
       .run()
     return true
   } catch (error) {
@@ -550,33 +559,39 @@ export async function acceptInvitation(
 
 export async function getMitreisendeBerechtigungen(
   db: D1Database,
+  mandantId: string,
   mitreisenderId: string
 ): Promise<string[]> {
   const rows = await db
-    .prepare('SELECT berechtigung FROM mitreisende_berechtigungen WHERE mitreisender_id = ?')
-    .bind(mitreisenderId)
+    .prepare('SELECT berechtigung FROM mitreisende_berechtigungen WHERE mitreisender_id = ? AND mandant_id = ?')
+    .bind(mitreisenderId, mandantId)
     .all<{ berechtigung: string }>()
   return (rows.results || []).map(r => r.berechtigung)
 }
 
+/** Ersetzt die Rechte eines Mitreisenden des Teams; `null`, wenn er nicht zum Team gehört */
 export async function setMitreisendeBerechtigungen(
   db: D1Database,
+  mandantId: string,
   mitreisenderId: string,
   berechtigungen: string[]
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
-    await db
-      .prepare('DELETE FROM mitreisende_berechtigungen WHERE mitreisender_id = ?')
-      .bind(mitreisenderId)
-      .run()
-    for (const b of berechtigungen) {
-      await db
-        .prepare(
-          'INSERT INTO mitreisende_berechtigungen (mitreisender_id, berechtigung) VALUES (?, ?)'
-        )
-        .bind(mitreisenderId, b)
-        .run()
-    }
+    const mitreisender = await db
+      .prepare('SELECT id FROM mitreisende WHERE id = ? AND mandant_id = ?')
+      .bind(mitreisenderId, mandantId)
+      .first<{ id: string }>()
+    if (!mitreisender) return null
+    await db.batch([
+      db
+        .prepare('DELETE FROM mitreisende_berechtigungen WHERE mitreisender_id = ? AND mandant_id = ?')
+        .bind(mitreisenderId, mandantId),
+      ...[...new Set(berechtigungen)].map((b) =>
+        db
+          .prepare('INSERT INTO mitreisende_berechtigungen (mitreisender_id, berechtigung, mandant_id) VALUES (?, ?, ?)')
+          .bind(mitreisenderId, b, mandantId)
+      ),
+    ])
     return true
   } catch (error) {
     console.error('Error setting mitreisende berechtigungen:', error)

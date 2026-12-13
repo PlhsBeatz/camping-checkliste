@@ -6,7 +6,7 @@ import { getEmailsForStays } from '@/lib/booking-db'
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params, userContext }) => {
+  async ({ db, params, userContext, tenant }) => {
     const { id } = params
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
@@ -15,7 +15,7 @@ export const GET = withAuth<{ id: string }>(
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, id)
 
     const [mitreisende, campingplaetze, stays] = await Promise.all([
-      getMitreisendeForVacation(db, id),
+      getMitreisendeForVacation(db, tenant.id, id),
       getCampingplaetzeForVacation(db, id),
       getCampingStaysForVacation(db, id),
     ])
