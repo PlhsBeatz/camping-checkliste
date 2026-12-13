@@ -22,7 +22,7 @@ const toggleGruppeSchema = z.object({
 })
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
@@ -32,7 +32,7 @@ export const PUT = withAuth(
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
@@ -45,12 +45,13 @@ export const PUT = withAuth(
     const success = useVorgemerkt
       ? await togglePackingItemVorgemerktForGruppe(
           db,
+          tenant.id,
           packingItemId,
           gruppeId,
           gepackt,
           userContext.mitreisenderId
         )
-      : await togglePackingItemForGruppe(db, packingItemId, gruppeId, gepackt)
+      : await togglePackingItemForGruppe(db, tenant.id, packingItemId, gruppeId, gepackt)
 
     if (!success) {
       return NextResponse.json({ error: 'Failed to update status' }, { status: 500 })

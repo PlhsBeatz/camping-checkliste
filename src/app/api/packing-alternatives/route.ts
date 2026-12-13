@@ -29,7 +29,7 @@ const getQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const { vacationId, addingId, removedId } = query
     const removedWas = query.removedWas ?? ''
 
@@ -43,11 +43,11 @@ export const GET = withAuth(
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const items = await getPackingItems(db, vacationId)
+    const items = await getPackingItems(db, tenant.id, vacationId)
     const packedIds = items.map((i) => i.gegenstand_id).filter((id): id is string => !!id)
-    const packlisteId = await getPacklisteId(db, vacationId)
+    const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     const ignoredGroupIds = packlisteId
-      ? await pruneXorIgnoresForPackliste(db, packlisteId, groups, packedIds)
+      ? await pruneXorIgnoresForPackliste(db, tenant.id, packlisteId, groups, packedIds)
       : []
     const ignored = new Set(ignoredGroupIds)
     const conflicts = conflictsForPackingList(groups, packedIds).filter(
@@ -80,11 +80,11 @@ export const POST = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id erforderlich' }, { status: 400 })
     }
-    const ok = await deleteAlternativeGroup(db, body.id)
+    const ok = await deleteAlternativeGroup(db, tenant.id, body.id)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Gruppe nicht gefunden' }, { status: 404 })
     }

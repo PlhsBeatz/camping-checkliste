@@ -106,7 +106,7 @@ export const POST = withAuth(
     }
 
     if (body.replace_in_future_packlists !== false) {
-      const vacationIds = await replaceEquipmentInFuturePacklisten(db, source.id, created.id)
+      const vacationIds = await replaceEquipmentInFuturePacklisten(db, tenant.id, source.id, created.id)
       try {
         const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
         for (const vacationId of vacationIds) {

@@ -46,7 +46,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'packEntryId ist erforderlich' }, { status: 400 })
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packEntryId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packEntryId)
     if (!vacationId) {
       return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
     }
@@ -54,7 +54,7 @@ export const PATCH = withAuth(
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     if (reset) {
-      const ok = await clearPackEntryWeightOverride(db, packEntryId, mitreisenderId)
+      const ok = await clearPackEntryWeightOverride(db, tenant.id, packEntryId, mitreisenderId)
       if (!ok) {
         return NextResponse.json({ error: 'Gewicht konnte nicht zurückgesetzt werden' }, { status: 400 })
       }
@@ -67,7 +67,7 @@ export const PATCH = withAuth(
       if (weight == null || weight <= 0) {
         return NextResponse.json({ error: 'weight (> 0) ist erforderlich' }, { status: 400 })
       }
-      const ok = await setPackEntryPersonWeight(db, packEntryId, mitreisenderId, weight)
+      const ok = await setPackEntryPersonWeight(db, tenant.id, packEntryId, mitreisenderId, weight)
       if (!ok) {
         return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
       }
@@ -83,7 +83,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'scope muss equipment oder packlist sein' }, { status: 400 })
     }
 
-    const ok = await setPackEntryWeight(db, packEntryId, weight, scope)
+    const ok = await setPackEntryWeight(db, tenant.id, packEntryId, weight, scope)
     if (!ok) {
       return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
     }

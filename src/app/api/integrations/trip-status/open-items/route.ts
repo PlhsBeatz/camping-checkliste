@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub gefunden')
     }
 
-    const items = await getPackingItems(db, vacation.id)
+    const items = await getPackingItems(db, auth.mandantId, vacation.id)
     const departureDate = getDepartureDate(vacation)
     const progress = computePackingProgress(items, departureDate)
 

@@ -34,7 +34,7 @@ const assignSchema = z.object({
 const MAX_BATCH_SIZE = 40
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
@@ -59,7 +59,7 @@ export const POST = withAuth(
     const packingItemIds = assignments
       .map((a) => a.packingItemId)
       .filter((id): id is string => typeof id === 'string' && id.length > 0)
-    const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)
+    const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, packingItemIds)
 
     const vacationGruppeIds = getVacationGruppeIds(mitreisende)
     let updated = 0
@@ -82,6 +82,7 @@ export const POST = withAuth(
       }
       const success = await setPauschalGruppenAssignment(
         db,
+        tenant.id,
         packingItemId,
         input,
         vacationGruppeIds

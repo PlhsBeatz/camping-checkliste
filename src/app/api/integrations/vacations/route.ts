@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
     const summaries = await Promise.all(
       vacations.map(async (v) => {
-        const items = await getPackingItems(db, v.id)
+        const items = await getPackingItems(db, auth.mandantId, v.id)
         const status = buildTripStatusPayload(v, items)
         return {
           id: v.id,

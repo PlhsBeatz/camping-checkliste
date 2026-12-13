@@ -84,7 +84,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const {
       id: clientId,
       was,
@@ -147,8 +147,9 @@ export const POST = withAuth(
       const matchKat = String(temp_match_kategorie_id ?? kategorie_id).trim()
       if (matchWas && matchKat) {
         const vacationIds = await replaceTemporaryWithEquipmentInFuturePacklisten(
-          db,
-          matchWas,
+                                            db,
+                                            tenant.id,
+                                            matchWas,
           matchKat,
           item.id
         )
@@ -246,14 +247,14 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
 
     if (!id) {
       return NextResponse.json({ error: 'id is required' }, { status: 400 })
     }
 
-    const success = await deleteEquipmentItem(db, id)
+    const success = await deleteEquipmentItem(db, tenant.id, id)
 
     if (!success) {
       return NextResponse.json({ 

@@ -28,7 +28,7 @@ const anzahlSchema = z.object({
 const MAX_BATCH_SIZE = 40
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, updates } = body
     if (!vacationId || !Array.isArray(updates) || updates.length === 0) {
       return NextResponse.json(
@@ -46,7 +46,7 @@ export const POST = withAuth(
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packingItemIds = updates.map((u) => u.packingItemId).filter(Boolean)
-    const vacationById = await getVacationIdsFromPackingItems(db, packingItemIds)
+    const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, packingItemIds)
 
     let updated = 0
     let failed = 0
@@ -63,6 +63,7 @@ export const POST = withAuth(
       }
       const success = await setMitreisenderAnzahl(
         db,
+        tenant.id,
         packingItemId,
         mitreisenderId,
         anzahl,

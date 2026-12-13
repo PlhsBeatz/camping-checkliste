@@ -187,7 +187,8 @@ async function processIntegrationFullRecount(
   const vacation = await getVacationAlleTeams(db, vacationId)
   if (!vacation) return
 
-  const items = await getPackingItemsForHub(db, vacationId)
+  if (!vacation.mandant_id) return
+  const items = await getPackingItemsForHub(db, vacation.mandant_id, vacationId)
   const payload = buildTripStatusPayload(vacation, items)
   const prev = await getIntegrationVacationState(db, vacationId)
   await emitEventsForPayload(db, vacationId, payload, prev, options)

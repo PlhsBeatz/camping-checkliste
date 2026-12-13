@@ -1,17 +1,46 @@
 /**
  * Packlisten-Einträge je Mitreisendem (Abhaken, Vormerken, Wiederherstellen)
+ *
+ * Mandantenfähig (#403): Jede Funktion bekommt das aktive Team (`mandantId`). Der Eintrag wird
+ * zuerst im Team gesucht (`packEintragArt`); fremde oder unbekannte Einträge ergeben `false`.
+ * Alle weiteren Anweisungen filtern zusätzlich nach `mandant_id`, neue Zuordnungen erhalten das
+ * Team des geprüften Eintrags.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import type { PackingItemGruppe, PackingItemMitreisender, PauschalGruppenModus } from './types'
 
-/** True, wenn der Packlisten-Eintrag in packlisten_eintraege_temporaer liegt (Mitreisende dann in *_mitreisende_temporaer). */
-export async function isTemporaryPackingEintrag(db: D1Database, packlistenEintragId: string): Promise<boolean> {
+export type PackEintragArt = 'normal' | 'temporaer'
+
+/** Art eines Packlisten-Eintrags im Team; `null` = unbekannt oder anderes Team. Eine Abfrage. */
+export async function packEintragArt(
+  db: D1Database,
+  mandantId: string,
+  packlistenEintragId: string
+): Promise<PackEintragArt | null> {
   const row = await db
-    .prepare('SELECT 1 FROM packlisten_eintraege_temporaer WHERE id = ? LIMIT 1')
-    .bind(packlistenEintragId)
-    .first()
-  return row != null
+    .prepare(
+      `SELECT 'normal' AS art FROM packlisten_eintraege WHERE id = ? AND mandant_id = ?
+       UNION ALL
+       SELECT 'temporaer' AS art FROM packlisten_eintraege_temporaer WHERE id = ? AND mandant_id = ?
+       LIMIT 1`
+    )
+    .bind(packlistenEintragId, mandantId, packlistenEintragId, mandantId)
+    .first<{ art: PackEintragArt }>()
+  return row?.art ?? null
+}
+
+/** True, wenn der Eintrag des Teams in packlisten_eintraege_temporaer liegt (Mitreisende dann in *_mitreisende_temporaer). */
+export async function isTemporaryPackingEintrag(
+  db: D1Database,
+  mandantId: string,
+  packlistenEintragId: string
+): Promise<boolean> {
+  return (await packEintragArt(db, mandantId, packlistenEintragId)) === 'temporaer'
+}
+
+function mitTabelle(art: PackEintragArt): string {
+  return art === 'temporaer' ? 'packlisten_eintrag_mitreisende_temporaer' : 'packlisten_eintrag_mitreisende'
 }
 
 /**
@@ -19,6 +48,7 @@ export async function isTemporaryPackingEintrag(db: D1Database, packlistenEintra
  */
 export async function togglePackingItemForMitreisender(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   mitreisenderId: string,
   gepackt: boolean,
@@ -30,30 +60,38 @@ export async function togglePackingItemForMitreisender(
   anzahl?: number | null,
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
-    const mitTable = temp ? 'packlisten_eintrag_mitreisende_temporaer' : 'packlisten_eintrag_mitreisende'
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
+    const mitTable = mitTabelle(art)
 
     const existing = await db
-      .prepare(`SELECT gepackt FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-      .bind(packlistenEintragId, mitreisenderId)
+      .prepare(
+        `SELECT gepackt FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
+      )
+      .bind(packlistenEintragId, mitreisenderId, mandantId)
       .first<{ gepackt: number }>()
 
     if (existing) {
       await db
         .prepare(
-          `UPDATE ${mitTable} SET gepackt = ?, gepackt_vorgemerkt = ? WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`
+          `UPDATE ${mitTable} SET gepackt = ?, gepackt_vorgemerkt = 0
+           WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
         )
-        .bind(gepackt ? 1 : 0, gepackt ? 0 : 0, packlistenEintragId, mitreisenderId)
+        .bind(gepackt ? 1 : 0, packlistenEintragId, mitreisenderId, mandantId)
         .run()
-    } else if (temp) {
+    } else if (art === 'temporaer') {
       await db
-        .prepare(`INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt) VALUES (?, ?, ?)`)
-        .bind(packlistenEintragId, mitreisenderId, gepackt ? 1 : 0)
+        .prepare(
+          `INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt, mandant_id) VALUES (?, ?, ?, ?)`
+        )
+        .bind(packlistenEintragId, mitreisenderId, gepackt ? 1 : 0, mandantId)
         .run()
     } else {
       await db
-        .prepare(`INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl) VALUES (?, ?, ?, ?)`)
-        .bind(packlistenEintragId, mitreisenderId, gepackt ? 1 : 0, anzahl ?? null)
+        .prepare(
+          `INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl, mandant_id) VALUES (?, ?, ?, ?, ?)`
+        )
+        .bind(packlistenEintragId, mitreisenderId, gepackt ? 1 : 0, anzahl ?? null, mandantId)
         .run()
     }
     return true
@@ -68,30 +106,39 @@ export async function togglePackingItemForMitreisender(
  */
 export async function togglePackingItemVorgemerktForMitreisender(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   mitreisenderId: string,
   vorgemerkt: boolean
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
-    const mitTable = temp ? 'packlisten_eintrag_mitreisende_temporaer' : 'packlisten_eintrag_mitreisende'
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
+    const mitTable = mitTabelle(art)
 
     const existing = await db
-      .prepare(`SELECT gepackt, gepackt_vorgemerkt FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-      .bind(packlistenEintragId, mitreisenderId)
+      .prepare(
+        `SELECT gepackt, gepackt_vorgemerkt FROM ${mitTable}
+         WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
+      )
+      .bind(packlistenEintragId, mitreisenderId, mandantId)
       .first<{ gepackt: number; gepackt_vorgemerkt: number }>()
 
     if (existing) {
       await db
-        .prepare(`UPDATE ${mitTable} SET gepackt_vorgemerkt = ? WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-        .bind(vorgemerkt ? 1 : 0, packlistenEintragId, mitreisenderId)
+        .prepare(
+          `UPDATE ${mitTable} SET gepackt_vorgemerkt = ?
+           WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
+        )
+        .bind(vorgemerkt ? 1 : 0, packlistenEintragId, mitreisenderId, mandantId)
         .run()
     } else {
       await db
         .prepare(
-          `INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt) VALUES (?, ?, 0, ?)`
+          `INSERT INTO ${mitTable} (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, mandant_id)
+           VALUES (?, ?, 0, ?, ?)`
         )
-        .bind(packlistenEintragId, mitreisenderId, vorgemerkt ? 1 : 0)
+        .bind(packlistenEintragId, mitreisenderId, vorgemerkt ? 1 : 0, mandantId)
         .run()
     }
     return true
@@ -104,11 +151,19 @@ export async function togglePackingItemVorgemerktForMitreisender(
 /**
  * Vorgemerkte Einträge bestätigen (Admin setzt gepackt=1, vorgemerkt=0)
  */
-export async function confirmVorgemerktPauschal(db: D1Database, packlistenEintragId: string): Promise<boolean> {
+export async function confirmVorgemerktPauschal(
+  db: D1Database,
+  mandantId: string,
+  packlistenEintragId: string
+): Promise<boolean> {
   try {
     const r = await db
-      .prepare('UPDATE packlisten_eintraege SET gepackt = 1, gepackt_vorgemerkt = 0, gepackt_vorgemerkt_durch = NULL, updated_at = datetime(\'now\') WHERE id = ? AND gepackt_vorgemerkt = 1')
-      .bind(packlistenEintragId)
+      .prepare(
+        `UPDATE packlisten_eintraege
+         SET gepackt = 1, gepackt_vorgemerkt = 0, gepackt_vorgemerkt_durch = NULL, updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ? AND gepackt_vorgemerkt = 1`
+      )
+      .bind(packlistenEintragId, mandantId)
       .run()
     return (r.meta?.changes ?? 0) > 0
   } catch (error) {
@@ -119,17 +174,19 @@ export async function confirmVorgemerktPauschal(db: D1Database, packlistenEintra
 
 export async function confirmVorgemerktForMitreisender(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   mitreisenderId: string
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
-    const mitTable = temp ? 'packlisten_eintrag_mitreisende_temporaer' : 'packlisten_eintrag_mitreisende'
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
     const r = await db
       .prepare(
-        `UPDATE ${mitTable} SET gepackt = 1, gepackt_vorgemerkt = 0 WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND gepackt_vorgemerkt = 1`
+        `UPDATE ${mitTabelle(art)} SET gepackt = 1, gepackt_vorgemerkt = 0
+         WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ? AND gepackt_vorgemerkt = 1`
       )
-      .bind(packlistenEintragId, mitreisenderId)
+      .bind(packlistenEintragId, mitreisenderId, mandantId)
       .run()
     return (r.meta?.changes ?? 0) > 0
   } catch (error) {
@@ -143,34 +200,35 @@ export async function confirmVorgemerktForMitreisender(
  */
 export async function setMitreisenderAnzahl(
   db: D1Database,
+  mandantId: string,
   packingItemId: string,
   mitreisenderId: string,
   anzahl: number,
   transportId?: string | null
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packingItemId)
-    const mitTable = temp ? 'packlisten_eintrag_mitreisende_temporaer' : 'packlisten_eintrag_mitreisende'
+    const art = await packEintragArt(db, mandantId, packingItemId)
+    if (!art) return false
+    const mitTable = mitTabelle(art)
 
-    const existing = await db
-      .prepare(`SELECT 1 FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-      .bind(packingItemId, mitreisenderId)
-      .first()
-
-    if (!existing) return false
-
-    if (transportId !== undefined) {
-      await db
-        .prepare(`UPDATE ${mitTable} SET anzahl = ?, transport_id = ? WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-        .bind(anzahl, transportId || null, packingItemId, mitreisenderId)
-        .run()
-    } else {
-      await db
-        .prepare(`UPDATE ${mitTable} SET anzahl = ? WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`)
-        .bind(anzahl, packingItemId, mitreisenderId)
-        .run()
-    }
-    return true
+    const r =
+      transportId !== undefined
+        ? await db
+            .prepare(
+              `UPDATE ${mitTable} SET anzahl = ?, transport_id = ?
+               WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
+            )
+            .bind(anzahl, transportId || null, packingItemId, mitreisenderId, mandantId)
+            .run()
+        : await db
+            .prepare(
+              `UPDATE ${mitTable} SET anzahl = ?
+               WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
+            )
+            .bind(anzahl, packingItemId, mitreisenderId, mandantId)
+            .run()
+    // Ohne bestehende Zuordnung nichts anlegen (wie bisher)
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error setting mitreisender anzahl:', error)
     return false
@@ -179,9 +237,11 @@ export async function setMitreisenderAnzahl(
 
 /**
  * Packlisteneintrag nach Löschen-Rückgängig vollständig wiederherstellen (gleiche ID inkl. Haushaltszuordnung).
+ * Nur in eine Packliste des Teams; der Eintrag erbt das Team der Packliste.
  */
 export async function restorePackingItemFromSnapshot(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   snapshot: {
     id: string
@@ -204,35 +264,28 @@ export async function restorePackingItemFromSnapshot(
   }
 ): Promise<boolean> {
   try {
-    const existing = await db
-      .prepare(
-        `SELECT 1 AS ok FROM packlisten_eintraege WHERE id = ?
-         UNION ALL
-         SELECT 1 FROM packlisten_eintraege_temporaer WHERE id = ? LIMIT 1`
-      )
-      .bind(snapshot.id, snapshot.id)
-      .first()
-    if (existing) return true
+    if (await packEintragArt(db, mandantId, snapshot.id)) return true
 
     const modus = snapshot.pauschal_gruppen_modus ?? 'einmal'
     const gepackt = snapshot.gepackt ? 1 : 0
     const gepacktVorgemerkt = snapshot.gepackt_vorgemerkt ? 1 : 0
 
+    let eingefuegt = 0
     if (snapshot.is_temporaer) {
       const was = (snapshot.was ?? '').trim()
       const kategorieId = snapshot.kategorie_id?.trim()
       if (!was || !kategorieId) return false
 
-      await db
+      const r = await db
         .prepare(
           `INSERT INTO packlisten_eintraege_temporaer
            (id, packliste_id, was, kategorie_id, anzahl, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch,
-            bemerkung, transport_id, einzelgewicht, pauschal_gruppen_modus, verantwortliche_gruppe_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            bemerkung, transport_id, einzelgewicht, pauschal_gruppen_modus, verantwortliche_gruppe_id, mandant_id)
+           SELECT ?, p.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
+           FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
         )
         .bind(
           snapshot.id,
-          packlisteId,
           was,
           kategorieId,
           snapshot.anzahl,
@@ -243,22 +296,25 @@ export async function restorePackingItemFromSnapshot(
           snapshot.transport_id ?? null,
           snapshot.einzelgewicht ?? null,
           modus,
-          snapshot.verantwortliche_gruppe_id ?? null
+          snapshot.verantwortliche_gruppe_id ?? null,
+          packlisteId,
+          mandantId
         )
         .run()
+      eingefuegt = r.meta?.changes ?? 0
     } else {
       if (!snapshot.gegenstand_id) return false
 
-      await db
+      const r = await db
         .prepare(
           `INSERT INTO packlisten_eintraege
            (id, packliste_id, gegenstand_id, anzahl, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch,
-            bemerkung, transport_id, einzelgewicht_override, pauschal_gruppen_modus, verantwortliche_gruppe_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            bemerkung, transport_id, einzelgewicht_override, pauschal_gruppen_modus, verantwortliche_gruppe_id, mandant_id)
+           SELECT ?, p.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, p.mandant_id
+           FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
         )
         .bind(
           snapshot.id,
-          packlisteId,
           snapshot.gegenstand_id,
           snapshot.anzahl,
           gepackt,
@@ -268,13 +324,18 @@ export async function restorePackingItemFromSnapshot(
           snapshot.transport_id ?? null,
           snapshot.einzelgewicht_override ?? null,
           modus,
-          snapshot.verantwortliche_gruppe_id ?? null
+          snapshot.verantwortliche_gruppe_id ?? null,
+          packlisteId,
+          mandantId
         )
         .run()
+      eingefuegt = r.meta?.changes ?? 0
     }
+    // Packliste unbekannt oder in einem anderen Team
+    if (eingefuegt === 0) return false
 
     for (const m of snapshot.mitreisende ?? []) {
-      await restoreMitreisenderOnPackingItem(db, snapshot.id, m)
+      await restoreMitreisenderOnPackingItem(db, mandantId, snapshot.id, m)
     }
 
     if (
@@ -288,8 +349,8 @@ export async function restorePackingItemFromSnapshot(
         await db
           .prepare(
             `INSERT OR IGNORE INTO ${pegTable}
-             (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`
+             (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl, mandant_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             g.id || crypto.randomUUID(),
@@ -298,7 +359,8 @@ export async function restorePackingItemFromSnapshot(
             g.gepackt ? 1 : 0,
             g.gepackt_vorgemerkt ? 1 : 0,
             g.gepackt_vorgemerkt_durch ?? null,
-            g.anzahl ?? 1
+            g.anzahl ?? 1,
+            mandantId
           )
           .run()
       }
@@ -316,6 +378,7 @@ export async function restorePackingItemFromSnapshot(
  */
 export async function restoreMitreisenderOnPackingItem(
   db: D1Database,
+  mandantId: string,
   packingItemId: string,
   mitreisender: {
     mitreisender_id: string
@@ -327,42 +390,25 @@ export async function restoreMitreisenderOnPackingItem(
   }
 ): Promise<boolean> {
   try {
-    const isTemp = await isTemporaryPackingEintrag(db, packingItemId)
-    if (isTemp) {
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO packlisten_eintrag_mitreisende_temporaer
-           (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
-        )
-        .bind(
-          packingItemId,
-          mitreisender.mitreisender_id,
-          mitreisender.gepackt ? 1 : 0,
-          mitreisender.gepackt_vorgemerkt ? 1 : 0,
-          mitreisender.anzahl ?? null,
-          mitreisender.transport_id ?? null,
-          mitreisender.einzelgewicht_override ?? null
-        )
-        .run()
-    } else {
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO packlisten_eintrag_mitreisende
-           (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
-        )
-        .bind(
-          packingItemId,
-          mitreisender.mitreisender_id,
-          mitreisender.gepackt ? 1 : 0,
-          mitreisender.gepackt_vorgemerkt ? 1 : 0,
-          mitreisender.anzahl ?? null,
-          mitreisender.transport_id ?? null,
-          mitreisender.einzelgewicht_override ?? null
-        )
-        .run()
-    }
+    const art = await packEintragArt(db, mandantId, packingItemId)
+    if (!art) return false
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO ${mitTabelle(art)}
+         (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override, mandant_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        packingItemId,
+        mitreisender.mitreisender_id,
+        mitreisender.gepackt ? 1 : 0,
+        mitreisender.gepackt_vorgemerkt ? 1 : 0,
+        mitreisender.anzahl ?? null,
+        mitreisender.transport_id ?? null,
+        mitreisender.einzelgewicht_override ?? null,
+        mandantId
+      )
+      .run()
     return true
   } catch (error) {
     console.error('Error restoring mitreisender on packing item:', error)
@@ -376,39 +422,32 @@ export async function restoreMitreisenderOnPackingItem(
  */
 export async function removeMitreisenderFromPackingItem(
   db: D1Database,
+  mandantId: string,
   packingItemId: string,
   mitreisenderId: string
 ): Promise<boolean> {
   try {
-    // Normaler Eintrag: Zuordnung aus packlisten_eintrag_mitreisende entfernen
+    const art = await packEintragArt(db, mandantId, packingItemId)
+    if (!art) return false
+    const mitTable = mitTabelle(art)
+    const eintragTable = art === 'temporaer' ? 'packlisten_eintraege_temporaer' : 'packlisten_eintraege'
+
     await db
-      .prepare('DELETE FROM packlisten_eintrag_mitreisende WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?')
-      .bind(packingItemId, mitreisenderId)
+      .prepare(`DELETE FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`)
+      .bind(packingItemId, mitreisenderId, mandantId)
       .run()
 
-    // Temporärer Eintrag: Zuordnung aus packlisten_eintrag_mitreisende_temporaer entfernen
-    await db
-      .prepare(
-        'DELETE FROM packlisten_eintrag_mitreisende_temporaer WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?'
-      )
-      .bind(packingItemId, mitreisenderId)
-      .run()
-
-    const remainingNormal = await db
-      .prepare('SELECT 1 FROM packlisten_eintrag_mitreisende WHERE packlisten_eintrag_id = ? LIMIT 1')
-      .bind(packingItemId)
+    const remaining = await db
+      .prepare(`SELECT 1 AS ok FROM ${mitTable} WHERE packlisten_eintrag_id = ? AND mandant_id = ? LIMIT 1`)
+      .bind(packingItemId, mandantId)
       .first()
 
-    const remainingTemp = await db
-      .prepare('SELECT 1 FROM packlisten_eintrag_mitreisende_temporaer WHERE packlisten_eintrag_id = ? LIMIT 1')
-      .bind(packingItemId)
-      .first()
-
-    // Wenn keine Mitreisenden mehr übrig sind (weder normal noch temporär),
-    // den gesamten Packlisteneintrag entfernen (egal ob normal oder temporär).
-    if (!remainingNormal && !remainingTemp) {
-      await db.prepare('DELETE FROM packlisten_eintraege WHERE id = ?').bind(packingItemId).run()
-      await db.prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ?').bind(packingItemId).run()
+    // Keine Mitreisenden mehr: den gesamten Packlisteneintrag entfernen
+    if (!remaining) {
+      await db
+        .prepare(`DELETE FROM ${eintragTable} WHERE id = ? AND mandant_id = ?`)
+        .bind(packingItemId, mandantId)
+        .run()
     }
     return true
   } catch (error) {

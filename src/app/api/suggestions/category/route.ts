@@ -6,12 +6,12 @@ import { z } from 'zod'
 const categorySchema = z.object({ name: zText(300).nullish().transform(legacyNull) })
 
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     const name = body.name?.trim() ?? ''
     if (name.length < 2) {
       return NextResponse.json({ success: true, data: null })
     }
-    const match = await suggestCategoryForName(db, name, {
+    const match = await suggestCategoryForName(db, tenant.id, name, {
       apiKey: env.OPENROUTER_API_KEY?.trim() ?? null,
       allowAi: true,
     })

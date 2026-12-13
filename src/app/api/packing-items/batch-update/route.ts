@@ -34,7 +34,7 @@ type BulkPatch = {
 }
 
 export const PATCH = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, itemIds, patch } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0 || !patch) {
       return NextResponse.json(
@@ -61,11 +61,11 @@ export const PATCH = withAuth(
     if ('bemerkung' in patch) updates.bemerkung = patch.bemerkung ?? null
     if ('anzahl' in patch && patch.anzahl !== undefined) updates.anzahl = patch.anzahl
 
-    const vacationById = await getVacationIdsFromPackingItems(db, itemIds)
+    const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, itemIds)
     const validIds = filterPackingItemIdsForVacation(vacationById, itemIds, vacationId)
     const failed = itemIds.length - validIds.length
 
-    const updated = await updatePackingItemsBatch(db, validIds, updates)
+    const updated = await updatePackingItemsBatch(db, tenant.id, validIds, updates)
     // updatePackingItemsBatch zählt DB-changes (normal+temp); max. 1 pro ID erwartet
     const updatedCount = Math.min(updated, validIds.length)
     const updateFailed = validIds.length - updatedCount

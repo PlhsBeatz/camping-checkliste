@@ -191,10 +191,17 @@ export async function createAlternativeGroup(
   return mapGroup({ id, titel: titel ?? null, genau_eines: 1 }, items)
 }
 
-export async function deleteAlternativeGroup(db: D1Database, groupId: string): Promise<boolean> {
+export async function deleteAlternativeGroup(
+  db: D1Database,
+  mandantId: string,
+  groupId: string
+): Promise<boolean> {
   if (!groupId) return false
   try {
-    await db.prepare('DELETE FROM packliste_xor_ignoriert WHERE gruppe_id = ?').bind(groupId).run()
+    await db
+      .prepare('DELETE FROM packliste_xor_ignoriert WHERE gruppe_id = ? AND mandant_id = ?')
+      .bind(groupId, mandantId)
+      .run()
   } catch {
     /* Tabelle existiert ggf. noch nicht */
   }
@@ -345,13 +352,14 @@ export function replacementAfterRemoving(
 
 export async function listXorIgnoredGroupIds(
   db: D1Database,
+  mandantId: string,
   packlisteId: string
 ): Promise<string[]> {
   if (!packlisteId) return []
   try {
     const res = await db
-      .prepare('SELECT gruppe_id FROM packliste_xor_ignoriert WHERE packliste_id = ?')
-      .bind(packlisteId)
+      .prepare('SELECT gruppe_id FROM packliste_xor_ignoriert WHERE packliste_id = ? AND mandant_id = ?')
+      .bind(packlisteId, mandantId)
       .all<{ gruppe_id: string }>()
     return (res.results ?? []).map((r) => r.gruppe_id).filter(Boolean)
   } catch (error) {
@@ -362,6 +370,7 @@ export async function listXorIgnoredGroupIds(
 
 export async function ignoreXorGroupForPackliste(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   gruppeId: string
 ): Promise<boolean> {
@@ -369,10 +378,10 @@ export async function ignoreXorGroupForPackliste(
   try {
     await db
       .prepare(
-        `INSERT OR IGNORE INTO packliste_xor_ignoriert (packliste_id, gruppe_id)
-         VALUES (?, ?)`
+        `INSERT OR IGNORE INTO packliste_xor_ignoriert (packliste_id, gruppe_id, mandant_id)
+         SELECT p.id, ?, p.mandant_id FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
       )
-      .bind(packlisteId, gruppeId)
+      .bind(gruppeId, packlisteId, mandantId)
       .run()
     return true
   } catch (error) {
@@ -383,14 +392,15 @@ export async function ignoreXorGroupForPackliste(
 
 export async function clearXorIgnoreForPackliste(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   gruppeId: string
 ): Promise<boolean> {
   if (!packlisteId || !gruppeId) return false
   try {
     await db
-      .prepare('DELETE FROM packliste_xor_ignoriert WHERE packliste_id = ? AND gruppe_id = ?')
-      .bind(packlisteId, gruppeId)
+      .prepare('DELETE FROM packliste_xor_ignoriert WHERE packliste_id = ? AND gruppe_id = ? AND mandant_id = ?')
+      .bind(packlisteId, gruppeId, mandantId)
       .run()
     return true
   } catch (error) {
@@ -405,12 +415,13 @@ export async function clearXorIgnoreForPackliste(
  */
 export async function pruneXorIgnoresForPackliste(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   groups: AlternativeGroup[],
   packedGegenstandIds: string[]
 ): Promise<string[]> {
   if (!packlisteId) return []
-  const ignored = await listXorIgnoredGroupIds(db, packlisteId)
+  const ignored = await listXorIgnoredGroupIds(db, mandantId, packlisteId)
   if (ignored.length === 0) return []
 
   const packed = new Set(packedGegenstandIds)
@@ -431,8 +442,8 @@ export async function pruneXorIgnoresForPackliste(
     try {
       const stmts = toClear.map((gruppeId) =>
         db
-          .prepare('DELETE FROM packliste_xor_ignoriert WHERE packliste_id = ? AND gruppe_id = ?')
-          .bind(packlisteId, gruppeId)
+          .prepare('DELETE FROM packliste_xor_ignoriert WHERE packliste_id = ? AND gruppe_id = ? AND mandant_id = ?')
+          .bind(packlisteId, gruppeId, mandantId)
       )
       await db.batch(stmts)
     } catch (error) {

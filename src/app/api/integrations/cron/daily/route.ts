@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     if (!vacation) {
       return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub')
     }
-    const items = await getPackingItems(db, vacation.id)
+    const items = await getPackingItems(db, auth.userContext.mandantId, vacation.id)
     const data = buildTripStatusPayload(vacation, items)
     return NextResponse.json({ success: true, data })
   } catch (error: unknown) {

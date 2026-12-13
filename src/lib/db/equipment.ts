@@ -427,6 +427,7 @@ export async function replaceEquipmentInVorlagen(
  */
 export async function replaceEquipmentInFuturePacklisten(
   db: D1Database,
+  mandantId: string,
   sourceId: string,
   successorId: string
 ): Promise<string[]> {
@@ -437,11 +438,11 @@ export async function replaceEquipmentInFuturePacklisten(
       `SELECT pe.id AS eintrag_id, pe.packliste_id, p.urlaub_id,
               u.startdatum, u.abfahrtdatum, u.enddatum
        FROM packlisten_eintraege pe
-       INNER JOIN packlisten p ON p.id = pe.packliste_id
+       INNER JOIN packlisten p ON p.id = pe.packliste_id AND p.mandant_id = pe.mandant_id
        INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
-       WHERE pe.gegenstand_id = ?`
+       WHERE pe.gegenstand_id = ? AND pe.mandant_id = ?`
     )
-    .bind(sourceId)
+    .bind(sourceId, mandantId)
     .all<{
       eintrag_id: string
       packliste_id: string
@@ -454,16 +455,17 @@ export async function replaceEquipmentInFuturePacklisten(
   const affectedVacationIds: string[] = []
   for (const row of rows.results || []) {
     if (!isFutureVacationForEquipmentReplace(row, todayYmd)) continue
-    await db
-      .prepare('DELETE FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ?')
-      .bind(row.packliste_id, successorId)
-      .run()
-    await db
-      .prepare(
-        `UPDATE packlisten_eintraege SET gegenstand_id = ?, updated_at = datetime('now') WHERE id = ?`
-      )
-      .bind(successorId, row.eintrag_id)
-      .run()
+    await db.batch([
+      db
+        .prepare('DELETE FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? AND mandant_id = ?')
+        .bind(row.packliste_id, successorId, mandantId),
+      db
+        .prepare(
+          `UPDATE packlisten_eintraege SET gegenstand_id = ?, updated_at = datetime('now')
+           WHERE id = ? AND mandant_id = ?`
+        )
+        .bind(successorId, row.eintrag_id, mandantId),
+    ])
     affectedVacationIds.push(row.urlaub_id)
   }
   return affectedVacationIds
@@ -476,6 +478,7 @@ export async function replaceEquipmentInFuturePacklisten(
  */
 export async function replaceTemporaryWithEquipmentInFuturePacklisten(
   db: D1Database,
+  mandantId: string,
   was: string,
   kategorieId: string,
   gegenstandId: string
@@ -492,11 +495,11 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
               pet.pauschal_gruppen_modus, pet.verantwortliche_gruppe_id,
               p.urlaub_id, u.startdatum, u.abfahrtdatum, u.enddatum
        FROM packlisten_eintraege_temporaer pet
-       INNER JOIN packlisten p ON p.id = pet.packliste_id
+       INNER JOIN packlisten p ON p.id = pet.packliste_id AND p.mandant_id = pet.mandant_id
        INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
-       WHERE lower(trim(pet.was)) = lower(?) AND pet.kategorie_id = ?`
+       WHERE lower(trim(pet.was)) = lower(?) AND pet.kategorie_id = ? AND pet.mandant_id = ?`
     )
-    .bind(trimmedWas, trimmedKat)
+    .bind(trimmedWas, trimmedKat, mandantId)
     .all<{
       eintrag_id: string
       packliste_id: string
@@ -522,15 +525,15 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
 
     const existing = await db
       .prepare(
-        'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? LIMIT 1'
+        'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? AND mandant_id = ? LIMIT 1'
       )
-      .bind(row.packliste_id, gegenstandId)
+      .bind(row.packliste_id, gegenstandId, mandantId)
       .first<{ id: string }>()
 
     if (existing) {
       await db
-        .prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ?')
-        .bind(row.eintrag_id)
+        .prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ? AND mandant_id = ?')
+        .bind(row.eintrag_id, mandantId)
         .run()
     } else {
       const newId = crypto.randomUUID()
@@ -539,8 +542,8 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
         .prepare(
           `INSERT INTO packlisten_eintraege
            (id, packliste_id, gegenstand_id, anzahl, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch,
-            bemerkung, transport_id, pauschal_gruppen_modus, verantwortliche_gruppe_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            bemerkung, transport_id, pauschal_gruppen_modus, verantwortliche_gruppe_id, mandant_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(
           newId,
@@ -553,7 +556,8 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
           row.bemerkung ?? null,
           row.transport_id ?? null,
           modus,
-          row.verantwortliche_gruppe_id ?? null
+          row.verantwortliche_gruppe_id ?? null,
+          mandantId
         )
         .run()
 
@@ -561,9 +565,9 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
         .prepare(
           `SELECT mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override
            FROM packlisten_eintrag_mitreisende_temporaer
-           WHERE packlisten_eintrag_id = ?`
+           WHERE packlisten_eintrag_id = ? AND mandant_id = ?`
         )
-        .bind(row.eintrag_id)
+        .bind(row.eintrag_id, mandantId)
         .all<{
           mitreisender_id: string
           gepackt: number
@@ -577,8 +581,8 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
         await db
           .prepare(
             `INSERT OR IGNORE INTO packlisten_eintrag_mitreisende
-             (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`
+             (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, anzahl, transport_id, einzelgewicht_override, mandant_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             newId,
@@ -587,7 +591,8 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
             m.gepackt_vorgemerkt ? 1 : 0,
             m.anzahl ?? null,
             m.transport_id ?? null,
-            m.einzelgewicht_override ?? null
+            m.einzelgewicht_override ?? null,
+            mandantId
           )
           .run()
       }
@@ -596,9 +601,9 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
         .prepare(
           `SELECT gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl
            FROM packlisten_eintrag_gruppen_temporaer
-           WHERE packlisten_eintrag_id = ?`
+           WHERE packlisten_eintrag_id = ? AND mandant_id = ?`
         )
-        .bind(row.eintrag_id)
+        .bind(row.eintrag_id, mandantId)
         .all<{
           gruppe_id: string
           gepackt: number
@@ -611,8 +616,8 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
         await db
           .prepare(
             `INSERT OR IGNORE INTO packlisten_eintrag_gruppen
-             (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`
+             (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl, mandant_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             crypto.randomUUID(),
@@ -621,14 +626,15 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
             g.gepackt ? 1 : 0,
             g.gepackt_vorgemerkt ? 1 : 0,
             g.gepackt_vorgemerkt_durch ?? null,
-            g.anzahl ?? 1
+            g.anzahl ?? 1,
+            mandantId
           )
           .run()
       }
 
       await db
-        .prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ?')
-        .bind(row.eintrag_id)
+        .prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ? AND mandant_id = ?')
+        .bind(row.eintrag_id, mandantId)
         .run()
     }
 
@@ -644,10 +650,13 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
 /**
  * Löschen eines Ausrüstungsgegenstands
  */
-export async function deleteEquipmentItem(db: D1Database, id: string): Promise<boolean> {
+export async function deleteEquipmentItem(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    // Zuerst alle Packlisten-Einträge für diesen Gegenstand löschen
-    await db.prepare('DELETE FROM packlisten_eintraege WHERE gegenstand_id = ?').bind(id).run()
+    // Zuerst alle Packlisten-Einträge des Teams für diesen Gegenstand löschen
+    await db
+      .prepare('DELETE FROM packlisten_eintraege WHERE gegenstand_id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
 
     // Dann den Gegenstand selbst löschen
     await db.prepare('DELETE FROM ausruestungsgegenstaende WHERE id = ?').bind(id).run()

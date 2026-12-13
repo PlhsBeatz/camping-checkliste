@@ -21,7 +21,7 @@ const restoreSchema = z.object({
 })
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { vacationId, item } = body
     if (!vacationId || !item?.id) {
       return NextResponse.json({ error: 'vacationId and item.id required' }, { status: 400 })
@@ -29,12 +29,12 @@ export const POST = withAuth(
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
-    const packlisteId = await getPacklisteId(db, vacationId)
+    const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
       return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
     }
 
-    const success = await restorePackingItemFromSnapshot(db, packlisteId, item)
+    const success = await restorePackingItemFromSnapshot(db, tenant.id, packlisteId, item)
     if (!success) {
       return NextResponse.json({ error: 'Wiederherstellen fehlgeschlagen' }, { status: 400 })
     }

@@ -172,8 +172,11 @@ const PACKING_NEEDS_NONEMPTY_LIST = `NOT (
     SELECT 1 FROM packlisten p
     WHERE p.urlaub_id = smart_vorschlaege.kontext_id
       AND (
-        EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id)
-        OR EXISTS (SELECT 1 FROM packlisten_eintraege_temporaer pet WHERE pet.packliste_id = p.id)
+        EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id AND pe.mandant_id = p.mandant_id)
+        OR EXISTS (
+          SELECT 1 FROM packlisten_eintraege_temporaer pet
+          WHERE pet.packliste_id = p.id AND pet.mandant_id = p.mandant_id
+        )
       )
   )
 )`

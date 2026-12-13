@@ -23,7 +23,7 @@ const gruppenSchema = z.object({
 })
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
       return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
     }
@@ -33,7 +33,7 @@ export const PUT = withAuth(
       return NextResponse.json({ error: 'packingItemId and pauschalGruppenModus required' }, { status: 400 })
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (!vacationId) {
       return NextResponse.json({ error: 'Eintrag nicht gefunden' }, { status: 404 })
     }
@@ -51,7 +51,7 @@ export const PUT = withAuth(
       gruppeIds,
     }
 
-    const success = await setPauschalGruppenAssignment(db, packingItemId, input, vacationGruppeIds)
+    const success = await setPauschalGruppenAssignment(db, tenant.id, packingItemId, input, vacationGruppeIds)
     if (!success) {
       return NextResponse.json({ error: 'Zuordnung fehlgeschlagen' }, { status: 500 })
     }

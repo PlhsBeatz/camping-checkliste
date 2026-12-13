@@ -24,14 +24,14 @@ export async function applySmartSuggestionAccept(
     if (!vacationId || !gegenstandId) {
       return { ok: false, error: 'Urlaub oder Gegenstand fehlt' }
     }
-    const packlisteId = await getPacklisteId(db, vacationId)
+    const packlisteId = await getPacklisteId(db, mandantId, vacationId)
     if (!packlisteId) return { ok: false, error: 'Packliste nicht gefunden' }
 
     const existing = await db
       .prepare(
-        'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? LIMIT 1'
+        'SELECT id FROM packlisten_eintraege WHERE packliste_id = ? AND gegenstand_id = ? AND mandant_id = ? LIMIT 1'
       )
-      .bind(packlisteId, gegenstandId)
+      .bind(packlisteId, gegenstandId, mandantId)
       .first<{ id: string }>()
     if (existing) {
       await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
@@ -46,6 +46,7 @@ export async function applySmartSuggestionAccept(
     const spec = packingAddFromEquipment(item, vacation, people)
     const added = await addPackingItem(
       db,
+      mandantId,
       packlisteId,
       gegenstandId,
       spec.anzahl,

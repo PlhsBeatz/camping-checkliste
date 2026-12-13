@@ -23,7 +23,7 @@ const toggleMitSchema = z.object({
 })
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packingItemId, mitreisenderId, gepackt, anzahl } = body
 
     if (!packingItemId || !mitreisenderId || gepackt === undefined) {
@@ -33,7 +33,7 @@ export const PUT = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     let mitreisenderName: string | undefined
     if (vacationId) {
       // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
@@ -46,8 +46,8 @@ export const PUT = withAuth(
 
     const useVorgemerkt = gepacktRequiresParentApproval(userContext)
     const success = useVorgemerkt
-      ? await togglePackingItemVorgemerktForMitreisender(db, packingItemId, mitreisenderId, gepackt)
-      : await togglePackingItemForMitreisender(db, packingItemId, mitreisenderId, gepackt, anzahl)
+      ? await togglePackingItemVorgemerktForMitreisender(db, tenant.id, packingItemId, mitreisenderId, gepackt)
+      : await togglePackingItemForMitreisender(db, tenant.id, packingItemId, mitreisenderId, gepackt, anzahl)
 
     if (!success) {
       return NextResponse.json(

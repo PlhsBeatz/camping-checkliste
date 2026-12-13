@@ -210,7 +210,7 @@ export async function loadItemTripOccurrences(
     .prepare(
       `SELECT DISTINCT pe.gegenstand_id, p.urlaub_id
        FROM packlisten_eintraege pe
-       JOIN packlisten p ON pe.packliste_id = p.id
+       JOIN packlisten p ON pe.packliste_id = p.id AND p.mandant_id = pe.mandant_id
        JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
        WHERE ag.status != 'Ausgemustert' AND ag.is_standard = 0`
     )

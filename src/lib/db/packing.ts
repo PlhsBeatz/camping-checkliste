@@ -1,15 +1,18 @@
 /**
  * Packlisten-Einträge und Pauschal-Gruppen
+ *
+ * Mandantenfähig (#403): Funktionen bekommen das aktive Team (`mandantId`) und filtern Packlisten,
+ * Einträge und deren Zuordnungen danach. Fremde IDs verhalten sich wie unbekannte. Neue Einträge
+ * erben das Team der Packliste, Zuordnungen das Team des geprüften Eintrags.
  */
 
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
 import { resolveVacationPackTransportId } from '../transport-types'
 import { getD1TableColumnNames } from './client'
-import { isTemporaryPackingEintrag } from './packing-mitreisende'
+import { packEintragArt } from './packing-mitreisende'
 import {
   getTransportVehicles,
   getVacationTransportIds,
-  urlaubUndTeamVonPackliste,
   resolvePackTransportForPackliste,
 } from './transport'
 import type { PackingItem, PackingItemGruppe, PauschalGruppenModus } from './types'
@@ -26,6 +29,7 @@ function parsePauschalGruppenModus(raw: unknown): PauschalGruppenModus {
 
 async function loadPackingItemGruppenForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   tempOnly: boolean
 ): Promise<Map<string, PackingItemGruppe[]>> {
@@ -33,9 +37,7 @@ async function loadPackingItemGruppenForVacation(
   try {
     const table = tempOnly ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
     const eintragTable = tempOnly ? 'packlisten_eintraege_temporaer' : 'packlisten_eintraege'
-    const joinClause = tempOnly
-      ? `JOIN packlisten p ON pe.packliste_id = p.id AND p.urlaub_id = ?`
-      : `JOIN packlisten p ON pe.packliste_id = p.id AND p.urlaub_id = ?`
+    const joinClause = `JOIN packlisten p ON pe.packliste_id = p.id AND p.urlaub_id = ? AND p.mandant_id = ?`
 
     const q = `
       SELECT peg.id, peg.packlisten_eintrag_id, peg.gruppe_id, mg.name AS gruppe_name,
@@ -44,9 +46,10 @@ async function loadPackingItemGruppenForVacation(
       JOIN ${eintragTable} pe ON peg.packlisten_eintrag_id = pe.id
       ${joinClause}
       JOIN mitreisenden_gruppe mg ON peg.gruppe_id = mg.id
+      WHERE pe.mandant_id = p.mandant_id AND peg.mandant_id = p.mandant_id
       ORDER BY peg.packlisten_eintrag_id, mg.name
     `
-    const result = await db.prepare(q).bind(vacationId).all<Record<string, unknown>>()
+    const result = await db.prepare(q).bind(vacationId, mandantId).all<Record<string, unknown>>()
     for (const row of result.results ?? []) {
       const eid = String(row.packlisten_eintrag_id)
       const arr = map.get(eid) ?? []
@@ -75,12 +78,15 @@ export interface SetPauschalGruppenInput {
 
 export async function setPauschalGruppenAssignment(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   input: SetPauschalGruppenInput,
   vacationGruppeIds: string[]
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
+    const temp = art === 'temporaer'
     const peTable = temp ? 'packlisten_eintraege_temporaer' : 'packlisten_eintraege'
     const pegTable = temp ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
 
@@ -98,9 +104,10 @@ export async function setPauschalGruppenAssignment(
 
     await db
       .prepare(
-        `UPDATE ${peTable} SET pauschal_gruppen_modus = ?, verantwortliche_gruppe_id = ?, updated_at = datetime('now') WHERE id = ?`
+        `UPDATE ${peTable} SET pauschal_gruppen_modus = ?, verantwortliche_gruppe_id = ?, updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(modus, verantwortliche, packlistenEintragId)
+      .bind(modus, verantwortliche, packlistenEintragId, mandantId)
       .run()
 
     let itemRow: { gepackt: number; gepackt_vorgemerkt: number; status: string | null } | null = null
@@ -113,17 +120,21 @@ export async function setPauschalGruppenAssignment(
       itemRow = await db
         .prepare(
           temp
-            ? `SELECT pe.gepackt, pe.gepackt_vorgemerkt, CAST(NULL AS TEXT) AS status FROM ${peTable} pe WHERE pe.id = ?`
-            : `SELECT pe.gepackt, pe.gepackt_vorgemerkt, ag.status FROM ${peTable} pe LEFT JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id WHERE pe.id = ?`
+            ? `SELECT pe.gepackt, pe.gepackt_vorgemerkt, CAST(NULL AS TEXT) AS status FROM ${peTable} pe
+               WHERE pe.id = ? AND pe.mandant_id = ?`
+            : `SELECT pe.gepackt, pe.gepackt_vorgemerkt, ag.status FROM ${peTable} pe
+               LEFT JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
+               WHERE pe.id = ? AND pe.mandant_id = ?`
         )
-        .bind(packlistenEintragId)
+        .bind(packlistenEintragId, mandantId)
         .first<{ gepackt: number; gepackt_vorgemerkt: number; status: string | null }>()
 
       const existingRows = await db
         .prepare(
-          `SELECT gruppe_id, gepackt, gepackt_vorgemerkt FROM ${pegTable} WHERE packlisten_eintrag_id = ?`
+          `SELECT gruppe_id, gepackt, gepackt_vorgemerkt FROM ${pegTable}
+           WHERE packlisten_eintrag_id = ? AND mandant_id = ?`
         )
-        .bind(packlistenEintragId)
+        .bind(packlistenEintragId, mandantId)
         .all<{ gruppe_id: string; gepackt: number; gepackt_vorgemerkt: number }>()
 
       existingByGruppe = new Map(
@@ -131,7 +142,10 @@ export async function setPauschalGruppenAssignment(
       )
     }
 
-    await db.prepare(`DELETE FROM ${pegTable} WHERE packlisten_eintrag_id = ?`).bind(packlistenEintragId).run()
+    await db
+      .prepare(`DELETE FROM ${pegTable} WHERE packlisten_eintrag_id = ? AND mandant_id = ?`)
+      .bind(packlistenEintragId, mandantId)
+      .run()
 
     if (modus === 'pro_gruppe' || modus === 'ausgewaehlte_gruppen') {
       const inheritPacked = !!itemRow?.gepackt
@@ -143,14 +157,16 @@ export async function setPauschalGruppenAssignment(
         const vorgemerkt = prev ? !!prev.gepackt_vorgemerkt : inheritVorgemerkt
         await db
           .prepare(
-            `INSERT INTO ${pegTable} (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, anzahl) VALUES (?, ?, ?, ?, ?, 1)`
+            `INSERT INTO ${pegTable} (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, anzahl, mandant_id)
+             VALUES (?, ?, ?, ?, ?, 1, ?)`
           )
           .bind(
             crypto.randomUUID(),
             packlistenEintragId,
             gid,
             gepackt ? 1 : 0,
-            vorgemerkt ? 1 : 0
+            vorgemerkt ? 1 : 0,
+            mandantId
           )
           .run()
       }
@@ -165,32 +181,38 @@ export async function setPauschalGruppenAssignment(
 
 export async function togglePackingItemForGruppe(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   gruppeId: string,
   gepackt: boolean
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
-    const pegTable = temp ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
+    const pegTable = art === 'temporaer' ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
 
     const existing = await db
-      .prepare(`SELECT gepackt FROM ${pegTable} WHERE packlisten_eintrag_id = ? AND gruppe_id = ?`)
-      .bind(packlistenEintragId, gruppeId)
+      .prepare(
+        `SELECT gepackt FROM ${pegTable} WHERE packlisten_eintrag_id = ? AND gruppe_id = ? AND mandant_id = ?`
+      )
+      .bind(packlistenEintragId, gruppeId, mandantId)
       .first<{ gepackt: number }>()
 
     if (existing) {
       await db
         .prepare(
-          `UPDATE ${pegTable} SET gepackt = ?, gepackt_vorgemerkt = 0, updated_at = datetime('now') WHERE packlisten_eintrag_id = ? AND gruppe_id = ?`
+          `UPDATE ${pegTable} SET gepackt = ?, gepackt_vorgemerkt = 0, updated_at = datetime('now')
+           WHERE packlisten_eintrag_id = ? AND gruppe_id = ? AND mandant_id = ?`
         )
-        .bind(gepackt ? 1 : 0, packlistenEintragId, gruppeId)
+        .bind(gepackt ? 1 : 0, packlistenEintragId, gruppeId, mandantId)
         .run()
     } else {
       await db
         .prepare(
-          `INSERT INTO ${pegTable} (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, anzahl) VALUES (?, ?, ?, ?, 0, 1)`
+          `INSERT INTO ${pegTable} (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, anzahl, mandant_id)
+           VALUES (?, ?, ?, ?, 0, 1, ?)`
         )
-        .bind(crypto.randomUUID(), packlistenEintragId, gruppeId, gepackt ? 1 : 0)
+        .bind(crypto.randomUUID(), packlistenEintragId, gruppeId, gepackt ? 1 : 0, mandantId)
         .run()
     }
     return true
@@ -202,33 +224,40 @@ export async function togglePackingItemForGruppe(
 
 export async function togglePackingItemVorgemerktForGruppe(
   db: D1Database,
+  mandantId: string,
   packlistenEintragId: string,
   gruppeId: string,
   vorgemerkt: boolean,
   durch?: string | null
 ): Promise<boolean> {
   try {
-    const temp = await isTemporaryPackingEintrag(db, packlistenEintragId)
-    const pegTable = temp ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
+    const art = await packEintragArt(db, mandantId, packlistenEintragId)
+    if (!art) return false
+    const pegTable = art === 'temporaer' ? 'packlisten_eintrag_gruppen_temporaer' : 'packlisten_eintrag_gruppen'
 
     const existing = await db
-      .prepare(`SELECT gepackt FROM ${pegTable} WHERE packlisten_eintrag_id = ? AND gruppe_id = ?`)
-      .bind(packlistenEintragId, gruppeId)
+      .prepare(
+        `SELECT gepackt FROM ${pegTable} WHERE packlisten_eintrag_id = ? AND gruppe_id = ? AND mandant_id = ?`
+      )
+      .bind(packlistenEintragId, gruppeId, mandantId)
       .first<{ gepackt: number }>()
 
     if (existing) {
       await db
         .prepare(
-          `UPDATE ${pegTable} SET gepackt_vorgemerkt = ?, gepackt_vorgemerkt_durch = ?, updated_at = datetime('now') WHERE packlisten_eintrag_id = ? AND gruppe_id = ?`
+          `UPDATE ${pegTable} SET gepackt_vorgemerkt = ?, gepackt_vorgemerkt_durch = ?, updated_at = datetime('now')
+           WHERE packlisten_eintrag_id = ? AND gruppe_id = ? AND mandant_id = ?`
         )
-        .bind(vorgemerkt ? 1 : 0, durch ?? null, packlistenEintragId, gruppeId)
+        .bind(vorgemerkt ? 1 : 0, durch ?? null, packlistenEintragId, gruppeId, mandantId)
         .run()
     } else {
       await db
         .prepare(
-          `INSERT INTO ${pegTable} (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl) VALUES (?, ?, ?, 0, ?, ?, 1)`
+          `INSERT INTO ${pegTable}
+           (id, packlisten_eintrag_id, gruppe_id, gepackt, gepackt_vorgemerkt, gepackt_vorgemerkt_durch, anzahl, mandant_id)
+           VALUES (?, ?, ?, 0, ?, ?, 1, ?)`
         )
-        .bind(crypto.randomUUID(), packlistenEintragId, gruppeId, vorgemerkt ? 1 : 0, durch ?? null)
+        .bind(crypto.randomUUID(), packlistenEintragId, gruppeId, vorgemerkt ? 1 : 0, durch ?? null, mandantId)
         .run()
     }
     return true
@@ -238,7 +267,11 @@ export async function togglePackingItemVorgemerktForGruppe(
   }
 }
 
-export async function getPackingItems(db: D1Database, vacationId: string): Promise<PackingItem[]> {
+export async function getPackingItems(
+  db: D1Database,
+  mandantId: string,
+  vacationId: string
+): Promise<PackingItem[]> {
   try {
     /**
      * LEFT JOIN auf Ausrüstung/Kategorien: fehlende `ausruestungsgegenstaende`-Zeilen (z. B. nach
@@ -279,14 +312,14 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
       LEFT JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
       LEFT JOIN transportmittel t ON pe.transport_id = t.id AND t.mandant_id = pe.mandant_id
       LEFT JOIN mitreisenden_gruppe vg ON pe.verantwortliche_gruppe_id = vg.id
-      WHERE p.urlaub_id = ?
+      WHERE p.urlaub_id = ? AND p.mandant_id = ? AND pe.mandant_id = p.mandant_id
         AND (
           ag.id IS NULL
           OR TRIM(COALESCE(ag.status, 'Normal')) != 'Fest Installiert'
         )
       ORDER BY COALESCE(hk.reihenfolge, 9999), COALESCE(k.reihenfolge, 9999), was
     `
-    const result = await db.prepare(query).bind(vacationId).all<Record<string, unknown>>()
+    const result = await db.prepare(query).bind(vacationId, mandantId).all<Record<string, unknown>>()
     const rows = result.results || []
 
     const pemCols = await getD1TableColumnNames(db, 'packlisten_eintrag_mitreisende')
@@ -301,14 +334,14 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
       FROM packlisten_eintrag_mitreisende pem
       JOIN mitreisende m ON pem.mitreisender_id = m.id
       LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
-      WHERE pem.packlisten_eintrag_id IN (
+      WHERE pem.mandant_id = ? AND pem.packlisten_eintrag_id IN (
         SELECT pe.id FROM packlisten_eintraege pe
         JOIN packlisten p ON pe.packliste_id = p.id
-        WHERE p.urlaub_id = ?
+        WHERE p.urlaub_id = ? AND p.mandant_id = ?
       )
       ORDER BY pem.packlisten_eintrag_id, m.name
     `
-    const mitResult = await db.prepare(mitQuery).bind(vacationId).all<{
+    const mitResult = await db.prepare(mitQuery).bind(mandantId, vacationId, mandantId).all<{
       packlisten_eintrag_id: string
       mitreisender_id: string
       mitreisender_name: string
@@ -338,7 +371,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
       mitreisendeByEintrag.set(eid, arr)
     }
 
-    const gruppenByEintrag = await loadPackingItemGruppenForVacation(db, vacationId, false)
+    const gruppenByEintrag = await loadPackingItemGruppenForVacation(db, mandantId, vacationId, false)
 
     const items: PackingItem[] = []
     for (const item of rows) {
@@ -405,7 +438,10 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
     }
 
     // Temporäre Einträge (nur diese Packliste, nicht in Ausrüstung)
-    const packlisteIdResult = await db.prepare('SELECT id FROM packlisten WHERE urlaub_id = ?').bind(vacationId).first<{ id: string }>()
+    const packlisteIdResult = await db
+      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
+      .first<{ id: string }>()
     const packlisteId = packlisteIdResult?.id
     if (packlisteId) {
       const pemTempCols = await getD1TableColumnNames(db, 'packlisten_eintrag_mitreisende_temporaer')
@@ -419,13 +455,13 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
         FROM packlisten_eintrag_mitreisende_temporaer pem
         JOIN mitreisende m ON pem.mitreisender_id = m.id
         LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
-        WHERE pem.packlisten_eintrag_id IN (
+        WHERE pem.mandant_id = ? AND pem.packlisten_eintrag_id IN (
           SELECT pet.id FROM packlisten_eintraege_temporaer pet
-          WHERE pet.packliste_id = ?
+          WHERE pet.packliste_id = ? AND pet.mandant_id = ?
         )
         ORDER BY pem.packlisten_eintrag_id, m.name
       `
-      const tempMitResult = await db.prepare(tempMitQuery).bind(packlisteId).all<{
+      const tempMitResult = await db.prepare(tempMitQuery).bind(mandantId, packlisteId, mandantId).all<{
         packlisten_eintrag_id: string
         mitreisender_id: string
         mitreisender_name: string
@@ -478,12 +514,12 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
         LEFT JOIN transportmittel t ON pet.transport_id = t.id AND t.mandant_id = pet.mandant_id
         LEFT JOIN mitreisenden_gruppe vg ON pet.verantwortliche_gruppe_id = vg.id
-        WHERE pet.packliste_id = ?
+        WHERE pet.packliste_id = ? AND pet.mandant_id = ?
         ORDER BY hk.reihenfolge, k.reihenfolge, pet.was
       `
-      const tempResult = await db.prepare(tempQuery).bind(packlisteId).all<Record<string, unknown>>()
+      const tempResult = await db.prepare(tempQuery).bind(packlisteId, mandantId).all<Record<string, unknown>>()
       const tempRows = tempResult.results || []
-      const tempGruppenByEintrag = await loadPackingItemGruppenForVacation(db, vacationId, true)
+      const tempGruppenByEintrag = await loadPackingItemGruppenForVacation(db, mandantId, vacationId, true)
       for (const row of tempRows) {
         const eid = String(row.id)
         const tempMit = tempMitreisendeByEintrag.get(eid) || []
@@ -546,6 +582,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
  */
 export async function getPackingItemsForHub(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<PackingItem[]> {
   try {
@@ -565,13 +602,13 @@ export async function getPackingItemsForHub(
       LEFT JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
       LEFT JOIN kategorien k ON ag.kategorie_id = k.id
       LEFT JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-      WHERE p.urlaub_id = ?
+      WHERE p.urlaub_id = ? AND p.mandant_id = ? AND pe.mandant_id = p.mandant_id
         AND (
           ag.id IS NULL
           OR TRIM(COALESCE(ag.status, 'Normal')) != 'Fest Installiert'
         )
     `
-    const result = await db.prepare(query).bind(vacationId).all<Record<string, unknown>>()
+    const result = await db.prepare(query).bind(vacationId, mandantId).all<Record<string, unknown>>()
     const rows = result.results || []
 
     const mitQuery = `
@@ -579,13 +616,13 @@ export async function getPackingItemsForHub(
              pem.gepackt, pem.gepackt_vorgemerkt
       FROM packlisten_eintrag_mitreisende pem
       JOIN mitreisende m ON pem.mitreisender_id = m.id
-      WHERE pem.packlisten_eintrag_id IN (
+      WHERE pem.mandant_id = ? AND pem.packlisten_eintrag_id IN (
         SELECT pe.id FROM packlisten_eintraege pe
         JOIN packlisten p ON pe.packliste_id = p.id
-        WHERE p.urlaub_id = ?
+        WHERE p.urlaub_id = ? AND p.mandant_id = ?
       )
     `
-    const mitResult = await db.prepare(mitQuery).bind(vacationId).all<{
+    const mitResult = await db.prepare(mitQuery).bind(mandantId, vacationId, mandantId).all<{
       packlisten_eintrag_id: string
       mitreisender_id: string
       mitreisender_name: string
@@ -605,7 +642,7 @@ export async function getPackingItemsForHub(
       mitreisendeByEintrag.set(eid, arr)
     }
 
-    const gruppenByEintrag = await loadPackingItemGruppenForVacation(db, vacationId, false)
+    const gruppenByEintrag = await loadPackingItemGruppenForVacation(db, mandantId, vacationId, false)
 
     const items: PackingItem[] = []
     for (const item of rows) {
@@ -637,8 +674,8 @@ export async function getPackingItemsForHub(
     }
 
     const packlisteIdResult = await db
-      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ?')
-      .bind(vacationId)
+      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
       .first<{ id: string }>()
     const packlisteId = packlisteIdResult?.id
     if (packlisteId) {
@@ -647,12 +684,12 @@ export async function getPackingItemsForHub(
                pem.gepackt, pem.gepackt_vorgemerkt
         FROM packlisten_eintrag_mitreisende_temporaer pem
         JOIN mitreisende m ON pem.mitreisender_id = m.id
-        WHERE pem.packlisten_eintrag_id IN (
+        WHERE pem.mandant_id = ? AND pem.packlisten_eintrag_id IN (
           SELECT pet.id FROM packlisten_eintraege_temporaer pet
-          WHERE pet.packliste_id = ?
+          WHERE pet.packliste_id = ? AND pet.mandant_id = ?
         )
       `
-      const tempMitResult = await db.prepare(tempMitQuery).bind(packlisteId).all<{
+      const tempMitResult = await db.prepare(tempMitQuery).bind(mandantId, packlisteId, mandantId).all<{
         packlisten_eintrag_id: string
         mitreisender_id: string
         mitreisender_name: string
@@ -678,10 +715,10 @@ export async function getPackingItemsForHub(
         FROM packlisten_eintraege_temporaer pet
         JOIN kategorien k ON pet.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-        WHERE pet.packliste_id = ?
+        WHERE pet.packliste_id = ? AND pet.mandant_id = ?
       `
-      const tempResult = await db.prepare(tempQuery).bind(packlisteId).all<Record<string, unknown>>()
-      const tempGruppenByEintrag = await loadPackingItemGruppenForVacation(db, vacationId, true)
+      const tempResult = await db.prepare(tempQuery).bind(packlisteId, mandantId).all<Record<string, unknown>>()
+      const tempGruppenByEintrag = await loadPackingItemGruppenForVacation(db, mandantId, vacationId, true)
       for (const row of tempResult.results || []) {
         const eid = String(row.id)
         const tempMit = tempMitreisendeByEintrag.get(eid) || []
@@ -717,6 +754,7 @@ export async function getPackingItemsForHub(
  */
 export async function getPackingGegenstandIdsForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<string[]> {
   try {
@@ -725,11 +763,11 @@ export async function getPackingGegenstandIdsForVacation(
         `SELECT DISTINCT pe.gegenstand_id AS gegenstand_id
          FROM packlisten_eintraege pe
          JOIN packlisten p ON pe.packliste_id = p.id
-         WHERE p.urlaub_id = ?
+         WHERE p.urlaub_id = ? AND p.mandant_id = ? AND pe.mandant_id = p.mandant_id
            AND pe.gegenstand_id IS NOT NULL
            AND TRIM(pe.gegenstand_id) != ''`
       )
-      .bind(vacationId)
+      .bind(vacationId, mandantId)
       .all<{ gegenstand_id: string }>()
     return (res.results || []).map((r) => String(r.gegenstand_id))
   } catch (error) {
@@ -743,18 +781,18 @@ export async function getPackingGegenstandIdsForVacation(
  */
 export async function getPackingItemPauschalVorgemerkt(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<{ gepackt_vorgemerkt: boolean; gepackt_vorgemerkt_durch: string | null } | null> {
-  let row = await db
-    .prepare('SELECT gepackt_vorgemerkt, gepackt_vorgemerkt_durch FROM packlisten_eintraege WHERE id = ?')
-    .bind(id)
+  const row = await db
+    .prepare(
+      `SELECT gepackt_vorgemerkt, gepackt_vorgemerkt_durch FROM packlisten_eintraege WHERE id = ? AND mandant_id = ?
+       UNION ALL
+       SELECT gepackt_vorgemerkt, gepackt_vorgemerkt_durch FROM packlisten_eintraege_temporaer WHERE id = ? AND mandant_id = ?
+       LIMIT 1`
+    )
+    .bind(id, mandantId, id, mandantId)
     .first<{ gepackt_vorgemerkt: number; gepackt_vorgemerkt_durch: string | null }>()
-  if (!row) {
-    row = await db
-      .prepare('SELECT gepackt_vorgemerkt, gepackt_vorgemerkt_durch FROM packlisten_eintraege_temporaer WHERE id = ?')
-      .bind(id)
-      .first<{ gepackt_vorgemerkt: number; gepackt_vorgemerkt_durch: string | null }>()
-  }
   if (!row) return null
   return {
     gepackt_vorgemerkt: !!row.gepackt_vorgemerkt,
@@ -767,6 +805,7 @@ export async function getPackingItemPauschalVorgemerkt(
  */
 export async function updatePackingItem(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: {
     gepackt?: boolean
@@ -817,8 +856,8 @@ export async function updatePackingItem(
     }
 
     if (fields.length > 0) {
-      values.push(id)
-      const query = `UPDATE packlisten_eintraege SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+      values.push(id, mandantId)
+      const query = `UPDATE packlisten_eintraege SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?`
       const r = await db.prepare(query).bind(...values).run()
       if (r.meta.changes > 0) return true
     }
@@ -859,10 +898,11 @@ export async function updatePackingItem(
       tempValues.push(updates.kategorie_id || null)
     }
     if (tempFields.length === 0) return true
-    tempValues.push(id)
-    const tempQuery = `UPDATE packlisten_eintraege_temporaer SET ${tempFields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
-    await db.prepare(tempQuery).bind(...tempValues).run()
-    return true
+    tempValues.push(id, mandantId)
+    const tempQuery = `UPDATE packlisten_eintraege_temporaer SET ${tempFields.join(', ')}, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?`
+    const rt = await db.prepare(tempQuery).bind(...tempValues).run()
+    // Weder normaler noch temporärer Eintrag des Teams
+    return (rt.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error updating packing item:', error)
     return false
@@ -885,6 +925,7 @@ export type PackingItemMitreisenderInput = string | { id: string; anzahl?: numbe
  */
 export async function addPackingItem(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   gegenstandId: string,
   anzahl: number,
@@ -896,16 +937,22 @@ export async function addPackingItem(
   try {
     const resolvedTransportId = await resolvePackTransportForPackliste(
       db,
+      mandantId,
       packlisteId,
       transportId
     )
     const id = crypto.randomUUID()
-    await db
+    // Eintrag erbt das Team der Packliste; fremde Packliste → nichts angelegt
+    const r = await db
       .prepare(
-        'INSERT INTO packlisten_eintraege (id, packliste_id, gegenstand_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        `INSERT INTO packlisten_eintraege
+         (id, packliste_id, gegenstand_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus, mandant_id)
+         SELECT ?, p.id, ?, ?, ?, ?, ?, p.mandant_id FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
       )
-      .bind(id, packlisteId, gegenstandId, anzahl, bemerkung || null, resolvedTransportId, pauschalGruppenModus)
+      .bind(id, gegenstandId, anzahl, bemerkung || null, resolvedTransportId, pauschalGruppenModus, packlisteId, mandantId)
       .run()
+    if ((r.meta?.changes ?? 0) === 0) return null
+
 
     // Add mitreisende associations if provided
     if (mitreisende && mitreisende.length > 0) {
@@ -913,8 +960,10 @@ export async function addPackingItem(
         const mitreisenderId = typeof entry === 'string' ? entry : entry.id
         const personAnzahl = typeof entry === 'string' ? null : (entry.anzahl ?? null)
         await db
-          .prepare('INSERT INTO packlisten_eintrag_mitreisende (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl) VALUES (?, ?, ?, ?)')
-          .bind(id, mitreisenderId, 0, personAnzahl)
+          .prepare(
+            'INSERT INTO packlisten_eintrag_mitreisende (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl, mandant_id) VALUES (?, ?, ?, ?, ?)'
+          )
+          .bind(id, mitreisenderId, 0, personAnzahl, mandantId)
           .run()
       }
     }
@@ -931,6 +980,7 @@ export async function addPackingItem(
  */
 export async function addTemporaryPackingItem(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   was: string,
   kategorieId: string,
@@ -943,25 +993,29 @@ export async function addTemporaryPackingItem(
   try {
     const resolvedTransportId = await resolvePackTransportForPackliste(
       db,
+      mandantId,
       packlisteId,
       transportId
     )
     const id = crypto.randomUUID()
     const modus = mitreisende && mitreisende.length > 0 ? 'einmal' : pauschalGruppenModus
-    await db
+    const r = await db
       .prepare(
-        `INSERT INTO packlisten_eintraege_temporaer (id, packliste_id, was, kategorie_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO packlisten_eintraege_temporaer
+         (id, packliste_id, was, kategorie_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus, mandant_id)
+         SELECT ?, p.id, ?, ?, ?, ?, ?, ?, p.mandant_id FROM packlisten p WHERE p.id = ? AND p.mandant_id = ?`
       )
-      .bind(id, packlisteId, was.trim(), kategorieId, anzahl, bemerkung || null, resolvedTransportId, modus)
+      .bind(id, was.trim(), kategorieId, anzahl, bemerkung || null, resolvedTransportId, modus, packlisteId, mandantId)
       .run()
+    if ((r.meta?.changes ?? 0) === 0) return null
     // optionale Mitreisende-Zuordnung für temporäre Einträge
     if (mitreisende && mitreisende.length > 0) {
       for (const mitreisenderId of mitreisende) {
         await db
           .prepare(
-            'INSERT INTO packlisten_eintrag_mitreisende_temporaer (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt) VALUES (?, ?, 0, 0)'
+            'INSERT INTO packlisten_eintrag_mitreisende_temporaer (packlisten_eintrag_id, mitreisender_id, gepackt, gepackt_vorgemerkt, mandant_id) VALUES (?, ?, 0, 0, ?)'
           )
-          .bind(id, mitreisenderId)
+          .bind(id, mitreisenderId, mandantId)
           .run()
       }
     }
@@ -975,12 +1029,18 @@ export async function addTemporaryPackingItem(
 /**
  * Löschen eines Packartikels (normal oder temporär)
  */
-export async function deletePackingItem(db: D1Database, id: string): Promise<boolean> {
+export async function deletePackingItem(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    const r1 = await db.prepare('DELETE FROM packlisten_eintraege WHERE id = ?').bind(id).run()
+    const r1 = await db
+      .prepare('DELETE FROM packlisten_eintraege WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
     if (r1.meta.changes && r1.meta.changes > 0) return true
-    await db.prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ?').bind(id).run()
-    return true
+    const r2 = await db
+      .prepare('DELETE FROM packlisten_eintraege_temporaer WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
+    return (r2.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting packing item:', error)
     return false
@@ -992,9 +1052,10 @@ export async function deletePackingItem(db: D1Database, id: string): Promise<boo
  */
 export async function getVacationIdFromPackingItem(
   db: D1Database,
+  mandantId: string,
   packingItemId: string
 ): Promise<string | null> {
-  const map = await getVacationIdsFromPackingItems(db, [packingItemId])
+  const map = await getVacationIdsFromPackingItems(db, mandantId, [packingItemId])
   return map.get(packingItemId) ?? null
 }
 
@@ -1006,6 +1067,7 @@ const PACKING_ITEM_IN_CHUNK = 80
  */
 export async function getVacationIdsFromPackingItems(
   db: D1Database,
+  mandantId: string,
   packingItemIds: string[]
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>()
@@ -1021,19 +1083,19 @@ export async function getVacationIdsFromPackingItems(
           .prepare(
             `SELECT pe.id AS id, p.urlaub_id AS urlaub_id
              FROM packlisten_eintraege pe
-             JOIN packlisten p ON p.id = pe.packliste_id
-             WHERE pe.id IN (${ph})`
+             JOIN packlisten p ON p.id = pe.packliste_id AND p.mandant_id = pe.mandant_id
+             WHERE pe.mandant_id = ? AND pe.id IN (${ph})`
           )
-          .bind(...chunk)
+          .bind(mandantId, ...chunk)
           .all<{ id: string; urlaub_id: string }>(),
         db
           .prepare(
             `SELECT pet.id AS id, p.urlaub_id AS urlaub_id
              FROM packlisten_eintraege_temporaer pet
-             JOIN packlisten p ON p.id = pet.packliste_id
-             WHERE pet.id IN (${ph})`
+             JOIN packlisten p ON p.id = pet.packliste_id AND p.mandant_id = pet.mandant_id
+             WHERE pet.mandant_id = ? AND pet.id IN (${ph})`
           )
-          .bind(...chunk)
+          .bind(mandantId, ...chunk)
           .all<{ id: string; urlaub_id: string }>(),
       ])
       for (const row of normal.results || []) out.set(String(row.id), String(row.urlaub_id))
@@ -1065,6 +1127,7 @@ type PackingItemBulkPatch = {
  */
 export async function updatePackingItemsBatch(
   db: D1Database,
+  mandantId: string,
   itemIds: string[],
   updates: PackingItemBulkPatch
 ): Promise<number> {
@@ -1093,13 +1156,13 @@ export async function updatePackingItemsBatch(
     for (let i = 0; i < unique.length; i += PACKING_ITEM_IN_CHUNK) {
       const chunk = unique.slice(i, i + PACKING_ITEM_IN_CHUNK)
       const ph = chunk.map(() => '?').join(',')
-      const bind = [...values, ...chunk]
+      const bind = [...values, mandantId, ...chunk]
       const [r1, r2] = await db.batch([
         db
-          .prepare(`UPDATE packlisten_eintraege SET ${setSql} WHERE id IN (${ph})`)
+          .prepare(`UPDATE packlisten_eintraege SET ${setSql} WHERE mandant_id = ? AND id IN (${ph})`)
           .bind(...bind),
         db
-          .prepare(`UPDATE packlisten_eintraege_temporaer SET ${setSql} WHERE id IN (${ph})`)
+          .prepare(`UPDATE packlisten_eintraege_temporaer SET ${setSql} WHERE mandant_id = ? AND id IN (${ph})`)
           .bind(...bind),
       ])
       changed += Number(r1?.meta?.changes ?? 0) + Number(r2?.meta?.changes ?? 0)
@@ -1116,6 +1179,7 @@ export async function updatePackingItemsBatch(
  */
 export async function deletePackingItemsBatch(
   db: D1Database,
+  mandantId: string,
   itemIds: string[]
 ): Promise<number> {
   const unique = [...new Set(itemIds)]
@@ -1126,10 +1190,12 @@ export async function deletePackingItemsBatch(
       const chunk = unique.slice(i, i + PACKING_ITEM_IN_CHUNK)
       const ph = chunk.map(() => '?').join(',')
       const [r1, r2] = await db.batch([
-        db.prepare(`DELETE FROM packlisten_eintraege WHERE id IN (${ph})`).bind(...chunk),
         db
-          .prepare(`DELETE FROM packlisten_eintraege_temporaer WHERE id IN (${ph})`)
-          .bind(...chunk),
+          .prepare(`DELETE FROM packlisten_eintraege WHERE mandant_id = ? AND id IN (${ph})`)
+          .bind(mandantId, ...chunk),
+        db
+          .prepare(`DELETE FROM packlisten_eintraege_temporaer WHERE mandant_id = ? AND id IN (${ph})`)
+          .bind(mandantId, ...chunk),
       ])
       deleted += Number(r1?.meta?.changes ?? 0) + Number(r2?.meta?.changes ?? 0)
     }
@@ -1154,6 +1220,7 @@ export type AddPackingItemBatchInput = {
  */
 export async function addPackingItemsBatch(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   items: AddPackingItemBatchInput[]
 ): Promise<{ success: boolean; gegenstandId?: string; id?: string | null }[]> {
@@ -1166,13 +1233,15 @@ export async function addPackingItemsBatch(
     gegenstandId: string
   }[] = []
 
-  // Übergang bis zum Packlisten-Modul (#403): Urlaub und Team über die Packliste
-  const vacationRow = await urlaubUndTeamVonPackliste(db, packlisteId)
-  const vacationIds = vacationRow
-    ? await getVacationTransportIds(db, vacationRow.mandant_id, vacationRow.urlaub_id)
-    : []
-  const vehicles =
-    vacationRow && vacationIds.length > 0 ? await getTransportVehicles(db, vacationRow.mandant_id) : []
+  // Packliste muss zum Team gehören; danach tragen alle neuen Zeilen dieses Team
+  const vacationRow = await db
+    .prepare('SELECT urlaub_id FROM packlisten WHERE id = ? AND mandant_id = ?')
+    .bind(packlisteId, mandantId)
+    .first<{ urlaub_id: string }>()
+  if (!vacationRow) return items.map((item) => ({ success: false, gegenstandId: item.gegenstandId }))
+  const vacationIds = await getVacationTransportIds(db, mandantId, vacationRow.urlaub_id)
+  const vehicles = vacationIds.length > 0 ? await getTransportVehicles(db, mandantId) : []
+
 
   items.forEach((item, itemIndex) => {
     if (!item.gegenstandId) {
@@ -1195,7 +1264,7 @@ export async function addPackingItemsBatch(
     statements.push(
       db
         .prepare(
-          'INSERT INTO packlisten_eintraege (id, packliste_id, gegenstand_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          'INSERT INTO packlisten_eintraege (id, packliste_id, gegenstand_id, anzahl, bemerkung, transport_id, pauschal_gruppen_modus, mandant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         )
         .bind(
           id,
@@ -1204,7 +1273,8 @@ export async function addPackingItemsBatch(
           anzahl,
           item.bemerkung || null,
           resolvedTransportId,
-          modus
+          modus,
+          mandantId
         )
     )
 
@@ -1214,9 +1284,9 @@ export async function addPackingItemsBatch(
       statements.push(
         db
           .prepare(
-            'INSERT INTO packlisten_eintrag_mitreisende (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl) VALUES (?, ?, ?, ?)'
+            'INSERT INTO packlisten_eintrag_mitreisende (packlisten_eintrag_id, mitreisender_id, gepackt, anzahl, mandant_id) VALUES (?, ?, ?, ?, ?)'
           )
-          .bind(id, mitreisenderId, 0, personAnzahl)
+          .bind(id, mitreisenderId, 0, personAnzahl, mandantId)
       )
     }
   })
@@ -1242,6 +1312,7 @@ export async function addPackingItemsBatch(
       if (!src) continue
       const id = await addPackingItem(
         db,
+        mandantId,
         packlisteId,
         src.gegenstandId,
         src.anzahl ?? 1,
@@ -1263,9 +1334,16 @@ export async function addPackingItemsBatch(
 /**
  * Abrufen der Packliste-ID für einen Urlaub
  */
-export async function getPacklisteId(db: D1Database, vacationId: string): Promise<string | null> {
+export async function getPacklisteId(
+  db: D1Database,
+  mandantId: string,
+  vacationId: string
+): Promise<string | null> {
   try {
-    const result = await db.prepare('SELECT id FROM packlisten WHERE urlaub_id = ?').bind(vacationId).first<{ id: string }>()
+    const result = await db
+      .prepare('SELECT id FROM packlisten WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
+      .first<{ id: string }>()
     return result?.id || null
   } catch (error) {
     console.error('Error fetching packliste ID:', error)

@@ -758,35 +758,19 @@ export async function resolvePackTransportForVacation(
   return resolveVacationPackTransportId(sourceTransportId, vacationIds, vehicles)
 }
 
-/**
- * Urlaub und Team einer Packliste in einer Abfrage – für die Packliste, die das Team
- * noch nicht durchreicht (bis das Packlisten-Modul umgestellt ist, #403).
- */
-export async function urlaubUndTeamVonPackliste(
-  db: D1Database,
-  packlisteId: string
-): Promise<{ urlaub_id: string; mandant_id: string } | null> {
-  return (
-    (await db
-      .prepare(
-        `SELECT p.urlaub_id, u.mandant_id
-         FROM packlisten p JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
-         WHERE p.id = ?`
-      )
-      .bind(packlisteId)
-      .first<{ urlaub_id: string; mandant_id: string }>()) ?? null
-  )
-}
-
 export async function resolvePackTransportForPackliste(
   db: D1Database,
+  mandantId: string,
   packlisteId: string,
   sourceTransportId: string | null | undefined
 ): Promise<string | null> {
   if (sourceTransportId == null || sourceTransportId === '') return null
-  const row = await urlaubUndTeamVonPackliste(db, packlisteId)
+  const row = await db
+    .prepare('SELECT urlaub_id FROM packlisten WHERE id = ? AND mandant_id = ?')
+    .bind(packlisteId, mandantId)
+    .first<{ urlaub_id: string }>()
   if (!row?.urlaub_id) return sourceTransportId
-  return resolvePackTransportForVacation(db, row.mandant_id, row.urlaub_id, sourceTransportId)
+  return resolvePackTransportForVacation(db, mandantId, row.urlaub_id, sourceTransportId)
 }
 
 /**
@@ -799,7 +783,7 @@ export async function remapPackingTransportsForVacation(
   vacationId: string,
   transportIds?: string[]
 ): Promise<void> {
-  const packlisteId = await getPacklisteId(db, vacationId)
+  const packlisteId = await getPacklisteId(db, mandantId, vacationId)
   if (!packlisteId) return
 
   const vacIds = transportIds ?? (await getVacationTransportIds(db, mandantId, vacationId))
@@ -813,31 +797,31 @@ export async function remapPackingTransportsForVacation(
     db
       .prepare(
         `SELECT id, transport_id FROM packlisten_eintraege
-         WHERE packliste_id = ? AND transport_id IS NOT NULL`
+         WHERE packliste_id = ? AND mandant_id = ? AND transport_id IS NOT NULL`
       )
-      .bind(packlisteId),
+      .bind(packlisteId, mandantId),
     db
       .prepare(
         `SELECT id, transport_id FROM packlisten_eintraege_temporaer
-         WHERE packliste_id = ? AND transport_id IS NOT NULL`
+         WHERE packliste_id = ? AND mandant_id = ? AND transport_id IS NOT NULL`
       )
-      .bind(packlisteId),
+      .bind(packlisteId, mandantId),
     db
       .prepare(
         `SELECT pem.packlisten_eintrag_id AS id, pem.mitreisender_id AS mid, pem.transport_id
          FROM packlisten_eintrag_mitreisende pem
-         INNER JOIN packlisten_eintraege pe ON pe.id = pem.packlisten_eintrag_id
-         WHERE pe.packliste_id = ? AND pem.transport_id IS NOT NULL`
+         INNER JOIN packlisten_eintraege pe ON pe.id = pem.packlisten_eintrag_id AND pe.mandant_id = pem.mandant_id
+         WHERE pe.packliste_id = ? AND pem.mandant_id = ? AND pem.transport_id IS NOT NULL`
       )
-      .bind(packlisteId),
+      .bind(packlisteId, mandantId),
     db
       .prepare(
         `SELECT pem.packlisten_eintrag_id AS id, pem.mitreisender_id AS mid, pem.transport_id
          FROM packlisten_eintrag_mitreisende_temporaer pem
-         INNER JOIN packlisten_eintraege_temporaer pe ON pe.id = pem.packlisten_eintrag_id
-         WHERE pe.packliste_id = ? AND pem.transport_id IS NOT NULL`
+         INNER JOIN packlisten_eintraege_temporaer pe ON pe.id = pem.packlisten_eintrag_id AND pe.mandant_id = pem.mandant_id
+         WHERE pe.packliste_id = ? AND pem.mandant_id = ? AND pem.transport_id IS NOT NULL`
       )
-      .bind(packlisteId),
+      .bind(packlisteId, mandantId),
   ])
 
   const updates: D1PreparedStatement[] = []
@@ -849,9 +833,9 @@ export async function remapPackingTransportsForVacation(
       updates.push(
         db
           .prepare(
-            `UPDATE packlisten_eintraege SET transport_id = ?, updated_at = datetime('now') WHERE id = ?`
+            `UPDATE packlisten_eintraege SET transport_id = ?, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?`
           )
-          .bind(next, row.id)
+          .bind(next, row.id, mandantId)
       )
     }
   }
@@ -863,9 +847,9 @@ export async function remapPackingTransportsForVacation(
       updates.push(
         db
           .prepare(
-            `UPDATE packlisten_eintraege_temporaer SET transport_id = ?, updated_at = datetime('now') WHERE id = ?`
+            `UPDATE packlisten_eintraege_temporaer SET transport_id = ?, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?`
           )
-          .bind(next, row.id)
+          .bind(next, row.id, mandantId)
       )
     }
   }
@@ -880,9 +864,9 @@ export async function remapPackingTransportsForVacation(
           .prepare(
             `UPDATE packlisten_eintrag_mitreisende
              SET transport_id = ?
-             WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`
+             WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
           )
-          .bind(next, row.id, row.mid)
+          .bind(next, row.id, row.mid, mandantId)
       )
     }
   }
@@ -896,9 +880,9 @@ export async function remapPackingTransportsForVacation(
           .prepare(
             `UPDATE packlisten_eintrag_mitreisende_temporaer
              SET transport_id = ?
-             WHERE packlisten_eintrag_id = ? AND mitreisender_id = ?`
+             WHERE packlisten_eintrag_id = ? AND mitreisender_id = ? AND mandant_id = ?`
           )
-          .bind(next, row.id, row.mid)
+          .bind(next, row.id, row.mid, mandantId)
       )
     }
   }

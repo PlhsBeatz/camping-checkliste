@@ -15,7 +15,7 @@ const deleteQuery = z.object({
 })
 
 export const DELETE = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const { packingItemId, mitreisenderId } = query
 
     if (!packingItemId || !mitreisenderId) {
@@ -25,12 +25,12 @@ export const DELETE = withAuth(
       )
     }
 
-    const vacationId = await getVacationIdFromPackingItem(db, packingItemId)
+    const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
     }
 
-    const success = await removeMitreisenderFromPackingItem(db, packingItemId, mitreisenderId)
+    const success = await removeMitreisenderFromPackingItem(db, tenant.id, packingItemId, mitreisenderId)
 
     if (!success) {
       return NextResponse.json(
