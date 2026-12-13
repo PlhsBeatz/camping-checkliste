@@ -40,8 +40,8 @@ export function asD1(db: DatabaseSync): D1Database {
       db.exec('BEGIN')
       try {
         const out = []
-        // Wie D1: SELECTs liefern im Batch ihre Zeilen, alles andere das run()-Ergebnis
-        for (const s of stmts) out.push(await (/^\s*select\b/i.test(s.sql) ? s.all() : s.run()))
+        // Wie D1: SELECT/PRAGMA liefern im Batch ihre Zeilen, alles andere das run()-Ergebnis
+        for (const s of stmts) out.push(await (/^\s*(select|pragma)\b/i.test(s.sql) ? s.all() : s.run()))
         db.exec('COMMIT')
         return out
       } catch (e) {

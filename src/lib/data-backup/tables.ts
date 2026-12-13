@@ -57,6 +57,7 @@ export const BACKUP_TABLE_ORDER: string[] = [
   'faelligkeiten',
   'faelligkeiten_historie',
   'verbrauch_medien',
+  'verbrauch_medien_ausruestung',
   'verbrauch_messungen',
   'verbrauch_ereignisse',
   'attention_snooze',
@@ -156,6 +157,7 @@ export const WARTUNG_TABLES = new Set([
   'faelligkeiten',
   'faelligkeiten_historie',
   'verbrauch_medien',
+  'verbrauch_medien_ausruestung',
   'verbrauch_messungen',
   'verbrauch_ereignisse',
 ])
@@ -168,7 +170,11 @@ export const AUTH_TABLES = new Set([
   'campingplatz_routen_cache',
 ])
 
-/** Primärschlüssel-Spalten pro Tabelle für Dedupe beim Export */
+/**
+ * Primärschlüssel-Spalten pro Tabelle: Dedupe beim Export und Konfliktziel des UPSERT beim Import
+ * (alles außer `['id']`, siehe import-bundle.ts). Muss dem PRIMARY KEY im Schema entsprechen –
+ * prüft `src/lib/__tests__/backup-tabellen.test.ts`.
+ */
 export const PK_PARTS: Record<string, string[]> = {
   hauptkategorien: ['id'],
   transportmittel: ['id'],
@@ -193,6 +199,7 @@ export const PK_PARTS: Record<string, string[]> = {
   vorlagen_eintraege: ['vorlage_id', 'gegenstand_id'],
   campingplatz_fotos: ['id'],
   urlaube: ['id'],
+  rastplaetze: ['id'],
   urlaub_mitreisende: ['urlaub_id', 'mitreisender_id'],
   urlaub_transportmittel: ['urlaub_id', 'transport_id'],
   urlaub_campingplaetze: ['id'],
@@ -218,6 +225,7 @@ export const PK_PARTS: Record<string, string[]> = {
   faelligkeiten: ['id'],
   faelligkeiten_historie: ['id'],
   verbrauch_medien: ['id'],
+  verbrauch_medien_ausruestung: ['medium_id', 'equipment_id'],
   verbrauch_messungen: ['id'],
   verbrauch_ereignisse: ['id'],
   attention_snooze: ['item_key'],

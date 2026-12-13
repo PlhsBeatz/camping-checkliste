@@ -542,6 +542,10 @@ async function wartungReferencedExports(
     if (typeof t === 'string' && t) transportIds.add(t)
     if (typeof u === 'string' && u) urlaubIds.add(u)
   }
+  for (const row of source.verbrauch_medien_ausruestung ?? []) {
+    const e = row.equipment_id
+    if (typeof e === 'string' && e) equipmentIds.add(e)
+  }
 
   const tryIn = async (table: string, col: string, ids: string[]) => {
     if (ids.length === 0) {

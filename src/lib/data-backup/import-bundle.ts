@@ -5,7 +5,7 @@ import type { D1Database, D1PreparedStatement, R2Bucket } from '@cloudflare/work
 
 import type { BackupBundle, ImportResult, ImportMode } from './types'
 import { BACKUP_FORMAT_VERSION } from './types'
-import { BACKUP_TABLE_ORDER } from './tables'
+import { BACKUP_TABLE_ORDER, PK_PARTS } from './tables'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
 import { ergaenzeFehlendeMitgliedschaften } from '@/lib/db/mitgliedschaften'
@@ -223,21 +223,14 @@ export function sortSelfReferencingRows(
 }
 
 /**
- * Composite-PKs (nicht unter `id`); Reihenfolge muss SQLite ON CONFLICT(…) entsprechen.
+ * Primärschlüssel, die nicht `id` heißen (meist zusammengesetzt), als Konfliktziel für ON CONFLICT(…).
+ * Abgeleitet aus PK_PARTS, damit neue Verknüpfungstabellen nicht auf INSERT OR REPLACE zurückfallen.
  * Wichtig: Kein INSERT OR REPLACE auf Eltern-Zeilen — SQLite würde zuerst DELETE ausführen;
  * Kinder mit ON DELETE RESTRICT blockieren dann (wie bei hauptkategorien → kategorien).
  */
-const COMPOSITE_PRIMARY_KEY: Record<string, readonly string[]> = {
-  urlaub_mitreisende: ['urlaub_id', 'mitreisender_id'],
-  campingplatz_routen_cache: ['user_id', 'campingplatz_id'],
-  campingplatz_segment_routen_cache: ['from_campingplatz_id', 'to_campingplatz_id'],
-  mitreisende_berechtigungen: ['mitreisender_id', 'berechtigung'],
-  ausruestungsgegenstaende_standard_mitreisende: ['gegenstand_id', 'mitreisender_id'],
-  ausruestungsgegenstaende_tags: ['gegenstand_id', 'tag_id'],
-  vorlagen_eintraege: ['vorlage_id', 'gegenstand_id'],
-  packlisten_eintrag_mitreisende: ['packlisten_eintrag_id', 'mitreisender_id'],
-  packlisten_eintrag_mitreisende_temporaer: ['packlisten_eintrag_id', 'mitreisender_id'],
-}
+export const COMPOSITE_PRIMARY_KEY: Record<string, readonly string[]> = Object.fromEntries(
+  Object.entries(PK_PARTS).filter(([, parts]) => !(parts.length === 1 && parts[0] === 'id'))
+)
 
 /** Spalten, die users.id aus dem Backup tragen und bei E-Mail-Merge umgebogen werden müssen */
 const USER_ID_REF_COLUMNS: Record<string, readonly string[]> = {
@@ -331,7 +324,7 @@ function buildUserUpsertStatement(
  * Merge ohne impliziten DELETE: INSERT … ON CONFLICT DO UPDATE (= UPSERT).
  * INSERT OR REPLACE würde bei bestehendem PK löschen → RESTRICT-Kinder verweigern FK.
  */
-function buildMergeUpsertSql(table: string, cols: string[]): string | null {
+export function buildMergeUpsertSql(table: string, cols: string[]): string | null {
   const pkParts = COMPOSITE_PRIMARY_KEY[table]
   if (pkParts) {
     const missing = pkParts.filter((c) => !cols.includes(c))
