@@ -13,7 +13,7 @@ const festgewichtQuery = z.object({ transportId: zOptId.optional() })
  * Liefert manuelle Festgewicht-Einträge und Ausrüstung "Fest Installiert" für ein Transportmittel
  */
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const transportId = query.transportId
 
     if (!transportId) {
@@ -21,8 +21,8 @@ export const GET = withAuth(
     }
 
     const [manuell, equipment] = await Promise.all([
-      getTransportVehicleFestgewichtManuell(db, transportId),
-      getEquipmentItemsFestInstalliertByTransport(db, transportId)
+      getTransportVehicleFestgewichtManuell(db, tenant.id, transportId),
+      getEquipmentItemsFestInstalliertByTransport(db, tenant.id, transportId)
     ])
 
     const festInstalliertSum = equipment.reduce((sum, e) => sum + (e.gesamtgewicht ?? 0), 0)

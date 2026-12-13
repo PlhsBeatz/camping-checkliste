@@ -227,6 +227,7 @@ export async function dismissBookingImport(
 
 export async function createBookingImportPending(
   db: D1Database,
+  mandantId: string,
   opts: {
     quelle: BookingImportQuelle
     betreff?: string | null
@@ -238,7 +239,7 @@ export async function createBookingImportPending(
 ): Promise<BookingImportPending | null> {
   try {
     const parsed = parseBookingEmail(opts.inhalt_text, opts.betreff ?? '')
-    const suggestion = await suggestStayMatch(db, parsed, {
+    const suggestion = await suggestStayMatch(db, mandantId, parsed, {
       betreff: opts.betreff,
       absender: opts.absender,
     })
@@ -248,12 +249,13 @@ export async function createBookingImportPending(
     await db
       .prepare(
         `INSERT INTO booking_import_pending (
-          id, status, quelle, betreff, absender, empfangen_am, inhalt_text,
+          id, mandant_id, status, quelle, betreff, absender, empfangen_am, inhalt_text,
           message_id, parsed_fields_json, vorgeschlagener_urlaub_id
-        ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
+        mandantId,
         opts.quelle,
         opts.betreff ?? null,
         opts.absender ?? null,

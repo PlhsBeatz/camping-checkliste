@@ -163,10 +163,15 @@ export function fitReasonText(reason: ItemFitReason, days: number): string | nul
   return null
 }
 
-export async function loadTripPackProfiles(db: D1Database): Promise<Map<string, TripPackProfile>> {
+/** Reiseprofile der Urlaube eines Teams */
+export async function loadTripPackProfiles(
+  db: D1Database,
+  mandantId: string
+): Promise<Map<string, TripPackProfile>> {
   const [vacRes, landRes] = await Promise.all([
     db
-      .prepare(`SELECT id, startdatum, enddatum, land_region FROM urlaube`)
+      .prepare(`SELECT id, startdatum, enddatum, land_region FROM urlaube WHERE mandant_id = ?`)
+      .bind(mandantId)
       .all<{ id: string; startdatum: string; enddatum: string; land_region: string | null }>(),
     db
       .prepare(

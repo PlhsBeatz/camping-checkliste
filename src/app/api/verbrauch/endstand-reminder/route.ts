@@ -37,6 +37,7 @@ export const POST = withAuth(
     }
 
     const result = await notifyVerbrauchEndstandForVacation(db, {
+      mandantId: userContext.mandantId,
       urlaubId: vacation.id,
       urlaubTitel: vacation.titel,
       userId: userContext.userId,

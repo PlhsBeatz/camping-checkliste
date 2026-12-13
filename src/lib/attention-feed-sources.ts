@@ -288,7 +288,7 @@ export async function loadAttentionFeedInput(
 ): Promise<AttentionFeedInput> {
   const countMode = opts.mode === 'count'
   const full = !countMode
-  const vacations = await getVacations(db, opts.mitreisenderFilter)
+  const vacations = await getVacations(db, opts.mandantId, opts.mitreisenderFilter)
   const relevant = findRelevantVacation(vacations)
   const hubVacation = findCurrentOrNextVacation(vacations)
   const sameHub = !!relevant && !!hubVacation && relevant.id === hubVacation.id
@@ -310,13 +310,13 @@ export async function loadAttentionFeedInput(
     suggestionRows,
   ] = await Promise.all([
     relevant ? getPackingItemsForHub(db, relevant.id) : Promise.resolve<PackingItem[]>([]),
-    relevant ? getPackStatus(db, relevant.id) : Promise.resolve<PackStatusData | null>(null),
+    relevant ? getPackStatus(db, opts.mandantId, relevant.id) : Promise.resolve<PackStatusData | null>(null),
     // Extra-Hub-Packliste nur im Full-Feed (Tile/Travel)
     full && hubVacation && !sameHub
       ? getPackingItemsForHub(db, hubVacation.id)
       : Promise.resolve<PackingItem[] | null>(null),
     full && hubVacation && !sameHub
-      ? getPackStatus(db, hubVacation.id)
+      ? getPackStatus(db, opts.mandantId, hubVacation.id)
       : Promise.resolve<PackStatusData | null>(null),
     // Stays: Full-Feed (Sonne/Travel/Klima) oder Count nur bei Live-GPS für Sonne
     hubVacation && (full || needsSonnenContext)
@@ -331,7 +331,7 @@ export async function loadAttentionFeedInput(
     opts.includeOptimierungItems
       ? getOptimierungen(db, opts.mandantId, undefined, { relations: false })
       : Promise.resolve([]),
-    getRestzahlungAttentionStays(db),
+    getRestzahlungAttentionStays(db, opts.mandantId),
     listSmartSuggestions(db, { status: 'open', limit: 8 }),
   ])
 

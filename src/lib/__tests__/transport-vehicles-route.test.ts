@@ -14,7 +14,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/api-auth', () => ({
   requireAuth: vi.fn(async () => ({
     session: { id: 'u1' },
-    userContext: { userId: 'u1', role: 'admin', mitreisenderId: null },
+    userContext: {
+      userId: 'u1',
+      role: 'admin',
+      mitreisenderId: null,
+      mandantId: 'mandant_bestand',
+      mandant: { id: 'mandant_bestand' },
+    },
   })),
   requireAdmin: () => null,
 }))
@@ -32,6 +38,7 @@ vi.mock('@/lib/db/transport', () => ({
   replaceTransportVehicle: vi.fn(),
   isTransportVehicleInUse: vi.fn(),
   inactivateTransportVehicle: vi.fn(),
+  transportVerweiseImTeam: vi.fn(async () => true),
 }))
 
 import { POST } from '@/app/api/transport-vehicles/route'

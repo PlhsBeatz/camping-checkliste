@@ -60,7 +60,11 @@ export interface PackStatusData {
 /**
  * Pack-Status für einen Urlaub: Gewichtsübersicht, Einträge ohne Gewicht, Fortschritt
  */
-export async function getPackStatus(db: D1Database, vacationId: string): Promise<PackStatusData | null> {
+export async function getPackStatus(
+  db: D1Database,
+  mandantId: string,
+  vacationId: string
+): Promise<PackStatusData | null> {
   try {
     const packlisteResult = await db
       .prepare('SELECT id FROM packlisten WHERE urlaub_id = ?')
@@ -69,7 +73,7 @@ export async function getPackStatus(db: D1Database, vacationId: string): Promise
     const packlisteId = packlisteResult?.id
     if (!packlisteId) return null
 
-    const transporte = await getVacationTransports(db, vacationId)
+    const transporte = await getVacationTransports(db, mandantId, vacationId)
     const transportIds = transporte.map((t) => t.id)
     const transportIdSet = new Set(transportIds)
 
@@ -84,10 +88,10 @@ export async function getPackStatus(db: D1Database, vacationId: string): Promise
         .prepare(
           `SELECT transport_id, COALESCE(SUM(gewicht), 0) as s
            FROM transportmittel_festgewicht_manuell
-           WHERE transport_id IN (${placeholders})
+           WHERE mandant_id = ? AND transport_id IN (${placeholders})
            GROUP BY transport_id`
-        )
-        .bind(...transportIds)
+       )
+       .bind(mandantId, ...transportIds)
         .all<{ transport_id: string; s: number }>()
       for (const r of manuellAll.results || []) {
         const entry = festSums.get(r.transport_id)
@@ -357,7 +361,7 @@ export async function getPackStatus(db: D1Database, vacationId: string): Promise
         JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
         JOIN kategorien k ON ag.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-        LEFT JOIN transportmittel t ON pe.transport_id = t.id
+        LEFT JOIN transportmittel t ON pe.transport_id = t.id AND t.mandant_id = pe.mandant_id
         WHERE pe.packliste_id = ? AND ag.status != 'Fest Installiert'
           AND COALESCE(ag.in_pauschale_inbegriffen, 0) = 0
           AND (
@@ -404,7 +408,7 @@ export async function getPackStatus(db: D1Database, vacationId: string): Promise
         FROM packlisten_eintraege_temporaer pet
         JOIN kategorien k ON pet.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-        LEFT JOIN transportmittel t ON pet.transport_id = t.id
+        LEFT JOIN transportmittel t ON pet.transport_id = t.id AND t.mandant_id = pet.mandant_id
         WHERE pet.packliste_id = ?
           AND (
             (NOT EXISTS (

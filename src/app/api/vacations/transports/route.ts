@@ -30,7 +30,7 @@ const getQuery = z.object({ vacationId: zOptId.optional() })
  * PUT body: { vacationId, transportIds?, sitzTransportByMitreisender?, ensureDefaults? }
  */
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
@@ -38,8 +38,8 @@ export const GET = withAuth(
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
 
     const [transports, allVehicles, gruppeIds, mitreisende] = await Promise.all([
-      getVacationTransports(db, vacationId),
-      getTransportVehicles(db),
+      getVacationTransports(db, tenant.id, vacationId),
+      getTransportVehicles(db, tenant.id),
       getTransportGruppeIdsForVacation(db, vacationId),
       getMitreisendeForVacation(db, vacationId),
     ])
@@ -70,7 +70,7 @@ export const GET = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const vacationId = body.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
@@ -81,7 +81,7 @@ export const PUT = withAuth(
     const vacation = zugriff.urlaub
 
     const [allVehicles, gruppeIds] = await Promise.all([
-      getTransportVehicles(db),
+      getTransportVehicles(db, tenant.id),
       getTransportGruppeIdsForVacation(db, vacationId),
     ])
     const eligible = filterVehiclesByGruppeIds(allVehicles, gruppeIds)
@@ -93,6 +93,7 @@ export const PUT = withAuth(
     } else if (body.ensureDefaults) {
       filteredIds = await ensureVacationTransportDefaults(
         db,
+        tenant.id,
         vacationId,
         vacation.startdatum,
         vacation.abfahrtdatum
@@ -114,7 +115,7 @@ export const PUT = withAuth(
       ).filter((id) => allowed.has(id))
     }
 
-    const ok = await setVacationTransports(db, vacationId, filteredIds)
+    const ok = await setVacationTransports(db, tenant.id, vacationId, filteredIds)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Speichern fehlgeschlagen' }, { status: 500 })
     }

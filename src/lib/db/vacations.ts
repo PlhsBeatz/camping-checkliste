@@ -1,5 +1,10 @@
 /**
  * Urlaube
+ *
+ * Mandantenfähig (#403): Funktionen bekommen das aktive Team (`mandantId`) und filtern danach.
+ * Fremde IDs verhalten sich wie unbekannte. Für Crons und Integrationen, die (noch) über alle
+ * Teams laufen, gibt es die ausdrücklich benannten `…AlleTeams`-Varianten; welche Dateien sie
+ * nutzen dürfen, hält `mandanten-sql-waechter.test.ts` fest.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
@@ -7,45 +12,73 @@ import { ensureVacationTransportDefaults } from './transport'
 import type { Vacation } from './types'
 
 /**
- * Abrufen aller Urlaubsreisen
+ * Urlaube des Teams.
  * Für Gäste: optional nur Urlaube, in denen der Mitreisende enthalten ist
  */
 export async function getVacations(
   db: D1Database,
+  mandantId: string,
   mitreisenderIdFilter?: string | null
 ): Promise<Vacation[]> {
-  try {
-    if (mitreisenderIdFilter) {
-      const result = await db
-        .prepare(
-          `SELECT u.* FROM urlaube u
-           INNER JOIN urlaub_mitreisende um ON u.id = um.urlaub_id
-           WHERE um.mitreisender_id = ?
-           ORDER BY u.startdatum DESC`
-        )
-        .bind(mitreisenderIdFilter)
-        .all<Vacation>()
-      return result.results || []
-    }
-    const result = await db.prepare('SELECT * FROM urlaube ORDER BY startdatum DESC').all<Vacation>()
+  if (mitreisenderIdFilter) {
+    const result = await db
+      .prepare(
+        `SELECT u.* FROM urlaube u
+         INNER JOIN urlaub_mitreisende um ON u.id = um.urlaub_id
+         WHERE u.mandant_id = ? AND um.mitreisender_id = ?
+         ORDER BY u.startdatum DESC`
+      )
+      .bind(mandantId, mitreisenderIdFilter)
+      .all<Vacation>()
     return result.results || []
-  } catch (error) {
-    console.error('Error fetching vacations:', error)
-    return []
   }
+  const result = await db
+    .prepare('SELECT * FROM urlaube WHERE mandant_id = ? ORDER BY startdatum DESC')
+    .bind(mandantId)
+    .all<Vacation>()
+  return result.results || []
+}
+
+/** Cron/Integrationen: Urlaube aller Teams, jeweils mit `mandant_id` */
+export async function getVacationsAlleTeams(db: D1Database): Promise<Vacation[]> {
+  const result = await db
+    .prepare('SELECT * FROM urlaube WHERE mandant_id IS NOT NULL ORDER BY startdatum DESC')
+    .all<Vacation>()
+  return result.results || []
+}
+
+/** Einzelner Urlaub des Teams */
+export async function getVacation(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<Vacation | null> {
+  const result = await db
+    .prepare('SELECT * FROM urlaube WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .first<Vacation>()
+  return result || null
+}
+
+/** Cron/Integrationen: Urlaub ohne Team-Prüfung (der Aufrufer kennt nur die ID); mit `mandant_id` */
+export async function getVacationAlleTeams(db: D1Database, id: string): Promise<Vacation | null> {
+  const result = await db
+    .prepare('SELECT * FROM urlaube WHERE id = ? AND mandant_id IS NOT NULL')
+    .bind(id)
+    .first<Vacation>()
+  return result || null
 }
 
 /**
- * Abrufen einer einzelnen Urlaubsreise
+ * Team eines Urlaubs – Übergang für Module, die das Team noch nicht durchreichen
+ * (z. B. Mitreisende), bis sie umgestellt sind (#403).
  */
-export async function getVacation(db: D1Database, id: string): Promise<Vacation | null> {
-  try {
-    const result = await db.prepare('SELECT * FROM urlaube WHERE id = ?').bind(id).first<Vacation>()
-    return result || null
-  } catch (error) {
-    console.error('Error fetching vacation:', error)
-    return null
-  }
+export async function mandantVonUrlaub(db: D1Database, urlaubId: string): Promise<string | null> {
+  const row = await db
+    .prepare('SELECT mandant_id FROM urlaube WHERE id = ?')
+    .bind(urlaubId)
+    .first<{ mandant_id: string }>()
+  return row?.mandant_id ?? null
 }
 
 /**
@@ -53,7 +86,8 @@ export async function getVacation(db: D1Database, id: string): Promise<Vacation 
  */
 export async function createVacation(
   db: D1Database,
-  vacation: { 
+  mandantId: string,
+  vacation: {
     titel: string
     startdatum: string
     abfahrtdatum?: string | null
@@ -67,35 +101,35 @@ export async function createVacation(
   try {
     const id = crypto.randomUUID()
     const defaultAnsicht = vacation.packliste_default_ansicht === 'alles' ? 'alles' : 'packliste'
-    await db
-      .prepare(
-        'INSERT INTO urlaube (id, titel, startdatum, abfahrtdatum, enddatum, reiseziel_name, reiseziel_adresse, land_region, packliste_default_ansicht) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-      )
-      .bind(
-        id, 
-        vacation.titel, 
-        vacation.startdatum, 
-        vacation.abfahrtdatum || null,
-        vacation.enddatum, 
-        vacation.reiseziel_name,
-        vacation.reiseziel_adresse || null,
-        vacation.land_region || null,
-        defaultAnsicht
-      )
-      .run()
+    // Urlaub und Packliste gemeinsam; die Packliste erbt das Team
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO urlaube (
+            id, mandant_id, titel, startdatum, abfahrtdatum, enddatum,
+            reiseziel_name, reiseziel_adresse, land_region, packliste_default_ansicht
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          id,
+          mandantId,
+          vacation.titel,
+          vacation.startdatum,
+          vacation.abfahrtdatum || null,
+          vacation.enddatum,
+          vacation.reiseziel_name,
+          vacation.reiseziel_adresse || null,
+          vacation.land_region || null,
+          defaultAnsicht
+        ),
+      db
+        .prepare('INSERT INTO packlisten (id, urlaub_id, mandant_id) VALUES (?, ?, ?)')
+        .bind(crypto.randomUUID(), id, mandantId),
+    ])
 
-    // Auch eine Packliste für diesen Urlaub erstellen
-    const packlisteId = crypto.randomUUID()
-    await db.prepare('INSERT INTO packlisten (id, urlaub_id) VALUES (?, ?)').bind(packlisteId, id).run()
+    await ensureVacationTransportDefaults(db, mandantId, id, vacation.startdatum, vacation.abfahrtdatum)
 
-    await ensureVacationTransportDefaults(
-      db,
-      id,
-      vacation.startdatum,
-      vacation.abfahrtdatum
-    )
-
-    return getVacation(db, id)
+    return getVacation(db, mandantId, id)
   } catch (error) {
     console.error('Error creating vacation:', error)
     return null
@@ -103,12 +137,13 @@ export async function createVacation(
 }
 
 /**
- * Aktualisieren einer Urlaubsreise
+ * Aktualisieren einer Urlaubsreise; `null`, wenn unbekannt oder anderes Team
  */
 export async function updateVacation(
   db: D1Database,
+  mandantId: string,
   id: string,
-  updates: { 
+  updates: {
     titel?: string
     startdatum?: string
     abfahrtdatum?: string | null
@@ -119,76 +154,43 @@ export async function updateVacation(
     packliste_default_ansicht?: 'packliste' | 'alles' | null
   }
 ): Promise<Vacation | null> {
-  try {
-    const fields: string[] = []
-    const values: (string | number | null)[] = []
-
-    if (updates.titel !== undefined) {
-      fields.push('titel = ?')
-      values.push(updates.titel)
-    }
-    if (updates.startdatum !== undefined) {
-      fields.push('startdatum = ?')
-      values.push(updates.startdatum)
-    }
-    if (updates.abfahrtdatum !== undefined) {
-      fields.push('abfahrtdatum = ?')
-      values.push(updates.abfahrtdatum)
-    }
-    if (updates.enddatum !== undefined) {
-      fields.push('enddatum = ?')
-      values.push(updates.enddatum)
-    }
-    if (updates.reiseziel_name !== undefined) {
-      fields.push('reiseziel_name = ?')
-      values.push(updates.reiseziel_name)
-    }
-    if (updates.reiseziel_adresse !== undefined) {
-      fields.push('reiseziel_adresse = ?')
-      values.push(updates.reiseziel_adresse)
-    }
-    if (updates.land_region !== undefined) {
-      fields.push('land_region = ?')
-      values.push(updates.land_region)
-    }
-    if (updates.packliste_default_ansicht !== undefined) {
-      fields.push('packliste_default_ansicht = ?')
-      values.push(updates.packliste_default_ansicht === 'alles' ? 'alles' : 'packliste')
-    }
-
-    if (fields.length === 0) return getVacation(db, id)
-
-    values.push(id)
-    const query = `UPDATE urlaube SET ${fields.join(', ')} WHERE id = ?`
-    await db.prepare(query).bind(...values).run()
-
-    return getVacation(db, id)
-  } catch (error) {
-    console.error('Error updating vacation:', error)
-    return null
+  const fields: string[] = []
+  const values: (string | number | null)[] = []
+  const set = (col: string, val: string | null) => {
+    fields.push(`${col} = ?`)
+    values.push(val)
   }
+
+  if (updates.titel !== undefined) set('titel', updates.titel)
+  if (updates.startdatum !== undefined) set('startdatum', updates.startdatum)
+  if (updates.abfahrtdatum !== undefined) set('abfahrtdatum', updates.abfahrtdatum)
+  if (updates.enddatum !== undefined) set('enddatum', updates.enddatum)
+  if (updates.reiseziel_name !== undefined) set('reiseziel_name', updates.reiseziel_name)
+  if (updates.reiseziel_adresse !== undefined) set('reiseziel_adresse', updates.reiseziel_adresse)
+  if (updates.land_region !== undefined) set('land_region', updates.land_region)
+  if (updates.packliste_default_ansicht !== undefined) {
+    set('packliste_default_ansicht', updates.packliste_default_ansicht === 'alles' ? 'alles' : 'packliste')
+  }
+
+  if (fields.length === 0) return getVacation(db, mandantId, id)
+
+  values.push(id, mandantId)
+  await db
+    .prepare(`UPDATE urlaube SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
+    .bind(...values)
+    .run()
+
+  return getVacation(db, mandantId, id)
 }
 
-/***
- * Löschen einer Urlaubsreise
+/**
+ * Löschen einer Urlaubsreise; `false`, wenn unbekannt oder anderes Team.
+ * Packliste und Zuordnungen hängen per ON DELETE CASCADE am Urlaub.
  */
-export async function deleteVacation(db: D1Database, id: string): Promise<boolean> {
-  try {
-    // Zuerst alle Packlisten-Einträge löschen
-    const packlisten = await db.prepare('SELECT id FROM packlisten WHERE urlaub_id = ?').bind(id).all()
-    for (const packliste of packlisten.results || []) {
-      await db.prepare('DELETE FROM packlisten_eintraege WHERE packliste_id = ?').bind(packliste.id).run()
-    }
-
-    // Dann die Packlisten löschen
-    await db.prepare('DELETE FROM packlisten WHERE urlaub_id = ?').bind(id).run()
-
-    // Schließlich den Urlaub löschen
-    await db.prepare('DELETE FROM urlaube WHERE id = ?').bind(id).run()
-
-    return true
-  } catch (error) {
-    console.error('Error deleting vacation:', error)
-    return false
-  }
+export async function deleteVacation(db: D1Database, mandantId: string, id: string): Promise<boolean> {
+  const r = await db
+    .prepare('DELETE FROM urlaube WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
 }

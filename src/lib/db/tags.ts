@@ -383,7 +383,7 @@ export async function getEquipmentByTags(
       FROM ausruestungsgegenstaende a
       LEFT JOIN kategorien k ON a.kategorie_id = k.id
       LEFT JOIN hauptkategorien h ON k.hauptkategorie_id = h.id
-      LEFT JOIN transportmittel t ON a.transport_id = t.id
+      LEFT JOIN transportmittel t ON a.transport_id = t.id AND t.mandant_id = a.mandant_id
       WHERE (
     `
     

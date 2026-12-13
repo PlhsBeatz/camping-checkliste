@@ -39,7 +39,7 @@ async function broadcastWeightChange(
 }
 
 export const PATCH = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     const { packEntryId, weight, scope, reset, mitreisenderId } = body
 
     if (!packEntryId) {
@@ -58,7 +58,7 @@ export const PATCH = withAuth(
       if (!ok) {
         return NextResponse.json({ error: 'Gewicht konnte nicht zurückgesetzt werden' }, { status: 400 })
       }
-      const data = await getPackStatus(db, vacationId)
+      const data = await getPackStatus(db, tenant.id, vacationId)
       await broadcastWeightChange(vacationId)
       return NextResponse.json({ success: true, data: data ?? undefined })
     }
@@ -71,7 +71,7 @@ export const PATCH = withAuth(
       if (!ok) {
         return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
       }
-      const data = await getPackStatus(db, vacationId)
+      const data = await getPackStatus(db, tenant.id, vacationId)
       await broadcastWeightChange(vacationId)
       return NextResponse.json({ success: true, data: data ?? undefined })
     }
@@ -88,7 +88,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
     }
 
-    const data = await getPackStatus(db, vacationId)
+    const data = await getPackStatus(db, tenant.id, vacationId)
     if (!data) {
       return NextResponse.json({ error: 'Pack-Status nicht gefunden' }, { status: 404 })
     }

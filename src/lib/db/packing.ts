@@ -9,6 +9,7 @@ import { isTemporaryPackingEintrag } from './packing-mitreisende'
 import {
   getTransportVehicles,
   getVacationTransportIds,
+  urlaubUndTeamVonPackliste,
   resolvePackTransportForPackliste,
 } from './transport'
 import type { PackingItem, PackingItemGruppe, PauschalGruppenModus } from './types'
@@ -276,7 +277,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
        AND TRIM(COALESCE(succ.status, 'Normal')) IN ('Normal', 'Immer gepackt')
       LEFT JOIN kategorien k ON ag.kategorie_id = k.id
       LEFT JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-      LEFT JOIN transportmittel t ON pe.transport_id = t.id
+      LEFT JOIN transportmittel t ON pe.transport_id = t.id AND t.mandant_id = pe.mandant_id
       LEFT JOIN mitreisenden_gruppe vg ON pe.verantwortliche_gruppe_id = vg.id
       WHERE p.urlaub_id = ?
         AND (
@@ -299,7 +300,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
       SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemAnzahlSelect}, ${pemGewichtSelect}, pem.transport_id as pem_transport_id, t.name as pem_transport_name
       FROM packlisten_eintrag_mitreisende pem
       JOIN mitreisende m ON pem.mitreisender_id = m.id
-      LEFT JOIN transportmittel t ON pem.transport_id = t.id
+      LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
       WHERE pem.packlisten_eintrag_id IN (
         SELECT pe.id FROM packlisten_eintraege pe
         JOIN packlisten p ON pe.packliste_id = p.id
@@ -417,7 +418,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
         SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemTempAnzahlSelect}, ${pemTempGewichtSelect}, pem.transport_id as pem_transport_id, t.name as pem_transport_name
         FROM packlisten_eintrag_mitreisende_temporaer pem
         JOIN mitreisende m ON pem.mitreisender_id = m.id
-        LEFT JOIN transportmittel t ON pem.transport_id = t.id
+        LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
         WHERE pem.packlisten_eintrag_id IN (
           SELECT pet.id FROM packlisten_eintraege_temporaer pet
           WHERE pet.packliste_id = ?
@@ -475,7 +476,7 @@ export async function getPackingItems(db: D1Database, vacationId: string): Promi
         FROM packlisten_eintraege_temporaer pet
         JOIN kategorien k ON pet.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-        LEFT JOIN transportmittel t ON pet.transport_id = t.id
+        LEFT JOIN transportmittel t ON pet.transport_id = t.id AND t.mandant_id = pet.mandant_id
         LEFT JOIN mitreisenden_gruppe vg ON pet.verantwortliche_gruppe_id = vg.id
         WHERE pet.packliste_id = ?
         ORDER BY hk.reihenfolge, k.reihenfolge, pet.was
@@ -1165,14 +1166,13 @@ export async function addPackingItemsBatch(
     gegenstandId: string
   }[] = []
 
-  const vacationRow = await db
-    .prepare('SELECT urlaub_id FROM packlisten WHERE id = ?')
-    .bind(packlisteId)
-    .first<{ urlaub_id: string }>()
-  const vacationIds = vacationRow?.urlaub_id
-    ? await getVacationTransportIds(db, vacationRow.urlaub_id)
+  // Übergang bis zum Packlisten-Modul (#403): Urlaub und Team über die Packliste
+  const vacationRow = await urlaubUndTeamVonPackliste(db, packlisteId)
+  const vacationIds = vacationRow
+    ? await getVacationTransportIds(db, vacationRow.mandant_id, vacationRow.urlaub_id)
     : []
-  const vehicles = vacationIds.length > 0 ? await getTransportVehicles(db) : []
+  const vehicles =
+    vacationRow && vacationIds.length > 0 ? await getTransportVehicles(db, vacationRow.mandant_id) : []
 
   items.forEach((item, itemIndex) => {
     if (!item.gegenstandId) {

@@ -18,6 +18,8 @@ export interface Vacation {
   packliste_default_ansicht?: 'packliste' | 'alles' | null
   /** Push „Endstände erfassen“ bereits gesendet */
   push_verbrauch_endstand_sent?: number
+  /** Team, dem der Urlaub gehört (#403); aus `SELECT *` */
+  mandant_id?: string
   created_at: string
 }
 

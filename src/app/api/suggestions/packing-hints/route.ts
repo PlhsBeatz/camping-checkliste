@@ -17,14 +17,14 @@ import { z } from 'zod'
 const hintsQuery = z.object({ vacationId: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
     }
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
     const [tagIds, snapshot, suggestions] = await Promise.all([
-      seasonTagIdsForVacation(db, vacationId),
+      seasonTagIdsForVacation(db, tenant.id, vacationId),
       getPackingPatternSnapshot(db),
       listSmartSuggestions(db, { status: 'open', kontextId: vacationId }),
     ])
@@ -37,7 +37,7 @@ export const GET = withAuth(
       (add) => !coveredIds.has(add.gegenstand_id)
     )
     if (vacation) {
-      const trips = await loadTripPackProfiles(db)
+      const trips = await loadTripPackProfiles(db, tenant.id)
       const itemOcc = await loadItemTripOccurrences(db, trips)
       const places = await getCampingplaetzeForVacation(db, vacation.id)
       const target = trips.get(vacation.id) ?? profileFromVacation(

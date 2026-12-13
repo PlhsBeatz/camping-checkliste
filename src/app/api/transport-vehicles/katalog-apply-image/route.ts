@@ -38,6 +38,7 @@ function imageResponseUrl(opts: {
 
 async function persistImageKeys(opts: {
   db: D1Database
+  mandantId: string
   katalogId: string
   transportId: string | null
   r2Key: string
@@ -53,7 +54,7 @@ async function persistImageKeys(opts: {
     throw new Error('Katalog-Bild konnte nicht gespeichert werden')
   }
   if (opts.transportId) {
-    const transportOk = await setTransportGrundrissImage(opts.db, opts.transportId, {
+    const transportOk = await setTransportGrundrissImage(opts.db, opts.mandantId, opts.transportId, {
       r2Key: opts.r2Key,
       contentType: opts.contentType,
     })
@@ -70,7 +71,7 @@ async function persistImageKeys(opts: {
  * User-gewähltes Bild verarbeiten und speichern (überschreibt vorhandenes).
  */
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     const katalogId = typeof body.katalogId === 'string' ? body.katalogId.trim() : ''
     if (!katalogId) {
       return NextResponse.json({ success: false, error: 'katalogId erforderlich' }, { status: 400 })
@@ -110,7 +111,7 @@ export const POST = withAuth(
     if (mode === 'clear') {
       await clearKatalogGrundrissImage(db, katalogId)
       if (transportId) {
-        await clearTransportGrundrissImage(db, transportId)
+        await clearTransportGrundrissImage(db, tenant.id, transportId)
       }
       try {
         const listed = await bucket.list({ prefix: `wwk/${katalogId}/` })
@@ -136,7 +137,7 @@ export const POST = withAuth(
       const r2Key = entry.r2_object_key
       const contentType = entry.content_type || 'image/webp'
       if (!r2Key && transportId) {
-        const vehicle = await getTransportVehicleById(db, transportId)
+        const vehicle = await getTransportVehicleById(db, tenant.id, transportId)
         if (vehicle?.grundriss_bild_r2_key) {
           return NextResponse.json({
             success: true,
@@ -157,7 +158,7 @@ export const POST = withAuth(
         )
       }
       if (transportId) {
-        const ok = await setTransportGrundrissImage(db, transportId, { r2Key, contentType })
+        const ok = await setTransportGrundrissImage(db, tenant.id, transportId, { r2Key, contentType })
         if (!ok) {
           return NextResponse.json(
             { success: false, error: 'Fahrzeug-Bild konnte nicht aktualisiert werden' },
@@ -181,7 +182,7 @@ export const POST = withAuth(
       let sourceKey = entry.r2_object_key
       let sourceMime = entry.content_type || 'image/jpeg'
       if (!sourceKey && transportId) {
-        const vehicle = await getTransportVehicleById(db, transportId)
+        const vehicle = await getTransportVehicleById(db, tenant.id, transportId)
         if (vehicle?.grundriss_bild_r2_key) {
           sourceKey = vehicle.grundriss_bild_r2_key
           sourceMime = vehicle.grundriss_bild_content_type || sourceMime
@@ -219,6 +220,7 @@ export const POST = withAuth(
       await deleteStaleKatalogImages(bucket, katalogId, r2Key)
       await persistImageKeys({
         db,
+        mandantId: tenant.id,
         katalogId,
         transportId,
         r2Key,
@@ -265,6 +267,7 @@ export const POST = withAuth(
     })
     await persistImageKeys({
       db,
+      mandantId: tenant.id,
       katalogId,
       transportId,
       r2Key: stored.r2Key,

@@ -77,6 +77,7 @@ function isKind(v: string): v is SmartSuggestionKind {
 
 async function attachVacationTitles(
   db: D1Database,
+  mandantId: string,
   items: SmartSuggestion[]
 ): Promise<void> {
   const ids = [
@@ -94,8 +95,8 @@ async function attachVacationTitles(
   if (ids.length === 0) return
   const placeholders = ids.map(() => '?').join(',')
   const rows = await db
-    .prepare(`SELECT id, titel FROM urlaube WHERE id IN (${placeholders})`)
-    .bind(...ids)
+    .prepare(`SELECT id, titel FROM urlaube WHERE mandant_id = ? AND id IN (${placeholders})`)
+    .bind(mandantId, ...ids)
     .all<{ id: string; titel: string }>()
   const titles = new Map((rows.results ?? []).map((r) => [r.id, r.titel]))
   for (const s of items) {
@@ -108,7 +109,7 @@ async function attachVacationTitles(
 }
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     if (query.count === '1') {
       const count = await countOpenSmartSuggestions(db)
       return NextResponse.json({ success: true, data: { count } })
@@ -117,7 +118,7 @@ export const GET = withAuth(
     if (id) {
       const one = await getSmartSuggestionById(db, id)
       const visible = one ? await visibleFor(db, userContext, [one]) : []
-      await attachVacationTitles(db, visible)
+      await attachVacationTitles(db, tenant.id, visible)
       return NextResponse.json({ success: true, data: visible })
     }
     const kindRaw = query.kind
@@ -126,14 +127,14 @@ export const GET = withAuth(
     const status = query.status === 'all' ? undefined : 'open'
     const items = await listSmartSuggestions(db, { status, kind, kontextId })
     const visible = await visibleFor(db, userContext, items)
-    await attachVacationTitles(db, visible)
+    await attachVacationTitles(db, tenant.id, visible)
     return NextResponse.json({ success: true, data: visible })
   },
   { route: 'GET /api/suggestions', query: listQuery }
 )
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     if (!body.id || !body.action) {
       return NextResponse.json({ success: false, error: 'id und action erforderlich' }, { status: 400 })
     }
@@ -168,7 +169,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: true, data: updated })
     }
     if (body.action === 'accept') {
-      const result = await applySmartSuggestionAccept(db, suggestion, {
+      const result = await applySmartSuggestionAccept(db, tenant.id, suggestion, {
         url: body.url?.trim() || null,
       })
       if (!result.ok) {

@@ -24,7 +24,7 @@ export async function getEquipmentItems(db: D1Database): Promise<EquipmentItem[]
       FROM ausruestungsgegenstaende ag
       JOIN kategorien k ON ag.kategorie_id = k.id
       JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-      LEFT JOIN transportmittel t ON ag.transport_id = t.id
+      LEFT JOIN transportmittel t ON ag.transport_id = t.id AND t.mandant_id = ag.mandant_id
       ORDER BY hk.reihenfolge, k.reihenfolge, ag.was
     `
     const itemsResult = await db.prepare(query).all<Record<string, unknown>>()
@@ -108,7 +108,7 @@ export async function getEquipmentItem(db: D1Database, id: string): Promise<Equi
       FROM ausruestungsgegenstaende ag
       JOIN kategorien k ON ag.kategorie_id = k.id
       JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id
-      LEFT JOIN transportmittel t ON ag.transport_id = t.id
+      LEFT JOIN transportmittel t ON ag.transport_id = t.id AND t.mandant_id = ag.mandant_id
       WHERE ag.id = ?
     `
     const item = await db.prepare(query).bind(id).first<EquipmentItem & { mengenregel?: string | null }>()
@@ -438,7 +438,7 @@ export async function replaceEquipmentInFuturePacklisten(
               u.startdatum, u.abfahrtdatum, u.enddatum
        FROM packlisten_eintraege pe
        INNER JOIN packlisten p ON p.id = pe.packliste_id
-       INNER JOIN urlaube u ON u.id = p.urlaub_id
+       INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
        WHERE pe.gegenstand_id = ?`
     )
     .bind(sourceId)
@@ -493,7 +493,7 @@ export async function replaceTemporaryWithEquipmentInFuturePacklisten(
               p.urlaub_id, u.startdatum, u.abfahrtdatum, u.enddatum
        FROM packlisten_eintraege_temporaer pet
        INNER JOIN packlisten p ON p.id = pet.packliste_id
-       INNER JOIN urlaube u ON u.id = p.urlaub_id
+       INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
        WHERE lower(trim(pet.was)) = lower(?) AND pet.kategorie_id = ?`
     )
     .bind(trimmedWas, trimmedKat)

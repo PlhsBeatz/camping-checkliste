@@ -44,7 +44,7 @@ const getQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
     const countOnly = query.count === '1'
 
@@ -66,11 +66,11 @@ export const GET = withAuth(
         pending.betreff ?? ''
       )
       const parsed = mergeParsedFields(storedParsed, freshParsed)
-      const suggestion = await suggestStayMatch(db, parsed, {
+      const suggestion = await suggestStayMatch(db, tenant.id, parsed, {
         betreff: pending.betreff,
         absender: pending.absender,
       })
-      const vacations = await getVacations(db)
+      const vacations = await getVacations(db, tenant.id)
       const stays =
         suggestion?.urlaub_id != null
           ? await getCampingStaysForVacation(db, suggestion.urlaub_id)
@@ -89,7 +89,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
 
     if (body.action === 'dismiss' && body.pending_id) {
       const ok = await dismissBookingImport(db, body.pending_id)
@@ -160,7 +160,7 @@ export const POST = withAuth(
       }
 
       const ruleParsed = parseBookingEmail(emailText, betreff)
-      const stayContext = await buildBookingAiStayContext(db)
+      const stayContext = await buildBookingAiStayContext(db, tenant.id)
       const aiParsed = await analyzeBookingWithOpenRouter(apiKey, {
         betreff,
         emailText,
@@ -171,11 +171,11 @@ export const POST = withAuth(
         subject: betreff,
         text: emailText,
       })
-      const suggestion = await suggestStayMatch(db, parsed, {
+      const suggestion = await suggestStayMatch(db, tenant.id, parsed, {
         betreff,
         absender,
       })
-      const vacations = await getVacations(db)
+      const vacations = await getVacations(db, tenant.id)
       const stays =
         suggestion?.urlaub_id != null
           ? await getCampingStaysForVacation(db, suggestion.urlaub_id)
@@ -199,14 +199,14 @@ export const POST = withAuth(
 
     if (body.action === 'analyze' && body.inhalt) {
       const parsed = parseBookingEmail(body.inhalt, body.betreff ?? '')
-      const suggestion = await suggestStayMatch(db, parsed, {
+      const suggestion = await suggestStayMatch(db, tenant.id, parsed, {
         betreff: body.betreff,
       })
       return NextResponse.json({ success: true, data: { parsed, suggestion } })
     }
 
     if (body.inhalt) {
-      const pending = await createBookingImportPending(db, {
+      const pending = await createBookingImportPending(db, tenant.id, {
         quelle: 'paste',
         betreff: body.betreff ?? null,
         inhalt_text: body.inhalt,
@@ -225,7 +225,7 @@ export const POST = withAuth(
         pending.betreff ?? ''
       )
       const parsed = mergeParsedFields(storedParsed, freshParsed)
-      const suggestion = await suggestStayMatch(db, parsed, {
+      const suggestion = await suggestStayMatch(db, tenant.id, parsed, {
         betreff: pending.betreff,
         absender: pending.absender,
       })

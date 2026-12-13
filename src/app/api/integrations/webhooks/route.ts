@@ -124,12 +124,12 @@ export const DELETE = withAuth(
 )
 
 export const PATCH = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (body.action !== 'test' || !body.id) {
       return NextResponse.json({ error: 'action=test und id erforderlich' }, { status: 400 })
     }
 
-    const vacations = await getVacations(db)
+    const vacations = await getVacations(db, tenant.id)
     const vacation = findRelevantVacation(vacations)
     if (!vacation) {
       return NextResponse.json({ error: 'Kein Urlaub für Test-Event' }, { status: 404 })

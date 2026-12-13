@@ -6,7 +6,8 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { todayInAppTimezone } from '@/lib/app-timezone'
 import { isVerbrauchEndstandPushSent, markVerbrauchEndstandPushSent } from '@/lib/db/users'
-import { getVacations } from '@/lib/db/vacations'
+import { getVacationsAlleTeams } from '@/lib/db/vacations'
+import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { getOpenVerbrauchEndstandMessungen } from '@/lib/db/verbrauch'
 import { buildVerbrauchEndstandPush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
@@ -44,6 +45,8 @@ export type VerbrauchEndstandNotifyResult = {
 export async function notifyVerbrauchEndstandForVacation(
   db: D1Database,
   opts: {
+    /** Team des Urlaubs */
+    mandantId: string
     urlaubId: string
     urlaubTitel: string
     /** null = alle User mit Präferenz (Cron); gesetzt = nur dieser User (Client). */
@@ -56,7 +59,7 @@ export async function notifyVerbrauchEndstandForVacation(
     return { notified: false, alreadySent: false, mediaNames: [], pushes: 0 }
   }
 
-  if (!opts.force && (await isVerbrauchEndstandPushSent(db, opts.urlaubId))) {
+  if (!opts.force && (await isVerbrauchEndstandPushSent(db, opts.mandantId, opts.urlaubId))) {
     return {
       notified: false,
       alreadySent: true,
@@ -82,7 +85,7 @@ export async function notifyVerbrauchEndstandForVacation(
     pushes += result.sent
   }
 
-  await markVerbrauchEndstandPushSent(db, opts.urlaubId)
+  await markVerbrauchEndstandPushSent(db, opts.mandantId, opts.urlaubId)
   return {
     notified: pushes > 0 || recipients.length > 0,
     alreadySent: false,
@@ -95,7 +98,7 @@ export async function processVerbrauchEndstandPush(
   db: D1Database
 ): Promise<{ checked: number; notified: number; pushes: number }> {
   const today = todayInAppTimezone()
-  const vacations = await getVacations(db)
+  const vacations = await getVacationsAlleTeams(db)
   const candidates = findVacationsForEndstandReminder(vacations, today).filter((v) =>
     isFirstDayHomeAfterVacation(v, today)
   )
@@ -104,6 +107,7 @@ export async function processVerbrauchEndstandPush(
   let pushes = 0
   for (const v of candidates) {
     const result = await notifyVerbrauchEndstandForVacation(db, {
+      mandantId: v.mandant_id ?? BESTAND_MANDANT_ID,
       urlaubId: v.id,
       urlaubTitel: v.titel,
     })

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const body = await getOrBuildIcalBody(db, view, includeDeparture)
+    const body = await getOrBuildIcalBody(db, auth.mandantId, view, includeDeparture)
 
     return new NextResponse(body, {
       status: 200,

@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       return apiErrorResponse(400, 'validation', 'Kein E-Mail-Inhalt')
     }
 
-    const pending = await createBookingImportPending(db, {
+    const pending = await createBookingImportPending(db, auth.mandantId, {
       quelle: 'webhook',
       betreff,
       absender,

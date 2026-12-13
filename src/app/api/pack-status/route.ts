@@ -7,14 +7,14 @@ import { z } from 'zod'
 const getQuery = z.object({ vacationId: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
       return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
-    const data = await getPackStatus(db, vacationId)
+    const data = await getPackStatus(db, tenant.id, vacationId)
 
     if (!data) {
       return NextResponse.json({ error: 'Pack-Status nicht gefunden' }, { status: 404 })

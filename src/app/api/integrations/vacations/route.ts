@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const vacations = await getVacations(db)
+    const vacations = await getVacations(db, auth.mandantId)
 
     const summaries = await Promise.all(
       vacations.map(async (v) => {

@@ -14,6 +14,7 @@ import {
 
 export async function applySmartSuggestionAccept(
   db: D1Database,
+  mandantId: string,
   suggestion: SmartSuggestion,
   opts?: { url?: string | null }
 ): Promise<{ ok: boolean; error?: string }> {
@@ -39,7 +40,7 @@ export async function applySmartSuggestionAccept(
 
     const item = await getEquipmentItem(db, gegenstandId)
     if (!item) return { ok: false, error: 'Gegenstand nicht in der Ausrüstung gefunden' }
-    const vacation = await getVacation(db, vacationId)
+    const vacation = await getVacation(db, mandantId, vacationId)
     if (!vacation) return { ok: false, error: 'Urlaub nicht gefunden' }
     const people = await getMitreisendeForVacation(db, vacationId)
     const spec = packingAddFromEquipment(item, vacation, people)

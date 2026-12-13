@@ -16,17 +16,7 @@ import type {
   OptimierungStatus,
   OptimierungZeitfenster,
 } from './types'
-import type { Vacation } from './types'
 import { getVacations } from './vacations'
-
-/**
- * Urlaube des Teams für die Fälligkeitsberechnung. Bis das Urlaubs-Modul umgestellt ist (#403),
- * liefert `getVacations` alle Teams; die Zeilen tragen `mandant_id` (SELECT u.*).
- */
-async function urlaubeDesTeams(db: D1Database, mandantId: string): Promise<Vacation[]> {
-  const alle = await getVacations(db)
-  return alle.filter((v) => (v as Vacation & { mandant_id?: string }).mandant_id === mandantId)
-}
 
 // --- Optimierungen (Tools, Admin) ---
 
@@ -283,7 +273,7 @@ export async function createOptimierung(
     const status = input.status ?? 'idee'
     const clearFaelligkeit = status === 'idee' || status === 'verworfen'
     const modus = clearFaelligkeit ? null : (input.faelligkeit_modus ?? null)
-    const vacations = clearFaelligkeit || !modus ? [] : await urlaubeDesTeams(db, mandantId)
+    const vacations = clearFaelligkeit || !modus ? [] : await getVacations(db, mandantId)
     const bezugAm =
       !clearFaelligkeit && modus === 'saisonstart' ? todayInAppTimezone() : null
     const faelligAm =
@@ -385,7 +375,7 @@ export async function updateOptimierung(
 
     const vacations =
       !clearFaelligkeit && modus && modus !== 'irgendwann'
-        ? await urlaubeDesTeams(db, mandantId)
+        ? await getVacations(db, mandantId)
         : []
     const faelligAm =
       clearFaelligkeit || !modus
@@ -438,7 +428,7 @@ export async function recalculateAllOptimierungFaelligkeiten(
 ): Promise<number> {
   try {
     const { computeFaelligAm } = await import('@/lib/optimierung-faelligkeit')
-    const vacations = await urlaubeDesTeams(db, mandantId)
+    const vacations = await getVacations(db, mandantId)
     const res = await db
       .prepare(
         `SELECT id, faelligkeit_modus, faelligkeit_bezug_am, faellig_am FROM optimierungen

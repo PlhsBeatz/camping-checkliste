@@ -86,12 +86,24 @@ async function existingIds(db: D1Database, table: string, ids: string[]): Promis
   return new Set((res.results ?? []).map((r) => r.id))
 }
 
+/** Wie `existingIds`, aber nur Fahrzeuge des Teams (#403) */
+async function existingTransportIds(db: D1Database, mandantId: string, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const res = await db
+    .prepare('SELECT id FROM transportmittel WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))')
+    .bind(mandantId, JSON.stringify([...new Set(ids)]))
+    .all<{ id: string }>()
+  return new Set((res.results ?? []).map((r) => r.id))
+}
+
 function refIds(refs: (Ref | null | undefined)[]): string[] {
   return refs.flatMap((r) => (r && 'id' in r ? [r.id] : []))
 }
 
 export async function importEquipment(
   db: D1Database,
+  /** Team für neu angelegte Fahrzeuge (#403; Ausrüstung selbst folgt mit dem Ausrüstungs-Modul) */
+  mandantId: string,
   input: ImportInput,
   userId: string | null
 ): Promise<ImportResult> {
@@ -101,7 +113,7 @@ export async function importEquipment(
   const [hkOk, katOk, trOk, tagOk, persOk, updOk] = await Promise.all([
     existingIds(db, 'hauptkategorien', refIds(input.newKategorien.map((k) => k.hauptkategorie))),
     existingIds(db, 'kategorien', refIds(items.map((i) => i.kategorie))),
-    existingIds(db, 'transportmittel', refIds(items.map((i) => i.transport))),
+    existingTransportIds(db, mandantId, refIds(items.map((i) => i.transport))),
     existingIds(db, 'tags', refIds(items.flatMap((i) => i.tags ?? []))),
     existingIds(db, 'mitreisende', items.flatMap((i) => i.standard_mitreisende ?? [])),
     existingIds(db, 'ausruestungsgegenstaende', input.update.map((u) => u.id)),
@@ -207,12 +219,13 @@ export async function importEquipment(
     stmts.push(
       db
         .prepare(
-          `INSERT INTO transportmittel (id, name, fahrzeugtyp, zul_gesamtgewicht, eigengewicht)
-           SELECT json_extract(value, '$.id'), json_extract(value, '$.name'),
+          `INSERT INTO transportmittel (id, mandant_id, name, fahrzeugtyp, zul_gesamtgewicht, eigengewicht)
+           SELECT json_extract(value, '$.id'), ?, json_extract(value, '$.name'),
                   json_extract(value, '$.typ'), 3500, 0
            FROM json_each(?)`
         )
         .bind(
+          mandantId,
           json(input.newTransportmittel.map((t, i) => ({ id: trIds[i], name: t.name.trim(), typ: t.fahrzeugtyp })))
         )
     )
@@ -502,7 +515,11 @@ export async function listImports(db: D1Database, limit = 10): Promise<ImportLog
  * Packliste), aktualisierte auf den Schnappschuss zurücksetzen, neue Stammdaten löschen,
  * sofern nichts mehr darauf verweist. Ein Batch.
  */
-export async function undoImport(db: D1Database, importId: string): Promise<UndoResult | null> {
+export async function undoImport(
+  db: D1Database,
+  mandantId: string,
+  importId: string
+): Promise<UndoResult | null> {
   const log = await db
     .prepare('SELECT undo_json, rueckgaengig_am FROM ausruestung_importe WHERE id = ?')
     .bind(importId)
@@ -615,11 +632,11 @@ export async function undoImport(db: D1Database, importId: string): Promise<Undo
     stmts.push(
       db
         .prepare(
-          `DELETE FROM transportmittel WHERE id IN (SELECT value FROM json_each(?))
+          `DELETE FROM transportmittel WHERE mandant_id = ? AND id IN (SELECT value FROM json_each(?))
              AND id NOT IN (SELECT transport_id FROM ausruestungsgegenstaende WHERE transport_id IS NOT NULL)
              AND id NOT IN (SELECT transport_id FROM packlisten_eintraege WHERE transport_id IS NOT NULL)`
         )
-        .bind(json(undo.transportmittel))
+        .bind(mandantId, json(undo.transportmittel))
     )
   }
   stmts.push(
