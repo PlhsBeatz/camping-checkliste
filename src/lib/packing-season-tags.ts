@@ -189,11 +189,12 @@ export function pickSeasonTagIds(
 
 export async function seasonTagIdsForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<string[]> {
   const vac = await db
-    .prepare('SELECT startdatum, enddatum FROM urlaube WHERE id = ?')
-    .bind(vacationId)
+    .prepare('SELECT startdatum, enddatum FROM urlaube WHERE id = ? AND mandant_id = ?')
+    .bind(vacationId, mandantId)
     .first<{ startdatum: string; enddatum: string | null }>()
   if (!vac?.startdatum) return []
   const [tagsRes, katRes] = await Promise.all([

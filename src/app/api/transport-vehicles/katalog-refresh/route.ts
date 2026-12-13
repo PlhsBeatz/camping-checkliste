@@ -32,7 +32,7 @@ export type KatalogRefreshResponse = {
 
 /** POST /api/transport-vehicles/katalog-refresh – Netz-Recherche Maße + Bildkandidaten */
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     const apiKey = env.OPENROUTER_API_KEY?.trim()
     if (!apiKey) {
       return NextResponse.json(
@@ -64,6 +64,7 @@ export const POST = withAuth(
       apiKey,
       db,
       bucket,
+      mandantId: tenant.id,
       applyToTransportId: body.applyToTransportId?.trim() || null,
     })
 

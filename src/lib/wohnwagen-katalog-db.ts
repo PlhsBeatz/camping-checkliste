@@ -187,6 +187,7 @@ export async function upsertWohnwagenKatalogEntry(
 /** Grundriss-Bild am Transportmittel setzen (überschreibt vorhandenes). */
 export async function setTransportGrundrissImage(
   db: D1Database,
+  mandantId: string,
   transportId: string,
   opts: { r2Key: string; contentType: string }
 ): Promise<boolean> {
@@ -196,9 +197,9 @@ export async function setTransportGrundrissImage(
         `UPDATE transportmittel SET
           grundriss_bild_r2_key = ?,
           grundriss_bild_content_type = ?
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(opts.r2Key, opts.contentType, transportId)
+      .bind(opts.r2Key, opts.contentType, transportId, mandantId)
       .run()
     const changes = Number(result.meta?.changes ?? 0)
     if (changes < 1) {
@@ -251,6 +252,7 @@ export async function setKatalogGrundrissImage(
 /** Grundriss-Bild am Transportmittel entfernen. */
 export async function clearTransportGrundrissImage(
   db: D1Database,
+  mandantId: string,
   transportId: string
 ): Promise<boolean> {
   try {
@@ -259,9 +261,9 @@ export async function clearTransportGrundrissImage(
         `UPDATE transportmittel SET
           grundriss_bild_r2_key = NULL,
           grundriss_bild_content_type = NULL
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(transportId)
+      .bind(transportId, mandantId)
       .run()
     return true
   } catch (error) {
@@ -297,6 +299,7 @@ export async function clearKatalogGrundrissImage(
 /** Maße + optional Bild-Verweis auf Transportmittel schreiben. */
 export async function applyKatalogImageToTransport(
   db: D1Database,
+  mandantId: string,
   transportId: string,
   entry: WohnwagenKatalogEntry
 ): Promise<boolean> {
@@ -314,7 +317,7 @@ export async function applyKatalogImageToTransport(
           grundriss_json = COALESCE(?, grundriss_json),
           grundriss_bild_r2_key = COALESCE(?, grundriss_bild_r2_key),
           grundriss_bild_content_type = COALESCE(?, grundriss_bild_content_type)
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
       .bind(
         entry.laenge_m,
@@ -327,7 +330,8 @@ export async function applyKatalogImageToTransport(
         entry.grundriss_json ?? null,
         entry.r2_object_key ?? null,
         entry.content_type ?? null,
-        transportId
+        transportId,
+        mandantId
       )
       .run()
     return true
@@ -339,7 +343,7 @@ export async function applyKatalogImageToTransport(
             laenge_m = ?, breite_m = ?, baujahr = COALESCE(baujahr, ?),
             grundriss_bild_r2_key = COALESCE(?, grundriss_bild_r2_key),
             grundriss_bild_content_type = COALESCE(?, grundriss_bild_content_type)
-           WHERE id = ?`
+           WHERE id = ? AND mandant_id = ?`
         )
         .bind(
           entry.laenge_m,
@@ -347,7 +351,8 @@ export async function applyKatalogImageToTransport(
           entry.baujahr_von ?? entry.baujahr_bis ?? null,
           entry.r2_object_key ?? null,
           entry.content_type ?? null,
-          transportId
+          transportId,
+          mandantId
         )
         .run()
       return true

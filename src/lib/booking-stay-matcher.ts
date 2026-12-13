@@ -82,10 +82,11 @@ function findCampingplatzInText(
  */
 export async function suggestStayMatch(
   db: D1Database,
+  mandantId: string,
   parsed: ParsedBookingFields,
   context?: StayMatchContext
 ): Promise<StayMatchSuggestion | null> {
-  const vacations = await getVacations(db)
+  const vacations = await getVacations(db, mandantId)
   if (vacations.length === 0) return null
 
   const campingplaetze = await getCampingplaetze(db)

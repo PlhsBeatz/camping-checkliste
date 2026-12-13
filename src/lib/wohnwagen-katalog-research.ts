@@ -23,6 +23,8 @@ export type WohnwagenResearchInput = {
   apiKey: string
   db: D1Database
   bucket: R2Bucket | null
+  /** Team des Fahrzeugs (`applyToTransportId`); nötig, sobald ein Fahrzeug angegeben ist */
+  mandantId: string
   applyToTransportId?: string | null
 }
 
@@ -880,13 +882,13 @@ grundriss_bild_url / grundriss_bild_urls: direkte .jpg/.png/.webp des 2D-Grundri
   // Maße am Fahrzeug übernehmen, Bild unverändert (User wählt separat)
   let transportExistingImageUrl: string | null = null
   if (input.applyToTransportId) {
-    await applyKatalogImageToTransport(input.db, input.applyToTransportId, {
+    await applyKatalogImageToTransport(input.db, input.mandantId, input.applyToTransportId, {
       ...entry,
       r2_object_key: null,
       content_type: null,
     })
     const { getTransportVehicleById } = await import('@/lib/db/transport')
-    const vehicle = await getTransportVehicleById(input.db, input.applyToTransportId)
+    const vehicle = await getTransportVehicleById(input.db, input.mandantId, input.applyToTransportId)
     if (vehicle?.grundriss_bild_r2_key) {
       transportExistingImageUrl = `/api/transport-vehicles/${encodeURIComponent(input.applyToTransportId)}/grundriss-image`
     }

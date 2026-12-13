@@ -184,9 +184,9 @@ export async function fetchTempPromoteSamples(
               u.startdatum
        FROM packlisten_eintraege_temporaer pet
        JOIN packlisten p ON pet.packliste_id = p.id
-       JOIN urlaube u ON p.urlaub_id = u.id
+       JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id
        JOIN kategorien k ON pet.kategorie_id = k.id
-       LEFT JOIN transportmittel t ON pet.transport_id = t.id
+       LEFT JOIN transportmittel t ON pet.transport_id = t.id AND t.mandant_id = pet.mandant_id
        WHERE lower(trim(pet.was)) = lower(?) AND pet.kategorie_id = ?
        ORDER BY u.startdatum DESC
        LIMIT ?`

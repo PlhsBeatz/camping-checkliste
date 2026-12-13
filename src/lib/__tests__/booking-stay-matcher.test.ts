@@ -51,7 +51,7 @@ beforeEach(() => {
 
 describe('suggestStayMatch', () => {
   it('Buchungsnummer + Platz + Datum → hohe Sicherheit', async () => {
-    const result = await suggestStayMatch(db, {
+    const result = await suggestStayMatch(db, 'team-a', {
       buchungsnummer: 'AB-1',
       campingplatz_name: 'Seeblick Camping',
       start_datum: '2026-07-12',
@@ -61,7 +61,7 @@ describe('suggestStayMatch', () => {
   })
 
   it('findet den Platz über den Betreff, wenn der Parser keinen Namen hat', async () => {
-    const result = await suggestStayMatch(db, {}, { betreff: 'Ihre Buchung im Waldcamping Harz' })
+    const result = await suggestStayMatch(db, 'team-a', {}, { betreff: 'Ihre Buchung im Waldcamping Harz' })
     expect(result).toMatchObject({
       urlaub_id: 'v-herbst',
       stay_id: 's2',
@@ -71,13 +71,13 @@ describe('suggestStayMatch', () => {
   })
 
   it('ohne verwertbare Hinweise → kein Vorschlag', async () => {
-    expect(await suggestStayMatch(db, { start_datum: '2027-03-01' })).toBeNull()
+    expect(await suggestStayMatch(db, 'team-a', { start_datum: '2027-03-01' })).toBeNull()
   })
 
   it('ohne Urlaube → kein Vorschlag (und keine weiteren Abfragen)', async () => {
     dbMock.getVacations.mockResolvedValue([])
     dbMock.getCampingplaetze.mockClear()
-    expect(await suggestStayMatch(db, { buchungsnummer: 'AB-1' })).toBeNull()
+    expect(await suggestStayMatch(db, 'team-a', { buchungsnummer: 'AB-1' })).toBeNull()
     expect(dbMock.getCampingplaetze).not.toHaveBeenCalled()
   })
 })

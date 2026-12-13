@@ -8,7 +8,7 @@ import {
 import { getVacations, getVacation } from '@/lib/db/vacations'
 import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
-import { legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -40,7 +40,7 @@ const staysSchema = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.urlaubId || query.vacationId
 
     if (!vacationId) {
@@ -48,7 +48,7 @@ export const GET = withAuth(
         !canSeeAllVacations(userContext) && userContext.mitreisenderId
           ? userContext.mitreisenderId
           : undefined
-      const vacations = await getVacations(db, mitreisenderFilter)
+      const vacations = await getVacations(db, tenant.id, mitreisenderFilter)
       const ids = vacations.map((v) => v.id)
       const byVacation = await getCampingplaetzeForVacationsBatch(db, ids)
       return NextResponse.json({ success: true, data: byVacation })
@@ -61,7 +61,7 @@ export const GET = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const vacationId = body.urlaubId || body.vacationId
 
     if (!vacationId) {
@@ -87,6 +87,11 @@ export const PUT = withAuth(
       stays = (body.campingplatzIds ?? []).map((id) => ({ campingplatz_id: id }))
     }
 
+    // Nur Urlaube des Teams (die Zuordnungstabelle selbst folgt mit dem Campingplatz-Modul, #403)
+    if (!(await getVacation(db, tenant.id, vacationId))) {
+      throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
+    }
+
     const ok = await setCampingplaetzeForVacation(db, vacationId, stays)
     if (!ok) {
       return NextResponse.json(
@@ -95,8 +100,8 @@ export const PUT = withAuth(
       )
     }
 
-    const vacation = await getVacation(db, vacationId)
-    await refreshAllIcalCachesSafe(db, 'ical after camping stays update')
+    const vacation = await getVacation(db, tenant.id, vacationId)
+    await refreshAllIcalCachesSafe(db, tenant.id, 'ical after camping stays update')
     return NextResponse.json({ success: true, data: { vacation } })
   },
   { route: 'PUT /api/vacations/campingplaetze', schema: staysSchema, role: 'admin' }

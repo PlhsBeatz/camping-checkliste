@@ -16,7 +16,7 @@ import {
   researchPlatzplanForCampingplatz,
 } from '@/lib/platzplan-research'
 import { processCampingplatzDataChecks } from '@/lib/campingplatz-change-check'
-import { refreshAllIcalCaches } from '@/lib/integration-ical'
+import { refreshAllIcalCachesAlleTeams } from '@/lib/integration-ical'
 import { logger } from '@/lib/logger'
 import { serverError } from '@/lib/api-handler'
 import { apiErrorResponse } from '@/lib/api-error-response'
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
     let icalRefresh = { ok: 0, failed: 0 }
     try {
-      icalRefresh = await refreshAllIcalCaches(db)
+      icalRefresh = await refreshAllIcalCachesAlleTeams(db)
     } catch (error) {
       logger.error('Cron iCal-Refresh', error, { route: '/api/integrations/cron/daily' })
     }
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
 
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
-    const vacations = await getVacations(db)
+    const vacations = await getVacations(db, auth.userContext.mandantId)
     const vacation = findRelevantVacation(vacations)
     if (!vacation) {
       return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub')

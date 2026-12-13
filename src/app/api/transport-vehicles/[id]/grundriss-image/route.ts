@@ -5,13 +5,13 @@ import { withAuth } from '@/lib/api-handler'
 
 /** GET /api/transport-vehicles/[id]/grundriss-image */
 export const GET = withAuth<{ id: string }>(
-  async ({ db, env, params }) => {
+  async ({ db, env, params, tenant }) => {
     const { id } = params
     if (!id) {
       return NextResponse.json({ error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const vehicle = await getTransportVehicleById(db, id)
+    const vehicle = await getTransportVehicleById(db, tenant.id, id)
     if (!vehicle?.grundriss_bild_r2_key) {
       return NextResponse.json({ error: 'Kein Grundriss-Bild' }, { status: 404 })
     }

@@ -158,8 +158,8 @@ export async function analyzeBookingWithOpenRouter(
 }
 
 /** Kompakte Aufenthalts-Liste für den KI-Prompt. */
-export async function buildBookingAiStayContext(db: D1Database): Promise<string> {
-  const vacations = await getVacations(db)
+export async function buildBookingAiStayContext(db: D1Database, mandantId: string): Promise<string> {
+  const vacations = await getVacations(db, mandantId)
   const limited = vacations.slice(0, 25)
   const staysByVacation = await getCampingStaysForVacations(
     db,

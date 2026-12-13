@@ -4,9 +4,9 @@ import { ImportValidationError, undoImport } from '@/lib/db/equipment-import'
 
 /** POST /api/equipment-items/import/[id]/undo – kompletten Import rückgängig machen (#324) */
 export const POST = withAuth<{ id: string }>(
-  async ({ db, params }) => {
+  async ({ db, params, tenant }) => {
     try {
-      const result = await undoImport(db, params.id)
+      const result = await undoImport(db, tenant.id, params.id)
       if (!result) throw new ApiError(404, 'not_found', 'Import nicht gefunden')
       return NextResponse.json({ success: true, data: result })
     } catch (err) {

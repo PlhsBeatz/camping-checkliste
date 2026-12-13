@@ -32,6 +32,11 @@ const UMGESTELLTE_TABELLEN = new Set([
   'verbrauch_messungen',
   'verbrauch_ereignisse',
   'verbrauch_medien_ausruestung',
+  // Urlaube + Transport (#403)
+  'urlaube',
+  'urlaub_transportmittel',
+  'transportmittel',
+  'transportmittel_festgewicht_manuell',
 ])
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */
@@ -98,5 +103,25 @@ describe('SQL-Wächter: Team-Filter auf umgestellten Tabellen (#403)', () => {
   it('jede Anweisung auf einer umgestellten Tabelle nennt mandant_id', () => {
     const ohne = funde.filter((f) => !f.hatMandant).map((f) => `${f.datei}:${f.zeile} (${f.tabelle})`)
     expect(ohne).toEqual([])
+  })
+})
+
+/**
+ * Urlaube ohne Team-Filter (`getVacationsAlleTeams`, `getVacationAlleTeams`) nur dort, wo kein
+ * Team bekannt ist: Crons und Worker. Neue Nutzer gehören hier mit Begründung hinein.
+ */
+const URLAUBE_ALLE_TEAMS_ERLAUBT: Record<string, string> = {
+  'src/lib/db/vacations.ts': 'Definition',
+  'src/lib/integration-events.ts': 'Cron und Durable Object kennen nur die Urlaubs-ID',
+  'src/lib/verbrauch-endstand-push.ts': 'Cron über alle Teams; Empfänger je Team des Urlaubs',
+  'src/lib/packing-patterns.ts': 'Packmuster noch teamübergreifend – bis zum Packlisten-Modul (#403)',
+}
+
+describe('Urlaube über alle Teams nur in freigegebenen Dateien (#403)', () => {
+  it('kein anderer Code liest Urlaube ohne Team', () => {
+    const nutzer = quelldateien(join(root, 'src'))
+      .filter((p) => /\bgetVacations?AlleTeams\b/.test(readFileSync(p, 'utf8')))
+      .map((p) => relative(root, p).split(sep).join('/'))
+    expect(nutzer.filter((d) => !(d in URLAUBE_ALLE_TEAMS_ERLAUBT))).toEqual([])
   })
 })

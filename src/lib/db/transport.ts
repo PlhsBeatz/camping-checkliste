@@ -1,5 +1,9 @@
 /**
  * Transportmittel, Festgewichte und Wohnwagen-Katalog
+ *
+ * Mandantenfähig (#403): Funktionen bekommen das aktive Team (`mandantId`) und filtern Fahrzeuge,
+ * Urlaubs-Fahrzeuge und manuelle Festgewichte danach. Fremde IDs verhalten sich wie unbekannte.
+ * Der Wohnwagen-Katalog ist plattformweit (ohne Team).
  */
 
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
@@ -206,15 +210,20 @@ function normalizeTransportInput(input: TransportVehicleInput): {
   }
 }
 
-export async function getTransportVehicles(db: D1Database): Promise<TransportVehicle[]> {
+export async function getTransportVehicles(
+  db: D1Database,
+  mandantId: string
+): Promise<TransportVehicle[]> {
   try {
     const result = await db
       .prepare(
         `SELECT t.*, g.name AS gruppe_name
          FROM transportmittel t
-         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id
+         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id AND g.mandant_id = t.mandant_id
+         WHERE t.mandant_id = ?
          ORDER BY t.name`
       )
+      .bind(mandantId)
       .all<TransportVehicleRow>()
     return (result.results || []).map(mapTransportVehicleRow)
   } catch (error) {
@@ -225,6 +234,7 @@ export async function getTransportVehicles(db: D1Database): Promise<TransportVeh
 
 export async function getTransportVehicleById(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<TransportVehicle | null> {
   try {
@@ -232,10 +242,10 @@ export async function getTransportVehicleById(
       .prepare(
         `SELECT t.*, g.name AS gruppe_name
          FROM transportmittel t
-         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id
-         WHERE t.id = ?`
+         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id AND g.mandant_id = t.mandant_id
+         WHERE t.id = ? AND t.mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .first<TransportVehicleRow>()
     return row ? mapTransportVehicleRow(row) : null
   } catch (error) {
@@ -249,6 +259,7 @@ export async function getTransportVehicleById(
  */
 export async function createTransportVehicle(
   db: D1Database,
+  mandantId: string,
   nameOrInput: string | TransportVehicleInput,
   zulGesamtgewicht?: number,
   eigengewicht?: number,
@@ -274,14 +285,15 @@ export async function createTransportVehicle(
       await db
         .prepare(
           `INSERT INTO transportmittel (
-            id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
+            id, mandant_id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
             fahrzeugtyp, hersteller, modell, max_stuetzlast, max_traglast,
             aktiv_von, aktiv_bis, ersetzt_durch_id, traeger_transport_id, gruppe_id, urlaub_standard,
             baujahr, laenge_m, breite_m, grundriss_json
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(
           id,
+          mandantId,
           n.name,
           n.icon,
           n.zulGesamtgewicht,
@@ -311,13 +323,14 @@ export async function createTransportVehicle(
         await db
           .prepare(
             `INSERT INTO transportmittel (
-              id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
+              id, mandant_id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
               fahrzeugtyp, hersteller, modell, max_stuetzlast, max_traglast,
               aktiv_von, aktiv_bis, ersetzt_durch_id, traeger_transport_id, gruppe_id, urlaub_standard
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             id,
+            mandantId,
             n.name,
             n.icon,
             n.zulGesamtgewicht,
@@ -353,6 +366,7 @@ export async function createTransportVehicle(
  */
 export async function updateTransportVehicle(
   db: D1Database,
+  mandantId: string,
   id: string,
   nameOrInput: string | TransportVehicleInput,
   zulGesamtgewicht?: number,
@@ -374,14 +388,14 @@ export async function updateTransportVehicle(
   try {
     const gruppeId = n.gruppeId || (await resolveDefaultGruppeId(db, true))
     try {
-      await db
+      const r = await db
         .prepare(
           `UPDATE transportmittel SET
             name = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
             fahrzeugtyp = ?, hersteller = ?, modell = ?, max_stuetzlast = ?, max_traglast = ?,
             aktiv_von = ?, aktiv_bis = ?, ersetzt_durch_id = ?, traeger_transport_id = ?, gruppe_id = ?,
             urlaub_standard = ?, baujahr = ?, laenge_m = ?, breite_m = ?, grundriss_json = ?
-          WHERE id = ?`
+          WHERE id = ? AND mandant_id = ?`
         )
         .bind(
           n.name,
@@ -404,19 +418,20 @@ export async function updateTransportVehicle(
           n.laengeM,
           n.breiteM,
           n.grundrissJson,
-          id
+          id,
+          mandantId
         )
         .run()
-      return true
+      return (r.meta?.changes ?? 0) > 0
     } catch {
-      await db
+      const r = await db
         .prepare(
           `UPDATE transportmittel SET
             name = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
             fahrzeugtyp = ?, hersteller = ?, modell = ?, max_stuetzlast = ?, max_traglast = ?,
             aktiv_von = ?, aktiv_bis = ?, ersetzt_durch_id = ?, traeger_transport_id = ?, gruppe_id = ?,
             urlaub_standard = ?
-          WHERE id = ?`
+          WHERE id = ? AND mandant_id = ?`
         )
         .bind(
           n.name,
@@ -435,10 +450,11 @@ export async function updateTransportVehicle(
           n.traegerTransportId,
           gruppeId,
           n.urlaubStandard ? 1 : 0,
-          id
+          id,
+          mandantId
         )
         .run()
-      return true
+      return (r.meta?.changes ?? 0) > 0
     }
   } catch (error) {
     console.error('Error updating transport vehicle:', error)
@@ -449,14 +465,37 @@ export async function updateTransportVehicle(
 /**
  * Löschen eines Transportmittels
  */
-export async function deleteTransportVehicle(db: D1Database, id: string): Promise<boolean> {
-  try {
-    await db.prepare('DELETE FROM transportmittel WHERE id = ?').bind(id).run()
-    return true
-  } catch (error) {
-    console.error('Error deleting transport vehicle:', error)
-    return false
-  }
+/**
+ * Prüft, ob alle angegebenen Fahrzeug-IDs (Träger, Nachfolger …) zum Team gehören.
+ * Leere Werte zählen nicht. Eine Abfrage.
+ */
+export async function transportVerweiseImTeam(
+  db: D1Database,
+  mandantId: string,
+  ids: (string | null | undefined)[]
+): Promise<boolean> {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
+  if (unique.length === 0) return true
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM transportmittel WHERE mandant_id = ? AND id IN (${unique.map(() => '?').join(',')})`
+    )
+    .bind(mandantId, ...unique)
+    .first<{ n: number }>()
+  return (row?.n ?? 0) === unique.length
+}
+
+/** false = unbekannt oder anderes Team; DB-Fehler gehen an withAuth (500) */
+export async function deleteTransportVehicle(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<boolean> {
+  const r = await db
+    .prepare('DELETE FROM transportmittel WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
 }
 
 /**
@@ -465,12 +504,14 @@ export async function deleteTransportVehicle(db: D1Database, id: string): Promis
  */
 export async function isTransportVehicleInUse(
   db: D1Database,
+  mandantId: string,
   transportId: string
 ): Promise<boolean> {
   try {
+    // Nur Fahrzeuge des Teams; Verweise aus umgestellten Tabellen zählen nur im selben Team
     const row = await db
       .prepare(
-        `SELECT 1 AS ok WHERE EXISTS (
+        `SELECT 1 AS ok FROM transportmittel tm WHERE tm.id = ? AND tm.mandant_id = ? AND (EXISTS (
            SELECT 1 FROM ausruestungsgegenstaende WHERE transport_id = ?
          ) OR EXISTS (
            SELECT 1 FROM packlisten_eintraege WHERE transport_id = ?
@@ -479,26 +520,28 @@ export async function isTransportVehicleInUse(
          ) OR EXISTS (
            SELECT 1 FROM packlisten_eintrag_mitreisende WHERE transport_id = ?
          ) OR EXISTS (
-           SELECT 1 FROM urlaub_transportmittel WHERE transport_id = ?
+           SELECT 1 FROM urlaub_transportmittel ut WHERE ut.transport_id = ? AND ut.mandant_id = tm.mandant_id
          ) OR EXISTS (
            SELECT 1 FROM urlaub_mitreisende WHERE transport_id = ?
          ) OR EXISTS (
-           SELECT 1 FROM faelligkeiten f WHERE f.transport_id = ?
-             AND f.mandant_id = (SELECT t.mandant_id FROM transportmittel t WHERE t.id = f.transport_id)
+           SELECT 1 FROM faelligkeiten f WHERE f.transport_id = ? AND f.mandant_id = tm.mandant_id
          ) OR EXISTS (
-           SELECT 1 FROM verbrauch_messungen v WHERE v.transport_id = ?
-             AND v.mandant_id = (SELECT t.mandant_id FROM transportmittel t WHERE t.id = v.transport_id)
+           SELECT 1 FROM verbrauch_messungen v WHERE v.transport_id = ? AND v.mandant_id = tm.mandant_id
          ) OR EXISTS (
-           SELECT 1 FROM transportmittel_festgewicht_manuell WHERE transport_id = ?
+           SELECT 1 FROM transportmittel_festgewicht_manuell fm
+           WHERE fm.transport_id = ? AND fm.mandant_id = tm.mandant_id
          ) OR EXISTS (
            SELECT 1 FROM hauptkategorien WHERE pauschal_transport_id = ?
          ) OR EXISTS (
            SELECT 1 FROM kategorien WHERE pauschal_transport_id = ?
          ) OR EXISTS (
-           SELECT 1 FROM transportmittel WHERE traeger_transport_id = ? OR ersetzt_durch_id = ?
-         )`
+           SELECT 1 FROM transportmittel t2
+           WHERE t2.mandant_id = tm.mandant_id AND (t2.traeger_transport_id = ? OR t2.ersetzt_durch_id = ?)
+         ))`
       )
       .bind(
+        transportId,
+        mandantId,
         transportId,
         transportId,
         transportId,
@@ -526,6 +569,7 @@ export async function isTransportVehicleInUse(
  */
 export async function inactivateTransportVehicle(
   db: D1Database,
+  mandantId: string,
   id: string,
   asOfDateYmd?: string
 ): Promise<boolean> {
@@ -534,8 +578,8 @@ export async function inactivateTransportVehicle(
     if (!asOf) return false
     const bis = dayBeforeYmd(asOf)
     const result = await db
-      .prepare('UPDATE transportmittel SET aktiv_bis = ? WHERE id = ?')
-      .bind(bis, id)
+      .prepare('UPDATE transportmittel SET aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
+      .bind(bis, id, mandantId)
       .run()
     return (result.meta.changes ?? 0) > 0
   } catch (error) {
@@ -555,12 +599,13 @@ export function isTransportVehicleActiveNow(vehicle: {
 /** Transportmittel-IDs eines Urlaubs (Batch). */
 export async function getVacationTransportIds(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<string[]> {
   try {
     const result = await db
-      .prepare('SELECT transport_id FROM urlaub_transportmittel WHERE urlaub_id = ?')
-      .bind(vacationId)
+      .prepare('SELECT transport_id FROM urlaub_transportmittel WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
       .all<{ transport_id: string }>()
     return (result.results || []).map((r) => r.transport_id)
   } catch (error) {
@@ -571,6 +616,7 @@ export async function getVacationTransportIds(
 
 export async function getVacationTransports(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<TransportVehicle[]> {
   try {
@@ -578,12 +624,12 @@ export async function getVacationTransports(
       .prepare(
         `SELECT t.*, g.name AS gruppe_name
          FROM transportmittel t
-         INNER JOIN urlaub_transportmittel ut ON ut.transport_id = t.id
-         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id
-         WHERE ut.urlaub_id = ?
+         INNER JOIN urlaub_transportmittel ut ON ut.transport_id = t.id AND ut.mandant_id = t.mandant_id
+         LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id AND g.mandant_id = t.mandant_id
+         WHERE ut.urlaub_id = ? AND t.mandant_id = ?
          ORDER BY t.name`
       )
-      .bind(vacationId)
+      .bind(vacationId, mandantId)
       .all<TransportVehicleRow>()
     return (result.results || []).map(mapTransportVehicleRow)
   } catch (error) {
@@ -618,14 +664,15 @@ function sameTransportIdSet(a: string[], b: string[]): boolean {
 /** Entfernt Urlaubs-Fahrzeuge, deren Haushalt nicht mehr geplant ist. */
 export async function pruneVacationTransportsToGruppen(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   gruppeIds: string[]
 ): Promise<void> {
   try {
     if (gruppeIds.length === 0) {
-      const current = await getVacationTransportIds(db, vacationId)
+      const current = await getVacationTransportIds(db, mandantId, vacationId)
       if (current.length === 0) return
-      await setVacationTransports(db, vacationId, [])
+      await setVacationTransports(db, mandantId, vacationId, [])
       return
     }
 
@@ -633,49 +680,60 @@ export async function pruneVacationTransportsToGruppen(
     const result = await db
       .prepare(
         `DELETE FROM urlaub_transportmittel
-         WHERE urlaub_id = ?
+         WHERE urlaub_id = ? AND mandant_id = ?
            AND transport_id IN (
              SELECT t.id FROM transportmittel t
-             WHERE t.gruppe_id IS NULL OR t.gruppe_id NOT IN (${placeholders})
+             WHERE t.mandant_id = ? AND (t.gruppe_id IS NULL OR t.gruppe_id NOT IN (${placeholders}))
            )`
       )
-      .bind(vacationId, ...gruppeIds)
+      .bind(vacationId, mandantId, mandantId, ...gruppeIds)
       .run()
 
     const changes = Number(result.meta?.changes ?? 0)
     if (changes > 0) {
-      const kept = await getVacationTransportIds(db, vacationId)
-      await remapPackingTransportsForVacation(db, vacationId, kept)
+      const kept = await getVacationTransportIds(db, mandantId, vacationId)
+      await remapPackingTransportsForVacation(db, mandantId, vacationId, kept)
     }
   } catch (error) {
     console.error('Error pruning vacation transports:', error)
   }
 }
 
+/**
+ * Fahrzeuge eines Urlaubs setzen. Nur Urlaub und Fahrzeuge des Teams: Zeilen entstehen per
+ * INSERT … SELECT aus Urlaub und Fahrzeug im selben Team, fremde IDs werden übergangen.
+ */
 export async function setVacationTransports(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   transportIds: string[]
 ): Promise<boolean> {
   try {
     const unique = [...new Set(transportIds.filter(Boolean))]
-    const current = await getVacationTransportIds(db, vacationId)
+    const current = await getVacationTransportIds(db, mandantId, vacationId)
     if (sameTransportIdSet(current, unique)) {
       return true
     }
 
-    await db.prepare('DELETE FROM urlaub_transportmittel WHERE urlaub_id = ?').bind(vacationId).run()
-    if (unique.length > 0) {
-      const stmts = unique.map((tid) =>
+    await db.batch([
+      db
+        .prepare('DELETE FROM urlaub_transportmittel WHERE urlaub_id = ? AND mandant_id = ?')
+        .bind(vacationId, mandantId),
+      ...unique.map((tid) =>
         db
           .prepare(
-            'INSERT INTO urlaub_transportmittel (urlaub_id, transport_id) VALUES (?, ?)'
+            `INSERT INTO urlaub_transportmittel (urlaub_id, transport_id, mandant_id)
+             SELECT u.id, t.id, u.mandant_id
+             FROM urlaube u
+             JOIN transportmittel t ON t.id = ? AND t.mandant_id = u.mandant_id
+             WHERE u.id = ? AND u.mandant_id = ?`
           )
-          .bind(vacationId, tid)
-      )
-      await db.batch(stmts)
-    }
-    await remapPackingTransportsForVacation(db, vacationId, unique)
+          .bind(tid, vacationId, mandantId)
+      ),
+    ])
+    const gespeichert = await getVacationTransportIds(db, mandantId, vacationId)
+    await remapPackingTransportsForVacation(db, mandantId, vacationId, gespeichert)
     return true
   } catch (error) {
     console.error('Error setting vacation transports:', error)
@@ -689,14 +747,35 @@ export async function setVacationTransports(
  */
 export async function resolvePackTransportForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   sourceTransportId: string | null | undefined
 ): Promise<string | null> {
   if (sourceTransportId == null || sourceTransportId === '') return null
-  const vacationIds = await getVacationTransportIds(db, vacationId)
+  const vacationIds = await getVacationTransportIds(db, mandantId, vacationId)
   if (vacationIds.length === 0) return sourceTransportId
-  const vehicles = await getTransportVehicles(db)
+  const vehicles = await getTransportVehicles(db, mandantId)
   return resolveVacationPackTransportId(sourceTransportId, vacationIds, vehicles)
+}
+
+/**
+ * Urlaub und Team einer Packliste in einer Abfrage – für die Packliste, die das Team
+ * noch nicht durchreicht (bis das Packlisten-Modul umgestellt ist, #403).
+ */
+export async function urlaubUndTeamVonPackliste(
+  db: D1Database,
+  packlisteId: string
+): Promise<{ urlaub_id: string; mandant_id: string } | null> {
+  return (
+    (await db
+      .prepare(
+        `SELECT p.urlaub_id, u.mandant_id
+         FROM packlisten p JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = p.mandant_id
+         WHERE p.id = ?`
+      )
+      .bind(packlisteId)
+      .first<{ urlaub_id: string; mandant_id: string }>()) ?? null
+  )
 }
 
 export async function resolvePackTransportForPackliste(
@@ -705,12 +784,9 @@ export async function resolvePackTransportForPackliste(
   sourceTransportId: string | null | undefined
 ): Promise<string | null> {
   if (sourceTransportId == null || sourceTransportId === '') return null
-  const row = await db
-    .prepare('SELECT urlaub_id FROM packlisten WHERE id = ?')
-    .bind(packlisteId)
-    .first<{ urlaub_id: string }>()
+  const row = await urlaubUndTeamVonPackliste(db, packlisteId)
   if (!row?.urlaub_id) return sourceTransportId
-  return resolvePackTransportForVacation(db, row.urlaub_id, sourceTransportId)
+  return resolvePackTransportForVacation(db, row.mandant_id, row.urlaub_id, sourceTransportId)
 }
 
 /**
@@ -719,16 +795,17 @@ export async function resolvePackTransportForPackliste(
  */
 export async function remapPackingTransportsForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   transportIds?: string[]
 ): Promise<void> {
   const packlisteId = await getPacklisteId(db, vacationId)
   if (!packlisteId) return
 
-  const vacIds = transportIds ?? (await getVacationTransportIds(db, vacationId))
+  const vacIds = transportIds ?? (await getVacationTransportIds(db, mandantId, vacationId))
   if (vacIds.length === 0) return
 
-  const vehicles = await getTransportVehicles(db)
+  const vehicles = await getTransportVehicles(db, mandantId)
   const vacSet = new Set(vacIds)
 
   type TidRow = { id: string; transport_id: string }
@@ -835,19 +912,20 @@ export async function remapPackingTransportsForVacation(
 /** Defaults für neuen Urlaub schreiben (nur wenn noch keine Auswahl). */
 export async function ensureVacationTransportDefaults(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   startdatum: string,
   abfahrtdatum?: string | null
 ): Promise<string[]> {
-  const existing = await getVacationTransportIds(db, vacationId)
+  const existing = await getVacationTransportIds(db, mandantId, vacationId)
   if (existing.length > 0) return existing
-  const vehicles = await getTransportVehicles(db)
+  const vehicles = await getTransportVehicles(db, mandantId)
   const gruppeIds = await getTransportGruppeIdsForVacation(db, vacationId)
   const eligible = filterVehiclesByGruppeIds(vehicles, gruppeIds)
   const dateYmd = vacationActivityDate({ startdatum, abfahrtdatum })
   const ids = defaultTransportIdsForDate(eligible, dateYmd)
   if (ids.length > 0) {
-    await setVacationTransports(db, vacationId, ids)
+    await setVacationTransports(db, mandantId, vacationId, ids)
   }
   return ids
 }
@@ -857,17 +935,19 @@ export async function ensureVacationTransportDefaults(
  */
 export async function replaceTransportVehicle(
   db: D1Database,
+  mandantId: string,
   oldId: string,
   tauschdatum: string,
   newInput: TransportVehicleInput
 ): Promise<{ newId: string } | null> {
-  const old = await getTransportVehicleById(db, oldId)
+  // Altes Fahrzeug muss zum Team gehören; alle Umbiegungen danach betreffen nur dessen Zeilen
+  const old = await getTransportVehicleById(db, mandantId, oldId)
   if (!old) return null
   const swap = tauschdatum.trim().slice(0, 10)
   if (!swap) return null
 
   const oldBis = dayBeforeYmd(swap)
-  // Name bleibt UNIQUE: altes Fahrzeug umbenennen, damit der neue Name frei ist
+  // Altes Fahrzeug umbenennen, damit Alt und Neu in Listen unterscheidbar bleiben
   const desiredNewName = newInput.name.trim() || old.name
   let archivedName = `${old.name} (bis ${oldBis})`
   if (archivedName === desiredNewName || archivedName === old.name) {
@@ -875,18 +955,18 @@ export async function replaceTransportVehicle(
   }
   try {
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ?')
-      .bind(archivedName, oldBis, oldId)
+      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
+      .bind(archivedName, oldBis, oldId, mandantId)
       .run()
   } catch {
     archivedName = `${old.name} (${oldId.slice(0, 8)})`
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ?')
-      .bind(archivedName, oldBis, oldId)
+      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
+      .bind(archivedName, oldBis, oldId, mandantId)
       .run()
   }
 
-  const newId = await createTransportVehicle(db, {
+  const newId = await createTransportVehicle(db, mandantId, {
     ...newInput,
     name: desiredNewName,
     fahrzeugtyp: newInput.fahrzeugtyp || old.fahrzeugtyp,
@@ -898,49 +978,49 @@ export async function replaceTransportVehicle(
   if (!newId) {
     // Rollback Name soweit möglich
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = NULL WHERE id = ?')
-      .bind(old.name, oldId)
+      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = NULL WHERE id = ? AND mandant_id = ?')
+      .bind(old.name, oldId, mandantId)
       .run()
     return null
   }
 
   await db
-    .prepare('UPDATE transportmittel SET ersetzt_durch_id = ? WHERE id = ?')
-    .bind(newId, oldId)
+    .prepare('UPDATE transportmittel SET ersetzt_durch_id = ? WHERE id = ? AND mandant_id = ?')
+    .bind(newId, oldId, mandantId)
     .run()
 
   await db
     .prepare(
-      `UPDATE transportmittel SET traeger_transport_id = ? WHERE traeger_transport_id = ?`
+      `UPDATE transportmittel SET traeger_transport_id = ? WHERE traeger_transport_id = ? AND mandant_id = ?`
     )
-    .bind(newId, oldId)
+    .bind(newId, oldId, mandantId)
     .run()
 
   // Zukunftige Urlaubs-Zuordnungen umbiegen (Abfahrt/Start >= Tausch)
   // INSERT OR IGNORE + DELETE vermeidet PK-Konflikte, falls das neue Fahrzeug schon gewählt ist
   await db
     .prepare(
-      `INSERT OR IGNORE INTO urlaub_transportmittel (urlaub_id, transport_id)
-       SELECT urlaub_id, ?
+      `INSERT OR IGNORE INTO urlaub_transportmittel (urlaub_id, transport_id, mandant_id)
+       SELECT urlaub_id, ?, mandant_id
        FROM urlaub_transportmittel
-       WHERE transport_id = ?
+       WHERE transport_id = ? AND mandant_id = ?
          AND urlaub_id IN (
            SELECT id FROM urlaube
-           WHERE COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
+           WHERE mandant_id = ? AND COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
          )`
     )
-    .bind(newId, oldId, swap)
+    .bind(newId, oldId, mandantId, mandantId, swap)
     .run()
   await db
     .prepare(
       `DELETE FROM urlaub_transportmittel
-       WHERE transport_id = ?
+       WHERE transport_id = ? AND mandant_id = ?
          AND urlaub_id IN (
            SELECT id FROM urlaube
-           WHERE COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
+           WHERE mandant_id = ? AND COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
          )`
     )
-    .bind(oldId, swap)
+    .bind(oldId, mandantId, mandantId, swap)
     .run()
 
   await db
@@ -950,10 +1030,10 @@ export async function replaceTransportVehicle(
        WHERE transport_id = ?
          AND urlaub_id IN (
            SELECT id FROM urlaube
-           WHERE COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
+           WHERE mandant_id = ? AND COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
          )`
     )
-    .bind(newId, oldId, swap)
+    .bind(newId, oldId, mandantId, swap)
     .run()
 
   await db
@@ -963,11 +1043,11 @@ export async function replaceTransportVehicle(
        WHERE transport_id = ?
          AND packliste_id IN (
            SELECT p.id FROM packlisten p
-           INNER JOIN urlaube u ON u.id = p.urlaub_id
+           INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = ?
            WHERE COALESCE(NULLIF(TRIM(u.abfahrtdatum), ''), u.startdatum) >= ?
          )`
     )
-    .bind(newId, oldId, swap)
+    .bind(newId, oldId, mandantId, swap)
     .run()
 
   await db
@@ -977,11 +1057,11 @@ export async function replaceTransportVehicle(
        WHERE transport_id = ?
          AND packliste_id IN (
            SELECT p.id FROM packlisten p
-           INNER JOIN urlaube u ON u.id = p.urlaub_id
+           INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = ?
            WHERE COALESCE(NULLIF(TRIM(u.abfahrtdatum), ''), u.startdatum) >= ?
          )`
     )
-    .bind(newId, oldId, swap)
+    .bind(newId, oldId, mandantId, swap)
     .run()
 
   await db
@@ -992,17 +1072,19 @@ export async function replaceTransportVehicle(
          AND packlisten_eintrag_id IN (
            SELECT pe.id FROM packlisten_eintraege pe
            INNER JOIN packlisten p ON p.id = pe.packliste_id
-           INNER JOIN urlaube u ON u.id = p.urlaub_id
+           INNER JOIN urlaube u ON u.id = p.urlaub_id AND u.mandant_id = ?
            WHERE COALESCE(NULLIF(TRIM(u.abfahrtdatum), ''), u.startdatum) >= ?
          )`
     )
-    .bind(newId, oldId, swap)
+    .bind(newId, oldId, mandantId, swap)
     .run()
 
   // Ausrüstungs-Stammdaten: alle Zuordnungen auf das neue Fahrzeug umbiegen (nur bei Ersatz)
   await db
-    .prepare('UPDATE ausruestungsgegenstaende SET transport_id = ?, updated_at = datetime(\'now\') WHERE transport_id = ?')
-    .bind(newId, oldId)
+    .prepare(
+      "UPDATE ausruestungsgegenstaende SET transport_id = ?, updated_at = datetime('now') WHERE transport_id = ? AND mandant_id = ?"
+    )
+    .bind(newId, oldId, mandantId)
     .run()
 
   return { newId }
@@ -1013,12 +1095,15 @@ export async function replaceTransportVehicle(
  */
 export async function getTransportVehicleFestgewichtManuell(
   db: D1Database,
+  mandantId: string,
   transportId: string
 ): Promise<TransportVehicleFestgewichtManuell[]> {
   try {
     const result = await db
-      .prepare('SELECT * FROM transportmittel_festgewicht_manuell WHERE transport_id = ? ORDER BY titel')
-      .bind(transportId)
+      .prepare(
+        'SELECT * FROM transportmittel_festgewicht_manuell WHERE transport_id = ? AND mandant_id = ? ORDER BY titel'
+      )
+      .bind(transportId, mandantId)
       .all<TransportVehicleFestgewichtManuell>()
     return result.results || []
   } catch (error) {
@@ -1030,21 +1115,24 @@ export async function getTransportVehicleFestgewichtManuell(
 /**
  * Erstellen eines manuellen Festgewicht-Eintrags
  */
+/** `null` auch, wenn das Fahrzeug nicht zum Team gehört (mandant_id kommt vom Fahrzeug) */
 export async function createTransportVehicleFestgewichtManuell(
   db: D1Database,
+  mandantId: string,
   transportId: string,
   titel: string,
   gewicht: number
 ): Promise<string | null> {
   try {
     const id = crypto.randomUUID()
-    await db
+    const r = await db
       .prepare(
-        'INSERT INTO transportmittel_festgewicht_manuell (id, transport_id, titel, gewicht) VALUES (?, ?, ?, ?)'
+        `INSERT INTO transportmittel_festgewicht_manuell (id, transport_id, titel, gewicht, mandant_id)
+         SELECT ?, t.id, ?, ?, t.mandant_id FROM transportmittel t WHERE t.id = ? AND t.mandant_id = ?`
       )
-      .bind(id, transportId, titel, gewicht)
+      .bind(id, titel, gewicht, transportId, mandantId)
       .run()
-    return id
+    return (r.meta?.changes ?? 0) > 0 ? id : null
   } catch (error) {
     console.error('Error creating transport vehicle festgewicht manuell:', error)
     return null
@@ -1056,16 +1144,19 @@ export async function createTransportVehicleFestgewichtManuell(
  */
 export async function updateTransportVehicleFestgewichtManuell(
   db: D1Database,
+  mandantId: string,
   id: string,
   titel: string,
   gewicht: number
 ): Promise<boolean> {
   try {
-    await db
-      .prepare('UPDATE transportmittel_festgewicht_manuell SET titel = ?, gewicht = ? WHERE id = ?')
-      .bind(titel, gewicht, id)
+    const r = await db
+      .prepare(
+        'UPDATE transportmittel_festgewicht_manuell SET titel = ?, gewicht = ? WHERE id = ? AND mandant_id = ?'
+      )
+      .bind(titel, gewicht, id, mandantId)
       .run()
-    return true
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error updating transport vehicle festgewicht manuell:', error)
     return false
@@ -1077,11 +1168,15 @@ export async function updateTransportVehicleFestgewichtManuell(
  */
 export async function deleteTransportVehicleFestgewichtManuell(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<boolean> {
   try {
-    await db.prepare('DELETE FROM transportmittel_festgewicht_manuell WHERE id = ?').bind(id).run()
-    return true
+    const r = await db
+      .prepare('DELETE FROM transportmittel_festgewicht_manuell WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
+      .run()
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting transport vehicle festgewicht manuell:', error)
     return false
@@ -1094,6 +1189,7 @@ export async function deleteTransportVehicleFestgewichtManuell(
  */
 export async function getEquipmentItemsFestInstalliertByTransport(
   db: D1Database,
+  mandantId: string,
   transportId: string
 ): Promise<Array<{ id: string; was: string; einzelgewicht: number; standard_anzahl: number; gesamtgewicht: number }>> {
   try {
@@ -1101,10 +1197,10 @@ export async function getEquipmentItemsFestInstalliertByTransport(
       .prepare(
         `SELECT id, was, COALESCE(einzelgewicht, 0) as einzelgewicht, COALESCE(standard_anzahl, 1) as standard_anzahl,
                 (COALESCE(einzelgewicht, 0) * COALESCE(standard_anzahl, 1)) as gesamtgewicht
-         FROM ausruestungsgegenstaende 
-         WHERE transport_id = ? AND status = 'Fest Installiert'`
+         FROM ausruestungsgegenstaende
+         WHERE transport_id = ? AND mandant_id = ? AND status = 'Fest Installiert'`
       )
-      .bind(transportId)
+      .bind(transportId, mandantId)
       .all<{ id: string; was: string; einzelgewicht: number; standard_anzahl: number; gesamtgewicht: number }>()
     return result.results || []
   } catch (error) {
@@ -1118,6 +1214,7 @@ export async function getEquipmentItemsFestInstalliertByTransport(
  */
 export async function getTransportVehicleFestgewichtSums(
   db: D1Database,
+  mandantId: string,
   transportId: string
 ): Promise<{ manuellSum: number; equipmentSum: number; total: number }> {
   let manuellSum = 0
@@ -1125,9 +1222,9 @@ export async function getTransportVehicleFestgewichtSums(
   try {
     const manuell = await db
       .prepare(
-        'SELECT COALESCE(SUM(gewicht), 0) as s FROM transportmittel_festgewicht_manuell WHERE transport_id = ?'
+        'SELECT COALESCE(SUM(gewicht), 0) as s FROM transportmittel_festgewicht_manuell WHERE transport_id = ? AND mandant_id = ?'
       )
-      .bind(transportId)
+      .bind(transportId, mandantId)
       .first<{ s: number }>()
     manuellSum = manuell?.s ?? 0
   } catch {
@@ -1137,10 +1234,10 @@ export async function getTransportVehicleFestgewichtSums(
     const equip = await db
       .prepare(
         `SELECT COALESCE(SUM(einzelgewicht * COALESCE(standard_anzahl, 1)), 0) as s 
-         FROM ausruestungsgegenstaende 
-         WHERE transport_id = ? AND status = 'Fest Installiert'`
+         FROM ausruestungsgegenstaende
+         WHERE transport_id = ? AND mandant_id = ? AND status = 'Fest Installiert'`
       )
-      .bind(transportId)
+      .bind(transportId, mandantId)
       .first<{ s: number }>()
     equipmentSum = equip?.s ?? 0
   } catch {
@@ -1156,9 +1253,10 @@ export type TransportVehicleWithFestgewicht = TransportVehicle & { festgewichtTo
  * Festgewicht in 2 Batch-Queries (wie getPackStatus), kein N+1 pro Fahrzeug.
  */
 export async function getTransportVehiclesWithFestgewicht(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<TransportVehicleWithFestgewicht[]> {
-  const vehicles = await getTransportVehicles(db)
+  const vehicles = await getTransportVehicles(db, mandantId)
   const festSums = new Map<string, { manuell: number; equipment: number }>()
   for (const v of vehicles) {
     festSums.set(v.id, { manuell: 0, equipment: 0 })
@@ -1166,8 +1264,9 @@ export async function getTransportVehiclesWithFestgewicht(
   try {
     const manuellAll = await db
       .prepare(
-        'SELECT transport_id, COALESCE(SUM(gewicht), 0) as s FROM transportmittel_festgewicht_manuell GROUP BY transport_id'
+        'SELECT transport_id, COALESCE(SUM(gewicht), 0) as s FROM transportmittel_festgewicht_manuell WHERE mandant_id = ? GROUP BY transport_id'
       )
+      .bind(mandantId)
       .all<{ transport_id: string; s: number }>()
     for (const r of manuellAll.results || []) {
       const entry = festSums.get(r.transport_id)
@@ -1180,8 +1279,10 @@ export async function getTransportVehiclesWithFestgewicht(
     const equipAll = await db
       .prepare(
         `SELECT transport_id, COALESCE(SUM(einzelgewicht * COALESCE(standard_anzahl, 1)), 0) as s
-         FROM ausruestungsgegenstaende WHERE status = 'Fest Installiert' AND transport_id IS NOT NULL GROUP BY transport_id`
+         FROM ausruestungsgegenstaende
+         WHERE mandant_id = ? AND status = 'Fest Installiert' AND transport_id IS NOT NULL GROUP BY transport_id`
       )
+      .bind(mandantId)
       .all<{ transport_id: string; s: number }>()
     for (const r of equipAll.results || []) {
       const entry = festSums.get(r.transport_id)

@@ -36,12 +36,12 @@ const updateSchema = z.object({ id: zId, ...vacationFields })
 const deleteQuery = z.object({ id: zId })
 
 export const GET = withAuth(
-  async ({ db, userContext }) => {
+  async ({ db, userContext, tenant }) => {
     const mitreisenderFilter =
       !canSeeAllVacations(userContext) && userContext.mitreisenderId
         ? userContext.mitreisenderId
         : undefined
-    const vacations = await getVacations(db, mitreisenderFilter)
+    const vacations = await getVacations(db, tenant.id, mitreisenderFilter)
     return NextResponse.json({ success: true, data: vacations })
   },
   { route: 'GET /api/vacations' }
@@ -58,7 +58,7 @@ export const POST = withAuth(
       throw new ApiError(400, 'validation', 'Titel, Start- und Enddatum sind erforderlich')
     }
 
-    const vacation = await createVacation(db, {
+    const vacation = await createVacation(db, tenant.id, {
       titel,
       startdatum,
       abfahrtdatum: body.abfahrtdatum ?? null,
@@ -71,7 +71,7 @@ export const POST = withAuth(
     if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht angelegt werden')
 
     await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
-    await refreshAllIcalCachesSafe(db, 'ical after vacation create')
+    await refreshAllIcalCachesSafe(db, tenant.id, 'ical after vacation create')
 
     return NextResponse.json({ success: true, data: vacation }, { status: 201 })
   },
@@ -81,14 +81,14 @@ export const POST = withAuth(
 export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     const { id, ...updates } = body
-    const vacation = await updateVacation(db, id, updates)
-    if (!vacation) throw new ApiError(400, 'validation', 'Urlaub konnte nicht aktualisiert werden')
+    const vacation = await updateVacation(db, tenant.id, id, updates)
+    if (!vacation) throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
 
     await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
     await notifyIntegrationChange(cfEnv, id)
-    await refreshAllIcalCachesSafe(db, 'ical after vacation update')
+    await refreshAllIcalCachesSafe(db, tenant.id, 'ical after vacation update')
 
     return NextResponse.json({ success: true, data: vacation })
   },
@@ -97,11 +97,11 @@ export const PUT = withAuth(
 
 export const DELETE = withAuth(
   async ({ db, query, tenant }) => {
-    const success = await deleteVacation(db, query.id)
-    if (!success) throw new ApiError(400, 'validation', 'Urlaub konnte nicht gelöscht werden')
+    const success = await deleteVacation(db, tenant.id, query.id)
+    if (!success) throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
 
     await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
-    await refreshAllIcalCachesSafe(db, 'ical after vacation delete')
+    await refreshAllIcalCachesSafe(db, tenant.id, 'ical after vacation delete')
 
     return NextResponse.json({ success: true })
   },

@@ -325,14 +325,16 @@ export async function updateUserPushSettings(
 
 export async function markVerbrauchEndstandPushSent(
   db: D1Database,
+  mandantId: string,
   urlaubId: string
 ): Promise<void> {
   try {
     await db
       .prepare(
-        `UPDATE urlaube SET push_verbrauch_endstand_sent = 1, updated_at = datetime('now') WHERE id = ?`
+        `UPDATE urlaube SET push_verbrauch_endstand_sent = 1, updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(urlaubId)
+      .bind(urlaubId, mandantId)
       .run()
   } catch (error) {
     console.error('Error markVerbrauchEndstandPushSent:', error)
@@ -341,14 +343,15 @@ export async function markVerbrauchEndstandPushSent(
 
 export async function isVerbrauchEndstandPushSent(
   db: D1Database,
+  mandantId: string,
   urlaubId: string
 ): Promise<boolean> {
   try {
     const row = await db
       .prepare(
-        `SELECT COALESCE(push_verbrauch_endstand_sent, 0) AS sent FROM urlaube WHERE id = ?`
+        `SELECT COALESCE(push_verbrauch_endstand_sent, 0) AS sent FROM urlaube WHERE id = ? AND mandant_id = ?`
       )
-      .bind(urlaubId)
+      .bind(urlaubId, mandantId)
       .first<{ sent: number }>()
     return (row?.sent ?? 0) !== 0
   } catch {

@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { getPackingItemsForHub } from '@/lib/db/packing'
-import { getVacation, getVacations } from '@/lib/db/vacations'
+import { getVacationAlleTeams, getVacationsAlleTeams } from '@/lib/db/vacations'
 import {
   applyIntegrationPackingDelta,
   getEnabledIntegrationWebhooks,
@@ -184,7 +184,7 @@ async function processIntegrationFullRecount(
   vacationId: string,
   options: { cronMode?: boolean } = {}
 ): Promise<void> {
-  const vacation = await getVacation(db, vacationId)
+  const vacation = await getVacationAlleTeams(db, vacationId)
   if (!vacation) return
 
   const items = await getPackingItemsForHub(db, vacationId)
@@ -221,7 +221,7 @@ async function processIntegrationDelta(
     return
   }
 
-  const vacation = await getVacation(db, vacationId)
+  const vacation = await getVacationAlleTeams(db, vacationId)
   if (!vacation) return
 
   const open_items_count = Math.max(0, updated.total - updated.packed)
@@ -261,7 +261,7 @@ export async function processIntegrationEventsForVacation(
 }
 
 export async function processIntegrationCron(db: D1Database): Promise<number> {
-  const vacations = await getVacations(db)
+  const vacations = await getVacationsAlleTeams(db)
   const cutoff = addCalendarDays(todayInAppTimezone(), -14)
 
   let processed = 0

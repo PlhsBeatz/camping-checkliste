@@ -70,9 +70,9 @@ export const GET = withAuth(
  * Legt fehlende Stammdaten und alle Gegenstände in einem D1-Batch an.
  */
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     try {
-      const result = await importEquipment(db, body, userContext.userId)
+      const result = await importEquipment(db, tenant.id, body, userContext.userId)
       return NextResponse.json({ success: true, data: result }, { status: 201 })
     } catch (err) {
       if (err instanceof ImportValidationError) throw new ApiError(400, 'validation', err.message)

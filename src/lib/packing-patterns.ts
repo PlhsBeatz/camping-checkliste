@@ -5,7 +5,8 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { findCurrentOrNextVacation } from '@/lib/attention-feed'
 import { getCampingplaetzeForVacation } from '@/lib/db/campingplaetze'
-import { getVacations } from '@/lib/db/vacations'
+import { getVacationsAlleTeams } from '@/lib/db/vacations'
+import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { formatSeasonBuckets, seasonFromYmd, type SeasonBucket } from '@/lib/packing-season-tags'
 import {
   fitReasonText,
@@ -105,7 +106,7 @@ export async function computePackingPatternSnapshot(db: D1Database): Promise<Pac
                 p.urlaub_id, u.startdatum, u.enddatum, pe.gepackt
          FROM packlisten_eintraege pe
          JOIN packlisten p ON pe.packliste_id = p.id
-         JOIN urlaube u ON p.urlaub_id = u.id
+         JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id
          JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
          WHERE ag.status != 'Ausgemustert'`
       )
@@ -115,7 +116,7 @@ export async function computePackingPatternSnapshot(db: D1Database): Promise<Pac
         `SELECT pet.was, pet.kategorie_id, p.urlaub_id, u.startdatum
          FROM packlisten_eintraege_temporaer pet
          JOIN packlisten p ON pet.packliste_id = p.id
-         JOIN urlaube u ON p.urlaub_id = u.id`
+         JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id`
       )
       .all<TempRow>(),
   ])
@@ -448,7 +449,8 @@ export async function publishPatternSuggestions(
 ): Promise<number> {
   const snapshot = await getPackingPatternSnapshot(db)
   if (!snapshot) return 0
-  const vacations = await getVacations(db)
+  // Übergang bis zum Packlisten-Modul (#403): Muster und Vorschläge sind noch teamübergreifend
+  const vacations = await getVacationsAlleTeams(db)
   // Nur aktueller/nächster Urlaub – vergangene und später folgende bleiben außen vor
   const next = findCurrentOrNextVacation(vacations)
   const season = seasonFromYmd(next?.startdatum)
@@ -476,7 +478,8 @@ export async function publishPatternSuggestions(
     packlisteHasItems = hasItems
   }
 
-  const trips = await loadTripPackProfiles(db)
+  // Vergleichsreisen nur aus dem Team des nächsten Urlaubs
+  const trips = await loadTripPackProfiles(db, next?.mandant_id ?? BESTAND_MANDANT_ID)
   const itemOcc = await loadItemTripOccurrences(db, trips)
   const allTrips = [...trips.values()]
   let targetProfile = next ? trips.get(next.id) : undefined

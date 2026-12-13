@@ -18,9 +18,9 @@ export async function GET(request: NextRequest) {
     const env = process.env as unknown as CloudflareEnv
     const db = await getDB(env)
 
-    let vacation = vacationId ? await getVacation(db, vacationId) : null
+    let vacation = vacationId ? await getVacation(db, auth.mandantId, vacationId) : null
     if (!vacation && !vacationId) {
-      const all = await getVacations(db)
+      const all = await getVacations(db, auth.mandantId)
       vacation = findRelevantVacation(all)
     }
 

@@ -39,7 +39,7 @@ export const GET = withAuth(
     }
 
     if (endpoint === 'vacations') {
-      const vacations = await getVacations(db)
+      const vacations = await getVacations(db, tenant.id)
       const summaries = await Promise.all(
         vacations.map(async (v) => {
           const items = await getPackingItems(db, v.id)
@@ -69,9 +69,9 @@ export const GET = withAuth(
       })
     }
 
-    let vacation = vacationId ? await getVacation(db, vacationId) : null
+    let vacation = vacationId ? await getVacation(db, tenant.id, vacationId) : null
     if (!vacation && !vacationId) {
-      const all = await getVacations(db)
+      const all = await getVacations(db, tenant.id)
       vacation = findRelevantVacation(all)
     }
     if (!vacation) {

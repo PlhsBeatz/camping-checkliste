@@ -1014,11 +1014,11 @@ export async function listCampingplaetzeForPlatzplanResearch(
          ORDER BY
            (SELECT MIN(u.startdatum)
             FROM urlaub_campingplaetze uc
-            JOIN urlaube u ON u.id = uc.urlaub_id
+            JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
             WHERE uc.campingplatz_id = c.id AND u.enddatum >= ?) IS NULL,
            (SELECT MIN(u.startdatum)
             FROM urlaub_campingplaetze uc
-            JOIN urlaube u ON u.id = uc.urlaub_id
+            JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
             WHERE uc.campingplatz_id = c.id AND u.enddatum >= ?),
            COALESCE(
              (SELECT MAX(s.updated_at) FROM smart_vorschlaege s

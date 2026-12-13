@@ -113,7 +113,7 @@ export async function getUrlaubCountByCampingplatzIds(
       .prepare(
         `SELECT uc.campingplatz_id AS id, COUNT(DISTINCT uc.urlaub_id) AS c
          FROM urlaub_campingplaetze uc
-         INNER JOIN urlaube u ON u.id = uc.urlaub_id
+         INNER JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
          WHERE uc.campingplatz_id IN (${placeholders})
          GROUP BY uc.campingplatz_id`
       )
@@ -139,7 +139,7 @@ export async function getUrlaubCountForCampingplatz(
       .prepare(
         `SELECT COUNT(DISTINCT uc.urlaub_id) AS c
          FROM urlaub_campingplaetze uc
-         INNER JOIN urlaube u ON u.id = uc.urlaub_id
+         INNER JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
          WHERE uc.campingplatz_id = ?`
       )
       .bind(campingplatzId)
@@ -952,7 +952,8 @@ export type RestzahlungAttentionStay = {
 
 /** Aufenthalte mit offener Restzahlung für den Heute-Hub. */
 export async function getRestzahlungAttentionStays(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<RestzahlungAttentionStay[]> {
   try {
     const res = await db
@@ -962,12 +963,14 @@ export async function getRestzahlungAttentionStays(
                 c.name AS campingplatz_name, v.titel AS urlaub_titel
          FROM urlaub_campingplaetze uc
          JOIN campingplaetze c ON c.id = uc.campingplatz_id
-         JOIN urlaube v ON v.id = uc.urlaub_id
-         WHERE uc.restzahlung_faellig_am IS NOT NULL
+         JOIN urlaube v ON v.id = uc.urlaub_id AND v.mandant_id = uc.mandant_id
+         WHERE uc.mandant_id = ?
+           AND uc.restzahlung_faellig_am IS NOT NULL
            AND trim(uc.restzahlung_faellig_am) != ''
            AND (uc.buchungsstatus IS NULL OR uc.buchungsstatus NOT IN ('bezahlt', 'storniert'))
          ORDER BY uc.restzahlung_faellig_am ASC`
       )
+      .bind(mandantId)
       .all<{
         id: string
         urlaub_id: string
@@ -1087,8 +1090,12 @@ export async function deriveAndPersistVacationDates(
   if (!minStart) return
 
   await db
-    .prepare("UPDATE urlaube SET startdatum = ?, enddatum = ?, updated_at = datetime('now') WHERE id = ?")
-    .bind(minStart, maxEnd, vacationId)
+    // Nur, wenn die Aufenthalte zum Team des Urlaubs gehören
+    .prepare(
+      `UPDATE urlaube SET startdatum = ?, enddatum = ?, updated_at = datetime('now')
+       WHERE id = ? AND mandant_id IN (SELECT mandant_id FROM urlaub_campingplaetze WHERE urlaub_id = ?)`
+    )
+    .bind(minStart, maxEnd, vacationId, vacationId)
     .run()
 
   await recalculateOptimierungFaelligkeitenFuerUrlaub(db, vacationId)

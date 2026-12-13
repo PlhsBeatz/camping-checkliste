@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { withAuth, zJsonObject, zOptId } from '@/lib/api-handler'
+import { ApiError, withAuth, zJsonObject, zOptId } from '@/lib/api-handler'
 import { hasAnyMitreisendenGruppe, mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
   getTransportVehiclesWithFestgewicht,
@@ -9,6 +9,7 @@ import {
   replaceTransportVehicle,
   isTransportVehicleInUse,
   inactivateTransportVehicle,
+  transportVerweiseImTeam,
 } from '@/lib/db/transport'
 import type { TransportVehicleInput } from '@/lib/db/types'
 import { z } from 'zod'
@@ -138,14 +139,14 @@ async function validateGruppeIdForWrite(
 }
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const usageId = query.usageId
     if (usageId) {
-      const inUse = await isTransportVehicleInUse(db, usageId)
+      const inUse = await isTransportVehicleInUse(db, tenant.id, usageId)
       return NextResponse.json({ success: true, data: { inUse } })
     }
 
-    const vehicles = await getTransportVehiclesWithFestgewicht(db)
+    const vehicles = await getTransportVehiclesWithFestgewicht(db, tenant.id)
 
     return NextResponse.json({
       success: true,
@@ -160,7 +161,7 @@ export const GET = withAuth(
  * Erstellen oder Ersetzen (body.replaceOfId + tauschdatum)
  */
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const parsed = parseTransportBody(body)
     if ('error' in parsed) {
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
@@ -169,6 +170,10 @@ export const POST = withAuth(
     const gruppeErr = await validateGruppeIdForWrite(db, parsed)
     if (gruppeErr) {
       return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
+    }
+    // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
+    if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
+      throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
     }
 
     const replaceOfId =
@@ -191,7 +196,7 @@ export const POST = withAuth(
           { status: 400 }
         )
       }
-      const result = await replaceTransportVehicle(db, replaceOfId, tauschdatum.trim(), parsed)
+      const result = await replaceTransportVehicle(db, tenant.id, replaceOfId, tauschdatum.trim(), parsed)
       if (!result) {
         return NextResponse.json(
           { success: false, error: 'Fehler beim Ersetzen' },
@@ -201,7 +206,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: true, data: { id: result.newId, replaced: replaceOfId } })
     }
 
-    const id = await createTransportVehicle(db, parsed)
+    const id = await createTransportVehicle(db, tenant.id, parsed)
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehler beim Erstellen' }, { status: 500 })
     }
@@ -215,20 +220,15 @@ export const POST = withAuth(
  * PUT /api/transport-vehicles
  */
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const id = typeof body.id === 'string' ? body.id : null
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
 
     if (body.action === 'inactivate') {
-      const ok = await inactivateTransportVehicle(db, id)
-      if (!ok) {
-        return NextResponse.json(
-          { success: false, error: 'Fehler beim Inaktivieren' },
-          { status: 500 }
-        )
-      }
+      const ok = await inactivateTransportVehicle(db, tenant.id, id)
+      if (!ok) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
       return NextResponse.json({ success: true, data: { inactivated: true } })
     }
 
@@ -241,11 +241,13 @@ export const PUT = withAuth(
     if (gruppeErr) {
       return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
     }
-
-    const success = await updateTransportVehicle(db, id, parsed)
-    if (!success) {
-      return NextResponse.json({ success: false, error: 'Fehler beim Aktualisieren' }, { status: 500 })
+    // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
+    if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
+      throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
     }
+
+    const success = await updateTransportVehicle(db, tenant.id, id, parsed)
+    if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
 
     return NextResponse.json({ success: true })
   },
@@ -256,17 +258,15 @@ export const PUT = withAuth(
  * DELETE /api/transport-vehicles
  */
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
     }
 
-    const success = await deleteTransportVehicle(db, id)
-    if (!success) {
-      return NextResponse.json({ success: false, error: 'Fehler beim Löschen' }, { status: 500 })
-    }
+    const success = await deleteTransportVehicle(db, tenant.id, id)
+    if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
 
     return NextResponse.json({ success: true })
   },

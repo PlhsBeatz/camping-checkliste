@@ -4,6 +4,7 @@
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { getTransportGruppeIdsForVacation, pruneVacationTransportsToGruppen } from './transport'
+import { mandantVonUrlaub } from './vacations'
 import type { MitreisendenGruppe, Mitreisender, Personentyp } from './types'
 import { normalizeUserRole } from '../mandanten/legacy-rollen'
 
@@ -486,8 +487,12 @@ export async function setMitreisendeForVacation(
       await db.batch(stmts)
     }
 
-    const gruppeIds = await getTransportGruppeIdsForVacation(db, vacationId)
-    await pruneVacationTransportsToGruppen(db, vacationId, gruppeIds)
+    // Übergang bis zum Mitreisenden-Modul (#403): Team aus dem Urlaub
+    const mandantId = await mandantVonUrlaub(db, vacationId)
+    if (mandantId) {
+      const gruppeIds = await getTransportGruppeIdsForVacation(db, vacationId)
+      await pruneVacationTransportsToGruppen(db, mandantId, vacationId, gruppeIds)
+    }
 
     return true
   } catch (error) {
