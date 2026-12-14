@@ -3,8 +3,8 @@ import { getRastplatzById } from '@/lib/db/rastplaetze'
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
-    const rastplatz = await getRastplatzById(db, params.id)
+  async ({ db, params, tenant }) => {
+    const rastplatz = await getRastplatzById(db, tenant.id, params.id)
     if (!rastplatz) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }

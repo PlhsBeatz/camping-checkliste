@@ -118,7 +118,7 @@ async function buildVerbrauchReichweiteItems(
   }
 
   const climateHints = needsSeasonal
-    ? await getVerbrauchClimateStayHints(db, [...urlaubIds])
+    ? await getVerbrauchClimateStayHints(db, opts.mandantId, [...urlaubIds])
     : new Map<string, VerbrauchClimateStayHint[]>()
 
   const urlaubTempById = new Map<string, number>()
@@ -320,7 +320,7 @@ export async function loadAttentionFeedInput(
       : Promise.resolve<PackStatusData | null>(null),
     // Stays: Full-Feed (Sonne/Travel/Klima) oder Count nur bei Live-GPS für Sonne
     hubVacation && (full || needsSonnenContext)
-      ? getCampingStaysForVacation(db, hubVacation.id)
+      ? getCampingStaysForVacation(db, opts.mandantId, hubVacation.id)
       : Promise.resolve<VacationCampingStay[]>([]),
     opts.includeWartungItems ? getFaelligkeitenForHub(db, opts.mandantId) : Promise.resolve([]),
     getChecklistenHubSummaries(db, opts.mandantId),
@@ -349,7 +349,7 @@ export async function loadAttentionFeedInput(
     })
     if (hint) {
       const [rast, match] = await Promise.all([
-        getRastplaetzeForHub(db),
+        getRastplaetzeForHub(db, opts.mandantId),
         loadTravelNavRouteMatch(db, opts.userId, hint.segment),
       ])
       travelNavRastplaetze = rast
@@ -376,7 +376,7 @@ export async function loadAttentionFeedInput(
       const reichweiteStays = full
         ? hubVacation && reichweiteVacation.id === hubVacation.id
           ? campingStays
-          : await getCampingStaysForVacation(db, reichweiteVacation.id)
+          : await getCampingStaysForVacation(db, opts.mandantId, reichweiteVacation.id)
         : []
 
       verbrauchReichweiteItems = await buildVerbrauchReichweiteItems(db, {

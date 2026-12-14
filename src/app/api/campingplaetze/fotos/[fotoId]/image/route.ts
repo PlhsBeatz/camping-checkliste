@@ -11,13 +11,14 @@ const imageQuery = z.object({
   maxWidthPx: z.coerce.number().int().min(1).max(1600).catch(800).default(800),
 })
 
-async function getFotoRow(db: D1Database, fotoId: string) {
+/** Nur Fotos des aktiven Teams; fremde wie unbekannt (404) */
+async function getFotoRow(db: D1Database, mandantId: string, fotoId: string) {
   return db
     .prepare(
       `SELECT id, campingplatz_id, r2_object_key, google_photo_name, content_type
-       FROM campingplatz_fotos WHERE id = ?`
+       FROM campingplatz_fotos WHERE id = ? AND mandant_id = ?`
     )
-    .bind(fotoId)
+    .bind(fotoId, mandantId)
     .first<{
       id: string
       campingplatz_id: string
@@ -28,13 +29,13 @@ async function getFotoRow(db: D1Database, fotoId: string) {
 }
 
 export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
-  async ({ db, env, params, query }) => {
+  async ({ db, env, params, query, tenant }) => {
     const { fotoId } = params
     if (!fotoId) {
       return NextResponse.json({ error: 'Fehlende Foto-ID' }, { status: 400 })
     }
 
-    const row = await getFotoRow(db, fotoId)
+    const row = await getFotoRow(db, tenant.id, fotoId)
     if (!row) {
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }

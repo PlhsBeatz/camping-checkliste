@@ -68,7 +68,7 @@ function getReoptimizeMaxDecodeMegapixels(): number {
  */
 /** Ohne `schema` in withAuth: leerer oder fehlender Body ist hier erlaubt (Standardwerte) */
 export const POST = withAuth(
-  async ({ request, db, env }) => {
+  async ({ request, db, env, tenant }) => {
     // Leerer oder fehlender Body ist erlaubt (Standardwerte)
     let raw: unknown = {}
     try {
@@ -90,7 +90,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: false, error: 'R2-Speicher nicht konfiguriert' }, { status: 503 })
     }
 
-    const fotos = await listCampingplatzFotosWithR2Keys(db)
+    const fotos = await listCampingplatzFotosWithR2Keys(db, tenant.id)
     const errors: string[] = []
 
     const batchLimit = getReoptimizeBatchSize()
@@ -149,7 +149,7 @@ export const POST = withAuth(
         const newKey = buildCampingplatzFotoObjectKey(foto.campingplatz_id, foto.id, 'image/webp')
 
         await bucket.put(newKey, result.data, { httpMetadata: { contentType: 'image/webp' } })
-        const updated = await updateCampingplatzFotoR2(db, foto.id, newKey, 'image/webp')
+        const updated = await updateCampingplatzFotoR2(db, tenant.id, foto.id, newKey, 'image/webp')
         if (!updated) {
           errors.push(`DB-Update fehlgeschlagen: ${foto.id}`)
           try {

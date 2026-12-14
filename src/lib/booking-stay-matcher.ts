@@ -89,7 +89,7 @@ export async function suggestStayMatch(
   const vacations = await getVacations(db, mandantId)
   if (vacations.length === 0) return null
 
-  const campingplaetze = await getCampingplaetze(db)
+  const campingplaetze = await getCampingplaetze(db, mandantId)
   const contextText = [context?.betreff, context?.absender].filter(Boolean).join('\n')
 
   let matchedCampingplatzId: string | null = null
@@ -119,7 +119,7 @@ export async function suggestStayMatch(
   const candidates: Scored[] = []
 
   const staysByVacation = await getCampingStaysForVacations(
-    db,
+    db, mandantId,
     vacations.map((v) => v.id)
   )
 

@@ -8,7 +8,7 @@ import { z } from 'zod'
 const routeSchema = z.object({ campingplatzId: zOptId.nullish().transform(legacyNull) })
 
 export const POST = withAuth(
-  async ({ db, body, userContext }) => {
+  async ({ db, body, userContext, tenant }) => {
     if (!body.campingplatzId) {
       return NextResponse.json(
         { success: false, error: 'campingplatzId is required' },
@@ -28,7 +28,7 @@ export const POST = withAuth(
       )
     }
 
-    const campingplatz = await getCampingplatzById(db, body.campingplatzId)
+    const campingplatz = await getCampingplatzById(db, tenant.id, body.campingplatzId)
     if (!campingplatz) {
       return NextResponse.json(
         { success: false, error: 'Campingplatz nicht gefunden' },

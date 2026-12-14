@@ -50,11 +50,11 @@ export const GET = withAuth(
           : undefined
       const vacations = await getVacations(db, tenant.id, mitreisenderFilter)
       const ids = vacations.map((v) => v.id)
-      const byVacation = await getCampingplaetzeForVacationsBatch(db, ids)
+      const byVacation = await getCampingplaetzeForVacationsBatch(db, tenant.id, ids)
       return NextResponse.json({ success: true, data: byVacation })
     }
 
-    const campingplaetze = await getCampingplaetzeForVacation(db, vacationId)
+    const campingplaetze = await getCampingplaetzeForVacation(db, tenant.id, vacationId)
     return NextResponse.json({ success: true, data: campingplaetze })
   },
   { route: 'GET /api/vacations/campingplaetze', query: listQuery }
@@ -87,12 +87,12 @@ export const PUT = withAuth(
       stays = (body.campingplatzIds ?? []).map((id) => ({ campingplatz_id: id }))
     }
 
-    // Nur Urlaube des Teams (die Zuordnungstabelle selbst folgt mit dem Campingplatz-Modul, #403)
+    // Nur Urlaube des Teams; Plätze anderer Teams übergeht setCampingplaetzeForVacation (#403)
     if (!(await getVacation(db, tenant.id, vacationId))) {
       throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
     }
 
-    const ok = await setCampingplaetzeForVacation(db, vacationId, stays)
+    const ok = await setCampingplaetzeForVacation(db, tenant.id, vacationId, stays)
     if (!ok) {
       return NextResponse.json(
         { success: false, error: 'Failed to set campingplaetze for vacation' },

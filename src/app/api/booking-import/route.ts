@@ -73,7 +73,7 @@ export const GET = withAuth(
       const vacations = await getVacations(db, tenant.id)
       const stays =
         suggestion?.urlaub_id != null
-          ? await getCampingStaysForVacation(db, suggestion.urlaub_id)
+          ? await getCampingStaysForVacation(db, tenant.id, suggestion.urlaub_id)
           : []
       return NextResponse.json({
         success: true,
@@ -97,7 +97,7 @@ export const POST = withAuth(
     }
 
     if (body.action === 'confirm' && body.pending_id && body.urlaub_id && body.booking) {
-      const result = await confirmBookingImport(db, {
+      const result = await confirmBookingImport(db, tenant.id, {
         pending_id: body.pending_id,
         urlaub_id: body.urlaub_id,
         stay_id: body.stay_id,
@@ -178,7 +178,7 @@ export const POST = withAuth(
       const vacations = await getVacations(db, tenant.id)
       const stays =
         suggestion?.urlaub_id != null
-          ? await getCampingStaysForVacation(db, suggestion.urlaub_id)
+          ? await getCampingStaysForVacation(db, tenant.id, suggestion.urlaub_id)
           : []
 
       return NextResponse.json({

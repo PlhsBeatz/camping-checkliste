@@ -108,7 +108,7 @@ export async function applySmartSuggestionAccept(
     if (isRejectedPlatzplanUrl(chosen)) {
       return { ok: false, error: 'XML- und Sitemap-URLs sind kein Platzplan.' }
     }
-    const updated = await updateCampingplatz(db, cpId, { platzplan_url: chosen })
+    const updated = await updateCampingplatz(db, mandantId, cpId, { platzplan_url: chosen })
     if (!updated) return { ok: false, error: 'Campingplatz konnte nicht aktualisiert werden' }
     await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
     return { ok: true }

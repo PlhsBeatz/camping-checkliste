@@ -65,15 +65,16 @@ async function probeUrlStatus(url: string): Promise<number | null> {
   }
 }
 
-export async function listCampingplaetzeForDataCheck(
+/** Cron über alle Teams (#403): fällige Plätze samt Team */
+export async function listCampingplaetzeForDataCheckAlleTeams(
   db: D1Database,
   limit = CHECK_LIMIT
-): Promise<string[]> {
+): Promise<Array<{ id: string; mandantId: string }>> {
   const cap = Math.min(Math.max(limit, 1), 12)
   try {
     const res = await db
       .prepare(
-        `SELECT id FROM campingplaetze
+        `SELECT id, mandant_id FROM campingplaetze
          WHERE is_archived = 0
            AND (
              daten_geprueft_am IS NULL
@@ -83,20 +84,20 @@ export async function listCampingplaetzeForDataCheck(
          ORDER BY COALESCE(daten_geprueft_am, '1970-01-01') ASC, updated_at ASC
          LIMIT ${cap}`
       )
-      .all<{ id: string }>()
-    return (res.results || []).map((r) => r.id)
+      .all<{ id: string; mandant_id: string }>()
+    return (res.results || []).map((r) => ({ id: r.id, mandantId: r.mandant_id }))
   } catch (error) {
-    console.error('listCampingplaetzeForDataCheck:', error)
+    console.error('listCampingplaetzeForDataCheckAlleTeams:', error)
     return []
   }
 }
 
-async function markChecked(db: D1Database, id: string): Promise<void> {
+async function markChecked(db: D1Database, mandantId: string, id: string): Promise<void> {
   await db
     .prepare(
-      `UPDATE campingplaetze SET daten_geprueft_am = datetime('now') WHERE id = ?`
+      `UPDATE campingplaetze SET daten_geprueft_am = datetime('now') WHERE id = ? AND mandant_id = ?`
     )
-    .bind(id)
+    .bind(id, mandantId)
     .run()
 }
 
@@ -115,15 +116,16 @@ function placeUpdateFingerprint(campingplatzId: string, changes: PlaceFieldChang
 
 export async function checkCampingplatzForUpdates(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string,
   opts: { googleApiKey?: string | null; openRouterKey?: string | null; allowRecrawl?: boolean }
 ): Promise<{ changes: PlaceFieldChange[]; suggestionId: string | null; recrawled: boolean }> {
   const cp = await db
     .prepare(
       `SELECT id, name, land, bundesland, ort, webseite, adresse, google_place_id, telefon, oeffnungszeiten, platzplan_url
-       FROM campingplaetze WHERE id = ?`
+       FROM campingplaetze WHERE id = ? AND mandant_id = ?`
     )
-    .bind(campingplatzId)
+    .bind(campingplatzId, mandantId)
     .first<CampingplatzCheckRow>()
   if (!cp) return { changes: [], suggestionId: null, recrawled: false }
 
@@ -161,7 +163,7 @@ export async function checkCampingplatzForUpdates(
     }
   }
 
-  await markChecked(db, cp.id)
+  await markChecked(db, mandantId, cp.id)
 
   if (changes.length === 0) return { changes: [], suggestionId: null, recrawled }
 
@@ -191,13 +193,13 @@ export async function processCampingplatzDataChecks(
     allowRecrawl?: boolean
   }
 ): Promise<{ checked: number; withChanges: number }> {
-  const ids = await listCampingplaetzeForDataCheck(db, CHECK_LIMIT)
+  const ids = await listCampingplaetzeForDataCheckAlleTeams(db, CHECK_LIMIT)
   let withChanges = 0
   let recrawlUsed = 0
   const recrawlBudget = opts.allowRecrawl === false ? 0 : RECRAWL_LIMIT
-  for (const id of ids) {
+  for (const { id, mandantId } of ids) {
     const allowRecrawl = recrawlUsed < recrawlBudget
-    const result = await checkCampingplatzForUpdates(db, id, {
+    const result = await checkCampingplatzForUpdates(db, mandantId, id, {
       googleApiKey: opts.googleApiKey ?? null,
       openRouterKey: allowRecrawl ? (opts.openRouterKey ?? null) : null,
       allowRecrawl,

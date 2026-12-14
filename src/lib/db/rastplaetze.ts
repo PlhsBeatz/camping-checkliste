@@ -43,14 +43,14 @@ function mapRastplatzRow(row: Record<string, unknown>): Rastplatz {
 
 export async function getRastplaetze(
   db: D1Database,
+  mandantId: string,
   options?: { includeArchived?: boolean }
 ): Promise<Rastplatz[]> {
   try {
     const includeArchived = options?.includeArchived ?? false
-    const query = includeArchived
-      ? `SELECT * FROM rastplaetze ORDER BY land, ort, name`
-      : `SELECT * FROM rastplaetze WHERE is_archived = 0 ORDER BY land, ort, name`
-    const result = await db.prepare(query).all<Record<string, unknown>>()
+    const query = `SELECT * FROM rastplaetze WHERE mandant_id = ?${includeArchived ? '' : ' AND is_archived = 0'}
+       ORDER BY land, ort, name`
+    const result = await db.prepare(query).bind(mandantId).all<Record<string, unknown>>()
     return (result.results || []).map((row) => mapRastplatzRow(row))
   } catch (error) {
     console.error('Error fetching rastplaetze:', error)
@@ -59,13 +59,14 @@ export async function getRastplaetze(
 }
 
 /** Hub-Travel-Nav: nur Koordinaten/Bewertung, ohne Bemerkungen und Merkmale. */
-export async function getRastplaetzeForHub(db: D1Database): Promise<Rastplatz[]> {
+export async function getRastplaetzeForHub(db: D1Database, mandantId: string): Promise<Rastplatz[]> {
   try {
     const result = await db
       .prepare(
         `SELECT id, name, bewertung, lat, lng, google_place_id
-         FROM rastplaetze WHERE is_archived = 0`
+         FROM rastplaetze WHERE mandant_id = ? AND is_archived = 0`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     return (result.results || []).map((row) => ({
       id: String(row.id),
@@ -92,11 +93,15 @@ export async function getRastplaetzeForHub(db: D1Database): Promise<Rastplatz[]>
   }
 }
 
-export async function getRastplatzById(db: D1Database, id: string): Promise<Rastplatz | null> {
+export async function getRastplatzById(
+  db: D1Database,
+  mandantId: string,
+  id: string
+): Promise<Rastplatz | null> {
   try {
     const row = await db
-      .prepare('SELECT * FROM rastplaetze WHERE id = ?')
-      .bind(id)
+      .prepare('SELECT * FROM rastplaetze WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     if (!row) return null
     return mapRastplatzRow(row)
@@ -108,6 +113,7 @@ export async function getRastplatzById(db: D1Database, id: string): Promise<Rast
 
 export async function createRastplatz(
   db: D1Database,
+  mandantId: string,
   data: {
     name: string
     bewertung: RastplatzBewertung
@@ -132,8 +138,10 @@ export async function createRastplatz(
       .prepare(
         `INSERT INTO rastplaetze
          (id, name, bewertung, kategorie, merkmale, bemerkungen, adresse, ort, land, bundesland,
-          lat, lng, google_place_id, entdeckt_urlaub_id, entdeckt_am, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          lat, lng, google_place_id, entdeckt_urlaub_id, entdeckt_am, created_at, updated_at, mandant_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
+                 -- Fundort-Urlaub nur aus dem eigenen Team
+                 (SELECT id FROM urlaube WHERE id = ?14 AND mandant_id = ?18), ?15, ?16, ?17, ?18)`
       )
       .bind(
         id,
@@ -152,18 +160,21 @@ export async function createRastplatz(
         data.entdeckt_urlaub_id ?? null,
         data.entdeckt_am ?? now,
         now,
-        now
+        now,
+        mandantId
       )
       .run()
-    return getRastplatzById(db, id)
+    return getRastplatzById(db, mandantId, id)
   } catch (error) {
     console.error('Error creating rastplatz:', error)
     return null
   }
 }
 
+/** Aktualisiert einen Rastplatz des Teams; `null`, wenn er nicht zum Team gehört */
 export async function updateRastplatz(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     name: string
@@ -238,30 +249,31 @@ export async function updateRastplatz(
       values.push(updates.is_archived ? 1 : 0)
     }
 
-    if (fields.length === 0) return getRastplatzById(db, id)
+    if (fields.length === 0) return getRastplatzById(db, mandantId, id)
 
     fields.push("updated_at = datetime('now')")
-    values.push(id)
+    values.push(id, mandantId)
 
-    await db
-      .prepare(`UPDATE rastplaetze SET ${fields.join(', ')} WHERE id = ?`)
+    const r = await db
+      .prepare(`UPDATE rastplaetze SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`)
       .bind(...values)
       .run()
-    return getRastplatzById(db, id)
+    if ((r.meta?.changes ?? 0) === 0) return null
+    return getRastplatzById(db, mandantId, id)
   } catch (error) {
     console.error('Error updating rastplatz:', error)
     return null
   }
 }
 
-export async function archiveRastplatz(db: D1Database, id: string): Promise<boolean> {
-  const updated = await updateRastplatz(db, id, { is_archived: true })
+export async function archiveRastplatz(db: D1Database, mandantId: string, id: string): Promise<boolean> {
+  const updated = await updateRastplatz(db, mandantId, id, { is_archived: true })
   return updated != null
 }
 
-export async function deleteRastplatz(db: D1Database, id: string): Promise<boolean> {
+export async function deleteRastplatz(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    const r = await db.prepare('DELETE FROM rastplaetze WHERE id = ?').bind(id).run()
+    const r = await db.prepare('DELETE FROM rastplaetze WHERE id = ? AND mandant_id = ?').bind(id, mandantId).run()
     return r.success && (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting rastplatz:', error)

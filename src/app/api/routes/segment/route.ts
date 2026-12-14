@@ -10,7 +10,7 @@ const segmentSchema = z.object({
 })
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.fromId || !body.toId) {
       return NextResponse.json(
         { success: false, error: 'fromId und toId sind erforderlich' },
@@ -26,8 +26,8 @@ export const POST = withAuth(
     }
 
     const [from, to] = await Promise.all([
-      getCampingplatzById(db, body.fromId),
-      getCampingplatzById(db, body.toId),
+      getCampingplatzById(db, tenant.id, body.fromId),
+      getCampingplatzById(db, tenant.id, body.toId),
     ])
     if (!from || !to) {
       return NextResponse.json(

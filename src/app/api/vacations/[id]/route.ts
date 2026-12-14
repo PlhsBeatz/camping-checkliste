@@ -16,12 +16,12 @@ export const GET = withAuth<{ id: string }>(
 
     const [mitreisende, campingplaetze, stays] = await Promise.all([
       getMitreisendeForVacation(db, tenant.id, id),
-      getCampingplaetzeForVacation(db, id),
-      getCampingStaysForVacation(db, id),
+      getCampingplaetzeForVacation(db, tenant.id, id),
+      getCampingStaysForVacation(db, tenant.id, id),
     ])
 
     const stayEmails = await getEmailsForStays(
-      db,
+      db, tenant.id,
       stays.map((stay) => stay.id)
     )
 

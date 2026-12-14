@@ -13,18 +13,18 @@ const fotoSchema = z.object({ setCover: z.boolean().nullish().transform(legacyNu
 type Params = { id: string; fotoId: string }
 
 export const DELETE = withAuth<Params>(
-  async ({ db, env, params }) => {
+  async ({ db, env, params, tenant }) => {
     const { id: campingplatzId, fotoId } = params
     if (!campingplatzId || !fotoId) {
       return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
     }
 
-    const cp = await getCampingplatzById(db, campingplatzId)
+    const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const { deleted, r2_object_key } = await deleteCampingplatzFoto(db, campingplatzId, fotoId)
+    const { deleted, r2_object_key } = await deleteCampingplatzFoto(db, tenant.id, campingplatzId, fotoId)
     if (!deleted) {
       return NextResponse.json({ success: false, error: 'Foto nicht gefunden' }, { status: 404 })
     }
@@ -42,7 +42,7 @@ export const DELETE = withAuth<Params>(
 )
 
 export const PATCH = withAuth<Params, typeof fotoSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const { id: campingplatzId, fotoId } = params
     if (!campingplatzId || !fotoId) {
       return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
@@ -51,12 +51,12 @@ export const PATCH = withAuth<Params, typeof fotoSchema>(
       return NextResponse.json({ success: false, error: 'setCover erforderlich' }, { status: 400 })
     }
 
-    const cp = await getCampingplatzById(db, campingplatzId)
+    const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const ok = await setCampingplatzCoverFoto(db, campingplatzId, fotoId)
+    const ok = await setCampingplatzCoverFoto(db, tenant.id, campingplatzId, fotoId)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Cover konnte nicht gesetzt werden' }, { status: 400 })
     }
