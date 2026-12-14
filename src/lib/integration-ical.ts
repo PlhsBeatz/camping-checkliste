@@ -62,7 +62,7 @@ export async function refreshAllIcalCaches(
   try {
     const vacations = await getVacations(db, mandantId)
     const staysByVacationId = await getCampingStaysForVacations(
-      db,
+      db, mandantId,
       vacations.map((v) => v.id)
     )
 
@@ -133,7 +133,7 @@ export async function getOrBuildIcalBody(
 
   const vacations = await getVacations(db, mandantId)
   const staysByVacationId = await getCampingStaysForVacations(
-    db,
+    db, mandantId,
     vacations.map((v) => v.id)
   )
   const meta = ICAL_FEED_META.find((m) => m.feedKey === feedKey)

@@ -12,7 +12,7 @@ import { processVerbrauchEndstandPush } from '@/lib/verbrauch-endstand-push'
 import { processFeedbackStatusPush } from '@/lib/feedback-status-push'
 import { refreshPackingPatternsAndSuggestions } from '@/lib/packing-patterns'
 import {
-  listCampingplaetzeForPlatzplanResearch,
+  listCampingplaetzeForPlatzplanResearchAlleTeams,
   researchPlatzplanForCampingplatz,
 } from '@/lib/platzplan-research'
 import { processCampingplatzDataChecks } from '@/lib/campingplatz-change-check'
@@ -50,9 +50,9 @@ export async function GET(request: NextRequest) {
     let platzplanJobs = 0
     try {
       /* 2 statt 4: Website-Crawls plus Datenprüfung sonst Error 1102. */
-      const missingIds = await listCampingplaetzeForPlatzplanResearch(db, 2)
-      for (const id of missingIds) {
-        await researchPlatzplanForCampingplatz(db, id, {
+      const missing = await listCampingplaetzeForPlatzplanResearchAlleTeams(db, 2)
+      for (const { id, mandantId } of missing) {
+        await researchPlatzplanForCampingplatz(db, mandantId, id, {
           apiKey: env.OPENROUTER_API_KEY?.trim() ?? null,
         })
         platzplanJobs++

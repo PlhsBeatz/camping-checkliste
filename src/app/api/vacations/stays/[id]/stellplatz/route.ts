@@ -12,7 +12,7 @@ const stellplatzSchema = z.object({
 })
 
 export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
-  async ({ db, params, body }) => {
+  async ({ db, params, body, tenant }) => {
     const stayId = params.id
 
     const fields: StayStellplatzFields = body.clear
@@ -28,25 +28,25 @@ export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
               : body.wohnwagen_heading_deg,
         }
 
-    // Partial update: fehlende Felder aus DB lesen
+    // Aufenthalt des Teams; fehlende Felder aus DB lesen (Partial update)
+    const current = await db
+      .prepare(
+        `SELECT stellplatz_lat, stellplatz_lng, wohnwagen_heading_deg
+         FROM urlaub_campingplaetze WHERE id = ? AND mandant_id = ?`
+      )
+      .bind(stayId, tenant.id)
+      .first<{
+        stellplatz_lat: number | null
+        stellplatz_lng: number | null
+        wohnwagen_heading_deg: number | null
+      }>()
+    if (!current) {
+      return NextResponse.json(
+        { success: false, error: 'Aufenthalt nicht gefunden' },
+        { status: 404 }
+      )
+    }
     if (!body.clear) {
-      const current = await db
-        .prepare(
-          `SELECT stellplatz_lat, stellplatz_lng, wohnwagen_heading_deg
-           FROM urlaub_campingplaetze WHERE id = ?`
-        )
-        .bind(stayId)
-        .first<{
-          stellplatz_lat: number | null
-          stellplatz_lng: number | null
-          wohnwagen_heading_deg: number | null
-        }>()
-      if (!current) {
-        return NextResponse.json(
-          { success: false, error: 'Aufenthalt nicht gefunden' },
-          { status: 404 }
-        )
-      }
       if (fields.stellplatz_lat === undefined) {
         fields.stellplatz_lat = current.stellplatz_lat
       }
@@ -58,7 +58,7 @@ export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
       }
     }
 
-    const ok = await updateCampingStayStellplatz(db, stayId, fields)
+    const ok = await updateCampingStayStellplatz(db, tenant.id, stayId, fields)
     if (!ok) {
       return NextResponse.json(
         { success: false, error: 'Speichern fehlgeschlagen' },

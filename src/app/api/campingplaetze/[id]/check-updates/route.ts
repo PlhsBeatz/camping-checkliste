@@ -4,14 +4,14 @@ import { checkCampingplatzForUpdates } from '@/lib/campingplatz-change-check'
 import { withAuth } from '@/lib/api-handler'
 
 export const POST = withAuth<{ id: string }>(
-  async ({ db, env, params }) => {
+  async ({ db, env, params, tenant }) => {
     const { id } = params
-    const cp = await getCampingplatzById(db, id)
+    const cp = await getCampingplatzById(db, tenant.id, id)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Campingplatz nicht gefunden' }, { status: 404 })
     }
 
-    const result = await checkCampingplatzForUpdates(db, id, {
+    const result = await checkCampingplatzForUpdates(db, tenant.id, id, {
       googleApiKey: env.GOOGLE_MAPS_API_KEY?.trim() ?? null,
       openRouterKey: env.OPENROUTER_API_KEY?.trim() ?? null,
       allowRecrawl: true,

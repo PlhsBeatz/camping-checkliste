@@ -487,7 +487,7 @@ export async function publishPatternSuggestions(
   const allTrips = [...trips.values()]
   let targetProfile = next ? trips.get(next.id) : undefined
   if (next && !targetProfile) {
-    const places = await getCampingplaetzeForVacation(db, next.id)
+    const places = await getCampingplaetzeForVacation(db, next.mandant_id ?? BESTAND_MANDANT_ID, next.id)
     targetProfile = profileFromVacation(next, places.map((p) => p.land))
   }
 

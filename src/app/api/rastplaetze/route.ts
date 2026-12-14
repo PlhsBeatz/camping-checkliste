@@ -9,7 +9,7 @@ import {
 } from '@/lib/db/rastplaetze'
 import type { RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -51,16 +51,16 @@ const listQuery = z.object({ includeArchived: z.string().max(10).optional() })
 const deleteQuery = z.object({ id: zOptId.optional(), forceArchive: z.string().max(10).optional() })
 
 export const GET = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const includeArchived = query.includeArchived === 'true'
-    const data = await getRastplaetze(db, { includeArchived })
+    const data = await getRastplaetze(db, tenant.id, { includeArchived })
     return NextResponse.json({ success: true, data })
   },
   { route: 'GET /api/rastplaetze', query: listQuery }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.name || !body.bewertung || !body.kategorie || body.lat == null || body.lng == null) {
       return NextResponse.json(
         { success: false, error: 'name, bewertung, kategorie, lat und lng sind erforderlich' },
@@ -74,7 +74,7 @@ export const POST = withAuth(
       adresse: body.adresse ?? null,
     })
 
-    const rastplatz = await createRastplatz(db, {
+    const rastplatz = await createRastplatz(db, tenant.id, {
       name: body.name,
       bewertung: body.bewertung as RastplatzBewertung,
       kategorie: body.kategorie as RastplatzKategorie,
@@ -100,7 +100,7 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
@@ -111,7 +111,7 @@ export const PUT = withAuth(
       adresse: body.adresse,
     })
 
-    const updates: Parameters<typeof updateRastplatz>[2] = {}
+    const updates: Parameters<typeof updateRastplatz>[3] = {}
     if ('name' in body) updates.name = body.name
     if ('bewertung' in body) updates.bewertung = body.bewertung as RastplatzBewertung | undefined
     if ('kategorie' in body) updates.kategorie = body.kategorie as RastplatzKategorie | undefined
@@ -126,18 +126,17 @@ export const PUT = withAuth(
     if ('google_place_id' in body) updates.google_place_id = body.google_place_id
     if ('is_archived' in body) updates.is_archived = body.is_archived
 
-    const updated = await updateRastplatz(db, body.id, updates)
+    const updated = await updateRastplatz(db, tenant.id, body.id, updates)
 
-    if (!updated) {
-      return NextResponse.json({ success: false, error: 'Failed to update rastplatz' }, { status: 500 })
-    }
+    // Fremde oder unbekannte Rastplätze wie unbekannt
+    if (!updated) throw new ApiError(404, 'not_found', 'Rastplatz nicht gefunden')
     return NextResponse.json({ success: true, data: updated })
   },
   { route: 'PUT /api/rastplaetze', schema: updateSchema, role: 'admin' }
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
     const forceArchive = query.forceArchive === 'true'
 
@@ -145,23 +144,19 @@ export const DELETE = withAuth(
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
 
-    const existing = await getRastplatzById(db, id)
+    const existing = await getRastplatzById(db, tenant.id, id)
     if (!existing) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
     if (forceArchive) {
-      const ok = await archiveRastplatz(db, id)
-      if (!ok) {
-        return NextResponse.json({ success: false, error: 'Failed to archive' }, { status: 500 })
-      }
+      const ok = await archiveRastplatz(db, tenant.id, id)
+      if (!ok) throw new ApiError(404, 'not_found', 'Rastplatz nicht gefunden')
       return NextResponse.json({ success: true, archived: true })
     }
 
-    const success = await deleteRastplatz(db, id)
-    if (!success) {
-      return NextResponse.json({ success: false, error: 'Failed to delete' }, { status: 500 })
-    }
+    const success = await deleteRastplatz(db, tenant.id, id)
+    if (!success) throw new ApiError(404, 'not_found', 'Rastplatz nicht gefunden')
     return NextResponse.json({ success: true, archived: false })
   },
   { route: 'DELETE /api/rastplaetze', query: deleteQuery, role: 'admin' }

@@ -177,8 +177,10 @@ export async function loadTripPackProfiles(
       .prepare(
         `SELECT uc.urlaub_id, c.land
          FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON c.id = uc.campingplatz_id`
+         JOIN campingplaetze c ON c.id = uc.campingplatz_id AND c.mandant_id = uc.mandant_id
+         WHERE uc.mandant_id = ?`
       )
+      .bind(mandantId)
       .all<{ urlaub_id: string; land: string | null }>(),
   ])
 

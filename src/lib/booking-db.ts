@@ -96,16 +96,19 @@ export function mapStayBookingFromRow(
   }
 }
 
+/** Buchungsdaten eines Aufenthalts des Teams; `null`, wenn er nicht zum Team gehört, `false` bei Fehler */
 export async function updateCampingStayBooking(
   db: D1Database,
+  mandantId: string,
   stayId: string,
   booking: StayBookingFields
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
     const current = await db
-      .prepare(`SELECT restzahlung_faellig_am FROM urlaub_campingplaetze WHERE id = ?`)
-      .bind(stayId)
+      .prepare(`SELECT restzahlung_faellig_am FROM urlaub_campingplaetze WHERE id = ? AND mandant_id = ?`)
+      .bind(stayId, mandantId)
       .first<{ restzahlung_faellig_am: string | null }>()
+    if (!current) return null
 
     const newDue = booking.restzahlung_faellig_am ?? null
     const oldDue = current?.restzahlung_faellig_am ?? null
@@ -120,7 +123,7 @@ export async function updateCampingStayBooking(
           anzahlung_betrag = ?, restzahlung_faellig_am = ?,
           buchungsdatum = ?, stornierungsfrist = ?, extras_json = ?,
           kontakt_platz = ?, notizen_buchung = ?
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
       .bind(
         booking.platznummer ?? null,
@@ -139,15 +142,16 @@ export async function updateCampingStayBooking(
         booking.extras_json ?? null,
         booking.kontakt_platz ?? null,
         booking.notizen_buchung ?? null,
-        stayId
+        stayId,
+        mandantId
       )
       .run()
 
     if (dueChanged) {
       try {
         await db
-          .prepare(`UPDATE urlaub_campingplaetze SET push_restzahlung_30d_sent = 0 WHERE id = ?`)
-          .bind(stayId)
+          .prepare(`UPDATE urlaub_campingplaetze SET push_restzahlung_30d_sent = 0 WHERE id = ? AND mandant_id = ?`)
+          .bind(stayId, mandantId)
           .run()
       } catch {
         // Migration 0052 noch nicht angewendet
@@ -276,14 +280,16 @@ export async function createBookingImportPending(
 
 export async function getEmailsForStay(
   db: D1Database,
+  mandantId: string,
   stayId: string
 ): Promise<UrlaubCampingplatzEmail[]> {
   try {
     const result = await db
       .prepare(
-        `SELECT * FROM urlaub_campingplatz_emails WHERE stay_id = ? ORDER BY empfangen_am DESC, created_at DESC`
+        `SELECT * FROM urlaub_campingplatz_emails WHERE stay_id = ? AND mandant_id = ?
+         ORDER BY empfangen_am DESC, created_at DESC`
       )
-      .bind(stayId)
+      .bind(stayId, mandantId)
       .all<Record<string, unknown>>()
     return (result.results ?? []).map(mapEmailRow)
   } catch (error) {
@@ -294,6 +300,7 @@ export async function getEmailsForStay(
 
 export async function getEmailsForStays(
   db: D1Database,
+  mandantId: string,
   stayIds: string[]
 ): Promise<Record<string, UrlaubCampingplatzEmail[]>> {
   const out: Record<string, UrlaubCampingplatzEmail[]> = {}
@@ -303,10 +310,10 @@ export async function getEmailsForStays(
     const placeholders = stayIds.map(() => '?').join(',')
     const result = await db
       .prepare(
-        `SELECT * FROM urlaub_campingplatz_emails WHERE stay_id IN (${placeholders})
+        `SELECT * FROM urlaub_campingplatz_emails WHERE mandant_id = ? AND stay_id IN (${placeholders})
          ORDER BY empfangen_am DESC, created_at DESC`
       )
-      .bind(...stayIds)
+      .bind(mandantId, ...stayIds)
       .all<Record<string, unknown>>()
     for (const row of result.results ?? []) {
       const email = mapEmailRow(row)
@@ -320,8 +327,10 @@ export async function getEmailsForStays(
   return out
 }
 
+/** E-Mail an einen Aufenthalt des Teams hängen (erbt dessen Team) */
 async function insertStayEmail(
   db: D1Database,
+  mandantId: string,
   opts: {
     stay_id: string
     email_typ: CampingStayEmailTyp
@@ -337,19 +346,22 @@ async function insertStayEmail(
     .prepare(
       `INSERT INTO urlaub_campingplatz_emails (
         id, stay_id, email_typ, betreff, absender, empfangen_am,
-        gmail_suchlink, inhalt_text, import_pending_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        gmail_suchlink, inhalt_text, import_pending_id, mandant_id
+      )
+      SELECT ?, uc.id, ?, ?, ?, ?, ?, ?, ?, uc.mandant_id
+      FROM urlaub_campingplaetze uc WHERE uc.id = ? AND uc.mandant_id = ?`
     )
     .bind(
       crypto.randomUUID(),
-      opts.stay_id,
       opts.email_typ,
       opts.betreff ?? null,
       opts.absender ?? null,
       opts.empfangen_am ?? null,
       opts.gmail_suchlink ?? null,
       truncateText(opts.inhalt_text ?? null),
-      opts.import_pending_id ?? null
+      opts.import_pending_id ?? null,
+      opts.stay_id,
+      mandantId
     )
     .run()
 }
@@ -367,50 +379,61 @@ export type ConfirmBookingImportInput = {
   buchung_end_datum?: string | null
 }
 
+/**
+ * Buchungsmail einem Aufenthalt zuordnen. Urlaub, Aufenthalt und Platz müssen zum aktiven Team gehören;
+ * sonst `null`. Die offene Buchungsmail selbst ist noch teamübergreifend (eigener Schritt in #403).
+ */
 export async function confirmBookingImport(
   db: D1Database,
+  mandantId: string,
   input: ConfirmBookingImportInput
 ): Promise<{ stay_id: string } | null> {
   const pending = await getBookingImportPending(db, input.pending_id)
   if (!pending || pending.status !== 'pending') return null
+
+  const urlaub = await db
+    .prepare('SELECT id FROM urlaube WHERE id = ? AND mandant_id = ?')
+    .bind(input.urlaub_id, mandantId)
+    .first()
+  if (!urlaub) return null
 
   let stayId = input.stay_id ?? null
 
   if (stayId) {
     const exists = await db
       .prepare(
-        'SELECT id FROM urlaub_campingplaetze WHERE id = ? AND urlaub_id = ?'
+        'SELECT id FROM urlaub_campingplaetze WHERE id = ? AND urlaub_id = ? AND mandant_id = ?'
       )
-      .bind(stayId, input.urlaub_id)
+      .bind(stayId, input.urlaub_id, mandantId)
       .first()
     if (!exists) stayId = null
   }
 
   if (!stayId && input.campingplatz_id) {
     stayId = crypto.randomUUID()
-    const sortRow = await db
-      .prepare(
-        'SELECT COALESCE(MAX(sort_index), -1) + 1 AS next_idx FROM urlaub_campingplaetze WHERE urlaub_id = ?'
-      )
-      .bind(input.urlaub_id)
-      .first<{ next_idx: number }>()
-    const sortIndex = Number(sortRow?.next_idx ?? 0)
-    await db
+    // Nur mit einem Platz des Teams; Reihenfolge hinter den bestehenden Aufenthalten
+    const r = await db
       .prepare(
         `INSERT INTO urlaub_campingplaetze (
-          id, urlaub_id, campingplatz_id, start_datum, end_datum, sort_index
-        ) VALUES (?, ?, ?, ?, ?, ?)`
+          id, urlaub_id, campingplatz_id, start_datum, end_datum, sort_index, mandant_id
+        )
+        SELECT ?1, ?2, c.id, ?3, ?4,
+               (SELECT COALESCE(MAX(sort_index), -1) + 1 FROM urlaub_campingplaetze
+                WHERE urlaub_id = ?2 AND mandant_id = ?6),
+               c.mandant_id
+        FROM campingplaetze c WHERE c.id = ?5 AND c.mandant_id = ?6`
       )
       .bind(
         stayId,
         input.urlaub_id,
-        input.campingplatz_id,
         input.start_datum ?? null,
         input.end_datum ?? null,
-        sortIndex
+        input.campingplatz_id,
+        mandantId
       )
       .run()
-    await deriveAndPersistVacationDates(db, input.urlaub_id)
+    if ((r.meta?.changes ?? 0) === 0) return null
+    await deriveAndPersistVacationDates(db, mandantId, input.urlaub_id)
   }
 
   if (!stayId) return null
@@ -418,8 +441,8 @@ export async function confirmBookingImport(
   let bookingToSave = input.booking
   if (input.stay_id) {
     const stayRow = await db
-      .prepare('SELECT * FROM urlaub_campingplaetze WHERE id = ? AND urlaub_id = ?')
-      .bind(stayId, input.urlaub_id)
+      .prepare('SELECT * FROM urlaub_campingplaetze WHERE id = ? AND urlaub_id = ? AND mandant_id = ?')
+      .bind(stayId, input.urlaub_id, mandantId)
       .first<Record<string, unknown>>()
     if (stayRow) {
       bookingToSave = mergeStayBookingFields(
@@ -432,11 +455,12 @@ export async function confirmBookingImport(
   if (input.start_datum || input.end_datum) {
     await db
       .prepare(
-        `UPDATE urlaub_campingplaetze SET start_datum = COALESCE(?, start_datum), end_datum = COALESCE(?, end_datum) WHERE id = ?`
+        `UPDATE urlaub_campingplaetze SET start_datum = COALESCE(?, start_datum), end_datum = COALESCE(?, end_datum)
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(input.start_datum ?? null, input.end_datum ?? null, stayId)
+      .bind(input.start_datum ?? null, input.end_datum ?? null, stayId, mandantId)
       .run()
-    await deriveAndPersistVacationDates(db, input.urlaub_id)
+    await deriveAndPersistVacationDates(db, mandantId, input.urlaub_id)
   }
 
   try {
@@ -445,19 +469,20 @@ export async function confirmBookingImport(
         `UPDATE urlaub_campingplaetze SET
           buchung_abreise_extra_tag = ?,
           buchung_end_datum = ?
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
       .bind(
         input.buchung_abreise_extra_tag ? 1 : 0,
         input.buchung_abreise_extra_tag ? input.buchung_end_datum ?? null : null,
-        stayId
+        stayId,
+        mandantId
       )
       .run()
   } catch {
     // Migration 0053 noch nicht angewendet
   }
 
-  await updateCampingStayBooking(db, stayId, bookingToSave)
+  await updateCampingStayBooking(db, mandantId, stayId, bookingToSave)
 
   const parsed: ParsedBookingFields | null = pending.parsed_fields_json
     ? (JSON.parse(pending.parsed_fields_json) as ParsedBookingFields)
@@ -472,7 +497,7 @@ export async function confirmBookingImport(
       absender: pending.absender,
     }) ?? null
 
-  await insertStayEmail(db, {
+  await insertStayEmail(db, mandantId, {
     stay_id: stayId,
     email_typ: emailTyp,
     betreff: pending.betreff,
@@ -493,13 +518,23 @@ export async function confirmBookingImport(
   return { stay_id: stayId }
 }
 
+/**
+ * Aufenthalte eines Urlaubs des Teams neu setzen, Buchungsdaten bestehender Aufenthalte bleiben.
+ * Plätze anderer Teams werden übergangen; `false`, wenn der Urlaub nicht zum Team gehört.
+ */
 export async function setCampingplaetzeForVacationPreservingBooking(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   stays: (CampingStayInput & { id?: string | null })[]
 ): Promise<boolean> {
   try {
-    const existing = await getCampingStaysForVacation(db, vacationId)
+    const urlaub = await db
+      .prepare('SELECT id FROM urlaube WHERE id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
+      .first()
+    if (!urlaub) return false
+    const existing = await getCampingStaysForVacation(db, mandantId, vacationId)
     const byId = new Map(existing.map((s) => [s.id, s]))
     const keptIds = new Set<string>()
 
@@ -513,8 +548,9 @@ export async function setCampingplaetzeForVacationPreservingBooking(
         await db
           .prepare(
             `UPDATE urlaub_campingplaetze SET
-              campingplatz_id = ?, start_datum = ?, end_datum = ?, notizen = ?, sort_index = ?
-             WHERE id = ? AND urlaub_id = ?`
+              campingplatz_id = ?1, start_datum = ?2, end_datum = ?3, notizen = ?4, sort_index = ?5
+             WHERE id = ?6 AND urlaub_id = ?7 AND mandant_id = ?8
+               AND EXISTS (SELECT 1 FROM campingplaetze c WHERE c.id = ?1 AND c.mandant_id = ?8)`
           )
           .bind(
             stay.campingplatz_id,
@@ -523,7 +559,8 @@ export async function setCampingplaetzeForVacationPreservingBooking(
             stay.notizen ?? existingStay.notizen ?? null,
             index,
             stay.id,
-            vacationId
+            vacationId,
+            mandantId
           )
           .run()
       } else {
@@ -532,17 +569,19 @@ export async function setCampingplaetzeForVacationPreservingBooking(
         await db
           .prepare(
             `INSERT INTO urlaub_campingplaetze (
-              id, urlaub_id, campingplatz_id, start_datum, end_datum, notizen, sort_index
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+              id, urlaub_id, campingplatz_id, start_datum, end_datum, notizen, sort_index, mandant_id
+            )
+            SELECT ?, ?, c.id, ?, ?, ?, ?, c.mandant_id FROM campingplaetze c WHERE c.id = ? AND c.mandant_id = ?`
           )
           .bind(
             newId,
             vacationId,
-            stay.campingplatz_id,
             stay.start_datum || null,
             stay.end_datum || null,
             stay.notizen || null,
-            index
+            index,
+            stay.campingplatz_id,
+            mandantId
           )
           .run()
       }
@@ -552,18 +591,18 @@ export async function setCampingplaetzeForVacationPreservingBooking(
       const placeholders = [...keptIds].map(() => '?').join(',')
       await db
         .prepare(
-          `DELETE FROM urlaub_campingplaetze WHERE urlaub_id = ? AND id NOT IN (${placeholders})`
+          `DELETE FROM urlaub_campingplaetze WHERE urlaub_id = ? AND mandant_id = ? AND id NOT IN (${placeholders})`
         )
-        .bind(vacationId, ...keptIds)
+        .bind(vacationId, mandantId, ...keptIds)
         .run()
     } else {
       await db
-        .prepare('DELETE FROM urlaub_campingplaetze WHERE urlaub_id = ?')
-        .bind(vacationId)
+        .prepare('DELETE FROM urlaub_campingplaetze WHERE urlaub_id = ? AND mandant_id = ?')
+        .bind(vacationId, mandantId)
         .run()
     }
 
-    await deriveAndPersistVacationDates(db, vacationId)
+    await deriveAndPersistVacationDates(db, mandantId, vacationId)
     return true
   } catch (error) {
     console.error('Error setting camping stays preserving booking:', error)

@@ -162,7 +162,7 @@ export async function buildBookingAiStayContext(db: D1Database, mandantId: strin
   const vacations = await getVacations(db, mandantId)
   const limited = vacations.slice(0, 25)
   const staysByVacation = await getCampingStaysForVacations(
-    db,
+    db, mandantId,
     limited.map((v) => v.id)
   )
   const lines: string[] = []

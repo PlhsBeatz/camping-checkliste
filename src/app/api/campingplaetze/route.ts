@@ -21,7 +21,7 @@ import { getUserById } from '@/lib/db/users'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zTextList } from '@/lib/api-schemas'
 
@@ -79,12 +79,12 @@ const listQuery = z.object({ includeArchived: z.string().optional() })
 const deleteQuery = z.object({ id: zOptId.optional(), forceArchive: z.string().optional() })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const includeArchived = query.includeArchived === 'true'
 
-    const campingplaetze = await getCampingplaetze(db, { includeArchived })
+    const campingplaetze = await getCampingplaetze(db, tenant.id, { includeArchived })
     const ids = campingplaetze.map((c) => c.id)
-    const counts = await getUrlaubCountByCampingplatzIds(db, ids)
+    const counts = await getUrlaubCountByCampingplatzIds(db, tenant.id, ids)
 
     const user = await getUserById(db, userContext.userId)
     const routesByCp =
@@ -116,7 +116,7 @@ export const GET = withAuth(
 )
 
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     if (!body.name || !body.land || !body.ort || !body.platz_typ) {
       return NextResponse.json(
         { success: false, error: 'name, land, ort und platz_typ sind erforderlich' },
@@ -131,7 +131,7 @@ export const POST = withAuth(
       oeffnungszeiten: body.oeffnungszeiten ?? null,
     })
 
-    const campingplatz = await createCampingplatz(db, {
+    const campingplatz = await createCampingplatz(db, tenant.id, {
       name: body.name,
       land: geo.land || body.land,
       bundesland: geo.bundesland ?? null,
@@ -165,9 +165,9 @@ export const POST = withAuth(
     if (
       body.photo_name &&
       String(body.photo_name).startsWith('places/') &&
-      (await getCampingplatzFotos(db, campingplatz.id)).length === 0
+      (await getCampingplatzFotos(db, tenant.id, campingplatz.id)).length === 0
     ) {
-      await createCampingplatzFoto(db, {
+      await createCampingplatzFoto(db, tenant.id, {
         campingplatz_id: campingplatz.id,
         source: 'google',
         google_photo_name: String(body.photo_name),
@@ -175,29 +175,29 @@ export const POST = withAuth(
       })
     }
 
-    const withJoin = await getCampingplatzById(db, campingplatz.id)
+    const withJoin = await getCampingplatzById(db, tenant.id, campingplatz.id)
     const cp = withJoin ?? campingplatz
     if (shouldResearchPlatzplan(cp)) {
       await runInBackground(
-        researchPlatzplanForCampingplatz(db, cp.id, {
+        researchPlatzplanForCampingplatz(db, tenant.id, cp.id, {
           apiKey: env.OPENROUTER_API_KEY?.trim() ?? null,
         })
       )
     }
-    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
+    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, tenant.id, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } }, { status: 201 })
   },
   { route: 'POST /api/campingplaetze', role: 'admin', schema: createSchema }
 )
 
 export const PUT = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
     }
 
-    const before = await getCampingplatzById(db, body.id)
-    const updates: Parameters<typeof updateCampingplatz>[2] = {}
+    const before = await getCampingplatzById(db, tenant.id, body.id)
+    const updates: Parameters<typeof updateCampingplatz>[3] = {}
     const geo = sanitizeStoredPlaceFields({
       land: body.land,
       bundesland: body.bundesland,
@@ -231,14 +231,9 @@ export const PUT = withAuth(
     if ('telefon' in body) updates.telefon = body.telefon ?? null
     if ('oeffnungszeiten' in body) updates.oeffnungszeiten = geo.oeffnungszeiten ?? null
 
-    const updated = await updateCampingplatz(db, body.id, updates)
-
-    if (!updated) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to update campingplatz' },
-        { status: 500 }
-      )
-    }
+    // Fremde oder unbekannte Plätze wie unbekannt
+    const updated = await updateCampingplatz(db, tenant.id, body.id, updates)
+    if (!updated) throw new ApiError(404, 'not_found', 'Campingplatz nicht gefunden')
 
     const coordsChanged =
       before &&
@@ -253,9 +248,9 @@ export const PUT = withAuth(
     if (
       body.photo_name &&
       String(body.photo_name).startsWith('places/') &&
-      (await getCampingplatzFotos(db, updated.id)).length === 0
+      (await getCampingplatzFotos(db, tenant.id, updated.id)).length === 0
     ) {
-      await createCampingplatzFoto(db, {
+      await createCampingplatzFoto(db, tenant.id, {
         campingplatz_id: updated.id,
         source: 'google',
         google_photo_name: String(body.photo_name),
@@ -263,23 +258,23 @@ export const PUT = withAuth(
       })
     }
 
-    const withJoin = await getCampingplatzById(db, updated.id)
+    const withJoin = await getCampingplatzById(db, tenant.id, updated.id)
     const cp = withJoin ?? updated
     if (shouldResearchPlatzplan(cp)) {
       await runInBackground(
-        researchPlatzplanForCampingplatz(db, cp.id, {
+        researchPlatzplanForCampingplatz(db, tenant.id, cp.id, {
           apiKey: env.OPENROUTER_API_KEY?.trim() ?? null,
         })
       )
     }
-    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, cp.id)
+    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, tenant.id, cp.id)
     return NextResponse.json({ success: true, data: { ...cp, urlaube_zuordnungen } })
   },
   { route: 'PUT /api/campingplaetze', role: 'admin', schema: updateSchema }
 )
 
 export const DELETE = withAuth(
-  async ({ db, env, query }) => {
+  async ({ db, env, query, tenant }) => {
     const id = query.id
     const forceArchive = query.forceArchive === 'true'
 
@@ -289,9 +284,9 @@ export const DELETE = withAuth(
 
     const refCountResult = await db
       .prepare(
-        'SELECT COUNT(*) as c FROM urlaub_campingplaetze WHERE campingplatz_id = ?'
+        'SELECT COUNT(*) as c FROM urlaub_campingplaetze WHERE campingplatz_id = ? AND mandant_id = ?'
       )
-      .bind(id)
+      .bind(id, tenant.id)
       .first<{ c: number }>()
     const refCount = refCountResult?.c ?? 0
 
@@ -308,22 +303,17 @@ export const DELETE = withAuth(
     }
 
     if (refCount > 0 && forceArchive) {
-      const ok = await archiveCampingplatz(db, id)
-      if (!ok) {
-        return NextResponse.json(
-          { success: false, error: 'Failed to archive campingplatz' },
-          { status: 500 }
-        )
-      }
+      const ok = await archiveCampingplatz(db, tenant.id, id)
+      if (!ok) throw new ApiError(404, 'not_found', 'Campingplatz nicht gefunden')
       return NextResponse.json({ success: true, archived: true })
     }
 
     const r2Keys = await db
       .prepare(
         `SELECT r2_object_key FROM campingplatz_fotos
-         WHERE campingplatz_id = ? AND r2_object_key IS NOT NULL`
+         WHERE campingplatz_id = ? AND mandant_id = ? AND r2_object_key IS NOT NULL`
       )
-      .bind(id)
+      .bind(id, tenant.id)
       .all<{ r2_object_key: string }>()
     const bucket = await getCampingPhotosR2(env)
     if (bucket && r2Keys.results?.length) {
@@ -332,13 +322,9 @@ export const DELETE = withAuth(
       }
     }
 
-    const success = await deleteCampingplatz(db, id)
-    if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to delete campingplatz' },
-        { status: 500 }
-      )
-    }
+    // Fremde oder unbekannte Plätze: nichts gelöscht → 404
+    const success = await deleteCampingplatz(db, tenant.id, id)
+    if (!success) throw new ApiError(404, 'not_found', 'Campingplatz nicht gefunden')
 
     await deleteRoutesForCampingplatz(db, id)
 

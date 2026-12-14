@@ -27,18 +27,18 @@ const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
+  async ({ db, params, tenant }) => {
     const { id } = params
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const cp = await getCampingplatzById(db, id)
+    const cp = await getCampingplatzById(db, tenant.id, id)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const fotos = await getCampingplatzFotos(db, id)
+    const fotos = await getCampingplatzFotos(db, tenant.id, id)
     return NextResponse.json({ success: true, data: fotos })
   },
   { route: 'GET /api/campingplaetze/[id]/fotos' }
@@ -46,13 +46,13 @@ export const GET = withAuth<{ id: string }>(
 
 /** Body ist entweder multipart (Upload) oder JSON (Google-Foto) – daher kein `schema` in withAuth */
 export const POST = withAuth<{ id: string }>(
-  async ({ request, db, env, params }) => {
+  async ({ request, db, env, params, tenant }) => {
     const { id: campingplatzId } = params
     if (!campingplatzId) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const cp = await getCampingplatzById(db, campingplatzId)
+    const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
@@ -91,7 +91,7 @@ export const POST = withAuth<{ id: string }>(
       const optimized = await optimizeCampingPhotoToWebp(buf, mime)
       const outBytes = optimized.ok ? optimized.data : buf
       const outMime: string = optimized.ok ? 'image/webp' : mime
-      const created = await createCampingplatzFoto(db, {
+      const created = await createCampingplatzFoto(db, tenant.id, {
         campingplatz_id: campingplatzId,
         source: 'upload',
         content_type: outMime,
@@ -102,7 +102,7 @@ export const POST = withAuth<{ id: string }>(
       }
       const objectKey = buildCampingplatzFotoObjectKey(campingplatzId, created.id, outMime)
       await bucket.put(objectKey, outBytes, { httpMetadata: { contentType: outMime } })
-      const updated = await updateCampingplatzFotoR2(db, created.id, objectKey, outMime)
+      const updated = await updateCampingplatzFotoR2(db, tenant.id, created.id, objectKey, outMime)
       return NextResponse.json({ success: true, data: updated }, { status: 201 })
     }
 
@@ -118,7 +118,7 @@ export const POST = withAuth<{ id: string }>(
     }
 
     const importToR2 = body.importToR2 !== false
-    const foto = await createCampingplatzFoto(db, {
+    const foto = await createCampingplatzFoto(db, tenant.id, {
       campingplatz_id: campingplatzId,
       source: 'google',
       google_photo_name: name,
@@ -139,7 +139,7 @@ export const POST = withAuth<{ id: string }>(
         await bucket.put(objectKey, outBytes, {
           httpMetadata: { contentType: outMime },
         })
-        const updated = await updateCampingplatzFotoR2(db, foto.id, objectKey, outMime)
+        const updated = await updateCampingplatzFotoR2(db, tenant.id, foto.id, objectKey, outMime)
         return NextResponse.json({ success: true, data: updated }, { status: 201 })
       }
     }

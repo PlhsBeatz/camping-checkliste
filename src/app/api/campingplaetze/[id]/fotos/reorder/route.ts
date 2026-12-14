@@ -6,7 +6,7 @@ import { z } from 'zod'
 const reorderSchema = z.object({ orderedIds: zIdList(500).nullish().transform(legacyNull) })
 
 export const POST = withAuth<{ id: string }, typeof reorderSchema>(
-  async ({ db, body, params }) => {
+  async ({ db, body, params, tenant }) => {
     const { id: campingplatzId } = params
     if (!campingplatzId) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
@@ -17,12 +17,12 @@ export const POST = withAuth<{ id: string }, typeof reorderSchema>(
       return NextResponse.json({ success: false, error: 'orderedIds erforderlich' }, { status: 400 })
     }
 
-    const cp = await getCampingplatzById(db, campingplatzId)
+    const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const ok = await reorderCampingplatzFotos(db, campingplatzId, orderedIds)
+    const ok = await reorderCampingplatzFotos(db, tenant.id, campingplatzId, orderedIds)
     if (!ok) {
       return NextResponse.json({ success: false, error: 'Sortierung fehlgeschlagen' }, { status: 500 })
     }

@@ -989,17 +989,17 @@ async function dismissPlaceGap(db: D1Database, campingplatzId: string): Promise<
     .run()
 }
 
-/** Campingplätze ohne Platzplan, noch ohne offenen URL-Vorschlag. */
-export async function listCampingplaetzeForPlatzplanResearch(
+/** Campingplätze ohne Platzplan, noch ohne offenen URL-Vorschlag – Cron über alle Teams (#403), samt Team. */
+export async function listCampingplaetzeForPlatzplanResearchAlleTeams(
   db: D1Database,
   limit = 4
-): Promise<string[]> {
+): Promise<Array<{ id: string; mandantId: string }>> {
   const today = todayInAppTimezone()
   const cap = Math.min(Math.max(limit, 1), 8)
   try {
     const res = await db
       .prepare(
-        `SELECT c.id
+        `SELECT c.id, c.mandant_id
          FROM campingplaetze c
          WHERE c.is_archived = 0
            AND c.webseite IS NOT NULL AND TRIM(c.webseite) != ''
@@ -1015,11 +1015,11 @@ export async function listCampingplaetzeForPlatzplanResearch(
            (SELECT MIN(u.startdatum)
             FROM urlaub_campingplaetze uc
             JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
-            WHERE uc.campingplatz_id = c.id AND u.enddatum >= ?) IS NULL,
+            WHERE uc.campingplatz_id = c.id AND uc.mandant_id = c.mandant_id AND u.enddatum >= ?) IS NULL,
            (SELECT MIN(u.startdatum)
             FROM urlaub_campingplaetze uc
             JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
-            WHERE uc.campingplatz_id = c.id AND u.enddatum >= ?),
+            WHERE uc.campingplatz_id = c.id AND uc.mandant_id = c.mandant_id AND u.enddatum >= ?),
            COALESCE(
              (SELECT MAX(s.updated_at) FROM smart_vorschlaege s
               WHERE s.kontext_id = c.id AND s.kind IN ('platzplan', 'place_gap')),
@@ -1028,24 +1028,26 @@ export async function listCampingplaetzeForPlatzplanResearch(
          LIMIT ${cap}`
       )
       .bind(today, today)
-      .all<{ id: string }>()
-    return (res.results || []).map((r) => r.id)
+      .all<{ id: string; mandant_id: string }>()
+    return (res.results || []).map((r) => ({ id: r.id, mandantId: r.mandant_id }))
   } catch (error) {
-    console.error('listCampingplaetzeForPlatzplanResearch:', error)
+    console.error('listCampingplaetzeForPlatzplanResearchAlleTeams:', error)
     return []
   }
 }
 
 export async function researchPlatzplanForCampingplatz(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string,
   opts: { apiKey?: string | null }
 ): Promise<{ suggestionId: string | null; candidates: PlatzplanCandidate[]; pickedUrl: string | null }> {
   const cp = await db
     .prepare(
-      `SELECT id, name, webseite, platzplan_url, platzplan_url_vorlage FROM campingplaetze WHERE id = ?`
+      `SELECT id, name, webseite, platzplan_url, platzplan_url_vorlage FROM campingplaetze
+       WHERE id = ? AND mandant_id = ?`
     )
-    .bind(campingplatzId)
+    .bind(campingplatzId, mandantId)
     .first<{
       id: string
       name: string

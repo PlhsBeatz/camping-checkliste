@@ -78,21 +78,19 @@ function mapCampingplatzFotoRow(row: Record<string, unknown>): CampingplatzFoto 
 /** Alle (nicht archivierten) Campingplätze abrufen, optional inkl. Archiv */
 export async function getCampingplaetze(
   db: D1Database,
+  mandantId: string,
   options?: { includeArchived?: boolean }
 ): Promise<Campingplatz[]> {
   try {
     const includeArchived = options?.includeArchived ?? false
-    const baseFrom = `FROM campingplaetze c
-      LEFT JOIN campingplatz_fotos cf ON cf.campingplatz_id = c.id AND cf.is_cover = 1`
-    const query = includeArchived
-      ? `SELECT c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
-         cf.google_photo_name AS cover_google_photo_name ${baseFrom}
+    const query = `SELECT c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
+         cf.google_photo_name AS cover_google_photo_name
+         FROM campingplaetze c
+         LEFT JOIN campingplatz_fotos cf
+           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+         WHERE c.mandant_id = ?${includeArchived ? '' : ' AND c.is_archived = 0'}
          ORDER BY c.land, c.bundesland, c.ort, c.name`
-      : `SELECT c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
-         cf.google_photo_name AS cover_google_photo_name ${baseFrom}
-         WHERE c.is_archived = 0
-         ORDER BY c.land, c.bundesland, c.ort, c.name`
-    const result = await db.prepare(query).all<Record<string, unknown>>()
+    const result = await db.prepare(query).bind(mandantId).all<Record<string, unknown>>()
     const rows = result.results || []
     return rows.map((row) => mapCampingplatzRow(row))
   } catch (error) {
@@ -104,6 +102,7 @@ export async function getCampingplaetze(
 /** Anzahl Urlaube je Campingplatz (DISTINCT urlaub_id), inkl. beliebiger Zuordnungen */
 export async function getUrlaubCountByCampingplatzIds(
   db: D1Database,
+  mandantId: string,
   ids: string[]
 ): Promise<Record<string, number>> {
   if (ids.length === 0) return {}
@@ -114,10 +113,10 @@ export async function getUrlaubCountByCampingplatzIds(
         `SELECT uc.campingplatz_id AS id, COUNT(DISTINCT uc.urlaub_id) AS c
          FROM urlaub_campingplaetze uc
          INNER JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
-         WHERE uc.campingplatz_id IN (${placeholders})
+         WHERE uc.mandant_id = ? AND uc.campingplatz_id IN (${placeholders})
          GROUP BY uc.campingplatz_id`
       )
-      .bind(...ids)
+      .bind(mandantId, ...ids)
       .all<{ id: string; c: number }>()
     const map: Record<string, number> = {}
     for (const row of result.results || []) {
@@ -132,6 +131,7 @@ export async function getUrlaubCountByCampingplatzIds(
 
 export async function getUrlaubCountForCampingplatz(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string
 ): Promise<number> {
   try {
@@ -140,9 +140,9 @@ export async function getUrlaubCountForCampingplatz(
         `SELECT COUNT(DISTINCT uc.urlaub_id) AS c
          FROM urlaub_campingplaetze uc
          INNER JOIN urlaube u ON u.id = uc.urlaub_id AND u.mandant_id = uc.mandant_id
-         WHERE uc.campingplatz_id = ?`
+         WHERE uc.campingplatz_id = ? AND uc.mandant_id = ?`
       )
-      .bind(campingplatzId)
+      .bind(campingplatzId, mandantId)
       .first<{ c: number }>()
     return row?.c ?? 0
   } catch (error) {
@@ -153,6 +153,7 @@ export async function getUrlaubCountForCampingplatz(
 
 export async function getCampingplatzById(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<Campingplatz | null> {
   try {
@@ -161,10 +162,11 @@ export async function getCampingplatzById(
         `SELECT c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
          cf.google_photo_name AS cover_google_photo_name
          FROM campingplaetze c
-         LEFT JOIN campingplatz_fotos cf ON cf.campingplatz_id = c.id AND cf.is_cover = 1
-         WHERE c.id = ?`
+         LEFT JOIN campingplatz_fotos cf
+           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+         WHERE c.id = ? AND c.mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     if (!row) return null
     return mapCampingplatzRow(row)
@@ -176,15 +178,16 @@ export async function getCampingplatzById(
 
 export async function getCampingplatzFotos(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string
 ): Promise<CampingplatzFoto[]> {
   try {
     const result = await db
       .prepare(
-        `SELECT * FROM campingplatz_fotos WHERE campingplatz_id = ?
+        `SELECT * FROM campingplatz_fotos WHERE campingplatz_id = ? AND mandant_id = ?
          ORDER BY sort_index ASC, created_at ASC`
       )
-      .bind(campingplatzId)
+      .bind(campingplatzId, mandantId)
       .all<Record<string, unknown>>()
     const rows = result.results || []
     return rows.map((row) => mapCampingplatzFotoRow(row))
@@ -196,12 +199,13 @@ export async function getCampingplatzFotos(
 
 export async function getCampingplatzFotoById(
   db: D1Database,
+  mandantId: string,
   fotoId: string
 ): Promise<CampingplatzFoto | null> {
   try {
     const row = await db
-      .prepare('SELECT * FROM campingplatz_fotos WHERE id = ?')
-      .bind(fotoId)
+      .prepare('SELECT * FROM campingplatz_fotos WHERE id = ? AND mandant_id = ?')
+      .bind(fotoId, mandantId)
       .first<Record<string, unknown>>()
     if (!row) return null
     return mapCampingplatzFotoRow(row)
@@ -211,13 +215,17 @@ export async function getCampingplatzFotoById(
   }
 }
 
-export async function listCampingplatzFotosWithR2Keys(db: D1Database): Promise<CampingplatzFoto[]> {
+export async function listCampingplatzFotosWithR2Keys(
+  db: D1Database,
+  mandantId: string
+): Promise<CampingplatzFoto[]> {
   try {
     const result = await db
       .prepare(
         `SELECT * FROM campingplatz_fotos
-         WHERE r2_object_key IS NOT NULL AND length(trim(r2_object_key)) > 0`
+         WHERE mandant_id = ? AND r2_object_key IS NOT NULL AND length(trim(r2_object_key)) > 0`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     const rows = result.results || []
     return rows.map((row) => mapCampingplatzFotoRow(row))
@@ -229,22 +237,19 @@ export async function listCampingplatzFotosWithR2Keys(db: D1Database): Promise<C
 
 export async function syncCampingplatzPhotoNameFromCover(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string
 ): Promise<void> {
   try {
-    const cover = await db
-      .prepare(
-        `SELECT google_photo_name FROM campingplatz_fotos
-         WHERE campingplatz_id = ? AND is_cover = 1 LIMIT 1`
-      )
-      .bind(campingplatzId)
-      .first<{ google_photo_name: string | null }>()
-    const name = cover?.google_photo_name != null ? String(cover.google_photo_name) : null
     await db
       .prepare(
-        `UPDATE campingplaetze SET photo_name = ?, updated_at = datetime('now') WHERE id = ?`
+        `UPDATE campingplaetze SET
+           photo_name = (SELECT google_photo_name FROM campingplatz_fotos
+                         WHERE campingplatz_id = ?1 AND mandant_id = ?2 AND is_cover = 1 LIMIT 1),
+           updated_at = datetime('now')
+         WHERE id = ?1 AND mandant_id = ?2`
       )
-      .bind(name, campingplatzId)
+      .bind(campingplatzId, mandantId)
       .run()
   } catch (error) {
     console.error('Error syncing photo_name from cover:', error)
@@ -253,6 +258,7 @@ export async function syncCampingplatzPhotoNameFromCover(
 
 export async function createCampingplatzFoto(
   db: D1Database,
+  mandantId: string,
   opts: {
     campingplatz_id: string
     source: 'google' | 'upload'
@@ -265,21 +271,24 @@ export async function createCampingplatzFoto(
   }
 ): Promise<CampingplatzFoto | null> {
   try {
+    // Nur zu einem Platz des Teams; zählt zugleich die vorhandenen Fotos
     const countRow = await db
       .prepare(
-        `SELECT COUNT(*) as n FROM campingplatz_fotos WHERE campingplatz_id = ?`
+        `SELECT (SELECT COUNT(*) FROM campingplatz_fotos WHERE campingplatz_id = c.id AND mandant_id = c.mandant_id) AS n
+         FROM campingplaetze c WHERE c.id = ? AND c.mandant_id = ?`
       )
-      .bind(opts.campingplatz_id)
+      .bind(opts.campingplatz_id, mandantId)
       .first<{ n: number }>()
-    const n = Number(countRow?.n ?? 0)
+    if (!countRow) return null
+    const n = Number(countRow.n ?? 0)
     const makeCover = opts.setAsCover === true || n === 0
 
     if (makeCover) {
       await db
         .prepare(
-          `UPDATE campingplatz_fotos SET is_cover = 0 WHERE campingplatz_id = ?`
+          `UPDATE campingplatz_fotos SET is_cover = 0 WHERE campingplatz_id = ? AND mandant_id = ?`
         )
-        .bind(opts.campingplatz_id)
+        .bind(opts.campingplatz_id, mandantId)
         .run()
     }
 
@@ -294,8 +303,8 @@ export async function createCampingplatzFoto(
       .prepare(
         `INSERT INTO campingplatz_fotos (
           id, campingplatz_id, sort_index, is_cover, source,
-          google_photo_name, r2_object_key, content_type, google_attributions_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          google_photo_name, r2_object_key, content_type, google_attributions_json, mandant_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
@@ -306,12 +315,13 @@ export async function createCampingplatzFoto(
         opts.google_photo_name ?? null,
         opts.r2_object_key ?? null,
         opts.content_type ?? 'image/jpeg',
-        attrsJson
+        attrsJson,
+        mandantId
       )
       .run()
 
-    await syncCampingplatzPhotoNameFromCover(db, opts.campingplatz_id)
-    return getCampingplatzFotoById(db, id)
+    await syncCampingplatzPhotoNameFromCover(db, mandantId, opts.campingplatz_id)
+    return getCampingplatzFotoById(db, mandantId, id)
   } catch (error) {
     console.error('Error creating campingplatz foto:', error)
     return null
@@ -320,6 +330,7 @@ export async function createCampingplatzFoto(
 
 export async function updateCampingplatzFotoR2(
   db: D1Database,
+  mandantId: string,
   fotoId: string,
   r2_object_key: string,
   content_type?: string
@@ -329,11 +340,11 @@ export async function updateCampingplatzFotoR2(
       .prepare(
         `UPDATE campingplatz_fotos SET r2_object_key = ?,
          content_type = COALESCE(?, content_type)
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(r2_object_key, content_type ?? null, fotoId)
+      .bind(r2_object_key, content_type ?? null, fotoId, mandantId)
       .run()
-    return getCampingplatzFotoById(db, fotoId)
+    return getCampingplatzFotoById(db, mandantId, fotoId)
   } catch (error) {
     console.error('Error updating campingplatz foto r2:', error)
     return null
@@ -342,27 +353,28 @@ export async function updateCampingplatzFotoR2(
 
 export async function setCampingplatzCoverFoto(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string,
   fotoId: string
 ): Promise<boolean> {
   try {
     const exists = await db
       .prepare(
-        `SELECT 1 FROM campingplatz_fotos WHERE id = ? AND campingplatz_id = ? LIMIT 1`
+        `SELECT 1 FROM campingplatz_fotos WHERE id = ? AND campingplatz_id = ? AND mandant_id = ? LIMIT 1`
       )
-      .bind(fotoId, campingplatzId)
+      .bind(fotoId, campingplatzId, mandantId)
       .first()
     if (!exists) return false
 
-    await db
-      .prepare(`UPDATE campingplatz_fotos SET is_cover = 0 WHERE campingplatz_id = ?`)
-      .bind(campingplatzId)
-      .run()
-    await db
-      .prepare(`UPDATE campingplatz_fotos SET is_cover = 1 WHERE id = ?`)
-      .bind(fotoId)
-      .run()
-    await syncCampingplatzPhotoNameFromCover(db, campingplatzId)
+    await db.batch([
+      db
+        .prepare(`UPDATE campingplatz_fotos SET is_cover = 0 WHERE campingplatz_id = ? AND mandant_id = ?`)
+        .bind(campingplatzId, mandantId),
+      db
+        .prepare(`UPDATE campingplatz_fotos SET is_cover = 1 WHERE id = ? AND mandant_id = ?`)
+        .bind(fotoId, mandantId),
+    ])
+    await syncCampingplatzPhotoNameFromCover(db, mandantId, campingplatzId)
     return true
   } catch (error) {
     console.error('Error setting cover foto:', error)
@@ -372,20 +384,22 @@ export async function setCampingplatzCoverFoto(
 
 export async function reorderCampingplatzFotos(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string,
   orderedIds: string[]
 ): Promise<boolean> {
   try {
-    for (let i = 0; i < orderedIds.length; i++) {
-      const fid = orderedIds[i]
-      await db
-        .prepare(
-          `UPDATE campingplatz_fotos SET sort_index = ?
-           WHERE id = ? AND campingplatz_id = ?`
-        )
-        .bind(i, fid, campingplatzId)
-        .run()
-    }
+    if (orderedIds.length === 0) return true
+    await db.batch(
+      orderedIds.map((fid, i) =>
+        db
+          .prepare(
+            `UPDATE campingplatz_fotos SET sort_index = ?
+             WHERE id = ? AND campingplatz_id = ? AND mandant_id = ?`
+          )
+          .bind(i, fid, campingplatzId, mandantId)
+      )
+    )
     return true
   } catch (error) {
     console.error('Error reordering campingplatz fotos:', error)
@@ -395,6 +409,7 @@ export async function reorderCampingplatzFotos(
 
 export async function deleteCampingplatzFoto(
   db: D1Database,
+  mandantId: string,
   campingplatzId: string,
   fotoId: string
 ): Promise<{ deleted: boolean; wasCover: boolean; r2_object_key: string | null }> {
@@ -402,34 +417,31 @@ export async function deleteCampingplatzFoto(
     const row = await db
       .prepare(
         `SELECT is_cover, r2_object_key FROM campingplatz_fotos
-         WHERE id = ? AND campingplatz_id = ?`
+         WHERE id = ? AND campingplatz_id = ? AND mandant_id = ?`
       )
-      .bind(fotoId, campingplatzId)
+      .bind(fotoId, campingplatzId, mandantId)
       .first<{ is_cover: number; r2_object_key: string | null }>()
     if (!row) return { deleted: false, wasCover: false, r2_object_key: null }
 
     const wasCover = !!(row.is_cover ?? 0)
     const r2Key = row.r2_object_key != null ? String(row.r2_object_key) : null
 
-    await db.prepare('DELETE FROM campingplatz_fotos WHERE id = ?').bind(fotoId).run()
+    await db.prepare('DELETE FROM campingplatz_fotos WHERE id = ? AND mandant_id = ?').bind(fotoId, mandantId).run()
 
     if (wasCover) {
-      const next = await db
+      // Nächstes Foto (nach Reihenfolge) wird Cover
+      await db
         .prepare(
-          `SELECT id FROM campingplatz_fotos WHERE campingplatz_id = ?
-           ORDER BY sort_index ASC, created_at ASC LIMIT 1`
+          `UPDATE campingplatz_fotos SET is_cover = 1
+           WHERE id = (SELECT id FROM campingplatz_fotos WHERE campingplatz_id = ?1 AND mandant_id = ?2
+                       ORDER BY sort_index ASC, created_at ASC LIMIT 1)
+             AND mandant_id = ?2`
         )
-        .bind(campingplatzId)
-        .first<{ id: string }>()
-      if (next?.id) {
-        await db
-          .prepare(`UPDATE campingplatz_fotos SET is_cover = 1 WHERE id = ?`)
-          .bind(next.id)
-          .run()
-      }
+        .bind(campingplatzId, mandantId)
+        .run()
     }
 
-    await syncCampingplatzPhotoNameFromCover(db, campingplatzId)
+    await syncCampingplatzPhotoNameFromCover(db, mandantId, campingplatzId)
     return { deleted: true, wasCover, r2_object_key: r2Key }
   } catch (error) {
     console.error('Error deleting campingplatz foto:', error)
@@ -439,6 +451,7 @@ export async function deleteCampingplatzFoto(
 
 export async function createCampingplatz(
   db: D1Database,
+  mandantId: string,
   data: {
     name: string
     land: string
@@ -470,8 +483,8 @@ export async function createCampingplatz(
     await db
       .prepare(
         `INSERT INTO campingplaetze 
-         (id, name, land, bundesland, ort, webseite, video_link, platz_typ, pros, cons, adresse, lat, lng, photo_name, aufwunschliste, top_favorit, google_place_id, telefon, oeffnungszeiten, platzplan_url, platzplan_url_vorlage, platzplan_hinweis, daten_geprueft_am) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+         (id, name, land, bundesland, ort, webseite, video_link, platz_typ, pros, cons, adresse, lat, lng, photo_name, aufwunschliste, top_favorit, google_place_id, telefon, oeffnungszeiten, platzplan_url, platzplan_url_vorlage, platzplan_hinweis, daten_geprueft_am, mandant_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)`
       )
       .bind(
         id,
@@ -495,18 +508,21 @@ export async function createCampingplatz(
         data.oeffnungszeiten ?? null,
         data.platzplan_url ?? null,
         data.platzplan_url_vorlage ?? null,
-        data.platzplan_hinweis ?? null
+        data.platzplan_hinweis ?? null,
+        mandantId
       )
       .run()
-    return getCampingplatzById(db, id)
+    return getCampingplatzById(db, mandantId, id)
   } catch (error) {
     console.error('Error creating campingplatz:', error)
     return null
   }
 }
 
+/** Aktualisiert einen Platz des Teams; `null`, wenn er nicht zum Team gehört */
 export async function updateCampingplatz(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: Partial<{
     name: string
@@ -627,25 +643,27 @@ export async function updateCampingplatz(
     }
 
     if (fields.length === 0) {
-      return getCampingplatzById(db, id)
+      return getCampingplatzById(db, mandantId, id)
     }
 
     fields.push('updated_at = datetime(\'now\')')
-    values.push(id)
+    values.push(id, mandantId)
 
-    const query = `UPDATE campingplaetze SET ${fields.join(', ')} WHERE id = ?`
-    await db.prepare(query).bind(...values).run()
-    return getCampingplatzById(db, id)
+    const query = `UPDATE campingplaetze SET ${fields.join(', ')} WHERE id = ? AND mandant_id = ?`
+    const r = await db.prepare(query).bind(...values).run()
+    if ((r.meta?.changes ?? 0) === 0) return null
+    return getCampingplatzById(db, mandantId, id)
   } catch (error) {
     console.error('Error updating campingplatz:', error)
     return null
   }
 }
 
-export async function deleteCampingplatz(db: D1Database, id: string): Promise<boolean> {
+/** Löscht einen Platz des Teams; `false`, wenn er nicht (mehr) zum Team gehört */
+export async function deleteCampingplatz(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    await db.prepare('DELETE FROM campingplaetze WHERE id = ?').bind(id).run()
-    return true
+    const r = await db.prepare('DELETE FROM campingplaetze WHERE id = ? AND mandant_id = ?').bind(id, mandantId).run()
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting campingplatz:', error)
     return false
@@ -654,16 +672,17 @@ export async function deleteCampingplatz(db: D1Database, id: string): Promise<bo
 
 export async function archiveCampingplatz(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<boolean> {
   try {
-    await db
+    const r = await db
       .prepare(
-        'UPDATE campingplaetze SET is_archived = 1, updated_at = datetime(\'now\') WHERE id = ?'
+        'UPDATE campingplaetze SET is_archived = 1, updated_at = datetime(\'now\') WHERE id = ? AND mandant_id = ?'
       )
-      .bind(id)
+      .bind(id, mandantId)
       .run()
-    return true
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error archiving campingplatz:', error)
     return false
@@ -677,6 +696,7 @@ export async function archiveCampingplatz(
  */
 export async function getCampingplaetzeForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<Campingplatz[]> {
   try {
@@ -687,13 +707,14 @@ export async function getCampingplaetzeForVacation(
          MIN(uc.start_datum) AS first_start,
          MIN(COALESCE(uc.sort_index, 999999)) AS min_sort
          FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON uc.campingplatz_id = c.id
-         LEFT JOIN campingplatz_fotos cf ON cf.campingplatz_id = c.id AND cf.is_cover = 1
-         WHERE uc.urlaub_id = ?
+         JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
+         LEFT JOIN campingplatz_fotos cf
+           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+         WHERE uc.urlaub_id = ? AND uc.mandant_id = ?
          GROUP BY c.id
          ORDER BY (first_start IS NULL), first_start, min_sort, c.land, c.bundesland, c.ort, c.name`
       )
-      .bind(vacationId)
+      .bind(vacationId, mandantId)
       .all<Record<string, unknown>>()
     const rows = result.results || []
     return rows.map((row) => mapCampingplatzRow(row))
@@ -810,15 +831,17 @@ function mapVacationCampingStayRow(
 
 export async function getCampingStaysForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<VacationCampingStay[]> {
-  const byVacation = await getCampingStaysForVacations(db, [vacationId])
+  const byVacation = await getCampingStaysForVacations(db, mandantId, [vacationId])
   return byVacation.get(vacationId) ?? []
 }
 
 /** Batch: Aufenthalte mehrerer Urlaube in einer D1-Abfrage. */
 export async function getCampingStaysForVacations(
   db: D1Database,
+  mandantId: string,
   vacationIds: string[]
 ): Promise<Map<string, VacationCampingStay[]>> {
   const grouped = new Map<string, VacationCampingStay[]>()
@@ -828,9 +851,10 @@ export async function getCampingStaysForVacations(
   const placeholders = vacationIds.map(() => '?').join(',')
   const batchJoin = `
          FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON uc.campingplatz_id = c.id
-         LEFT JOIN campingplatz_fotos cf ON cf.campingplatz_id = c.id AND cf.is_cover = 1
-         WHERE uc.urlaub_id IN (${placeholders})
+         JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
+         LEFT JOIN campingplatz_fotos cf
+           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+         WHERE uc.mandant_id = ? AND uc.urlaub_id IN (${placeholders})
          ORDER BY uc.urlaub_id, (uc.start_datum IS NULL), uc.start_datum, COALESCE(uc.sort_index, 999999), c.name`
 
   const baseSelect = `SELECT c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
@@ -869,7 +893,7 @@ export async function getCampingStaysForVacations(
     try {
       const result = await db
         .prepare(select + batchJoin)
-        .bind(...vacationIds)
+        .bind(mandantId, ...vacationIds)
         .all<Record<string, unknown>>()
       for (const row of result.results ?? []) {
         const stay = mapVacationCampingStayRow(row, withBooking)
@@ -899,8 +923,10 @@ export type StayStellplatzFields = {
 }
 
 /** Stellplatz-Pin / Wohnwagen-Heading für Sonnenausrichtung speichern. */
+/** `false` bei ungültigen Werten oder wenn der Aufenthalt nicht zum Team gehört */
 export async function updateCampingStayStellplatz(
   db: D1Database,
+  mandantId: string,
   stayId: string,
   fields: StayStellplatzFields
 ): Promise<boolean> {
@@ -924,15 +950,15 @@ export async function updateCampingStayStellplatz(
       heading = ((heading % 360) + 360) % 360
     }
 
-    await db
+    const r = await db
       .prepare(
         `UPDATE urlaub_campingplaetze SET
           stellplatz_lat = ?, stellplatz_lng = ?, wohnwagen_heading_deg = ?
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(lat, lng, heading, stayId)
+      .bind(lat, lng, heading, stayId, mandantId)
       .run()
-    return true
+    return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error updating stay stellplatz:', error)
     return false
@@ -962,7 +988,7 @@ export async function getRestzahlungAttentionStays(
                 uc.preis_gesamt, uc.anzahlung_betrag, uc.waehrung,
                 c.name AS campingplatz_name, v.titel AS urlaub_titel
          FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON c.id = uc.campingplatz_id
+         JOIN campingplaetze c ON c.id = uc.campingplatz_id AND c.mandant_id = uc.mandant_id
          JOIN urlaube v ON v.id = uc.urlaub_id AND v.mandant_id = uc.mandant_id
          WHERE uc.mandant_id = ?
            AND uc.restzahlung_faellig_am IS NOT NULL
@@ -1000,6 +1026,7 @@ export async function getRestzahlungAttentionStays(
 /** Alle Campingplätze für mehrere Urlaube in wenigen Datenbank-Runden (eine Query pro Chunk). */
 export async function getCampingplaetzeForVacationsBatch(
   db: D1Database,
+  mandantId: string,
   vacationIds: string[]
 ): Promise<Record<string, Campingplatz[]>> {
   const out: Record<string, Campingplatz[]> = {}
@@ -1019,14 +1046,15 @@ export async function getCampingplaetzeForVacationsBatch(
          MIN(uc.start_datum) AS first_start,
          MIN(COALESCE(uc.sort_index, 999999)) AS min_sort
          FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON uc.campingplatz_id = c.id
-         LEFT JOIN campingplatz_fotos cf ON cf.campingplatz_id = c.id AND cf.is_cover = 1
-         WHERE uc.urlaub_id IN (${placeholders})
+         JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
+         LEFT JOIN campingplatz_fotos cf
+           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+         WHERE uc.mandant_id = ? AND uc.urlaub_id IN (${placeholders})
          GROUP BY uc.urlaub_id, c.id
          ORDER BY uc.urlaub_id, (first_start IS NULL), first_start, min_sort, c.land, c.bundesland, c.ort, c.name`
       const result = await db
         .prepare(sql)
-        .bind(...chunk)
+        .bind(mandantId, ...chunk)
         .all<Record<string, unknown>>()
       const rows = result.results || []
       for (const row of rows) {
@@ -1060,11 +1088,12 @@ export type CampingStayInput = {
  */
 export async function setCampingplaetzeForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   stays: CampingStayInput[]
 ): Promise<boolean> {
   const { setCampingplaetzeForVacationPreservingBooking } = await import('../booking-db')
-  return setCampingplaetzeForVacationPreservingBooking(db, vacationId, stays)
+  return setCampingplaetzeForVacationPreservingBooking(db, mandantId, vacationId, stays)
 }
 
 /**
@@ -1074,15 +1103,16 @@ export async function setCampingplaetzeForVacation(
  */
 export async function deriveAndPersistVacationDates(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<void> {
   const row = await db
     .prepare(
       `SELECT MIN(start_datum) AS min_start, MAX(end_datum) AS max_end
        FROM urlaub_campingplaetze
-       WHERE urlaub_id = ? AND start_datum IS NOT NULL AND start_datum != ''`
+       WHERE urlaub_id = ? AND mandant_id = ? AND start_datum IS NOT NULL AND start_datum != ''`
     )
-    .bind(vacationId)
+    .bind(vacationId, mandantId)
     .first<{ min_start: string | null; max_end: string | null }>()
 
   const minStart = row?.min_start || null
@@ -1090,12 +1120,11 @@ export async function deriveAndPersistVacationDates(
   if (!minStart) return
 
   await db
-    // Nur, wenn die Aufenthalte zum Team des Urlaubs gehören
     .prepare(
       `UPDATE urlaube SET startdatum = ?, enddatum = ?, updated_at = datetime('now')
-       WHERE id = ? AND mandant_id IN (SELECT mandant_id FROM urlaub_campingplaetze WHERE urlaub_id = ?)`
+       WHERE id = ? AND mandant_id = ?`
     )
-    .bind(minStart, maxEnd, vacationId, vacationId)
+    .bind(minStart, maxEnd, vacationId, mandantId)
     .run()
 
   await recalculateOptimierungFaelligkeitenFuerUrlaub(db, vacationId)

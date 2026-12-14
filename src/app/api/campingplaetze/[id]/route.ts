@@ -7,19 +7,19 @@ import {
 import { withAuth } from '@/lib/api-handler'
 
 export const GET = withAuth<{ id: string }>(
-  async ({ db, params }) => {
+  async ({ db, params, tenant }) => {
     const { id } = params
     if (!id) {
       return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
     }
 
-    const campingplatz = await getCampingplatzById(db, id)
+    const campingplatz = await getCampingplatzById(db, tenant.id, id)
     if (!campingplatz) {
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const fotos = await getCampingplatzFotos(db, id)
-    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, id)
+    const fotos = await getCampingplatzFotos(db, tenant.id, id)
+    const urlaube_zuordnungen = await getUrlaubCountForCampingplatz(db, tenant.id, id)
     return NextResponse.json({
       success: true,
       data: {

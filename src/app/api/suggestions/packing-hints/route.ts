@@ -39,7 +39,7 @@ export const GET = withAuth(
     if (vacation) {
       const trips = await loadTripPackProfiles(db, tenant.id)
       const itemOcc = await loadItemTripOccurrences(db, trips)
-      const places = await getCampingplaetzeForVacation(db, vacation.id)
+      const places = await getCampingplaetzeForVacation(db, tenant.id, vacation.id)
       const target = trips.get(vacation.id) ?? profileFromVacation(
         vacation,
         places.map((p) => p.land)

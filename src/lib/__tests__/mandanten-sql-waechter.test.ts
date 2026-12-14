@@ -67,6 +67,12 @@ const UMGESTELLTE_TABELLEN = new Set([
   'urlaub_mitreisende',
   'einladungen',
   'mandant_mitglieder',
+  // Campingplätze, Aufenthalte, Rastplätze (#403)
+  'campingplaetze',
+  'campingplatz_fotos',
+  'urlaub_campingplaetze',
+  'urlaub_campingplatz_emails',
+  'rastplaetze',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */

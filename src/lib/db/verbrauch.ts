@@ -642,6 +642,7 @@ export type VerbrauchClimateStayHint = {
  */
 export async function getVerbrauchClimateStayHints(
   db: D1Database,
+  mandantId: string,
   vacationIds: string[]
 ): Promise<Map<string, VerbrauchClimateStayHint[]>> {
   const grouped = new Map<string, VerbrauchClimateStayHint[]>()
@@ -649,8 +650,8 @@ export async function getVerbrauchClimateStayHints(
   if (vacationIds.length === 0) return grouped
 
   try {
-    for (let i = 0; i < vacationIds.length; i += D1_MAX_BIND_PARAMS) {
-      const chunk = vacationIds.slice(i, i + D1_MAX_BIND_PARAMS)
+    for (let i = 0; i < vacationIds.length; i += D1_MAX_IN_MIT_TEAM) {
+      const chunk = vacationIds.slice(i, i + D1_MAX_IN_MIT_TEAM)
       const placeholders = chunk.map(() => '?').join(',')
       const res = await db
         .prepare(
@@ -659,12 +660,12 @@ export async function getVerbrauchClimateStayHints(
                   uc.end_datum AS end_datum,
                   c.lat AS lat
            FROM urlaub_campingplaetze uc
-           JOIN campingplaetze c ON c.id = uc.campingplatz_id
-           WHERE uc.urlaub_id IN (${placeholders})
+           JOIN campingplaetze c ON c.id = uc.campingplatz_id AND c.mandant_id = uc.mandant_id
+           WHERE uc.mandant_id = ? AND uc.urlaub_id IN (${placeholders})
            ORDER BY uc.urlaub_id, (uc.start_datum IS NULL), uc.start_datum,
                     COALESCE(uc.sort_index, 999999)`
         )
-        .bind(...chunk)
+        .bind(mandantId, ...chunk)
         .all<Record<string, unknown>>()
       for (const row of res.results || []) {
         const urlaubId = String(row.urlaub_id)
