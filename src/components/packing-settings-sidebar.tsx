@@ -168,9 +168,12 @@ export function PackingSettingsSidebar({
         />
       )}
 
+      {/* inset-y-0 statt h-screen: 100vh reicht in Chrome (Android) mit unten liegender Adressleiste
+          unter die Leiste – der letzte Filter war dann nicht erreichbar. Wie NavigationSidebar. */}
       <aside
         className={cn(
-          'fixed right-0 top-0 h-screen w-80 bg-card z-50 transform transition-transform duration-300 ease-in-out flex flex-col shadow-xl lg:shadow-none lg:border-l lg:border-border',
+          'fixed inset-y-0 right-0 w-80 bg-card z-50 transform transition-transform duration-300 ease-in-out flex flex-col shadow-xl lg:shadow-none lg:border-l lg:border-border',
+          'pb-[env(safe-area-inset-bottom)]',
           isOpen
             ? 'translate-x-0'
             : pinnedOnDesktop
