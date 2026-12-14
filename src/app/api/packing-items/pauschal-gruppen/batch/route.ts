@@ -53,7 +53,7 @@ export const POST = withAuth(
     // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
     const [, mitreisende] = await Promise.all([
       requireUrlaubZugriff(db, userContext, vacationId),
-      getMitreisendeForVacation(db, vacationId),
+      getMitreisendeForVacation(db, tenant.id, vacationId),
     ])
 
     const packingItemIds = assignments

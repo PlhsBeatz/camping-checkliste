@@ -180,8 +180,8 @@ export async function getPackStatus(
 
     // Pauschalen: pro Kategorie/Hauptkategorie genau einmal, wenn mindestens ein inbegriffener Eintrag
     const mitreisendeCountResult = await db
-      .prepare('SELECT COUNT(*) as c FROM urlaub_mitreisende WHERE urlaub_id = ?')
-      .bind(vacationId)
+      .prepare('SELECT COUNT(*) as c FROM urlaub_mitreisende WHERE urlaub_id = ? AND mandant_id = ?')
+      .bind(vacationId, mandantId)
       .first<{ c: number }>()
     const mitreisendeCount = mitreisendeCountResult?.c ?? 0
     const firstZug = transporte.find((t) => isZugfaehig(t.fahrzeugtyp))
@@ -251,10 +251,10 @@ export async function getPackStatus(
       .prepare(
         `SELECT um.transport_id as sitz_transport_id, m.koerpergewicht
          FROM urlaub_mitreisende um
-         INNER JOIN mitreisende m ON m.id = um.mitreisender_id
-         WHERE um.urlaub_id = ?`
+         INNER JOIN mitreisende m ON m.id = um.mitreisender_id AND m.mandant_id = um.mandant_id
+         WHERE um.urlaub_id = ? AND um.mandant_id = ?`
       )
-      .bind(vacationId)
+      .bind(vacationId, mandantId)
       .all<{ sitz_transport_id: string | null; koerpergewicht: number | null }>()
     for (const r of personenRows.results || []) {
       const kg = r.koerpergewicht != null ? Number(r.koerpergewicht) : 0

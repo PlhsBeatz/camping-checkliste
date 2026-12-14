@@ -119,7 +119,7 @@ export async function listMitglieder(
       `SELECT u.id, u.email, mm.rolle, mm.mitreisender_id, mr.name AS mitreisender_name
        FROM mandant_mitglieder mm
        JOIN users u ON u.id = mm.user_id
-       LEFT JOIN mitreisende mr ON mr.id = mm.mitreisender_id
+       LEFT JOIN mitreisende mr ON mr.id = mm.mitreisender_id AND mr.mandant_id = mm.mandant_id
        WHERE mm.mandant_id = ?
        ORDER BY u.email`
     )
@@ -231,8 +231,8 @@ export async function setMitgliedMitreisender(
     if (mitreisenderId) {
       statements.push(
         db
-          .prepare("UPDATE mitreisende SET user_id = ?, updated_at = datetime('now') WHERE id = ?")
-          .bind(userId, mitreisenderId)
+          .prepare("UPDATE mitreisende SET user_id = ?, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?")
+          .bind(userId, mitreisenderId, mandantId)
       )
     }
   }

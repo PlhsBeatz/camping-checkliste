@@ -55,35 +55,37 @@ const deleteQuery = z.object({ id: zOptId.optional() })
 /** Bekannte Zuordnungsfehler der DB-Schicht als 400 mit verständlicher Meldung, alles andere unverändert */
 function zuordnungsfehler(error: unknown): unknown {
   const errorMessage = error instanceof Error ? error.message : String(error)
-  if (errorMessage.includes('existiert nicht')) return new ApiError(400, 'validation', errorMessage)
+  if (errorMessage.includes('existiert nicht') || errorMessage.includes('Haushalt anlegen')) {
+    return new ApiError(400, 'validation', errorMessage)
+  }
   if (errorMessage.includes('FOREIGN KEY')) return new ApiError(400, 'validation', 'Verknüpfter Datensatz existiert nicht')
   return error
 }
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     const includeGroups = query.includeGroups === '1'
 
     if (vacationId) {
       const [, mitreisende] = await Promise.all([
         requireUrlaubZugriff(db, userContext, vacationId),
-        getMitreisendeForVacation(db, vacationId),
+        getMitreisendeForVacation(db, tenant.id, vacationId),
       ])
       return NextResponse.json({ success: true, data: mitreisende })
     }
 
     const adminErr = requireFaehigkeit(canManageMembers)(userContext)
     if (adminErr) return adminErr
-    const mitreisende = await getMitreisende(db)
-    const gruppen = includeGroups ? await getMitreisendenGruppen(db) : undefined
+    const mitreisende = await getMitreisende(db, tenant.id)
+    const gruppen = includeGroups ? await getMitreisendenGruppen(db, tenant.id) : undefined
     return NextResponse.json({ success: true, data: mitreisende, gruppen })
   },
   { route: 'GET /api/mitreisende', query: getQuery }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     try {
       const {
         name,
@@ -106,14 +108,14 @@ export const POST = withAuth(
       const finalIsDefault = isDefaultMember ?? is_default_member
       const finalGruppeId = gruppeId ?? gruppe_id
 
-      if (finalGruppeId && !(await mitreisendenGruppeExists(db, finalGruppeId))) {
+      if (finalGruppeId && !(await mitreisendenGruppeExists(db, tenant.id, finalGruppeId))) {
         return NextResponse.json(
           { success: false, error: 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.' },
           { status: 400 }
         )
       }
 
-      const id = await createMitreisender(db, name, {
+      const id = await createMitreisender(db, tenant.id, name, {
         userId: finalUserId,
         isDefaultMember: finalIsDefault,
         gruppeId: finalGruppeId,
@@ -131,7 +133,7 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     try {
       const {
         id,
@@ -152,11 +154,12 @@ export const PUT = withAuth(
 
       if (vacationId && mitreisendeIds) {
         const success = await setMitreisendeForVacation(
-          db,
+          db, tenant.id,
           vacationId,
           mitreisendeIds,
           sitzTransportByMitreisender
         )
+        if (success === null) throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
         if (!success) {
           return NextResponse.json({ success: false, error: 'Failed to set mitreisende for vacation' }, { status: 500 })
         }
@@ -171,14 +174,14 @@ export const PUT = withAuth(
       const finalIsDefault = isDefaultMember ?? is_default_member
       const finalGruppeId = gruppeId ?? gruppe_id
 
-      if (finalGruppeId && !(await mitreisendenGruppeExists(db, finalGruppeId))) {
+      if (finalGruppeId && !(await mitreisendenGruppeExists(db, tenant.id, finalGruppeId))) {
         return NextResponse.json(
           { success: false, error: 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.' },
           { status: 400 }
         )
       }
 
-      await updateMitreisender(db, id, name, {
+      const aktualisiert = await updateMitreisender(db, tenant.id, id, name, {
         userId: finalUserId,
         isDefaultMember: finalIsDefault,
         gruppeId: finalGruppeId,
@@ -186,6 +189,7 @@ export const PUT = withAuth(
         farbe,
         koerpergewicht,
       })
+      if (!aktualisiert) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
 
       return NextResponse.json({ success: true })
     } catch (error) {
@@ -196,18 +200,16 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 })
     }
 
-    const success = await deleteMitreisender(db, id)
+    const success = await deleteMitreisender(db, tenant.id, id)
 
-    if (!success) {
-      return NextResponse.json({ success: false, error: 'Failed to delete mitreisender' }, { status: 500 })
-    }
+    if (!success) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
 
     return NextResponse.json({ success: true })
   },

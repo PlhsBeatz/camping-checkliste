@@ -42,7 +42,7 @@ export async function applySmartSuggestionAccept(
     if (!item) return { ok: false, error: 'Gegenstand nicht in der Ausrüstung gefunden' }
     const vacation = await getVacation(db, mandantId, vacationId)
     if (!vacation) return { ok: false, error: 'Urlaub nicht gefunden' }
-    const people = await getMitreisendeForVacation(db, vacationId)
+    const people = await getMitreisendeForVacation(db, mandantId, vacationId)
     const spec = packingAddFromEquipment(item, vacation, people)
     const added = await addPackingItem(
       db,

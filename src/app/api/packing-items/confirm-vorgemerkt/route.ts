@@ -38,11 +38,11 @@ export const POST = withAuth(
     }
 
     if (mitreisenderId) {
-      const stamm = await getMitreisenderStammdaten(db, mitreisenderId)
+      const stamm = await getMitreisenderStammdaten(db, tenant.id, mitreisenderId)
       if (!stamm) {
         return NextResponse.json({ error: 'Mitreisender nicht gefunden' }, { status: 404 })
       }
-      const childPerms = await getMitreisendeBerechtigungen(db, mitreisenderId)
+      const childPerms = await getMitreisendeBerechtigungen(db, tenant.id, mitreisenderId)
       if (!canConfirmVorgemerktForChild(userContext, stamm, childPerms)) {
         return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
       }

@@ -60,6 +60,13 @@ const UMGESTELLTE_TABELLEN = new Set([
   'tag_kategorien',
   'packlisten_vorlagen',
   'vorlagen_eintraege',
+  // Mitreisende, Haushalte, Einladungen, Mitgliedschaften (#403)
+  'mitreisende',
+  'mitreisenden_gruppe',
+  'mitreisende_berechtigungen',
+  'urlaub_mitreisende',
+  'einladungen',
+  'mandant_mitglieder',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */

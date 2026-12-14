@@ -58,7 +58,7 @@ export const PUT = withAuth(
       // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
       const [, mitreisende] = await Promise.all([
         requireUrlaubZugriff(db, userContext, vacationId),
-        getMitreisendeForVacation(db, vacationId),
+        getMitreisendeForVacation(db, tenant.id, vacationId),
       ])
       mitreisendeNames = new Map(mitreisende.map((m) => [m.id, m.name]))
     }
