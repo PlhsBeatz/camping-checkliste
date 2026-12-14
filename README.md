@@ -102,7 +102,8 @@ Danach [http://localhost:3000](http://localhost:3000) öffnen. Lokale Secrets st
 
 | Befehl | Zweck |
 |---|---|
-| `pnpm dev` | Dev-Server mit lokaler D1/R2 (Wrangler) |
+| `pnpm dev` | Dev-Server mit lokaler D1/R2 (Wrangler), Turbopack |
+| `pnpm dev:webpack` | Dev-Server mit Webpack (Rückfall, braucht mehr Speicher) |
 | `pnpm exec tsc --noEmit` | Typprüfung |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Unit-Tests (Vitest, `src/**/*.test.ts`) |

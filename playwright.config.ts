@@ -6,7 +6,9 @@ import { defineConfig, devices } from '@playwright/test'
  * erstellt den ersten Admin über /api/auth/bootstrap.
  *
  * Zwei Server-Varianten:
- * - `pnpm test:e2e` – gegen `next dev` (lokal bequem, kompiliert Seiten aber erst beim Aufruf).
+ * - `pnpm test:e2e` – gegen `next dev` mit Turbopack (lokal bequem, kompiliert Seiten aber erst
+ *   beim Aufruf). `E2E_WEBPACK=1` startet `next dev` mit Webpack (Rückfall, braucht mehr Speicher).
+ *   Lokal möglichst nur die betroffenen Specs laufen lassen; den Gesamtlauf übernimmt die CI.
  * - `pnpm test:e2e:build` bzw. `E2E_SERVER=build` – gegen den gebauten Worker
  *   (`opennextjs-cloudflare build`) in `wrangler dev`: so wie in Produktion, inkl. Durable Object
  *   für den Packlisten-Sync, und ohne Übersetzen während der Tests. So läuft die CI.
@@ -76,7 +78,7 @@ export default defineConfig({
         env: { WRANGLER_SEND_METRICS: 'false' },
       }
     : {
-        command: `node e2e/prepare-db.mjs && node scripts/next-dev.mjs --port ${PORT}`,
+        command: `node e2e/prepare-db.mjs && node scripts/next-dev.mjs --port ${PORT}${process.env.E2E_WEBPACK ? ' --webpack' : ''}`,
         url: `${E2E_BASE_URL}/api/health`,
         reuseExistingServer: false,
         timeout: 240_000,
@@ -84,9 +86,9 @@ export default defineConfig({
           // Wrangler-Umgebung „e2e“: eigene lokale D1, die Dev-DB bleibt unberührt
           NEXT_DEV_WRANGLER_ENV: 'e2e',
           JWT_SECRET,
-          // Mehr Heap für `next dev`: sonst startet der Server auf dem CI-Runner beim
-          // Kompilieren vieler Routen neu („approaching the used memory threshold“)
-          // und Anfragen laufen in ERR_CONNECTION_REFUSED.
+          // Mehr Heap für `next dev`: vor allem mit Webpack startet der Server beim Kompilieren
+          // vieler Routen sonst neu („approaching the used memory threshold“) und Anfragen laufen
+          // in ECONNRESET/ERR_CONNECTION_REFUSED. Turbopack bleibt im Gesamtlauf darunter.
           NODE_OPTIONS: [process.env.NODE_OPTIONS, '--max-old-space-size=6144'].filter(Boolean).join(' '),
         },
       },

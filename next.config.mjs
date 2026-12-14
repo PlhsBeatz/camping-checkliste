@@ -1,7 +1,12 @@
 import withSerwistInit from '@serwist/next';
 import bundleAnalyzer from '@next/bundle-analyzer';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadDevVars } from './dev-vars-node.mjs';
+
+/** Projektwurzel = Ordner dieser Datei (auch in Worktrees unter `.claude/worktrees/…`) */
+const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 /**
  * Lokales `pnpm dev`: Wrangler `getPlatformProxy` stellt Bindings bereit (u.a. D1 `DB`).
@@ -81,6 +86,9 @@ const skipBuildChecks = process.env.E2E_BUILD === '1';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Turbopack (`pnpm dev`): Wurzel fest vorgeben – in einem Worktree findet Next sonst auch das
+  // Lockfile des Haupt-Checkouts und rät die Workspace-Wurzel falsch.
+  turbopack: { root: projectRoot },
   eslint: { ignoreDuringBuilds: skipBuildChecks },
   typescript: { ignoreBuildErrors: skipBuildChecks },
   env: {

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/next-dev.mjs",
+    "dev:webpack": "node scripts/next-dev.mjs --webpack",
     "build": "next build",
     "analyze": "node scripts/analyze.mjs",
     "start": "next start",
