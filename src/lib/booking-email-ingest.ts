@@ -13,7 +13,7 @@ import { logger } from './logger'
 import {
   absenderDomain,
   absenderErlaubt,
-  ladeAbsenderRegeln,
+  ladeAbsenderRegelnAlleTeams,
   zaehleVerworfeneBuchungsmail,
 } from './booking-email-absender'
 
@@ -34,7 +34,8 @@ export async function ingestBookingEmail(
     // Absenderprüfung (#353) vor dem Lesen der Mail – unbekannte Absender lösen weder
     // Speicher- noch KI-Kosten aus. Verworfen wird still (kein Bounce, der die Adresse bestätigt).
     const headerFrom = message.headers.get('from')
-    const regeln = await ladeAbsenderRegeln(env.DB)
+    // Empfang kennt sein Team noch nicht → Regeln aller Teams (#403)
+    const regeln = await ladeAbsenderRegelnAlleTeams(env.DB)
     if (!absenderErlaubt(regeln, [message.from, headerFrom])) {
       const kopfDomain = absenderDomain(headerFrom)
       const umschlagDomain = absenderDomain(message.from)

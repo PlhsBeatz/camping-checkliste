@@ -324,7 +324,7 @@ export async function loadAttentionFeedInput(
       : Promise.resolve<VacationCampingStay[]>([]),
     opts.includeWartungItems ? getFaelligkeitenForHub(db, opts.mandantId) : Promise.resolve([]),
     getChecklistenHubSummaries(db, opts.mandantId),
-    opts.snoozes ? Promise.resolve(opts.snoozes) : getAttentionSnoozes(db),
+    opts.snoozes ? Promise.resolve(opts.snoozes) : getAttentionSnoozes(db, opts.mandantId),
     (full || needsSonnenContext) && opts.userId
       ? getUserById(db, opts.userId)
       : Promise.resolve(null),

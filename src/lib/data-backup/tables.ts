@@ -228,7 +228,7 @@ export const PK_PARTS: Record<string, string[]> = {
   verbrauch_medien_ausruestung: ['medium_id', 'equipment_id'],
   verbrauch_messungen: ['id'],
   verbrauch_ereignisse: ['id'],
-  attention_snooze: ['item_key'],
+  attention_snooze: ['mandant_id', 'item_key'],
   smart_vorschlaege: ['id'],
   packing_pattern_snapshot: ['id'],
   ausruestung_alternativgruppen: ['id'],

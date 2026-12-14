@@ -60,7 +60,7 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
         }),
       }),
     } as unknown as D1Database
-    await expect(ladeKontoAbsender(db)).resolves.toEqual(['admin@example.org', 'inhaber@example.org'])
+    await expect(ladeKontoAbsender(db, null)).resolves.toEqual(['admin@example.org', 'inhaber@example.org'])
   })
 
   it('Logs zeigen nur die Domain', () => {
@@ -75,7 +75,8 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
         return {
           all: async () => ({ results: [{ email: 'ich@gmail.com', role: 'admin' }] }),
           bind: () => ({
-            first: async () => ({ wert: JSON.stringify(['@sonnenhof.de']) }),
+            // Listen aller Teams (Empfang ohne Team, #403)
+            all: async () => ({ results: [{ wert: JSON.stringify(['@sonnenhof.de']) }] }),
             run: async () => ({}),
           }),
         }

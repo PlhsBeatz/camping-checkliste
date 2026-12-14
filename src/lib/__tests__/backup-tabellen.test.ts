@@ -124,3 +124,21 @@ describe('Daten-Backup: Import mit zusammengesetztem Schlüssel', () => {
     ])
   })
 })
+
+describe('Daten-Backup: 1.x-Sicherung ohne Team (#403)', () => {
+  it('legt Zeilen ohne mandant_id im Bestands-Team an, auch wo das Team Teil des Schlüssels ist', async () => {
+    const ziel = schemaDb()
+    const bundle = (bis: string): BackupBundle => ({
+      meta: { formatVersion: 1, exportedAt: '2026-01-01 00:00:00', domains: ['tools'] },
+      data: { attention_snooze: [{ item_key: 'wartung:f1', snoozed_until: bis, created_at: '2026-01-01 00:00:00' }] },
+    })
+
+    const erst = await importBackupBundle(asD1(ziel), bundle('2027-01-10'), { dryRun: false, mode: 'mergeById' })
+    expect(erst.errors).toEqual([])
+    const zweit = await importBackupBundle(asD1(ziel), bundle('2027-02-01'), { dryRun: false, mode: 'mergeById' })
+    expect(zweit.errors).toEqual([])
+    expect(ziel.prepare('SELECT mandant_id, item_key, snoozed_until FROM attention_snooze').all()).toEqual([
+      { mandant_id: 'mandant_bestand', item_key: 'wartung:f1', snoozed_until: '2027-02-01' },
+    ])
+  })
+})
