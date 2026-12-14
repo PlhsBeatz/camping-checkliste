@@ -73,6 +73,9 @@ const UMGESTELLTE_TABELLEN = new Set([
   'urlaub_campingplaetze',
   'urlaub_campingplatz_emails',
   'rastplaetze',
+  // Startseiten-Hinweise und Einstellungen (#403)
+  'attention_snooze',
+  'app_einstellungen',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */
@@ -83,6 +86,8 @@ const OHNE_APP_SQL: Record<string, string> = {
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */
 const AUSNAHMEN: Record<string, string> = {
   'src/lib/data-backup/': 'Datensicherung über die ganze DB; Backup je Team folgt mit Plan-Schritt 17',
+  'src/lib/db/app-einstellungen-alle-teams.ts':
+    'E-Mail-Empfang des Buchungsimports kennt sein Team noch nicht (eine Adresse); Token je Team folgt im Buchungsimport-Schritt',
 }
 
 const SQL_ZIEL = /\b(?:FROM|INTO|UPDATE|JOIN)\s+([a-z_][a-z0-9_]*)/gi

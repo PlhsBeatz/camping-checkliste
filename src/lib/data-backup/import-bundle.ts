@@ -9,6 +9,7 @@ import { BACKUP_TABLE_ORDER, PK_PARTS } from './tables'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
 import { ergaenzeFehlendeMitgliedschaften } from '@/lib/db/mitgliedschaften'
+import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>
@@ -527,6 +528,11 @@ export async function importBackupBundle(
       }
 
       const row = filterRowForTable(table, rowSource, allowed)
+      // 1.x-Backups kennen kein Team: ins Bestands-Team (wie der Spalten-Default). Nötig, wo
+      // mandant_id Teil des Primärschlüssels ist (z. B. attention_snooze, #403)
+      if (allowed.has('mandant_id') && (row.mandant_id === undefined || row.mandant_id === null)) {
+        row.mandant_id = BESTAND_MANDANT_ID
+      }
       const cols = Object.keys(row)
       if (cols.length === 0) continue
 

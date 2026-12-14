@@ -62,7 +62,7 @@ export const POST = withAuth(
         ? userContext.mitreisenderId
         : undefined
 
-    const snoozes = await getAttentionSnoozes(db)
+    const snoozes = await getAttentionSnoozes(db, userContext.mandantId)
     const input = await loadAttentionFeedInput(db, {
       mandantId: userContext.mandantId,
       includeAdminItems,
@@ -92,12 +92,12 @@ export const POST = withAuth(
       return NextResponse.json({ error: snoozeErrorMessage(cap.reason) }, { status: 400 })
     }
 
-    const ok = await upsertAttentionSnooze(db, itemKey, cap.untilYmd)
+    const ok = await upsertAttentionSnooze(db, userContext.mandantId, itemKey, cap.untilYmd)
     if (!ok) {
       return NextResponse.json({ error: 'Speichern fehlgeschlagen' }, { status: 500 })
     }
 
-    const updatedSnoozes = await getAttentionSnoozes(db)
+    const updatedSnoozes = await getAttentionSnoozes(db, userContext.mandantId)
     const updatedFeed = buildAttentionFeed({ ...input, snoozes: updatedSnoozes })
     return NextResponse.json({
       success: true,
