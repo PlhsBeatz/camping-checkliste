@@ -17,6 +17,11 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   `pnpm release …` bzw. den Workflow „Release vorbereiten“ (siehe `docs/github-workflow.md`).
   Release-Notizen liegen in `docs/releases/vX.Y.Z.md`. PRs möglichst mit `Closes #…` auf ein Issue mit Milestone verknüpfen.
 - Vor dem Commit prüfen: `pnpm exec tsc --noEmit`, `pnpm lint` und `pnpm test`. Keine neuen Typfehler einführen.
+- Smoke-Tests lokal nur gezielt: die Specs, die die Änderung betreffen
+  (`pnpm exec playwright test e2e/<datei>.spec.ts`, bei Bedarf `-g "<Testname>"`). Den Gesamtlauf übernimmt
+  die CI („E2E-Smoke“, gegen den gebauten Worker wie in Produktion). Ein lokaler Gesamtlauf nur, wenn die
+  Änderung querschnittlich ist (Auth, `api-handler`, Layout/Shells, Offline-Sync). Achtung: `query-pages.spec.ts`
+  hängt vom Projekt `chromium` ab – wer ihn auswählt, startet damit alle übrigen Specs mit.
 - Kleine, in sich geschlossene Änderungen; pro Aufgabe ein Branch.
 - Nichts deployen und keine Migrationen mit `--remote` ausführen – das macht Andreas selbst.
 
@@ -55,7 +60,7 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
 
 | Zweck | Befehl |
 |---|---|
-| Dev-Server | `pnpm dev` |
+| Dev-Server (Turbopack; Rückfall `pnpm dev:webpack`) | `pnpm dev` |
 | Typprüfung | `pnpm exec tsc --noEmit` |
 | Lint | `pnpm lint` |
 | Unit-Tests (Vitest, `src/**/*.test.ts`) | `pnpm test` |
