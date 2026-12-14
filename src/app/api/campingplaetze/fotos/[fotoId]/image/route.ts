@@ -70,7 +70,7 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(googleName, maxWidthPx, apiKey)
-    const upstream = await googleFetch('places_photo', googleUrl, { redirect: 'follow', headers: { Accept: 'image/*' } })
+    const upstream = await googleFetch('places_photo', tenant.id, googleUrl, { redirect: 'follow', headers: { Accept: 'image/*' } })
     if (!upstream.ok) {
       return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 })
     }

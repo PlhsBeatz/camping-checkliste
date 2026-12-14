@@ -1,7 +1,8 @@
 /**
  * Nutzung kostenpflichtiger externer APIs (#352): Google (Maps/Places/Routen) und OpenRouter.
- * Eine Zeile je Mandant/Anbieter/Modul/Monat, je Aufruf ein UPSERT. Grundlage für
- * Kontingente je Mandant in 2.0.0 – bis dahin bleibt `mandant_id` leer.
+ * Eine Zeile je Team/Anbieter/Modul/Monat, je Aufruf ein UPSERT – Grundlage für Kontingente je Team.
+ * `mandant_id` NULL = Aufruf ohne Team (z. B. teamübergreifende Packmuster); diese Zeilen sieht
+ * kein Team, sondern später die Betreiber-Ansicht (#403).
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
@@ -36,7 +37,8 @@ export interface ApiNutzungEintrag {
   tokensAus?: number
   /** Kosten in Millionstel US-Dollar */
   kostenMikroUsd?: number
-  mandantId?: string | null
+  /** Team, dem der Aufruf zugerechnet wird; `null` nur für Aufrufe ohne Team */
+  mandantId: string | null
 }
 
 export interface ApiNutzungZeile {
@@ -80,7 +82,7 @@ export async function recordApiNutzung(
          updated_at = datetime('now')`
     )
     .bind(
-      eintrag.mandantId ?? null,
+      eintrag.mandantId,
       eintrag.anbieter,
       eintrag.modul,
       monat,
@@ -109,8 +111,12 @@ export function trackApiNutzung(eintrag: ApiNutzungEintrag): void {
   )
 }
 
-/** Nutzung der letzten `monate` Monate (inkl. laufendem), neueste zuerst */
-export async function listApiNutzung(db: D1Database, monate = 12): Promise<ApiNutzungZeile[]> {
+/** Nutzung des Teams in den letzten `monate` Monaten (inkl. laufendem), neueste zuerst */
+export async function listApiNutzung(
+  db: D1Database,
+  mandantId: string,
+  monate = 12
+): Promise<ApiNutzungZeile[]> {
   const ab = new Date()
   ab.setUTCDate(1)
   ab.setUTCMonth(ab.getUTCMonth() - (Math.max(1, monate) - 1))
@@ -120,11 +126,11 @@ export async function listApiNutzung(db: D1Database, monate = 12): Promise<ApiNu
               SUM(aufrufe) AS aufrufe, SUM(tokens_ein) AS tokens_ein,
               SUM(tokens_aus) AS tokens_aus, SUM(kosten_mikro_usd) AS kosten_mikro_usd
        FROM api_nutzung
-       WHERE monat >= ?
+       WHERE mandant_id = ? AND monat >= ?
        GROUP BY monat, anbieter, modul
        ORDER BY monat DESC, anbieter, modul`
     )
-    .bind(apiNutzungMonat(ab))
+    .bind(mandantId, apiNutzungMonat(ab))
     .all<ApiNutzungZeile>()
   return res.results ?? []
 }

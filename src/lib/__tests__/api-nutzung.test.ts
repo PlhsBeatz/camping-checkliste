@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { D1Database } from '@cloudflare/workers-types'
-import { apiNutzungMonat, recordApiNutzung, usdZuMikro } from '@/lib/db/api-nutzung'
+import { apiNutzungMonat, listApiNutzung, recordApiNutzung, usdZuMikro } from '@/lib/db/api-nutzung'
+import { BESTAND_MANDANT_ID as A } from '@/lib/mandanten/bestand'
+import { asD1, schemaDb } from './helpers/sqlite-d1'
 
 describe('API-Nutzung (#352)', () => {
   it('Monat als YYYY-MM in UTC', () => {
@@ -24,12 +26,37 @@ describe('API-Nutzung (#352)', () => {
 
     await recordApiNutzung(
       db,
-      { anbieter: 'openrouter', modul: 'platzplan', tokensEin: 120.4, tokensAus: -3, kostenMikroUsd: 57 },
+      {
+        anbieter: 'openrouter',
+        modul: 'platzplan',
+        mandantId: 'team-a',
+        tokensEin: 120.4,
+        tokensAus: -3,
+        kostenMikroUsd: 57,
+      },
       '2026-12'
     )
 
     expect(prepare).toHaveBeenCalledTimes(1)
     expect(prepare.mock.calls[0]?.[0]).toContain('ON CONFLICT (COALESCE(mandant_id')
-    expect(bind).toHaveBeenCalledWith(null, 'openrouter', 'platzplan', '2026-12', 1, 120, 0, 57)
+    expect(bind).toHaveBeenCalledWith('team-a', 'openrouter', 'platzplan', '2026-12', 1, 120, 0, 57)
+  })
+})
+
+describe('API-Nutzung je Team (#403)', () => {
+  it('zählt je Team getrennt; ein Team sieht nur seine Nutzung, Aufrufe ohne Team keiner', async () => {
+    const db = asD1(schemaDb())
+    const monat = apiNutzungMonat()
+    await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: A }, monat)
+    await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: A }, monat)
+    await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: 'team-b' }, monat)
+    await recordApiNutzung(db, { anbieter: 'openrouter', modul: 'xor_bestaetigung', mandantId: null, kostenMikroUsd: 9 }, monat)
+    await recordApiNutzung(db, { anbieter: 'openrouter', modul: 'xor_bestaetigung', mandantId: null, kostenMikroUsd: 1 }, monat)
+
+    expect(await listApiNutzung(db, A)).toEqual([
+      { monat, anbieter: 'google', modul: 'directions', aufrufe: 2, tokens_ein: 0, tokens_aus: 0, kosten_mikro_usd: 0 },
+    ])
+    expect((await listApiNutzung(db, 'team-b')).map((z) => z.aufrufe)).toEqual([1])
+    expect(await listApiNutzung(db, 'team-c')).toEqual([])
   })
 })

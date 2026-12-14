@@ -98,7 +98,7 @@ function mapPlace(p: NearbyPlace): NearbyPlaceResult | null {
 }
 
 export const POST = withAuth(
-  async ({ body, userContext }) => {
+  async ({ body, userContext, tenant }) => {
     if (body.lat == null || body.lng == null) {
       return NextResponse.json(
         { success: false, error: 'lat und lng sind erforderlich' },
@@ -127,7 +127,7 @@ export const POST = withAuth(
 
     const radius = Math.min(Math.max(body.radius ?? 150, 50), 500)
 
-    const res = await googleFetch('places_nearby', 'https://places.googleapis.com/v1/places:searchNearby', {
+    const res = await googleFetch('places_nearby', tenant.id, 'https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

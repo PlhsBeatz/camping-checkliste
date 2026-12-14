@@ -138,10 +138,13 @@ Nutze Betreff, E-Mail-Text und PDFs vollständig. Bei Widersprüchen bevorzuge d
 
 export async function analyzeBookingWithOpenRouter(
   apiKey: string,
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string,
   input: BookingAiAnalyzeInput
 ): Promise<ParsedBookingFields> {
   const result = await chatJson({
     modul: 'buchungsanalyse',
+    mandantId,
     apiKey,
     system: SYSTEM_PROMPT,
     user: buildUserContent(input),

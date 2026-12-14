@@ -58,6 +58,8 @@ export async function confirmXorCandidatesWithAi<T extends XorCand>(
   try {
     const result = await chatJson({
       modul: 'xor_bestaetigung',
+      // Packmuster sind noch teamübergreifend (eigener Schritt in #403) – Nutzung ohne Team
+      mandantId: null,
       apiKey,
       system: SYSTEM,
       user: `Kandidaten:\n${list}`,

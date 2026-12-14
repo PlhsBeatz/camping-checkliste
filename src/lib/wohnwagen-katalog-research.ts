@@ -749,6 +749,8 @@ export async function researchAndUpsertWohnwagenKatalog(
 
   const ai = await chatJson({
     modul: 'wohnwagen_katalog',
+    // Katalog ist plattformweit, die Kosten trägt das auslösende Team (#403)
+    mandantId: input.mandantId,
     apiKey: input.apiKey,
     system: SYSTEM,
     user: `Finde Maße (Gesamtlänge MIT Deichsel UND Aufbaulänge OHNE Deichsel, Breite) und direkte Grundriss-Bild-URLs für: ${hersteller} ${modell}${yearHint}.${domainHint}

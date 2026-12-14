@@ -130,7 +130,7 @@ export const POST = withAuth<{ id: string }>(
     }
 
     if (importToR2 && bucket && googleKey) {
-      const fetched = await fetchGooglePlacePhotoBytes({ apiKey: googleKey, googlePhotoName: name })
+      const fetched = await fetchGooglePlacePhotoBytes({ apiKey: googleKey, mandantId: tenant.id, googlePhotoName: name })
       if (fetched) {
         const optimized = await optimizeCampingPhotoToWebp(fetched.data, fetched.contentType)
         const outBytes = optimized.ok ? optimized.data : fetched.data

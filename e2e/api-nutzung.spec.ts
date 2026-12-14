@@ -16,7 +16,7 @@ test('API-Nutzung: Route und Einstellungsseite', async ({ page, request }) => {
   expect(bad.status()).toBe(400)
 
   await gotoHydrated(page, '/einstellungen/api-nutzung')
-  await expect(page.getByText('Aufrufe kostenpflichtiger Dienste je Monat', { exact: false })).toBeVisible()
+  await expect(page.getByText('Aufrufe kostenpflichtiger Dienste in deinem Team je Monat', { exact: false })).toBeVisible()
   await expect(page.getByRole('status', { name: 'API-Nutzung wird geladen' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'API-Nutzung' }).first()).toBeVisible()
   expect(errors).toEqual([])

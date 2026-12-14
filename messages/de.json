@@ -187,7 +187,7 @@
     "logoutAllConfirm": "Überall abmelden"
   },
   "apiNutzung": {
-    "intro": "Aufrufe kostenpflichtiger Dienste je Monat. OpenRouter meldet Token und Kosten selbst; bei Google wird nur die Zahl der Aufrufe je Abrechnungsposten (SKU) gezählt – die Kosten stehen in der Google Cloud Console.",
+    "intro": "Aufrufe kostenpflichtiger Dienste in deinem Team je Monat. OpenRouter meldet Token und Kosten selbst; bei Google wird nur die Zahl der Aufrufe je Abrechnungsposten (SKU) gezählt – die Kosten stehen in der Google Cloud Console.",
     "loading": "API-Nutzung wird geladen",
     "loadFailed": "API-Nutzung konnte nicht geladen werden.",
     "noPermission": "Diese Übersicht ist nur für Inhaber sichtbar.",

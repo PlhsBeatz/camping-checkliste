@@ -38,6 +38,7 @@ export const POST = withAuth(
 
     const entry = await calculateRouteWithCaching({
       db,
+      mandantId: tenant.id,
       userId: userContext.userId,
       campingplatz,
       userLat: user.heimat_lat ?? 0,

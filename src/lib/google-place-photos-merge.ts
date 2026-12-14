@@ -65,10 +65,12 @@ export function dedupePlacePhotos(entries: PlacePhotoPickerEntry[]): PlacePhotoP
 /** Nur New API (FieldMask photos). */
 export async function fetchNewPlacePhotosOnly(
   rawPlaceId: string,
-  apiKey: string
+  apiKey: string,
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string
 ): Promise<PlacePhotoPickerEntry[]> {
   const detailsUrl = `https://places.googleapis.com/v1/places/${encodeURIComponent(rawPlaceId)}`
-  const detailsRes = await googleFetch('places_details', detailsUrl, {
+  const detailsRes = await googleFetch('places_details', mandantId, detailsUrl, {
     headers: {
       'X-Goog-Api-Key': apiKey,
       'X-Goog-FieldMask': 'photos',
@@ -82,8 +84,9 @@ export async function fetchNewPlacePhotosOnly(
 /** New-API-Fotoliste, dedupliziert (für Picker / Server-Route). */
 export async function fetchPlacePhotosForPicker(
   rawPlaceId: string,
-  apiKey: string
+  apiKey: string,
+  mandantId: string
 ): Promise<PlacePhotoPickerEntry[]> {
-  const raw = await fetchNewPlacePhotosOnly(rawPlaceId, apiKey)
+  const raw = await fetchNewPlacePhotosOnly(rawPlaceId, apiKey, mandantId)
   return dedupePlacePhotos(raw)
 }

@@ -76,6 +76,8 @@ const UMGESTELLTE_TABELLEN = new Set([
   // Startseiten-Hinweise und Einstellungen (#403)
   'attention_snooze',
   'app_einstellungen',
+  // API-Nutzung (#403)
+  'api_nutzung',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */

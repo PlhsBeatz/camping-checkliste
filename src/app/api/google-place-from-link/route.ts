@@ -85,7 +85,7 @@ function rawGooglePlaceIdFromPlaceResource(name?: string): string | null {
 }
 
 export const POST = withAuth(
-  async ({ body }) => {
+  async ({ body, tenant }) => {
     const rawUrl = body.url?.trim()
     if (!rawUrl) {
       return NextResponse.json({ success: false, error: 'url is required' }, { status: 400 })
@@ -255,7 +255,7 @@ export const POST = withAuth(
     // 1) Wenn wir eine Place-ID haben: zuerst Place Details API (New), bei Fehler Legacy API (unterstützt 0x-Place-IDs)
     if (placeId) {
       const detailsUrl = `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=de`
-      const detailsRes = await googleFetch('places_details', detailsUrl, {
+      const detailsRes = await googleFetch('places_details', tenant.id, detailsUrl, {
         method: 'GET',
         headers: {
           'X-Goog-Api-Key': apiKey,
@@ -276,7 +276,7 @@ export const POST = withAuth(
           'name,formatted_address,geometry,address_components,website,formatted_phone_number,international_phone_number,opening_hours'
         )
         legacyUrl.searchParams.set('language', DEFAULT_LOCALE)
-        const legacyRes = await googleFetch('places_details_legacy', legacyUrl.toString())
+        const legacyRes = await googleFetch('places_details_legacy', tenant.id, legacyUrl.toString())
         if (legacyRes.ok) {
           const legacyJson = (await legacyRes.json()) as {
             status: string
@@ -386,7 +386,7 @@ export const POST = withAuth(
           }
         }
 
-        const searchRes = await googleFetch('places_text_search', 'https://places.googleapis.com/v1/places:searchText', {
+        const searchRes = await googleFetch('places_text_search', tenant.id, 'https://places.googleapis.com/v1/places:searchText', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

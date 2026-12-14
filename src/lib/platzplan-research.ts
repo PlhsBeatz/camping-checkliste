@@ -621,12 +621,14 @@ Nutze die angegebene Website und übliche Pfade (/karte, /lageplan, /platzplan, 
 
 async function discoverPlatzplanWithAi(
   apiKey: string,
+  mandantId: string,
   campingplatzName: string,
   website: string
 ): Promise<{ urls: string[]; begruendung: string }> {
   const run = async (useWeb: boolean) =>
     chatJson({
       modul: 'platzplan',
+      mandantId,
       apiKey,
       system: DISCOVER_SYSTEM,
       user: `Campingplatz: ${campingplatzName}\nWebsite: ${website}\n\nWelche URLs führen zum aktuellen Platzplan?`,
@@ -669,6 +671,7 @@ function aiUrlIsCrawlable(url: string, start: string): boolean {
 
 async function pickWithAi(
   apiKey: string,
+  mandantId: string,
   campingplatzName: string,
   candidates: PlatzplanCandidate[],
   navHints: Array<{ url: string; text: string }>
@@ -688,6 +691,7 @@ async function pickWithAi(
     .join('\n')
   const result = await chatJson({
     modul: 'platzplan',
+    mandantId,
     apiKey,
     system: PICK_SYSTEM,
     user: `Campingplatz: ${campingplatzName}\n\nKandidaten:\n${candText}\n\nWeitere Navigationslinks:\n${navText || '(keine)'}`,
@@ -739,12 +743,14 @@ function isLikelyOfficialWebsite(url: string): boolean {
 
 async function discoverOfficialWebsiteWithAi(
   apiKey: string,
+  mandantId: string,
   campingplatzName: string,
   adresse?: string | null
 ): Promise<string | null> {
   try {
     const result = await chatJson({
       modul: 'platzplan',
+      mandantId,
       apiKey,
       system: `Du findest die offizielle Website eines Campingplatzes.
 JSON: {"url":"https://... oder null"}.
@@ -791,7 +797,8 @@ export type PlatzplanFromWebsiteResult = {
 export async function researchPlatzplanFromWebsite(
   name: string,
   website: string,
-  opts: { apiKey?: string | null; maxPages?: number }
+  /** `mandantId`: Team für die Nutzungsmessung (#403) */
+  opts: { apiKey?: string | null; maxPages?: number; mandantId: string }
 ): Promise<PlatzplanFromWebsiteResult> {
   let { candidates, navHints } = await crawlPlatzplanCandidates(website, {
     maxPages: opts.maxPages,
@@ -799,7 +806,7 @@ export async function researchPlatzplanFromWebsite(
   candidates = sortCandidates(candidates)
 
   if (opts.apiKey && candidates.length === 0) {
-    const discovered = await discoverPlatzplanWithAi(opts.apiKey, name, website)
+    const discovered = await discoverPlatzplanWithAi(opts.apiKey, opts.mandantId, name, website)
     const merged: PlatzplanCandidate[] = []
     for (const url of discovered.urls) {
       if (!aiUrlIsCrawlable(url, website)) continue
@@ -850,7 +857,7 @@ export async function researchPlatzplanFromWebsite(
   let quelle: 'regel' | 'ki' | 'hybrid' = 'regel'
 
   if (opts.apiKey) {
-    const ai = await pickWithAi(opts.apiKey, name, candidates, navHints)
+    const ai = await pickWithAi(opts.apiKey, opts.mandantId, name, candidates, navHints)
     const directFile = bestDirectPlanFile(candidates)
     const aiDirect = candidates.find(
       (c) => c.url === ai.url && isDirectFileUrl(c.url) && looksLikePlan(c.url, c.anchor)
@@ -907,7 +914,8 @@ export type ResearchDraftResult = {
 /** Recherche ohne gespeicherten Datensatz – füllt nur leere Felder. */
 export async function researchDraftGaps(
   input: ResearchDraftInput,
-  opts: { apiKey?: string | null; maxPages?: number }
+  /** `mandantId`: Team für die Nutzungsmessung (#403) */
+  opts: { apiKey?: string | null; maxPages?: number; mandantId: string }
 ): Promise<ResearchDraftResult> {
   const out: ResearchDraftResult = {
     webseite: null,
@@ -918,7 +926,12 @@ export async function researchDraftGaps(
 
   let website = input.webseite?.trim() || ''
   if (!website && opts.apiKey && input.name.trim()) {
-    const found = await discoverOfficialWebsiteWithAi(opts.apiKey, input.name.trim(), input.adresse)
+    const found = await discoverOfficialWebsiteWithAi(
+      opts.apiKey,
+      opts.mandantId,
+      input.name.trim(),
+      input.adresse
+    )
     if (found) {
       website = found
       out.webseite = found
@@ -929,6 +942,7 @@ export async function researchDraftGaps(
     const plan = await researchPlatzplanFromWebsite(input.name.trim() || website, website, {
       apiKey: opts.apiKey,
       maxPages: opts.maxPages ?? 8,
+      mandantId: opts.mandantId,
     })
     out.candidates = plan.candidates
     out.platzplan_url = plan.pickedUrl
@@ -1063,7 +1077,7 @@ export async function researchPlatzplanForCampingplatz(
   const { candidates, pickedUrl: picked, begruendung, quelle } = await researchPlatzplanFromWebsite(
     cp.name,
     cp.webseite,
-    opts
+    { ...opts, mandantId }
   )
 
   if (!picked) {

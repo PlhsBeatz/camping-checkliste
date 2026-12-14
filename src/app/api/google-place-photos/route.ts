@@ -10,7 +10,7 @@ const photosQuery = z.object({ placeId: zText(300).optional() })
  * Google liefert höchstens 10 Fotos pro Place-Details-Antwort.
  */
 export const GET = withAuth(
-  async ({ query }) => {
+  async ({ query, tenant }) => {
     const placeId = query.placeId
     if (!placeId) {
       return NextResponse.json({ success: false, error: 'placeId ist erforderlich' }, { status: 400 })
@@ -24,7 +24,7 @@ export const GET = withAuth(
       )
     }
 
-    const photos = await fetchPlacePhotosForPicker(placeId, apiKey)
+    const photos = await fetchPlacePhotosForPicker(placeId, apiKey, tenant.id)
     return NextResponse.json({ success: true, data: { photos } })
   },
   { route: 'GET /api/google-place-photos', query: photosQuery, role: 'admin' }

@@ -161,7 +161,7 @@ export const POST = withAuth(
 
       const ruleParsed = parseBookingEmail(emailText, betreff)
       const stayContext = await buildBookingAiStayContext(db, tenant.id)
-      const aiParsed = await analyzeBookingWithOpenRouter(apiKey, {
+      const aiParsed = await analyzeBookingWithOpenRouter(apiKey, tenant.id, {
         betreff,
         emailText,
         pdfFiles: pdfExtract.included,
