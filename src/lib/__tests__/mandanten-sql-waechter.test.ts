@@ -78,6 +78,8 @@ const UMGESTELLTE_TABELLEN = new Set([
   'app_einstellungen',
   // API-Nutzung (#403)
   'api_nutzung',
+  // Buchungsimport (#403)
+  'booking_import_pending',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */
@@ -88,8 +90,8 @@ const OHNE_APP_SQL: Record<string, string> = {
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */
 const AUSNAHMEN: Record<string, string> = {
   'src/lib/data-backup/': 'Datensicherung über die ganze DB; Backup je Team folgt mit Plan-Schritt 17',
-  'src/lib/db/app-einstellungen-alle-teams.ts':
-    'E-Mail-Empfang des Buchungsimports kennt sein Team noch nicht (eine Adresse); Token je Team folgt im Buchungsimport-Schritt',
+  'src/lib/db/buchungsimport-empfang-alle-teams.ts':
+    'E-Mail-Empfang ermittelt das Team aus dem Absender (eine Adresse für alle Teams); eigene Adresse je Team folgt, Plan §6.3',
 }
 
 const SQL_ZIEL = /\b(?:FROM|INTO|UPDATE|JOIN)\s+([a-z_][a-z0-9_]*)/gi

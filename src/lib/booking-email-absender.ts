@@ -11,14 +11,19 @@
  *
  * Bewusst ohne schwere Imports (läuft im E-Mail-Handler des Workers).
  *
- * Teams (#403): Regeln und Zähler werden je Team gespeichert. Der E-Mail-Empfang kennt sein Team
- * noch nicht (eine Adresse für alle, Token je Team folgt mit dem Buchungsimport-Schritt) und prüft
- * deshalb gegen die Regeln aller Teams; verworfene Mails zählt er bis dahin im Bestands-Team.
+ * Teams (#403): Regeln und Zähler werden je Team gespeichert. Es gibt eine Import-Adresse für alle
+ * Teams; der Empfang ermittelt das Team aus dem Absender (`ermittleImportTeam`). Mails ohne
+ * eindeutiges Team werden verworfen und im Bestands-Team gezählt (eine eigene Adresse je Team
+ * folgt, Plan §6.3).
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { APP_EINSTELLUNG, getAppEinstellung } from '@/lib/db/app-einstellungen'
-import { getAppEinstellungAlleTeams } from '@/lib/db/app-einstellungen-alle-teams'
+import {
+  getAppEinstellungAlleTeams,
+  listMitgliedKontenAlleTeams,
+  type MitgliedKonto,
+} from '@/lib/db/buchungsimport-empfang-alle-teams'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { canImportBookingMail } from '@/lib/faehigkeiten'
 import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
@@ -91,42 +96,71 @@ export async function ladeErlaubteAbsender(db: D1Database, mandantId: string): P
   )
 }
 
-/** Zusätzlich eingetragene Absender aller Teams – nur für den E-Mail-Empfang ohne Team */
-async function ladeErlaubteAbsenderAlleTeams(db: D1Database): Promise<string[]> {
-  const listen = await getAppEinstellungAlleTeams<unknown>(db, APP_EINSTELLUNG.buchungsmailErlaubteAbsender)
-  return [...new Set(listen.flatMap(alsAbsenderListe))]
+
+
+/** Login-Adresse, wenn die Rolle im Team Buchungsmails schicken darf (Rolle je Team, #402) */
+function kontoAbsender(u: MitgliedKonto): string | null {
+  const role = normalizeUserRole(u.rolle)
+  if (!role || !canImportBookingMail({ role })) return null
+  return normalizeAbsenderAdresse(u.email)
+}
+
+/** Login-Adressen der Konten des Teams, die Buchungsmails schicken dürfen – immer erlaubt */
+export async function ladeKontoAbsender(db: D1Database, mandantId: string): Promise<string[]> {
+  const res = await db
+    .prepare(
+      'SELECT u.email, mm.rolle, mm.mandant_id FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id WHERE mm.mandant_id = ?'
+    )
+    .bind(mandantId)
+    .all<MitgliedKonto>()
+  const adressen = new Set<string>()
+  for (const u of res.results ?? []) {
+    const a = kontoAbsender(u)
+    if (a) adressen.add(a)
+  }
+  return [...adressen].sort()
+}
+
+/** Teams, deren Regeln auf einen der Absender passen */
+function passendeTeams(
+  regeln: Array<{ mandantId: string; regel: string }>,
+  absender: Array<string | null | undefined>
+): Set<string> {
+  const teams = new Set<string>()
+  for (const r of regeln) {
+    if (absenderErlaubt([r.regel], absender)) teams.add(r.mandantId)
+  }
+  return teams
 }
 
 /**
- * Login-Adressen der Konten, die Buchungsmails schicken dürfen – immer erlaubt.
- * Mit `mandantId` die des Teams (Einstellungsseite), mit `null` die aller Teams (E-Mail-Empfang, #403).
+ * Team einer Buchungsmail aus dem Absender (E-Mail-Empfang ohne Team, #403). Konto-Adressen
+ * (Inhaber/Admins) gehen vor den eingetragenen Absendern; passen mehrere Teams gleich gut,
+ * ist die Mail nicht eindeutig → `null`, ebenso ohne passende Regel. Das gilt auch für Konten, die
+ * in zwei Teams Inhaber/Admin sind – bis zur eigenen Adresse je Team (Plan §6.3). Zwei Abfragen.
  */
-export async function ladeKontoAbsender(db: D1Database, mandantId: string | null): Promise<string[]> {
-  // Rolle je Team (#402)
-  const res = await (mandantId
-    ? db
-        .prepare(
-          'SELECT u.email, mm.rolle FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id WHERE mm.mandant_id = ?'
-        )
-        .bind(mandantId)
-    : db.prepare(
-        'SELECT u.email, mm.rolle FROM users u JOIN mandant_mitglieder mm ON mm.user_id = u.id WHERE mm.mandant_id IS NOT NULL'
-      )
-  ).all<{ email: string; rolle: string }>()
-  const adressen: string[] = []
-  for (const u of res.results ?? []) {
-    const role = normalizeUserRole(u.rolle)
-    if (!role || !canImportBookingMail({ role })) continue
-    const a = normalizeAbsenderAdresse(u.email)
-    if (a && !adressen.includes(a)) adressen.push(a)
+export async function ermittleImportTeam(
+  db: D1Database,
+  absender: Array<string | null | undefined>
+): Promise<string | null> {
+  const [konten, listen] = await Promise.all([
+    listMitgliedKontenAlleTeams(db),
+    getAppEinstellungAlleTeams<unknown>(db, APP_EINSTELLUNG.buchungsmailErlaubteAbsender),
+  ])
+  const kontoRegeln: Array<{ mandantId: string; regel: string }> = []
+  for (const u of konten) {
+    const a = kontoAbsender(u)
+    if (a) kontoRegeln.push({ mandantId: u.mandant_id, regel: a })
   }
-  return adressen.sort()
-}
-
-/** Alle Regeln für die Prüfung im E-Mail-Empfang: Konto-Adressen + Listen aller Teams */
-export async function ladeAbsenderRegelnAlleTeams(db: D1Database): Promise<string[]> {
-  const [konten, liste] = await Promise.all([ladeKontoAbsender(db, null), ladeErlaubteAbsenderAlleTeams(db)])
-  return [...konten, ...liste]
+  const listenRegeln = listen.flatMap(({ mandantId, wert }) =>
+    alsAbsenderListe(wert).map((regel) => ({ mandantId, regel }))
+  )
+  for (const regeln of [kontoRegeln, listenRegeln]) {
+    const teams = passendeTeams(regeln, absender)
+    if (teams.size === 1) return [...teams][0]!
+    if (teams.size > 1) return null
+  }
+  return null
 }
 
 export interface VerworfeneBuchungsmails {
@@ -137,7 +171,7 @@ export interface VerworfeneBuchungsmails {
 
 /**
  * Verworfene Mail zählen – ein UPSERT, damit die Einstellungsseite fehlende Regeln zeigt.
- * Ohne Team-Zuordnung im Empfang vorerst im Bestands-Team (#403, siehe Kopfkommentar).
+ * Verworfene Mails haben kein Team und werden im Bestands-Team gezählt (#403, siehe Kopfkommentar).
  */
 export async function zaehleVerworfeneBuchungsmail(db: D1Database, domain: string | null): Promise<void> {
   await db

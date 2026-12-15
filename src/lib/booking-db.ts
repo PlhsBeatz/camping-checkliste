@@ -165,12 +165,13 @@ export async function updateCampingStayBooking(
   }
 }
 
-export async function countPendingBookingImports(db: D1Database): Promise<number> {
+export async function countPendingBookingImports(db: D1Database, mandantId: string): Promise<number> {
   try {
     const row = await db
       .prepare(
-        `SELECT COUNT(*) AS c FROM booking_import_pending WHERE status = 'pending'`
+        `SELECT COUNT(*) AS c FROM booking_import_pending WHERE status = 'pending' AND mandant_id = ?`
       )
+      .bind(mandantId)
       .first<{ c: number }>()
     return Number(row?.c ?? 0)
   } catch {
@@ -179,14 +180,16 @@ export async function countPendingBookingImports(db: D1Database): Promise<number
 }
 
 export async function listPendingBookingImports(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<BookingImportPending[]> {
   try {
     const result = await db
       .prepare(
-        `SELECT * FROM booking_import_pending WHERE status = 'pending'
+        `SELECT * FROM booking_import_pending WHERE status = 'pending' AND mandant_id = ?
          ORDER BY empfangen_am DESC`
       )
+      .bind(mandantId)
       .all<Record<string, unknown>>()
     return (result.results ?? []).map(mapPendingRow)
   } catch (error) {
@@ -197,12 +200,13 @@ export async function listPendingBookingImports(
 
 export async function getBookingImportPending(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<BookingImportPending | null> {
   try {
     const row = await db
-      .prepare('SELECT * FROM booking_import_pending WHERE id = ?')
-      .bind(id)
+      .prepare('SELECT * FROM booking_import_pending WHERE id = ? AND mandant_id = ?')
+      .bind(id, mandantId)
       .first<Record<string, unknown>>()
     return row ? mapPendingRow(row) : null
   } catch (error) {
@@ -211,18 +215,21 @@ export async function getBookingImportPending(
   }
 }
 
+/** `false` auch für fremde/unbekannte Einträge (#403) */
 export async function dismissBookingImport(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<boolean> {
   try {
-    await db
+    const res = await db
       .prepare(
-        `UPDATE booking_import_pending SET status = 'dismissed', updated_at = datetime('now') WHERE id = ?`
+        `UPDATE booking_import_pending SET status = 'dismissed', updated_at = datetime('now')
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind(id)
+      .bind(id, mandantId)
       .run()
-    return true
+    return (res.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error dismissing import:', error)
     return false
@@ -271,7 +278,7 @@ export async function createBookingImportPending(
       )
       .run()
 
-    return getBookingImportPending(db, id)
+    return getBookingImportPending(db, mandantId, id)
   } catch (error) {
     console.error('Error creating pending import:', error)
     return null
@@ -388,7 +395,7 @@ export async function confirmBookingImport(
   mandantId: string,
   input: ConfirmBookingImportInput
 ): Promise<{ stay_id: string } | null> {
-  const pending = await getBookingImportPending(db, input.pending_id)
+  const pending = await getBookingImportPending(db, mandantId, input.pending_id)
   if (!pending || pending.status !== 'pending') return null
 
   const urlaub = await db
@@ -510,9 +517,10 @@ export async function confirmBookingImport(
 
   await db
     .prepare(
-      `UPDATE booking_import_pending SET status = 'confirmed', updated_at = datetime('now') WHERE id = ?`
+      `UPDATE booking_import_pending SET status = 'confirmed', updated_at = datetime('now')
+       WHERE id = ? AND mandant_id = ?`
     )
-    .bind(pending.id)
+    .bind(pending.id, mandantId)
     .run()
 
   return { stay_id: stayId }

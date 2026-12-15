@@ -10,12 +10,7 @@ import {
   extractEmailBodies,
 } from './booking-email-extract'
 import { logger } from './logger'
-import {
-  absenderDomain,
-  absenderErlaubt,
-  ladeAbsenderRegelnAlleTeams,
-  zaehleVerworfeneBuchungsmail,
-} from './booking-email-absender'
+import { absenderDomain, ermittleImportTeam, zaehleVerworfeneBuchungsmail } from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
 
@@ -33,13 +28,13 @@ export async function ingestBookingEmail(
   try {
     // Absenderprüfung (#353) vor dem Lesen der Mail – unbekannte Absender lösen weder
     // Speicher- noch KI-Kosten aus. Verworfen wird still (kein Bounce, der die Adresse bestätigt).
+    // Die Regeln bestimmen zugleich das Team der Mail (#403); ohne eindeutiges Team verworfen.
     const headerFrom = message.headers.get('from')
-    // Empfang kennt sein Team noch nicht → Regeln aller Teams (#403)
-    const regeln = await ladeAbsenderRegelnAlleTeams(env.DB)
-    if (!absenderErlaubt(regeln, [message.from, headerFrom])) {
+    const mandantId = await ermittleImportTeam(env.DB, [message.from, headerFrom])
+    if (!mandantId) {
       const kopfDomain = absenderDomain(headerFrom)
       const umschlagDomain = absenderDomain(message.from)
-      logger.warn('Buchungsmail von unbekanntem Absender verworfen', undefined, {
+      logger.warn('Buchungsmail ohne eindeutiges Team (Absender unbekannt oder mehrdeutig) verworfen', undefined, {
         handler: 'email',
         umschlagDomain,
         kopfDomain,
@@ -70,12 +65,13 @@ export async function ingestBookingEmail(
 
     await env.DB.prepare(
       `INSERT INTO booking_import_pending (
-        id, status, quelle, betreff, absender, empfangen_am, inhalt_text,
+        id, mandant_id, status, quelle, betreff, absender, empfangen_am, inhalt_text,
         message_id, parsed_fields_json, vorgeschlagener_urlaub_id
-      ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
     )
       .bind(
         id,
+        mandantId,
         'email_forward',
         subject || null,
         message.from,
@@ -94,9 +90,10 @@ export async function ingestBookingEmail(
           httpMetadata: { contentType: 'message/rfc822' },
         })
         await env.DB.prepare(
-          `UPDATE booking_import_pending SET r2_object_key = ?, updated_at = datetime('now') WHERE id = ?`
+          `UPDATE booking_import_pending SET r2_object_key = ?, updated_at = datetime('now')
+           WHERE id = ? AND mandant_id = ?`
         )
-          .bind(key, id)
+          .bind(key, id, mandantId)
           .run()
       } catch (e) {
         console.warn('R2 eml store failed:', e)
