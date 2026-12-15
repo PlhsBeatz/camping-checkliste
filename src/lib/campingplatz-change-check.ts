@@ -132,7 +132,7 @@ export async function checkCampingplatzForUpdates(
   const changes: PlaceFieldChange[] = []
 
   if (opts.googleApiKey && cp.google_place_id?.trim()) {
-    const snap = await fetchGooglePlaceSnapshot(opts.googleApiKey, cp.google_place_id)
+    const snap = await fetchGooglePlaceSnapshot(opts.googleApiKey, mandantId, cp.google_place_id)
     if (snap) {
       pushChange(changes, 'name', cp.name, snap.name)
       pushChange(changes, 'adresse', cp.adresse, snap.adresse)
@@ -154,6 +154,7 @@ export async function checkCampingplatzForUpdates(
       if (opts.allowRecrawl && cp.webseite?.trim()) {
         const found = await researchPlatzplanFromWebsite(cp.name, cp.webseite, {
           apiKey: opts.openRouterKey ?? null,
+          mandantId,
           maxPages: RECRAWL_MAX_PAGES,
         })
         recrawled = true

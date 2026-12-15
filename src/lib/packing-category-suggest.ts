@@ -133,6 +133,7 @@ Wähle ausschließlich eine id aus der Liste. Keine neuen Kategorien erfinden. W
 
 async function aiSuggest(
   apiKey: string,
+  mandantId: string,
   name: string,
   categories: Array<{ id: string; titel: string; hauptkategorie_titel: string }>,
   db: D1Database
@@ -157,6 +158,7 @@ async function aiSuggest(
     .join('\n')
   const result = await chatJson({
     modul: 'kategorievorschlag',
+    mandantId,
     apiKey,
     system: CATEGORY_SYSTEM,
     user: `Gegenstand: ${name}\n\nKategorien:\n${list}`,
@@ -185,5 +187,5 @@ export async function suggestCategoryForName(
   const ruled = ruleSuggest(trimmed, corpus)
   if (ruled) return ruled
   if (!opts.allowAi || !opts.apiKey) return null
-  return aiSuggest(opts.apiKey, trimmed, corpus.categories, db)
+  return aiSuggest(opts.apiKey, mandantId, trimmed, corpus.categories, db)
 }

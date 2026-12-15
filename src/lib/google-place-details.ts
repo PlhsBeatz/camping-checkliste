@@ -60,6 +60,8 @@ const FIELD_MASK = [
 
 export async function fetchGooglePlaceSnapshot(
   apiKey: string,
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string,
   googlePlaceId: string
 ): Promise<GooglePlaceSnapshot | null> {
   const id = googlePlaceId.startsWith('places/')
@@ -69,7 +71,7 @@ export async function fetchGooglePlaceSnapshot(
 
   const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=de`
   try {
-    const res = await googleFetch('places_details', url, {
+    const res = await googleFetch('places_details', mandantId, url, {
       method: 'GET',
       headers: {
         'X-Goog-Api-Key': apiKey,

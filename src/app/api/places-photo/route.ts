@@ -13,7 +13,7 @@ const photoQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ env, query }) => {
+  async ({ env, query, tenant }) => {
     const name = query.name?.trim()
     if (!name || !name.startsWith('places/')) {
       return NextResponse.json({ error: 'Ungültiger Foto-Name' }, { status: 400 })
@@ -32,7 +32,7 @@ export const GET = withAuth(
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(name, maxWidthPx, apiKey)
-    const upstream = await googleFetch('places_photo', googleUrl, {
+    const upstream = await googleFetch('places_photo', tenant.id, googleUrl, {
       redirect: 'follow',
       headers: { Accept: 'image/*' },
     })

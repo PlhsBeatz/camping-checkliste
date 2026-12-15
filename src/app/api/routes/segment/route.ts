@@ -36,7 +36,7 @@ export const POST = withAuth(
       )
     }
 
-    const entry = await calculateSegmentRouteWithCaching({ db, from, to })
+    const entry = await calculateSegmentRouteWithCaching({ db, mandantId: tenant.id, from, to })
     if (!entry) {
       return NextResponse.json(
         { success: false, error: 'Routenberechnung nicht möglich' },

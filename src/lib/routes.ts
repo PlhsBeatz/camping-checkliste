@@ -69,6 +69,8 @@ type DirectionsResult = {
 }
 
 export async function callGoogleDirections(
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string,
   origin: { lat: number; lng: number },
   destination: { lat: number; lng: number }
 ): Promise<DirectionsResult | null> {
@@ -81,7 +83,7 @@ export async function callGoogleDirections(
   url.searchParams.set('key', apiKey)
   url.searchParams.set('mode', 'driving')
 
-  const res = await googleFetch('directions', url.toString())
+  const res = await googleFetch('directions', mandantId, url.toString())
   if (!res.ok) return null
 
   type DirectionsLeg = {
@@ -122,6 +124,7 @@ export async function callGoogleDirections(
 
 /** @deprecated Nur Fallback, wenn Directions fehlschlägt */
 export async function callGoogleDistanceMatrix(
+  mandantId: string,
   origin: { lat: number; lng: number },
   destination: { lat: number; lng: number }
 ): Promise<{ distanceKm: number; durationMinutes: number } | null> {
@@ -134,7 +137,7 @@ export async function callGoogleDistanceMatrix(
   url.searchParams.set('key', apiKey)
   url.searchParams.set('mode', 'driving')
 
-  const res = await googleFetch('distance_matrix', url.toString())
+  const res = await googleFetch('distance_matrix', mandantId, url.toString())
   if (!res.ok) {
     return null
   }
@@ -174,12 +177,14 @@ function segmentCacheComplete(entry: CampingplatzSegmentRouteCacheEntry): boolea
 
 export async function calculateRouteWithCaching(params: {
   db: D1Database
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string
   userId: string
   campingplatz: Campingplatz
   userLat: number
   userLng: number
 }): Promise<CampingplatzRouteCacheEntry | null> {
-  const { db, userId, campingplatz, userLat, userLng } = params
+  const { db, mandantId, userId, campingplatz, userLat, userLng } = params
 
   const existing = await getRouteForUserAndCampingplatz(db, userId, campingplatz.id)
   if (existing && isHomeRouteCacheComplete(existing)) {
@@ -199,8 +204,8 @@ export async function calculateRouteWithCaching(params: {
     shouldAttemptReturnFetch(existing)
 
   const [forward, reverse] = await Promise.all([
-    needsForward ? callGoogleDirections(origin, destination) : Promise.resolve(null),
-    needsReturn ? callGoogleDirections(destination, origin) : Promise.resolve(null),
+    needsForward ? callGoogleDirections(mandantId, origin, destination) : Promise.resolve(null),
+    needsReturn ? callGoogleDirections(mandantId, destination, origin) : Promise.resolve(null),
   ])
 
   if (forward || reverse || existing?.distance_km) {
@@ -224,7 +229,7 @@ export async function calculateRouteWithCaching(params: {
     return existing
   }
 
-  const fromGoogle = await callGoogleDistanceMatrix(origin, destination)
+  const fromGoogle = await callGoogleDistanceMatrix(mandantId, origin, destination)
   if (fromGoogle) {
     const entry: CampingplatzRouteCacheEntry = {
       user_id: userId,
@@ -266,10 +271,12 @@ export async function calculateRouteWithCaching(params: {
  */
 export async function calculateSegmentRouteWithCaching(params: {
   db: D1Database
+  /** Team für die Nutzungsmessung (#403) */
+  mandantId: string
   from: Campingplatz
   to: Campingplatz
 }): Promise<CampingplatzSegmentRouteCacheEntry | null> {
-  const { db, from, to } = params
+  const { db, mandantId, from, to } = params
 
   const existing = await getSegmentRoute(db, from.id, to.id)
   if (existing && segmentCacheComplete(existing)) {
@@ -281,6 +288,7 @@ export async function calculateSegmentRouteWithCaching(params: {
   }
 
   const fromGoogle = await callGoogleDirections(
+    mandantId,
     { lat: from.lat, lng: from.lng },
     { lat: to.lat, lng: to.lng }
   )
@@ -303,6 +311,7 @@ export async function calculateSegmentRouteWithCaching(params: {
   }
 
   const fromMatrix = await callGoogleDistanceMatrix(
+    mandantId,
     { lat: from.lat, lng: from.lng },
     { lat: to.lat, lng: to.lng }
   )
