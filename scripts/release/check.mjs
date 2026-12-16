@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Release-Prüfung für Pull-Requests (Job „Release-Prüfung“ in ci.yml).
+// Release-Prüfung für Pull-Requests (Workflow release-check.yml).
 //
 // PR mit Versionsänderung (Release-PR):
 //   ✖ package.json und app-version.ts müssen gleich sein
@@ -12,7 +12,7 @@
 //   ✖ release/-Branch ohne Versionsänderung
 //   ⚠ weder PR noch verknüpftes Issue hat einen Milestone (= Version nicht geplant)
 //
-// Env: BASE_REF, BASE_SHA, HEAD_REF, PR_NUMBER (setzt ci.yml), GH_TOKEN für `gh`.
+// Env: BASE_REF, BASE_SHA, HEAD_REF, PR_NUMBER (setzt release-check.yml), GH_TOKEN für `gh`.
 // Verglichen wird mit BASE_SHA (Basis-Commit des PR-Ereignisses), sonst mit origin/BASE_REF.
 // Grund: Startet die Prüfung erst nach dem Merge, steht die neue Version schon auf main –
 // der Vergleich mit origin/main meldete dann fälschlich „ändert die Version nicht“.

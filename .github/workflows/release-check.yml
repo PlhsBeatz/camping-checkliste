@@ -1,0 +1,46 @@
+name: Release-Prüfung
+
+# Prüft Version/Release-Notizen bei Release-PRs und warnt bei PRs ohne geplante Version (Milestone).
+# Details: scripts/release/check.mjs. Für den Branch-Schutz „Release-Prüfung / Release-Prüfung“
+# als erforderlich eintragen.
+#
+# Eigener Workflow (früher Job in ci.yml): Neben Code-Änderungen reagiert die Prüfung auch auf
+# „edited“ (z. B. „Closes #…“ nachgetragen) und „milestoned“/„demilestoned“. Diese Ereignisse ändern
+# keinen Code – in ci.yml hätten sie nur einen zweiten Lauf mit übersprungenem E2E erzeugt.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, milestoned, demilestoned]
+
+# Bewusst ohne `concurrency`: „opened“ und „milestoned“ kommen beim Anlegen eines PRs mit Milestone
+# gleichzeitig. Ein Abbruch würde als rotes „cancelled“ im PR stehen; der Job dauert nur Sekunden,
+# also laufen beide einfach durch.
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    name: Release-Prüfung
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Release-Prüfung
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          # Basis-Commit des PRs zum Zeitpunkt des Ereignisses – nicht der aktuelle Stand von main
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/release/check.mjs

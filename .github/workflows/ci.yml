@@ -1,19 +1,20 @@
 name: CI
 
-# Prüft jeden Pull-Request (und wird vom Deploy-Workflow vor dem Deploy aufgerufen).
-# Für den Branch-Schutz auf `main` den Check „CI / Checks“ als erforderlich eintragen.
+# Prüft jeden neuen Code-Stand eines Pull-Requests (und wird vom Deploy-Workflow vor dem Deploy
+# aufgerufen). Für den Branch-Schutz auf `main` den Check „CI / Checks“ als erforderlich eintragen.
+#
+# Nur Ereignisse, die den Code ändern – so gibt es je Commit genau einen Lauf und kein „skipped“,
+# das einen roten E2E-Lauf verdecken könnte. Die Release-Prüfung (reagiert zusätzlich auf
+# Milestone/„Closes #…“) liegt deshalb in einem eigenen Workflow: release-check.yml.
 
 on:
   pull_request:
-    # „milestoned“/„edited“: Release-Prüfung neu bewerten, wenn Milestone oder „Closes #…“ nachgetragen wird
-    types: [opened, synchronize, reopened, edited, milestoned, demilestoned]
+    types: [opened, synchronize, reopened]
   workflow_call:
 
 concurrency:
-  # Gruppe je PR *und* Ereignis: „opened“ und „milestoned“ kommen beim Anlegen eines PRs mit
-  # Milestone gleichzeitig – sie sollen sich nicht gegenseitig abbrechen (sonst rotes ✗ im PR).
-  # Neue Pushes („synchronize“) brechen weiterhin den vorherigen Push-Lauf ab.
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action || 'call' }}
+  # Neuer Push bricht den Lauf des vorherigen Pushes ab.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   # Nur bei PRs ältere Läufe abbrechen – Checks eines laufenden Deploys bleiben unangetastet.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -50,11 +51,6 @@ jobs:
   # Object) mit eigener lokaler D1 (Wrangler-Umgebung „e2e“).
   # Für den Branch-Schutz optional „CI / E2E-Smoke“ als erforderlich eintragen.
   e2e:
-    # Nur bei neuem Code: „edited“/„milestoned“/„demilestoned“ ändern nichts am Code und sind nur
-    # für die Release-Prüfung da – sonst läuft die volle Suite beim Anlegen mit Milestone doppelt.
-    if: >-
-      github.event_name != 'pull_request' ||
-      contains(fromJSON('["opened", "synchronize", "reopened"]'), github.event.action)
     runs-on: ubuntu-latest
     name: E2E-Smoke
     # Job ~6–7 min (Build ~2 min, Suite ~2 min) – Puffer für langsame Runner
@@ -115,34 +111,3 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
-
-  # Prüft Version/Release-Notizen bei Release-PRs und warnt bei PRs ohne geplante Version (Milestone).
-  # Details: scripts/release/check.mjs. Für den Branch-Schutz „CI / Release-Prüfung“ als erforderlich eintragen.
-  release-check:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    name: Release-Prüfung
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: read
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - name: Release-Prüfung
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_REF: ${{ github.base_ref }}
-          # Basis-Commit des PRs zum Zeitpunkt des Ereignisses – nicht der aktuelle Stand von main
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_REF: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node scripts/release/check.mjs
