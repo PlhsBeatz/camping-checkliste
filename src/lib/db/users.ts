@@ -5,12 +5,11 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import type { UserPushSettings } from '../push-settings'
 import { DEFAULT_REISE_GPS_MODE, parseReiseGpsMode, type ReiseGpsMode } from '../reise-gps-settings'
-import type { Einladung, User, UserRole } from './types'
+import type { Einladung, User } from './types'
 import type { InvitableRole } from '../user-roles'
 import {
   invitableRoleFromLegacy,
   toLegacyInvitableRole,
-  toLegacyUserRole,
 } from '../mandanten/legacy-rollen'
 
 // --- Auth: Users ---
@@ -400,21 +399,16 @@ export async function getUsersCount(db: D1Database): Promise<number> {
   return r?.c ?? 0
 }
 
-export async function createUser(
-  db: D1Database,
-  email: string,
-  passwordHash: string,
-  role: UserRole,
-  mitreisenderId: string | null
-): Promise<string | null> {
+/**
+ * Konto anlegen – Rolle und Mitreisender kommen über `addMitgliedschaft` je Team.
+ * `users.role` ist eine Altspalte (NOT NULL mit CHECK, #403): nur noch ein fester Platzhalter.
+ */
+export async function createUser(db: D1Database, email: string, passwordHash: string): Promise<string | null> {
   try {
     const id = crypto.randomUUID()
     await db
-      .prepare(
-        'INSERT INTO users (id, email, password_hash, role, mitreisender_id) VALUES (?, ?, ?, ?, ?)'
-      )
-      // users.role = Spiegel der Rolle im Bestands-Team im Altformat (#402)
-      .bind(id, email.toLowerCase().trim(), passwordHash, toLegacyUserRole(role), mitreisenderId)
+      .prepare(`INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, 'standard')`)
+      .bind(id, email.toLowerCase().trim(), passwordHash)
       .run()
     return id
   } catch (error) {
@@ -465,25 +459,6 @@ export async function clearUserMustChangePassword(
     return true
   } catch (error) {
     console.error('Error clearing must_change_password:', error)
-    return false
-  }
-}
-
-/** Alt-Spalte `mitreisende.user_id` (nur Bestands-Team, fällt am Ende von #403 weg) */
-export async function updateMitreisenderUserId(
-  db: D1Database,
-  mandantId: string,
-  mitreisenderId: string,
-  userId: string | null
-): Promise<boolean> {
-  try {
-    await db
-      .prepare('UPDATE mitreisende SET user_id = ?, updated_at = datetime(\'now\') WHERE id = ? AND mandant_id = ?')
-      .bind(userId, mitreisenderId, mandantId)
-      .run()
-    return true
-  } catch (error) {
-    console.error('Error updating mitreisender user_id:', error)
     return false
   }
 }

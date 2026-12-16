@@ -102,7 +102,7 @@ Die Alternative „Hauptadmin“ wurde verworfen (zweites „Admin“-Wort neben
 - 2.0.0: `standard`→`member`, `admin`→`admin`, `system_admin`→`owner` in `mandant_mitglieder`; Andreas zusätzlich
   `ist_betreiber = 1`. `users.role` entfällt.
 - **Umgesetzt in #402:** Rollen-Schlüssel `owner`/`admin`/`member`/`guest` (`user-roles.ts`), Rolle und Mitreisender
-  je Team aus `mandant_mitglieder`. Altwerte (`users.role` als Spiegel fürs Bestands-Team, `einladungen.role`,
+  je Team aus `mandant_mitglieder`. Altwerte (`users.role`, seit #403 ohne Bedeutung, `einladungen.role`,
   Offline-Cache, alte JWTs) übersetzt nur `mandanten/legacy-rollen.ts`. Das JWT trägt das aktive Team (`mid`), keine
   Rolle mehr; `requireAuth` lädt Benutzer + Mitgliedschaft in **einer** Abfrage (`db/mitgliedschaften.ts`) und gibt
   `tenant` an `withAuth`-Handler. Ist `mid` keine Mitgliedschaft mehr (oder fehlt bei Alt-Tokens), gilt die älteste
@@ -170,6 +170,12 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
    fest eingebaute `UNIQUE` in `hauptkategorien.titel`, `packlisten_vorlagen.titel`, `verbrauch_medien.schluessel`
    per Tabellen-Neuaufbau, Default bleibt auch dort – siehe Punkt 4). Danach `mitreisende.user_id`/`users.mitreisender_id`/`users.role`
    streichen. Muster und Wächter mit dem ersten Modul (Checklisten).
+   **Altspalten (entschieden 16.12.2026, Weg B):** `users.role`, `users.mitreisender_id` und `mitreisende.user_id`
+   bleiben in der Datenbank, der Code liest und schreibt sie nicht mehr (Wächter `altspalten-waechter.test.ts`).
+   Entfernen bräuchte einen Neuaufbau von `users` und `mitreisende` (UNIQUE/CHECK/FK, viele CASCADE-Kinder) –
+   das Risiko aus Punkt 4. Gestrichen werden sie mit dem Basisschema (#356). Nur Backups aus 1.x (ohne
+   `mandant_mitglieder`) werten sie noch aus. Folge für einen Rücksprung auf 1.8.x: Rollen und Verknüpfungen
+   stehen dort auf dem Stand vor diesem Deploy, neue Konten haben `standard` – nur mit Rollen-Korrektur von Hand.
 4. **Default bleibt (entschieden 12.12.2026 in #403):** Kein Neuaufbau aller 59 Tabellen nur für den Default – in
    SQLite/D1 löscht `DROP TABLE` bei aktiven Fremdschlüsseln die Kinder per `ON DELETE CASCADE` mit (49 solche
    Verweise), ein Fehler in der Reihenfolge kostet Produktionsdaten. Stattdessen sichert der SQL-Wächter

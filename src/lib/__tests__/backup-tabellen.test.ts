@@ -142,3 +142,72 @@ describe('Daten-Backup: 1.x-Sicherung ohne Team (#403)', () => {
     ])
   })
 })
+
+describe('Daten-Backup: Mitgliedschaften und Altspalten (#403)', () => {
+  const konto = (id: string, role: string) => ({
+    id,
+    email: `${id}@example.test`,
+    password_hash: 'x',
+    role,
+    created_at: '2026-01-01 00:00:00',
+    updated_at: '2026-01-01 00:00:00',
+  })
+
+  it('1.x-Backup ohne Mitgliedschaften: Konten kommen mit der Altrolle ins Bestands-Team', async () => {
+    const ziel = schemaDb()
+    const res = await importBackupBundle(
+      asD1(ziel),
+      { meta: { formatVersion: 1, exportedAt: '2026-01-01 00:00:00', domains: ['auth'] }, data: { users: [konto('u-alt', 'admin')] } },
+      { dryRun: false, mode: 'mergeById' }
+    )
+    expect(res.errors).toEqual([])
+    expect(ziel.prepare("SELECT mandant_id, rolle FROM mandant_mitglieder WHERE user_id = 'u-alt'").all()).toEqual([
+      { mandant_id: 'mandant_bestand', rolle: 'admin' },
+    ])
+  })
+
+  it('2.0-Backup mit Mitgliedschaften: Altspalte users.role zählt nicht, Konto ohne Team bleibt ohne Team', async () => {
+    const ziel = schemaDb()
+    ziel.exec("INSERT INTO mandanten (id, name) VALUES ('team-b', 'B')")
+    const res = await importBackupBundle(
+      asD1(ziel),
+      {
+        meta: { formatVersion: BACKUP_FORMAT_VERSION, exportedAt: '2027-01-01 00:00:00', domains: ['auth'] },
+        data: {
+          users: [konto('u-b', 'system_admin'), konto('u-ohne', 'system_admin')],
+          mandant_mitglieder: [{ user_id: 'u-b', mandant_id: 'team-b', rolle: 'member', mitreisender_id: null }],
+        },
+      },
+      { dryRun: false, mode: 'mergeById' }
+    )
+    expect(res.errors).toEqual([])
+    expect(ziel.prepare("SELECT user_id, mandant_id, rolle FROM mandant_mitglieder WHERE user_id IN ('u-b', 'u-ohne')").all()).toEqual([
+      { user_id: 'u-b', mandant_id: 'team-b', rolle: 'member' },
+    ])
+  })
+
+  it('2.0-Backup: gleiche E-Mail → Mitgliedschaft landet beim bestehenden Konto; Altspalten werden nicht übernommen', async () => {
+    const ziel = schemaDb()
+    ziel.exec(`
+      INSERT INTO mandanten (id, name) VALUES ('team-b', 'B');
+      INSERT INTO users (id, email, password_hash, role) VALUES ('u-da', 'u-backup@example.test', 'y', 'standard');
+      INSERT INTO mitreisende (id, name) VALUES ('m1', 'Anna');
+    `)
+    const res = await importBackupBundle(
+      asD1(ziel),
+      {
+        meta: { formatVersion: BACKUP_FORMAT_VERSION, exportedAt: '2027-01-01 00:00:00', domains: ['auth'] },
+        data: {
+          users: [{ ...konto('u-backup', 'admin'), mitreisender_id: 'm1' }],
+          mandant_mitglieder: [{ user_id: 'u-backup', mandant_id: 'team-b', rolle: 'admin', mitreisender_id: null }],
+        },
+      },
+      { dryRun: false, mode: 'mergeById' }
+    )
+    expect(res.errors).toEqual([])
+    expect(ziel.prepare("SELECT user_id, mandant_id FROM mandant_mitglieder WHERE mandant_id = 'team-b'").all()).toEqual([
+      { user_id: 'u-da', mandant_id: 'team-b' },
+    ])
+    expect(ziel.prepare("SELECT mitreisender_id FROM users WHERE id = 'u-da'").get()).toEqual({ mitreisender_id: null })
+  })
+})

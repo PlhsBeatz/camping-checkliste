@@ -26,7 +26,6 @@ function sqliteBool(v: unknown): boolean {
 type MitreisenderRowRaw = {
   id: string
   name: string
-  user_id?: string | null
   /** Verknüpftes Konto laut Mitgliedschaft im Team des Mitreisenden (#402) */
   mm_user_id?: string | null
   user_email?: string | null
@@ -312,8 +311,6 @@ export async function createMitreisender(
   mandantId: string,
   name: string,
   options: {
-    /** @deprecated wird ignoriert – Verknüpfung über mandant_mitglieder (#402) */
-    userId?: string | null
     isDefaultMember?: boolean
     gruppeId?: string | null
     personentyp?: Personentyp
@@ -336,13 +333,12 @@ export async function createMitreisender(
     await db
       .prepare(
         `INSERT INTO mitreisende
-         (id, name, user_id, is_default_member, farbe, gruppe_id, personentyp, koerpergewicht, mandant_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (id, name, is_default_member, farbe, gruppe_id, personentyp, koerpergewicht, mandant_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         id,
         name,
-        null, // Konto-Verknüpfung nur über Einladung/„Mir zuordnen“ (#402)
         isDefault ? 1 : 0,
         options.farbe || null,
         gruppeId,
@@ -367,8 +363,6 @@ export async function updateMitreisender(
   id: string,
   name: string,
   options: {
-    /** @deprecated wird ignoriert – Verknüpfung über mandant_mitglieder (#402) */
-    userId?: string | null
     isDefaultMember?: boolean
     gruppeId?: string | null
     personentyp?: Personentyp
@@ -377,8 +371,9 @@ export async function updateMitreisender(
   } = {}
 ): Promise<boolean> {
   try {
-    // user_id wird nicht mehr hier gesetzt: die Verknüpfung mit einem Konto entsteht nur über
-    // Einladung bzw. „Mir zuordnen“ und steht in mandant_mitglieder (#402)
+    // Die Verknüpfung mit einem Konto entsteht nur über Einladung bzw. „Mir zuordnen“ und steht
+    // in mandant_mitglieder (#402); die Altspalte mitreisende.user_id bleibt unberührt (#403)
+
     const fields: string[] = ['name = ?', 'farbe = ?']
     const values: (string | number | null)[] = [name, options.farbe ?? null]
 

@@ -4,10 +4,8 @@ import {
   getInvitationByToken,
   acceptInvitation,
   createUser,
-  updateMitreisenderUserId,
 } from '@/lib/db/users'
 import { addMitgliedschaft } from '@/lib/db/mitgliedschaften'
-import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { hashPassword, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { isPasswordLongEnough, PASSWORD_MIN_LENGTH } from '@/lib/password-policy'
 import { logger } from '@/lib/logger'
@@ -60,28 +58,18 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordHash = await hashPassword(password)
-    const imBestand = invitation.mandant_id === BESTAND_MANDANT_ID
-    const userId = await createUser(
-      db,
-      email,
-      passwordHash,
-      invitation.role,
-      imBestand ? invitation.mitreisender_id : null
-    )
+    const userId = await createUser(db, email, passwordHash)
     if (!userId) {
       return apiErrorResponse(400, 'conflict', 'E-Mail möglicherweise bereits vergeben')
     }
 
-    // Mitgliedschaft im einladenden Team (#402); Alt-Spalte mitreisende.user_id nur im Bestands-Team
+    // Mitgliedschaft im einladenden Team (#402)
     await addMitgliedschaft(db, {
       userId,
       mandantId: invitation.mandant_id,
       rolle: invitation.role,
       mitreisenderId: invitation.mitreisender_id,
     })
-    if (imBestand) {
-      await updateMitreisenderUserId(db, invitation.mandant_id, invitation.mitreisender_id, userId)
-    }
     await acceptInvitation(db, invitation.mandant_id, invitation.id)
 
     const jwt = await createToken({ id: userId, email, mandantId: invitation.mandant_id })

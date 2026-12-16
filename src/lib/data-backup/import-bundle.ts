@@ -75,7 +75,7 @@ export function normalizeImportBundle(raw: unknown): { bundle: BackupBundle; war
  * abbrachen (inkl. irreführender „PRAGMA fehlgeschlagen“-Warnungen).
  */
 const MAX_D1_AUFRUFE = 900
-/** Puffer für Nacharbeiten (mitreisende.user_id) nach dem Schreiben */
+/** Puffer für Nacharbeiten (Mitgliedschaften aus 1.x) nach dem Schreiben */
 const D1_AUFRUFE_RESERVE = 10
 /** Zeilen pro `db.batch()`; ein Batch ist atomar (Fehler → kompletter Block zurückgerollt). */
 const SCHREIB_BATCH_GROESSE = 50
@@ -235,7 +235,10 @@ export const COMPOSITE_PRIMARY_KEY: Record<string, readonly string[]> = Object.f
 
 /** Spalten, die users.id aus dem Backup tragen und bei E-Mail-Merge umgebogen werden müssen */
 const USER_ID_REF_COLUMNS: Record<string, readonly string[]> = {
+  // Altspalte aus 1.x (#403) – nur noch der Vollständigkeit halber umgebogen
   mitreisende: ['user_id'],
+  // Mitgliedschaften sind ab 2.0 die einzige Verknüpfung Konto ↔ Team (#403)
+  mandant_mitglieder: ['user_id'],
   einladungen: ['erstellt_von'],
   campingplatz_routen_cache: ['user_id'],
 }
@@ -270,6 +273,18 @@ async function buildUserIdRemapForEmailCollisions(
     }
   }
   return remap
+}
+
+/**
+ * Altspalten `users.mitreisender_id` und `mitreisende.user_id` (UNIQUE, #403): Ab 2.0 bedeutungslos –
+ * aus einem 2.0-Backup nicht übernehmen, sonst drohen UNIQUE-/FK-Konflikte beim Zusammenführen.
+ * Backups aus 1.x behalten sie für `ergaenzeFehlendeMitgliedschaften`.
+ */
+function ohneAltspalten(table: string, row: Record<string, unknown>, backupAus1x: boolean): Record<string, unknown> {
+  if (backupAus1x) return row
+  if (table === 'users' && row.mitreisender_id != null) return { ...row, mitreisender_id: null }
+  if (table === 'mitreisende' && row.user_id != null) return { ...row, user_id: null }
+  return row
 }
 
 function applyUserIdRemapToRow(
@@ -371,38 +386,6 @@ function filterRowForTable(
   return out
 }
 
-/**
- * Kanonische Zuordnung: `users.mitreisender_id` gilt als Quelle;
- * nach Import liegt `mitreisende` oft ohne/zu früh ohne gültiges `user_id`
- * vor (Merge-Reihenfolge oder Export ohne vollständige Mitreisenden-Zeilen).
- */
-async function reconcileMitreisendeUserIds(db: D1Database): Promise<void> {
-  /** Ein Batch = ein Aufruf (Worker-Limit) */
-  await db.batch([
-    db.prepare(
-      `
-      UPDATE mitreisende
-      SET user_id = (
-        SELECT u.id FROM users u WHERE u.mitreisender_id = mitreisende.id LIMIT 1
-      ),
-      updated_at = datetime('now')
-      WHERE EXISTS (
-        SELECT 1 FROM users u WHERE u.mitreisender_id = mitreisende.id
-      )
-    `
-    ),
-    db.prepare(
-      `
-      UPDATE mitreisende
-      SET user_id = NULL,
-      updated_at = datetime('now')
-      WHERE user_id IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM users WHERE users.id = mitreisende.user_id)
-    `
-    ),
-  ])
-}
-
 export async function importBackupBundle(
   db: D1Database,
   bundle: BackupBundle,
@@ -436,6 +419,9 @@ export async function importBackupBundle(
   }
 
   const userBundleRows = bundle.data['users'] ?? []
+  // Backup aus 1.x: ohne Mitgliedschaften (beide Tabellen liegen in AUTH_TABLES, kommen also gemeinsam)
+  const backupOhneMitgliedschaften = (bundle.data['mandant_mitglieder'] ?? []).length === 0
+
   let userIdRemap = new Map<string, string>()
   if (userBundleRows.length > 0 && schemaOf('users')) {
     userIdRemap = await buildUserIdRemapForEmailCollisions(db, userBundleRows, budget)
@@ -510,7 +496,7 @@ export async function importBackupBundle(
           continue
         }
         try {
-          const stmt = buildUserUpsertStatement(db, rawRow, allowed, userIdRemap)
+          const stmt = buildUserUpsertStatement(db, ohneAltspalten(table, rawRow, backupOhneMitgliedschaften), allowed, userIdRemap)
           if (stmt) pending.push({ label: String(rawRow.id ?? '?'), stmt })
         } catch (e) {
           errors.push(`${table} ${String(rawRow.id ?? '?')}: ${e instanceof Error ? e.message : String(e)}`)
@@ -518,7 +504,7 @@ export async function importBackupBundle(
         continue
       }
 
-      const rowSource = applyUserIdRemapToRow(table, rawRow, userIdRemap)
+      const rowSource = applyUserIdRemapToRow(table, ohneAltspalten(table, rawRow, backupOhneMitgliedschaften), userIdRemap)
       if (table === 'einladungen') {
         const tok = rowSource.token
         if (tok === undefined || tok === null || String(tok) === '') {
@@ -601,22 +587,14 @@ export async function importBackupBundle(
     )
   }
 
-  if (!opts.dryRun) {
+  // Backup aus 1.x enthält keine Mitgliedschaften – Konten sonst ohne Team ausgesperrt (#402).
+  // Nur dann zählen die Altspalten users.role/users.mitreisender_id; ab 2.0 sind sie bedeutungslos (#403).
+  if (!opts.dryRun && userBundleRows.length > 0 && backupOhneMitgliedschaften) {
     try {
-      const hasMitreisende = Boolean(schemaOf('mitreisende')?.columns.has('user_id'))
-      const hasUsers = Boolean(schemaOf('users')?.columns.has('mitreisender_id'))
-      if (hasMitreisende && hasUsers) {
-        await reconcileMitreisendeUserIds(db)
-      }
-    } catch (e) {
-      warnings.push(`mitreisende.user_id konnte nicht nachgezogen werden: ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-
-  // Backup aus 1.x enthält keine Mitgliedschaften – Konten sonst ohne Team ausgesperrt (#402)
-  if (!opts.dryRun && userBundleRows.length > 0) {
-    try {
-      const ergaenzt = await ergaenzeFehlendeMitgliedschaften(db)
+      const backupUserIds = userBundleRows
+        .map((r) => (typeof r.id === 'string' ? (userIdRemap.get(r.id) ?? r.id) : null))
+        .filter((id): id is string => !!id)
+      const ergaenzt = await ergaenzeFehlendeMitgliedschaften(db, backupUserIds)
       if (ergaenzt > 0) {
         warnings.push(`${ergaenzt} Benutzerkonto(n) ohne Team wurden dem Bestands-Team zugeordnet (Rolle aus dem Backup).`)
       }

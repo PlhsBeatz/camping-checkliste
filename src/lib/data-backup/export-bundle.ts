@@ -769,7 +769,7 @@ export async function buildBackupBundle(
     })
     if (usersRemoved > 0) {
       warnings.push(
-        `Komplettexport ohne „Authentifizierung exportieren“: ${usersRemoved} Benutzerzeile(n) und andere Auth-Daten wurden aus der JSON-Datei entfernt (Passwort-Hashes/Einladungen). In data.users ist die Liste daher leer, obwohl Konten in der Datenbank existieren. Mitreisende können weiterhin ein gesetztes user_id haben; diese UUID erscheint dann nur unter mitreisende, nicht unter users.`
+        `Komplettexport ohne „Authentifizierung exportieren“: ${usersRemoved} Benutzerzeile(n) und andere Auth-Daten wurden aus der JSON-Datei entfernt (Passwort-Hashes/Einladungen). In data.users ist die Liste daher leer, obwohl Konten in der Datenbank existieren. `
       )
     } else {
       warnings.push(
