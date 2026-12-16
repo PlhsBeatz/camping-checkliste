@@ -43,8 +43,7 @@ async function upsertIcalBody(
     .prepare(
       `INSERT INTO integration_ical_cache (feed_key, mandant_id, body, updated_at)
        VALUES (?, ?, ?, datetime('now'))
-       ON CONFLICT(feed_key) DO UPDATE SET
-         mandant_id = excluded.mandant_id,
+       ON CONFLICT(mandant_id, feed_key) DO UPDATE SET
          body = excluded.body,
          updated_at = excluded.updated_at`
     )

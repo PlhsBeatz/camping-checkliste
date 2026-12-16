@@ -91,7 +91,7 @@ export const POST = withAuth(
           ],
         })
       }
-      await notifyIntegrationChange(cfEnv, vacationId, { packedDelta: 1 })
+      await notifyIntegrationChange(cfEnv, tenant.id, vacationId, { packedDelta: 1 })
     }
 
     return NextResponse.json({ success: true })

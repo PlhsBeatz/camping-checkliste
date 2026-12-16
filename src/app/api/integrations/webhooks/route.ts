@@ -42,15 +42,15 @@ function parseEventTypes(v: unknown): IntegrationEventType[] | undefined {
 }
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const webhooks = await listIntegrationWebhooks(db)
+  async ({ db, tenant }) => {
+    const webhooks = await listIntegrationWebhooks(db, tenant.id)
     return NextResponse.json({ success: true, data: webhooks })
   },
   { route: 'GET /api/integrations/webhooks', permission: requireManageIntegrations }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const name = body.name?.trim()
     const url = body.url?.trim()
     if (!name || !url) {
@@ -58,7 +58,7 @@ export const POST = withAuth(
     }
 
     const signing_secret = generateWebhookSecret()
-    const created = await createIntegrationWebhook(db, {
+    const created = await createIntegrationWebhook(db, tenant.id, {
       name,
       url,
       signing_secret,
@@ -86,12 +86,12 @@ export const POST = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     if (!body.id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
 
-    const ok = await updateIntegrationWebhook(db, body.id, {
+    const ok = await updateIntegrationWebhook(db, tenant.id, body.id, {
       name: body.name,
       url: body.url,
       enabled: body.enabled,
@@ -107,13 +107,13 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id ?? null
     if (!id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
 
-    const ok = await deleteIntegrationWebhook(db, id)
+    const ok = await deleteIntegrationWebhook(db, tenant.id, id)
     if (!ok) {
       return NextResponse.json({ error: 'Webhook nicht gefunden' }, { status: 404 })
     }
@@ -136,7 +136,7 @@ export const PATCH = withAuth(
     }
     const items = await getPackingItems(db, tenant.id, vacation.id)
     const payload = buildTripStatusPayload(vacation, items)
-    const result = await deliverTestWebhook(db, body.id, payload)
+    const result = await deliverTestWebhook(db, tenant.id, body.id, payload)
 
     return NextResponse.json({ success: result.success, data: result })
   },

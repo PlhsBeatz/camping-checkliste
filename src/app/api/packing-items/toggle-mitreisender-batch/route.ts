@@ -121,7 +121,7 @@ export const PUT = withAuth(
         patches,
       })
       if (packedDelta !== 0) {
-        await notifyIntegrationChange(cfEnv, vacationId, { packedDelta })
+        await notifyIntegrationChange(cfEnv, tenant.id, vacationId, { packedDelta })
       }
     }
 

@@ -80,6 +80,13 @@ const UMGESTELLTE_TABELLEN = new Set([
   'api_nutzung',
   // Buchungsimport (#403)
   'booking_import_pending',
+  // Integrationen (#403)
+  'integration_tokens',
+  'integration_calendar_token',
+  'integration_ical_cache',
+  'integration_vacation_state',
+  'integration_webhooks',
+  'integration_webhook_deliveries',
 ])
 
 /** Umgestellte Tabellen, die der App-Code (noch) gar nicht abfragt – nur Datensicherung */

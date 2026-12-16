@@ -44,7 +44,7 @@ export const PUT = withAuth(
     if (vacationId) {
       const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
       await notifyPackingSyncChange(cfEnv, vacationId)
-      await notifyIntegrationChange(cfEnv, vacationId)
+      await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
     }
 
     return NextResponse.json({ success: true })

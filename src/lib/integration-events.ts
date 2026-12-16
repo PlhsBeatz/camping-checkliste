@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { getPackingItemsForHub } from '@/lib/db/packing'
-import { getVacationAlleTeams, getVacationsAlleTeams } from '@/lib/db/vacations'
+import { getVacation, getVacationAlleTeams, getVacationsAlleTeams } from '@/lib/db/vacations'
 import {
   applyIntegrationPackingDelta,
   getEnabledIntegrationWebhooks,
@@ -148,6 +148,7 @@ function collectPhaseEvents(
 
 async function emitEventsForPayload(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   payload: TripStatusPayload,
   prev: IntegrationVacationStateRow | null,
@@ -166,12 +167,13 @@ async function emitEventsForPayload(
 
   await upsertIntegrationVacationState(
     db,
+    mandantId,
     buildNextState(vacationId, payload, flags, lastProgressEventPercent)
   )
 
   for (const eventType of allEvents) {
     const event = buildCloudEvent(eventType, vacationId, payload)
-    await deliverEventToAllWebhooks(db, event)
+    await deliverEventToAllWebhooks(db, mandantId, event)
   }
 }
 
@@ -181,17 +183,17 @@ async function emitEventsForPayload(
  */
 async function processIntegrationFullRecount(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   options: { cronMode?: boolean } = {}
 ): Promise<void> {
-  const vacation = await getVacationAlleTeams(db, vacationId)
+  const vacation = await getVacation(db, mandantId, vacationId)
   if (!vacation) return
 
-  if (!vacation.mandant_id) return
-  const items = await getPackingItemsForHub(db, vacation.mandant_id, vacationId)
+  const items = await getPackingItemsForHub(db, mandantId, vacationId)
   const payload = buildTripStatusPayload(vacation, items)
-  const prev = await getIntegrationVacationState(db, vacationId)
-  await emitEventsForPayload(db, vacationId, payload, prev, options)
+  const prev = await getIntegrationVacationState(db, mandantId, vacationId)
+  await emitEventsForPayload(db, mandantId, vacationId, payload, prev, options)
 }
 
 /**
@@ -200,29 +202,30 @@ async function processIntegrationFullRecount(
  */
 async function processIntegrationDelta(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   packedDelta: number
 ): Promise<void> {
   if (packedDelta === 0) return
 
-  const prevBefore = await getIntegrationVacationState(db, vacationId)
+  const prevBefore = await getIntegrationVacationState(db, mandantId, vacationId)
   if (
     !prevBefore ||
     prevBefore.total == null ||
     prevBefore.total <= 0 ||
     prevBefore.packed == null
   ) {
-    await processIntegrationFullRecount(db, vacationId)
+    await processIntegrationFullRecount(db, mandantId, vacationId)
     return
   }
 
-  const updated = await applyIntegrationPackingDelta(db, vacationId, packedDelta)
+  const updated = await applyIntegrationPackingDelta(db, mandantId, vacationId, packedDelta)
   if (!updated || updated.total == null || updated.packed == null) {
-    await processIntegrationFullRecount(db, vacationId)
+    await processIntegrationFullRecount(db, mandantId, vacationId)
     return
   }
 
-  const vacation = await getVacationAlleTeams(db, vacationId)
+  const vacation = await getVacation(db, mandantId, vacationId)
   if (!vacation) return
 
   const open_items_count = Math.max(0, updated.total - updated.packed)
@@ -236,17 +239,19 @@ async function processIntegrationDelta(
 
   // applyIntegrationPackingDelta hat percent/complete/packed schon geschrieben;
   // emitEvents aktualisiert phase/flags und liefert Webhooks.
-  await emitEventsForPayload(db, vacationId, payload, prevBefore)
+  await emitEventsForPayload(db, mandantId, vacationId, payload, prevBefore)
 }
 
+/** Team = Team des Urlaubs; Zustand und Webhooks nur in diesem Team (#403) */
 export async function processIntegrationEventsForVacation(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   options: { cronMode?: boolean; packedDelta?: number; skipWebhookCheck?: boolean } = {}
 ): Promise<void> {
   // Ohne Webhooks und außerhalb Cron: kein D1-Aufwand für Trip-Status-Events
   if (!options.cronMode && !options.skipWebhookCheck) {
-    const webhooks = await getEnabledIntegrationWebhooks(db)
+    const webhooks = await getEnabledIntegrationWebhooks(db, mandantId)
     if (webhooks.length === 0) return
   }
 
@@ -254,11 +259,25 @@ export async function processIntegrationEventsForVacation(
   if (!options.cronMode && options.packedDelta === 0) return
 
   if (!options.cronMode && options.packedDelta != null) {
-    await processIntegrationDelta(db, vacationId, options.packedDelta)
+    await processIntegrationDelta(db, mandantId, vacationId, options.packedDelta)
     return
   }
 
-  await processIntegrationFullRecount(db, vacationId, options)
+  await processIntegrationFullRecount(db, mandantId, vacationId, options)
+}
+
+/**
+ * Nach dem Debounce im Durable Object: Es kennt nur die Urlaubs-ID, das Team kommt vom Urlaub.
+ * Eine Abfrage mehr, aber nur einmal je gebündeltem Pack-Burst.
+ */
+export async function processIntegrationDebounced(
+  db: D1Database,
+  vacationId: string,
+  packedDelta: number
+): Promise<void> {
+  const vacation = await getVacationAlleTeams(db, vacationId)
+  if (!vacation?.mandant_id) return
+  await processIntegrationEventsForVacation(db, vacation.mandant_id, vacationId, { packedDelta })
 }
 
 export async function processIntegrationCron(db: D1Database): Promise<number> {
@@ -270,14 +289,17 @@ export async function processIntegrationCron(db: D1Database): Promise<number> {
     const end = normalizeCalendarDate(v.enddatum)
     if (end < cutoff) continue
 
-    await processIntegrationEventsForVacation(db, v.id, { cronMode: true })
+    if (!v.mandant_id) continue
+    await processIntegrationEventsForVacation(db, v.mandant_id, v.id, { cronMode: true })
     processed += 1
   }
   return processed
 }
 
+/** `mandantId`: Team des Urlaubs (aus der Route, `tenant.id`) */
 export async function notifyIntegrationChange(
   env: CloudflareEnv,
+  mandantId: string,
   vacationId: string,
   options: NotifyIntegrationOptions = {}
 ): Promise<void> {
@@ -288,7 +310,7 @@ export async function notifyIntegrationChange(
     const db = await getDB(env)
 
     // Früher Abbruch ohne Webhooks (auch vor Debounce-Schedule)
-    const webhooks = await getEnabledIntegrationWebhooks(db)
+    const webhooks = await getEnabledIntegrationWebhooks(db, mandantId)
     if (webhooks.length === 0) return
 
     // Toggle-Deltas: im DO bündeln (10 s Ruhe / max. 30 s)
@@ -299,7 +321,7 @@ export async function notifyIntegrationChange(
         options.packedDelta
       )
       if (!scheduled) {
-        await processIntegrationEventsForVacation(db, vacationId, {
+        await processIntegrationEventsForVacation(db, mandantId, vacationId, {
           packedDelta: options.packedDelta,
           skipWebhookCheck: true,
         })
@@ -309,7 +331,7 @@ export async function notifyIntegrationChange(
 
     // Strukturänderung: Pending verwerfen, sofort Full-Recount
     await clearIntegrationDebounce(env, vacationId)
-    await processIntegrationEventsForVacation(db, vacationId, {
+    await processIntegrationEventsForVacation(db, mandantId, vacationId, {
       skipWebhookCheck: true,
     })
   } catch (err) {

@@ -32,8 +32,8 @@ function requestOrigin(request: NextRequest): string {
 
 /** Aktiven Kalender-Token laden bzw. automatisch anlegen. */
 export const GET = withAuth(
-  async ({ request, db }) => {
-    const ensured = await ensureCalendarIntegrationToken(db)
+  async ({ request, db, tenant }) => {
+    const ensured = await ensureCalendarIntegrationToken(db, tenant.id)
     if (!ensured) {
       return NextResponse.json(
         { error: 'Kalender-Token konnte nicht erstellt werden' },
@@ -56,8 +56,8 @@ export const GET = withAuth(
 
 /** Kalender-Token rotieren (widerruft den bisherigen). */
 export const POST = withAuth(
-  async ({ request, db }) => {
-    const rotated = await rotateCalendarIntegrationToken(db)
+  async ({ request, db, tenant }) => {
+    const rotated = await rotateCalendarIntegrationToken(db, tenant.id)
     if (!rotated) {
       return NextResponse.json(
         { error: 'Kalender-Token konnte nicht erneuert werden' },

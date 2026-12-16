@@ -95,6 +95,7 @@ function randomTokenSuffix(): string {
 
 export async function createIntegrationToken(
   db: D1Database,
+  mandantId: string,
   name: string,
   purpose: IntegrationTokenPurpose = 'api'
 ): Promise<{ id: string; token: string; prefix: string } | null> {
@@ -106,10 +107,10 @@ export async function createIntegrationToken(
   try {
     await db
       .prepare(
-        `INSERT INTO integration_tokens (id, name, token_hash, token_prefix, purpose)
-         VALUES (?, ?, ?, ?, ?)`
+        `INSERT INTO integration_tokens (id, name, token_hash, token_prefix, purpose, mandant_id)
+         VALUES (?, ?, ?, ?, ?, ?)`
       )
-      .bind(id, name.trim(), token_hash, prefix, purpose)
+      .bind(id, name.trim(), token_hash, prefix, purpose, mandantId)
       .run()
     return { id, token, prefix }
   } catch (e) {
@@ -119,7 +120,8 @@ export async function createIntegrationToken(
 }
 
 export async function listIntegrationTokens(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<
   Array<{
     id: string
@@ -135,9 +137,10 @@ export async function listIntegrationTokens(
     .prepare(
       `SELECT id, name, token_prefix, created_at, last_used_at, revoked_at
        FROM integration_tokens
-       WHERE COALESCE(purpose, 'api') = 'api'
+       WHERE COALESCE(purpose, 'api') = 'api' AND mandant_id = ?
        ORDER BY created_at DESC`
     )
+    .bind(mandantId)
     .all<{
       id: string
       name: string
@@ -151,6 +154,7 @@ export async function listIntegrationTokens(
 
 export async function revokeIntegrationToken(
   db: D1Database,
+  mandantId: string,
   id: string,
   options?: { allowCalendar?: boolean }
 ): Promise<boolean> {
@@ -160,26 +164,33 @@ export async function revokeIntegrationToken(
   const r = await db
     .prepare(
       `UPDATE integration_tokens SET revoked_at = datetime('now')
-       WHERE id = ? AND revoked_at IS NULL${purposeFilter}`
+       WHERE id = ? AND mandant_id = ? AND revoked_at IS NULL${purposeFilter}`
     )
-    .bind(id)
+    .bind(id, mandantId)
     .run()
   return (r.meta.changes ?? 0) > 0
 }
 
+/**
+ * Token über alle Teams anhand des Hashs suchen – der Token selbst bestimmt das Team
+ * (`mandant_id` der Zeile), dessen Daten er lesen darf (#403).
+ */
 export async function findIntegrationTokenByBearer(
   db: D1Database,
   bearerToken: string
 ): Promise<IntegrationTokenRow | null> {
   const hash = await sha256Hex(bearerToken)
   const row = await db
-    .prepare(`SELECT * FROM integration_tokens WHERE token_hash = ? AND revoked_at IS NULL LIMIT 1`)
+    .prepare(
+      `SELECT id, name, token_hash, token_prefix, purpose, created_at, last_used_at, revoked_at, mandant_id
+       FROM integration_tokens WHERE token_hash = ? AND revoked_at IS NULL LIMIT 1`
+    )
     .bind(hash)
     .first<IntegrationTokenRow & { purpose?: string | null }>()
   if (!row) return null
   await db
-    .prepare(`UPDATE integration_tokens SET last_used_at = datetime('now') WHERE id = ?`)
-    .bind(row.id)
+    .prepare(`UPDATE integration_tokens SET last_used_at = datetime('now') WHERE id = ? AND mandant_id = ?`)
+    .bind(row.id, row.mandant_id)
     .run()
   return { ...row, purpose: normalizeTokenPurpose(row.purpose) }
 }
@@ -190,15 +201,16 @@ type CalendarTokenState = {
   revoked_at: string | null
 }
 
-async function readCalendarTokenState(db: D1Database): Promise<CalendarTokenState | null> {
+async function readCalendarTokenState(db: D1Database, mandantId: string): Promise<CalendarTokenState | null> {
   try {
     const row = await db
       .prepare(
         `SELECT c.token_id, c.token_value, t.revoked_at
          FROM integration_calendar_token c
-         LEFT JOIN integration_tokens t ON t.id = c.token_id
-         WHERE c.id = 1`
+         LEFT JOIN integration_tokens t ON t.id = c.token_id AND t.mandant_id = c.mandant_id
+         WHERE c.mandant_id = ?`
       )
+      .bind(mandantId)
       .first<CalendarTokenState>()
     return row ?? null
   } catch (e) {
@@ -209,38 +221,40 @@ async function readCalendarTokenState(db: D1Database): Promise<CalendarTokenStat
 
 async function upsertCalendarTokenValue(
   db: D1Database,
+  mandantId: string,
   tokenId: string,
   tokenValue: string
 ): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO integration_calendar_token (id, token_id, token_value, updated_at)
-       VALUES (1, ?, ?, datetime('now'))
-       ON CONFLICT(id) DO UPDATE SET
+      `INSERT INTO integration_calendar_token (mandant_id, token_id, token_value, updated_at)
+       VALUES (?, ?, ?, datetime('now'))
+       ON CONFLICT(mandant_id) DO UPDATE SET
          token_id = excluded.token_id,
          token_value = excluded.token_value,
          updated_at = excluded.updated_at`
     )
-    .bind(tokenId, tokenValue)
+    .bind(mandantId, tokenId, tokenValue)
     .run()
 }
 
-/** Stellt sicher, dass ein aktiver Kalender-Token existiert; Klartext für Abo-URLs. */
+/** Stellt sicher, dass das Team einen aktiven Kalender-Token hat; Klartext für Abo-URLs. */
 export async function ensureCalendarIntegrationToken(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<{ token: string; tokenId: string; created: boolean } | null> {
-  const existing = await readCalendarTokenState(db)
+  const existing = await readCalendarTokenState(db, mandantId)
   if (existing?.token_value && !existing.revoked_at) {
     return { token: existing.token_value, tokenId: existing.token_id, created: false }
   }
 
-  const created = await createIntegrationToken(db, CALENDAR_TOKEN_NAME, 'calendar')
+  const created = await createIntegrationToken(db, mandantId, CALENDAR_TOKEN_NAME, 'calendar')
   if (!created) return null
   try {
-    await upsertCalendarTokenValue(db, created.id, created.token)
+    await upsertCalendarTokenValue(db, mandantId, created.id, created.token)
   } catch (e) {
     console.error('ensureCalendarIntegrationToken store failed:', e)
-    await revokeIntegrationToken(db, created.id, { allowCalendar: true })
+    await revokeIntegrationToken(db, mandantId, created.id, { allowCalendar: true })
     return null
   }
   return { token: created.token, tokenId: created.id, created: true }
@@ -248,19 +262,20 @@ export async function ensureCalendarIntegrationToken(
 
 /** Alten Kalender-Token widerrufen und neuen erzeugen (bricht bestehende Abos). */
 export async function rotateCalendarIntegrationToken(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<{ token: string; tokenId: string } | null> {
-  const existing = await readCalendarTokenState(db)
+  const existing = await readCalendarTokenState(db, mandantId)
   if (existing?.token_id) {
-    await revokeIntegrationToken(db, existing.token_id, { allowCalendar: true })
+    await revokeIntegrationToken(db, mandantId, existing.token_id, { allowCalendar: true })
   }
-  const created = await createIntegrationToken(db, CALENDAR_TOKEN_NAME, 'calendar')
+  const created = await createIntegrationToken(db, mandantId, CALENDAR_TOKEN_NAME, 'calendar')
   if (!created) return null
   try {
-    await upsertCalendarTokenValue(db, created.id, created.token)
+    await upsertCalendarTokenValue(db, mandantId, created.id, created.token)
   } catch (e) {
     console.error('rotateCalendarIntegrationToken store failed:', e)
-    await revokeIntegrationToken(db, created.id, { allowCalendar: true })
+    await revokeIntegrationToken(db, mandantId, created.id, { allowCalendar: true })
     return null
   }
   return { token: created.token, tokenId: created.id }
@@ -280,6 +295,7 @@ export function parseEnabledEvents(raw: string): IntegrationEventType[] {
 
 export async function createIntegrationWebhook(
   db: D1Database,
+  mandantId: string,
   input: { name: string; url: string; signing_secret: string; enabled_events?: IntegrationEventType[] }
 ): Promise<{ id: string; signing_secret: string } | null> {
   const id = crypto.randomUUID()
@@ -287,10 +303,10 @@ export async function createIntegrationWebhook(
   try {
     await db
       .prepare(
-        `INSERT INTO integration_webhooks (id, name, url, signing_secret, enabled_events, enabled)
-         VALUES (?, ?, ?, ?, ?, 1)`
+        `INSERT INTO integration_webhooks (id, name, url, signing_secret, enabled_events, enabled, mandant_id)
+         VALUES (?, ?, ?, ?, ?, 1, ?)`
       )
-      .bind(id, input.name.trim(), input.url.trim(), input.signing_secret, events)
+      .bind(id, input.name.trim(), input.url.trim(), input.signing_secret, events, mandantId)
       .run()
     return { id, signing_secret: input.signing_secret }
   } catch (e) {
@@ -308,11 +324,16 @@ export type IntegrationWebhookPublic = {
   created_at: string
 }
 
-export async function listIntegrationWebhooks(db: D1Database): Promise<IntegrationWebhookPublic[]> {
+export async function listIntegrationWebhooks(
+  db: D1Database,
+  mandantId: string
+): Promise<IntegrationWebhookPublic[]> {
   const result = await db
     .prepare(
-      `SELECT id, name, url, enabled_events, enabled, created_at FROM integration_webhooks ORDER BY created_at DESC`
+      `SELECT id, name, url, enabled_events, enabled, created_at FROM integration_webhooks
+       WHERE mandant_id = ? ORDER BY created_at DESC`
     )
+    .bind(mandantId)
     .all<Omit<IntegrationWebhookPublic, 'enabled_events' | 'enabled'> & { enabled_events: string; enabled: number }>()
   return (result.results ?? []).map((r) => ({
     id: r.id,
@@ -324,11 +345,14 @@ export async function listIntegrationWebhooks(db: D1Database): Promise<Integrati
   }))
 }
 
+/** Aktive Webhooks des Teams – Ereignisse eines Teams gehen nur an dessen Webhooks (#403) */
 export async function getEnabledIntegrationWebhooks(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<Array<IntegrationWebhookRow & { parsed_events: IntegrationEventType[] }>> {
   const result = await db
-    .prepare(`SELECT * FROM integration_webhooks WHERE enabled = 1`)
+    .prepare(`SELECT * FROM integration_webhooks WHERE enabled = 1 AND mandant_id = ?`)
+    .bind(mandantId)
     .all<IntegrationWebhookRow>()
   return (result.results ?? []).map((row) => ({
     ...row,
@@ -336,13 +360,17 @@ export async function getEnabledIntegrationWebhooks(
   }))
 }
 
-export async function deleteIntegrationWebhook(db: D1Database, id: string): Promise<boolean> {
-  const r = await db.prepare(`DELETE FROM integration_webhooks WHERE id = ?`).bind(id).run()
+export async function deleteIntegrationWebhook(db: D1Database, mandantId: string, id: string): Promise<boolean> {
+  const r = await db
+    .prepare(`DELETE FROM integration_webhooks WHERE id = ? AND mandant_id = ?`)
+    .bind(id, mandantId)
+    .run()
   return (r.meta.changes ?? 0) > 0
 }
 
 export async function updateIntegrationWebhook(
   db: D1Database,
+  mandantId: string,
   id: string,
   updates: { name?: string; url?: string; enabled?: boolean; enabled_events?: IntegrationEventType[] }
 ): Promise<boolean> {
@@ -365,9 +393,9 @@ export async function updateIntegrationWebhook(
     binds.push(JSON.stringify(updates.enabled_events))
   }
   if (sets.length === 0) return false
-  binds.push(id)
+  binds.push(id, mandantId)
   const r = await db
-    .prepare(`UPDATE integration_webhooks SET ${sets.join(', ')} WHERE id = ?`)
+    .prepare(`UPDATE integration_webhooks SET ${sets.join(', ')} WHERE id = ? AND mandant_id = ?`)
     .bind(...binds)
     .run()
   return (r.meta.changes ?? 0) > 0
@@ -375,11 +403,12 @@ export async function updateIntegrationWebhook(
 
 export async function getIntegrationVacationState(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<IntegrationVacationStateRow | null> {
   const row = await db
-    .prepare(`SELECT * FROM integration_vacation_state WHERE vacation_id = ?`)
-    .bind(vacationId)
+    .prepare(`SELECT * FROM integration_vacation_state WHERE vacation_id = ? AND mandant_id = ?`)
+    .bind(vacationId, mandantId)
     .first<IntegrationVacationStateRow & { packed?: number | null; total?: number | null }>()
   if (!row) return null
   return {
@@ -389,8 +418,10 @@ export async function getIntegrationVacationState(
   }
 }
 
+/** Zustand anlegen/aktualisieren; das Team erbt die Zeile vom Urlaub (fremder Urlaub: nichts) */
 export async function upsertIntegrationVacationState(
   db: D1Database,
+  mandantId: string,
   state: Omit<IntegrationVacationStateRow, 'updated_at'>
 ): Promise<void> {
   await db
@@ -398,9 +429,12 @@ export async function upsertIntegrationVacationState(
       `INSERT INTO integration_vacation_state (
         vacation_id, percent, complete, phase, last_progress_event_percent,
         departure_approaching_sent, departure_day_sent, trip_started_sent, trip_ended_sent,
-        packed, total, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        packed, total, updated_at, mandant_id
+      )
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, datetime('now'), u.mandant_id
+      FROM urlaube u WHERE u.id = ?1 AND u.mandant_id = ?12
       ON CONFLICT(vacation_id) DO UPDATE SET
+        mandant_id = excluded.mandant_id,
         percent = excluded.percent,
         complete = excluded.complete,
         phase = excluded.phase,
@@ -424,7 +458,8 @@ export async function upsertIntegrationVacationState(
       state.trip_started_sent,
       state.trip_ended_sent,
       state.packed,
-      state.total
+      state.total,
+      mandantId
     )
     .run()
 }
@@ -435,11 +470,12 @@ export async function upsertIntegrationVacationState(
  */
 export async function applyIntegrationPackingDelta(
   db: D1Database,
+  mandantId: string,
   vacationId: string,
   packedDelta: number
 ): Promise<IntegrationVacationStateRow | null> {
   if (packedDelta === 0) {
-    return getIntegrationVacationState(db, vacationId)
+    return getIntegrationVacationState(db, mandantId, vacationId)
   }
 
   const result = await db
@@ -457,10 +493,10 @@ export async function applyIntegrationPackingDelta(
            ELSE 0
          END,
          updated_at = datetime('now')
-       WHERE vacation_id = ? AND total IS NOT NULL AND total > 0
+       WHERE vacation_id = ? AND mandant_id = ? AND total IS NOT NULL AND total > 0
        RETURNING *`
     )
-    .bind(packedDelta, packedDelta, packedDelta, vacationId)
+    .bind(packedDelta, packedDelta, packedDelta, vacationId, mandantId)
     .first<IntegrationVacationStateRow>()
 
   return result ?? null
@@ -468,6 +504,7 @@ export async function applyIntegrationPackingDelta(
 
 export async function logWebhookDelivery(
   db: D1Database,
+  mandantId: string,
   entry: {
     id: string
     webhook_id: string
@@ -482,8 +519,8 @@ export async function logWebhookDelivery(
   await db
     .prepare(
       `INSERT INTO integration_webhook_deliveries
-       (id, webhook_id, event_type, event_id, vacation_id, http_status, success, error_message)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+       (id, webhook_id, event_type, event_id, vacation_id, http_status, success, error_message, mandant_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       entry.id,
@@ -493,7 +530,8 @@ export async function logWebhookDelivery(
       entry.vacation_id,
       entry.http_status,
       entry.success ? 1 : 0,
-      entry.error_message
+      entry.error_message,
+      mandantId
     )
     .run()
 }

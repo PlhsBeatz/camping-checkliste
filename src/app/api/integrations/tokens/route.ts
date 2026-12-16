@@ -12,21 +12,21 @@ const tokenSchema = z.object({ name: zText(100).nullish().transform(legacyNull) 
 const idQuery = z.object({ id: zOptId.optional() })
 
 export const GET = withAuth(
-  async ({ db }) => {
-    const tokens = await listIntegrationTokens(db)
+  async ({ db, tenant }) => {
+    const tokens = await listIntegrationTokens(db, tenant.id)
     return NextResponse.json({ success: true, data: tokens })
   },
   { route: 'GET /api/integrations/tokens', permission: requireManageIntegrations }
 )
 
 export const POST = withAuth(
-  async ({ db, body }) => {
+  async ({ db, body, tenant }) => {
     const name = body.name?.trim()
     if (!name) {
       return NextResponse.json({ error: 'name ist erforderlich' }, { status: 400 })
     }
 
-    const created = await createIntegrationToken(db, name)
+    const created = await createIntegrationToken(db, tenant.id, name)
     if (!created) {
       return NextResponse.json({ error: 'Token konnte nicht erstellt werden' }, { status: 500 })
     }
@@ -48,13 +48,13 @@ export const POST = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query }) => {
+  async ({ db, query, tenant }) => {
     const id = query.id ?? null
     if (!id) {
       return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
     }
 
-    const ok = await revokeIntegrationToken(db, id)
+    const ok = await revokeIntegrationToken(db, tenant.id, id)
     if (!ok) {
       return NextResponse.json({ error: 'Token nicht gefunden oder bereits widerrufen' }, { status: 404 })
     }

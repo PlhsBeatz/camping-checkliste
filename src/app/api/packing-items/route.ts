@@ -142,7 +142,7 @@ export const POST = withAuth(
 
     const cfEnv = await cloudflareEnv()
     await notifyPackingSyncChange(cfEnv, vacationId)
-    await notifyIntegrationChange(cfEnv, vacationId)
+    await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
 
     return NextResponse.json({ success: true }, { status: 201 })
   },
@@ -310,13 +310,13 @@ export const PUT = withAuth(
           ],
         })
         if (!useVorgemerkt) {
-          await notifyIntegrationChange(cfEnv, vacationId, {
+          await notifyIntegrationChange(cfEnv, tenant.id, vacationId, {
             packedDelta: gepackt ? 1 : -1,
           })
         }
       } else {
         await notifyPackingSyncChange(cfEnv, vacationId)
-        await notifyIntegrationChange(cfEnv, vacationId)
+        await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
       }
     }
 
@@ -347,7 +347,7 @@ export const DELETE = withAuth(
     if (vacationId) {
       const cfEnv = await cloudflareEnv()
       await notifyPackingSyncChange(cfEnv, vacationId)
-      await notifyIntegrationChange(cfEnv, vacationId)
+      await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
     }
 
     return NextResponse.json({ success: true })
