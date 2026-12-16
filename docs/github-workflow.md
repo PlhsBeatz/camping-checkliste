@@ -163,7 +163,7 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 
 | Wo | Was |
 |----|-----|
-| PR-Check **Release-Prüfung** | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
+| PR-Check **Release-Prüfung** (eigener Workflow `release-check.yml`, läuft auch bei Milestone/„Closes #…“) | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
 | Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, danach Tag + Release + Milestone schließen. |
 | Issue **🚀 Nicht veröffentlichte Änderungen** | Automatisch nach jedem Merge: Liste der unveröffentlichten PRs, Milestone-Fortschritt, Hinweis „Release X bereit“. Schließt sich nach dem Release. |
 | Workflow **Deploy Staging** | PR mit Label `staging` (oder Run workflow) → Build, Migrationen und Deploy auf die Staging-Umgebung, URL als PR-Kommentar. Siehe [staging.md](staging.md). |
@@ -174,7 +174,7 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 
 ### Einmalig einrichten
 
-1. Branch-Schutz für `main` (Settings → Branches → Add rule): *Require a pull request* + *Require status checks*: `CI / Checks` und `CI / Release-Prüfung`.
+1. Branch-Schutz für `main` (Settings → Branches → Add rule): *Require a pull request* + *Require status checks*: `CI / Checks`, `CI / E2E-Smoke` und `Release-Prüfung / Release-Prüfung`.
 2. Milestones für die nächsten Versionen anlegen und Issues zuordnen.
 3. Project-Board auf *Group by: Milestone* stellen.
 
