@@ -6,12 +6,11 @@
 import { trackApiNutzung, type GoogleSku } from '@/lib/db/api-nutzung'
 
 /**
- * `mandantId`: Team, dem der Aufruf zugerechnet wird (#403); `null` nur für Aufrufe ohne Team,
- * mit Begründung am Aufrufer.
+ * `mandantId`: Team, dem der Aufruf zugerechnet wird (#403).
  */
 export function googleFetch(
   sku: GoogleSku,
-  mandantId: string | null,
+  mandantId: string,
   input: string | URL,
   init?: RequestInit
 ): Promise<Response> {

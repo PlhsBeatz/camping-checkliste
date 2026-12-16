@@ -39,11 +39,8 @@ export type ChatJsonInput = {
   apiKey: string
   /** Funktion für die Nutzungsmessung (#352) */
   modul: OpenRouterModul
-  /**
-   * Team, dem der Aufruf zugerechnet wird (#403). `null` nur für Aufrufe ohne Team
-   * (z. B. XOR-Bestätigung der noch teamübergreifenden Packmuster) – mit Begründung am Aufrufer.
-   */
-  mandantId: string | null
+  /** Team, dem der Aufruf zugerechnet wird (#403) */
+  mandantId: string
   system: string
   user: string | OpenRouterContentPart[]
   model?: string

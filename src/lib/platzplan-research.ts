@@ -956,11 +956,15 @@ export async function researchDraftGaps(
   return out
 }
 
-async function recordPlatzplanResearchMiss(db: D1Database, campingplatzId: string): Promise<void> {
+async function recordPlatzplanResearchMiss(
+  db: D1Database,
+  mandantId: string,
+  campingplatzId: string
+): Promise<void> {
   const fingerprint = `place_gap:${campingplatzId}:platzplan`
   const existing = await db
-    .prepare(`SELECT id FROM smart_vorschlaege WHERE kind = 'place_gap' AND fingerprint = ?`)
-    .bind(fingerprint)
+    .prepare(`SELECT id FROM smart_vorschlaege WHERE kind = 'place_gap' AND fingerprint = ? AND mandant_id = ?`)
+    .bind(fingerprint, mandantId)
     .first<{ id: string }>()
   if (existing?.id) {
     await db
@@ -969,17 +973,17 @@ async function recordPlatzplanResearchMiss(db: D1Database, campingplatzId: strin
          SET status = 'dismissed',
              begruendung = ?,
              updated_at = datetime('now')
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
-      .bind('Kein Platzplan gefunden – nicht in der Inbox.', existing.id)
+      .bind('Kein Platzplan gefunden – nicht in der Inbox.', existing.id, mandantId)
       .run()
     return
   }
   await db
     .prepare(
       `INSERT INTO smart_vorschlaege
-       (id, kind, status, titel, begruendung, payload_json, kontext_typ, kontext_id, quelle, fingerprint)
-       VALUES (?, 'place_gap', 'dismissed', ?, ?, ?, 'campingplatz', ?, 'regel', ?)`
+       (id, kind, status, titel, begruendung, payload_json, kontext_typ, kontext_id, quelle, fingerprint, mandant_id)
+       VALUES (?, 'place_gap', 'dismissed', ?, ?, ?, 'campingplatz', ?, 'regel', ?, ?)`
     )
     .bind(
       crypto.randomUUID(),
@@ -987,19 +991,20 @@ async function recordPlatzplanResearchMiss(db: D1Database, campingplatzId: strin
       'Kein Platzplan gefunden – nicht in der Inbox.',
       JSON.stringify({ campingplatz_id: campingplatzId }),
       campingplatzId,
-      fingerprint
+      fingerprint,
+      mandantId
     )
     .run()
 }
 
-async function dismissPlaceGap(db: D1Database, campingplatzId: string): Promise<void> {
+async function dismissPlaceGap(db: D1Database, mandantId: string, campingplatzId: string): Promise<void> {
   await db
     .prepare(
       `UPDATE smart_vorschlaege
        SET status = 'dismissed', updated_at = datetime('now')
-       WHERE kind = 'place_gap' AND kontext_id = ?`
+       WHERE kind = 'place_gap' AND kontext_id = ? AND mandant_id = ?`
     )
-    .bind(campingplatzId)
+    .bind(campingplatzId, mandantId)
     .run()
 }
 
@@ -1021,7 +1026,7 @@ export async function listCampingplaetzeForPlatzplanResearchAlleTeams(
            AND (c.platzplan_url_vorlage IS NULL OR TRIM(c.platzplan_url_vorlage) = '')
            AND NOT EXISTS (
              SELECT 1 FROM smart_vorschlaege s
-             WHERE s.kontext_id = c.id
+             WHERE s.kontext_id = c.id AND s.mandant_id = c.mandant_id
                AND s.kind = 'platzplan'
                AND s.status IN ('pending', 'snoozed', 'accepted')
            )
@@ -1036,7 +1041,7 @@ export async function listCampingplaetzeForPlatzplanResearchAlleTeams(
             WHERE uc.campingplatz_id = c.id AND uc.mandant_id = c.mandant_id AND u.enddatum >= ?),
            COALESCE(
              (SELECT MAX(s.updated_at) FROM smart_vorschlaege s
-              WHERE s.kontext_id = c.id AND s.kind IN ('platzplan', 'place_gap')),
+              WHERE s.kontext_id = c.id AND s.mandant_id = c.mandant_id AND s.kind IN ('platzplan', 'place_gap')),
              '1970-01-01'
            )
          LIMIT ${cap}`
@@ -1081,12 +1086,12 @@ export async function researchPlatzplanForCampingplatz(
   )
 
   if (!picked) {
-    await recordPlatzplanResearchMiss(db, cp.id)
+    await recordPlatzplanResearchMiss(db, mandantId, cp.id)
     return { suggestionId: null, candidates, pickedUrl: null }
   }
 
-  await dismissPlaceGap(db, cp.id)
-  const suggestion = await upsertSmartSuggestion(db, {
+  await dismissPlaceGap(db, mandantId, cp.id)
+  const suggestion = await upsertSmartSuggestion(db, mandantId, {
     kind: 'platzplan',
     fingerprint: `platzplan:${cp.id}`,
     titel: `Platzplan für ${cp.name}`,

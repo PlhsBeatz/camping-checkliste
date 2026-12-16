@@ -332,7 +332,7 @@ export async function loadAttentionFeedInput(
       ? getOptimierungen(db, opts.mandantId, undefined, { relations: false })
       : Promise.resolve([]),
     getRestzahlungAttentionStays(db, opts.mandantId),
-    listSmartSuggestions(db, { status: 'open', limit: 8 }),
+    listSmartSuggestions(db, opts.mandantId, { status: 'open', limit: 8 }),
   ])
 
   const homeCoords = user ? parseGeoPoint(user.heimat_lat, user.heimat_lng) : null

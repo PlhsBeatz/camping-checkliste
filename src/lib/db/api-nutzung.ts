@@ -1,8 +1,8 @@
 /**
  * Nutzung kostenpflichtiger externer APIs (#352): Google (Maps/Places/Routen) und OpenRouter.
  * Eine Zeile je Team/Anbieter/Modul/Monat, je Aufruf ein UPSERT – Grundlage für Kontingente je Team.
- * `mandant_id` NULL = Aufruf ohne Team (z. B. teamübergreifende Packmuster); diese Zeilen sieht
- * kein Team, sondern später die Betreiber-Ansicht (#403).
+ * Jeder Aufruf gehört zu einem Team (#403); NULL-Zeilen kann es nur aus der Zeit davor geben,
+ * sie sieht kein Team (später die Betreiber-Ansicht).
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
@@ -37,8 +37,8 @@ export interface ApiNutzungEintrag {
   tokensAus?: number
   /** Kosten in Millionstel US-Dollar */
   kostenMikroUsd?: number
-  /** Team, dem der Aufruf zugerechnet wird; `null` nur für Aufrufe ohne Team */
-  mandantId: string | null
+  /** Team, dem der Aufruf zugerechnet wird */
+  mandantId: string
 }
 
 export interface ApiNutzungZeile {

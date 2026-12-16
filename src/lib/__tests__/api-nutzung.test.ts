@@ -44,14 +44,17 @@ describe('API-Nutzung (#352)', () => {
 })
 
 describe('API-Nutzung je Team (#403)', () => {
-  it('zählt je Team getrennt; ein Team sieht nur seine Nutzung, Aufrufe ohne Team keiner', async () => {
-    const db = asD1(schemaDb())
+  it('zählt je Team getrennt; ein Team sieht nur seine Nutzung, Altzeilen ohne Team keiner', async () => {
+    const raw = schemaDb()
+    const db = asD1(raw)
     const monat = apiNutzungMonat()
     await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: A }, monat)
     await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: A }, monat)
     await recordApiNutzung(db, { anbieter: 'google', modul: 'directions', mandantId: 'team-b' }, monat)
-    await recordApiNutzung(db, { anbieter: 'openrouter', modul: 'xor_bestaetigung', mandantId: null, kostenMikroUsd: 9 }, monat)
-    await recordApiNutzung(db, { anbieter: 'openrouter', modul: 'xor_bestaetigung', mandantId: null, kostenMikroUsd: 1 }, monat)
+    raw.exec(
+      `INSERT INTO api_nutzung (mandant_id, anbieter, modul, monat, aufrufe, kosten_mikro_usd)
+       VALUES (NULL, 'openrouter', 'xor_bestaetigung', '${monat}', 2, 10)`
+    )
 
     expect(await listApiNutzung(db, A)).toEqual([
       { monat, anbieter: 'google', modul: 'directions', aufrufe: 2, tokens_ein: 0, tokens_aus: 0, kosten_mikro_usd: 0 },

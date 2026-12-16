@@ -78,7 +78,7 @@ const xorRow = (related: boolean): Row => ({
 describe("countOpenSmartSuggestions", () => {
   it("liest in der XOR-Abfrage nur Spalten, die es im Schema gibt", async () => {
     const { db, prepare } = mockDb(0, []);
-    await countOpenSmartSuggestions(db);
+    await countOpenSmartSuggestions(db, "team-a");
     const xorSql = prepare.mock.calls
       .map(([sql]) => sql)
       .find((sql) => sql.includes("kind = 'xor_candidate'"));
@@ -87,7 +87,7 @@ describe("countOpenSmartSuggestions", () => {
 
   it("zählt offene Vorschläge plus inhaltlich passende XOR-Kandidaten", async () => {
     const { db } = mockDb(3, [xorRow(true), xorRow(false), xorRow(true)]);
-    expect(await countOpenSmartSuggestions(db)).toBe(5);
+    expect(await countOpenSmartSuggestions(db, "team-a")).toBe(5);
   });
 
   it("verwirft XOR-Kandidaten ohne inhaltlichen Bezug und übersteht kaputtes JSON", async () => {
@@ -95,7 +95,7 @@ describe("countOpenSmartSuggestions", () => {
       { titel: "Irgendwas", payload_json: "{kaputt" },
       { titel: "Nix", payload_json: null },
     ]);
-    expect(await countOpenSmartSuggestions(db)).toBe(2);
+    expect(await countOpenSmartSuggestions(db, "team-a")).toBe(2);
   });
 
   it("liefert 0, wenn D1 den Batch abbricht", async () => {
@@ -106,7 +106,7 @@ describe("countOpenSmartSuggestions", () => {
       },
     } as unknown as D1Database;
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await countOpenSmartSuggestions(db)).toBe(0);
+    expect(await countOpenSmartSuggestions(db, "team-a")).toBe(0);
     spy.mockRestore();
   });
 });

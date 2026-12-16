@@ -21,7 +21,7 @@ import {
   type SmartSuggestionKind,
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const actionSchema = z.object({
@@ -111,12 +111,12 @@ async function attachVacationTitles(
 export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     if (query.count === '1') {
-      const count = await countOpenSmartSuggestions(db)
+      const count = await countOpenSmartSuggestions(db, tenant.id)
       return NextResponse.json({ success: true, data: { count } })
     }
     const id = query.id?.trim()
     if (id) {
-      const one = await getSmartSuggestionById(db, id)
+      const one = await getSmartSuggestionById(db, tenant.id, id)
       const visible = one ? await visibleFor(db, userContext, [one]) : []
       await attachVacationTitles(db, tenant.id, visible)
       return NextResponse.json({ success: true, data: visible })
@@ -125,7 +125,7 @@ export const GET = withAuth(
     const kind = kindRaw && isKind(kindRaw) ? kindRaw : undefined
     const kontextId = query.kontextId ?? undefined
     const status = query.status === 'all' ? undefined : 'open'
-    const items = await listSmartSuggestions(db, { status, kind, kontextId })
+    const items = await listSmartSuggestions(db, tenant.id, { status, kind, kontextId })
     const visible = await visibleFor(db, userContext, items)
     await attachVacationTitles(db, tenant.id, visible)
     return NextResponse.json({ success: true, data: visible })
@@ -138,10 +138,8 @@ export const POST = withAuth(
     if (!body.id || !body.action) {
       return NextResponse.json({ success: false, error: 'id und action erforderlich' }, { status: 400 })
     }
-    const suggestion = await getSmartSuggestionById(db, body.id)
-    if (!suggestion) {
-      return NextResponse.json({ success: false, error: 'Vorschlag nicht gefunden' }, { status: 404 })
-    }
+    const suggestion = await getSmartSuggestionById(db, tenant.id, body.id)
+    if (!suggestion) throw new ApiError(404, 'not_found', 'Vorschlag nicht gefunden')
     if (suggestionAdminOnly(suggestion.kind)) {
       const err = requireFaehigkeit(canManageSuggestions)(userContext)
       if (err) return err
@@ -157,7 +155,7 @@ export const POST = withAuth(
     }
 
     if (body.action === 'dismiss') {
-      const updated = await setSmartSuggestionStatus(db, suggestion.id, 'dismissed')
+      const updated = await setSmartSuggestionStatus(db, tenant.id, suggestion.id, 'dismissed')
       return NextResponse.json({ success: true, data: updated })
     }
     if (body.action === 'snooze') {
@@ -165,7 +163,7 @@ export const POST = withAuth(
       if (!isSnoozePresetDays(days) && days !== 7 && days !== 14 && days !== 30) {
         return NextResponse.json({ success: false, error: 'Ungültige Snooze-Dauer' }, { status: 400 })
       }
-      const updated = await snoozeSmartSuggestion(db, suggestion.id, days)
+      const updated = await snoozeSmartSuggestion(db, tenant.id, suggestion.id, days)
       return NextResponse.json({ success: true, data: updated })
     }
     if (body.action === 'accept') {
@@ -183,7 +181,7 @@ export const POST = withAuth(
           await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
         }
       }
-      const updated = await getSmartSuggestionById(db, suggestion.id)
+      const updated = await getSmartSuggestionById(db, tenant.id, suggestion.id)
       return NextResponse.json({ success: true, data: updated })
     }
     return NextResponse.json({ success: false, error: 'Unbekannte action' }, { status: 400 })

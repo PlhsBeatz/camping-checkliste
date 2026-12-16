@@ -80,6 +80,9 @@ const UMGESTELLTE_TABELLEN = new Set([
   'api_nutzung',
   // Buchungsimport (#403)
   'booking_import_pending',
+  // Smart-Vorschläge und Packmuster (#403)
+  'smart_vorschlaege',
+  'packing_pattern_snapshot',
   // Integrationen (#403)
   'integration_tokens',
   'integration_calendar_token',
@@ -172,7 +175,6 @@ const URLAUBE_ALLE_TEAMS_ERLAUBT: Record<string, string> = {
   'src/lib/db/vacations.ts': 'Definition',
   'src/lib/integration-events.ts': 'Cron und Durable Object kennen nur die Urlaubs-ID',
   'src/lib/verbrauch-endstand-push.ts': 'Cron über alle Teams; Empfänger je Team des Urlaubs',
-  'src/lib/packing-patterns.ts': 'Packmuster noch teamübergreifend – bis zum Packlisten-Modul (#403)',
 }
 
 describe('Urlaube über alle Teams nur in freigegebenen Dateien (#403)', () => {

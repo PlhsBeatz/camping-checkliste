@@ -1,5 +1,6 @@
 /**
  * Persistenz und Typen für smarte Vorschläge (Inbox + Heute-Hub).
+ * Je Team (#403): jede Funktion nimmt `mandantId`, der Fingerprint ist je Team eindeutig.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { addCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
@@ -94,13 +95,14 @@ export type UpsertSmartSuggestionInput = {
 /** Legt an oder aktualisiert, solange der Vorschlag noch pending/snoozed ist. */
 export async function upsertSmartSuggestion(
   db: D1Database,
+  mandantId: string,
   input: UpsertSmartSuggestionInput
 ): Promise<SmartSuggestion | null> {
   const existing = await db
     .prepare(
-      `SELECT * FROM smart_vorschlaege WHERE kind = ? AND fingerprint = ?`
+      `SELECT * FROM smart_vorschlaege WHERE kind = ? AND fingerprint = ? AND mandant_id = ?`
     )
-    .bind(input.kind, input.fingerprint)
+    .bind(input.kind, input.fingerprint, mandantId)
     .first<Record<string, unknown>>()
 
   if (existing) {
@@ -113,7 +115,7 @@ export async function upsertSmartSuggestion(
         `UPDATE smart_vorschlaege
          SET titel = ?, begruendung = ?, payload_json = ?, kontext_typ = ?, kontext_id = ?,
              quelle = ?, status = 'pending', snoozed_until = NULL, updated_at = datetime('now')
-         WHERE id = ?`
+         WHERE id = ? AND mandant_id = ?`
       )
       .bind(
         input.titel,
@@ -122,18 +124,19 @@ export async function upsertSmartSuggestion(
         input.kontext_typ ?? null,
         input.kontext_id ?? null,
         input.quelle ?? 'regel',
-        String(existing.id)
+        String(existing.id),
+        mandantId
       )
       .run()
-    return getSmartSuggestionById(db, String(existing.id))
+    return getSmartSuggestionById(db, mandantId, String(existing.id))
   }
 
   const id = crypto.randomUUID()
   await db
     .prepare(
       `INSERT INTO smart_vorschlaege
-       (id, kind, status, titel, begruendung, payload_json, kontext_typ, kontext_id, quelle, fingerprint)
-       VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`
+       (id, kind, status, titel, begruendung, payload_json, kontext_typ, kontext_id, quelle, fingerprint, mandant_id)
+       VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -144,19 +147,21 @@ export async function upsertSmartSuggestion(
       input.kontext_typ ?? null,
       input.kontext_id ?? null,
       input.quelle ?? 'regel',
-      input.fingerprint
+      input.fingerprint,
+      mandantId
     )
     .run()
-  return getSmartSuggestionById(db, id)
+  return getSmartSuggestionById(db, mandantId, id)
 }
 
 export async function getSmartSuggestionById(
   db: D1Database,
+  mandantId: string,
   id: string
 ): Promise<SmartSuggestion | null> {
   const row = await db
-    .prepare('SELECT * FROM smart_vorschlaege WHERE id = ?')
-    .bind(id)
+    .prepare('SELECT * FROM smart_vorschlaege WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
     .first<Record<string, unknown>>()
   return row ? mapRow(row) : null
 }
@@ -171,6 +176,7 @@ const PACKING_NEEDS_NONEMPTY_LIST = `NOT (
   AND NOT EXISTS (
     SELECT 1 FROM packlisten p
     WHERE p.urlaub_id = smart_vorschlaege.kontext_id
+      AND p.mandant_id = smart_vorschlaege.mandant_id
       AND (
         EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id AND pe.mandant_id = p.mandant_id)
         OR EXISTS (
@@ -183,6 +189,7 @@ const PACKING_NEEDS_NONEMPTY_LIST = `NOT (
 
 export async function listSmartSuggestions(
   db: D1Database,
+  mandantId: string,
   opts?: {
     status?: SmartSuggestionStatus | 'open'
     kind?: SmartSuggestionKind
@@ -192,7 +199,7 @@ export async function listSmartSuggestions(
 ): Promise<SmartSuggestion[]> {
   const today = todayInAppTimezone()
   const clauses: string[] = []
-  const binds: string[] = []
+  const binds: string[] = [mandantId]
 
   if (opts?.status === 'open') {
     clauses.push(
@@ -219,15 +226,12 @@ export async function listSmartSuggestions(
     clauses.push(PACKING_NEEDS_NONEMPTY_LIST)
   }
 
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
   const limit = Math.min(Math.max(opts?.limit ?? 50, 1), 100)
-  const sql = `SELECT * FROM smart_vorschlaege ${where} ORDER BY created_at DESC LIMIT ${limit}`
+  const sql = `SELECT * FROM smart_vorschlaege WHERE mandant_id = ?${clauses.map((c) => ` AND ${c}`).join('')}
+    ORDER BY created_at DESC LIMIT ${limit}`
 
   try {
-    const res =
-      binds.length > 0
-        ? await db.prepare(sql).bind(...binds).all<Record<string, unknown>>()
-        : await db.prepare(sql).all<Record<string, unknown>>()
+    const res = await db.prepare(sql).bind(...binds).all<Record<string, unknown>>()
     return (res.results || [])
       .map(mapRow)
       .filter((s): s is SmartSuggestion => s != null)
@@ -238,7 +242,7 @@ export async function listSmartSuggestions(
   }
 }
 
-export async function countOpenSmartSuggestions(db: D1Database): Promise<number> {
+export async function countOpenSmartSuggestions(db: D1Database, mandantId: string): Promise<number> {
   const today = todayInAppTimezone()
   const openSql = `(status = 'pending' OR (status = 'snoozed' AND (snoozed_until IS NULL OR snoozed_until <= ?)))`
   try {
@@ -246,16 +250,16 @@ export async function countOpenSmartSuggestions(db: D1Database): Promise<number>
       db
         .prepare(
           `SELECT COUNT(*) as n FROM smart_vorschlaege
-           WHERE ${openSql} AND kind != 'place_gap' AND kind != 'xor_candidate'
+           WHERE mandant_id = ? AND ${openSql} AND kind != 'place_gap' AND kind != 'xor_candidate'
              AND ${PACKING_NEEDS_NONEMPTY_LIST}`
         )
-        .bind(today),
+        .bind(mandantId, today),
       db
         .prepare(
           `SELECT payload_json, titel FROM smart_vorschlaege
-           WHERE ${openSql} AND kind = 'xor_candidate'`
+           WHERE mandant_id = ? AND ${openSql} AND kind = 'xor_candidate'`
         )
-        .bind(today),
+        .bind(mandantId, today),
     ])
     const n = Number((countRes?.results?.[0] as { n?: number } | undefined)?.n ?? 0)
     let xorOk = 0
@@ -278,6 +282,7 @@ export async function countOpenSmartSuggestions(db: D1Database): Promise<number>
 
 export async function setSmartSuggestionStatus(
   db: D1Database,
+  mandantId: string,
   id: string,
   status: SmartSuggestionStatus,
   snoozedUntil?: string | null
@@ -286,20 +291,21 @@ export async function setSmartSuggestionStatus(
     .prepare(
       `UPDATE smart_vorschlaege
        SET status = ?, snoozed_until = ?, updated_at = datetime('now')
-       WHERE id = ?`
+       WHERE id = ? AND mandant_id = ?`
     )
-    .bind(status, snoozedUntil ?? null, id)
+    .bind(status, snoozedUntil ?? null, id, mandantId)
     .run()
-  return getSmartSuggestionById(db, id)
+  return getSmartSuggestionById(db, mandantId, id)
 }
 
 export async function snoozeSmartSuggestion(
   db: D1Database,
+  mandantId: string,
   id: string,
   days: number
 ): Promise<SmartSuggestion | null> {
   const until = addCalendarDays(todayInAppTimezone(), days)
-  return setSmartSuggestionStatus(db, id, 'snoozed', until)
+  return setSmartSuggestionStatus(db, mandantId, id, 'snoozed', until)
 }
 
 export function suggestionHref(s: SmartSuggestion): string {

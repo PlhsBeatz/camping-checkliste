@@ -84,34 +84,27 @@ function mapItemRows(rows: ItemRow[] | undefined): Map<string, AlternativeItem[]
   return byGroup
 }
 
-/**
- * Alternativ-Gruppen gehören einem Team (#403). `mandantId = null` liest bewusst alle Teams
- * (nur `listAlternativeGroupsAlleTeams` für die teamübergreifenden Packmuster).
- */
+/** Alternativ-Gruppen gehören einem Team (#403) */
 const ITEMS_SQL = `SELECT i.gruppe_id, i.gegenstand_id, ag.was, i.option_index
            FROM ausruestung_alternativgruppe_items i
            JOIN ausruestungsgegenstaende ag ON ag.id = i.gegenstand_id AND ag.mandant_id = i.mandant_id`
 
 async function loadAlternativeItems(
   db: D1Database,
-  mandantId: string | null,
+  mandantId: string,
   gruppeId?: string
 ): Promise<Map<string, AlternativeItem[]>> {
-  const teamWhere = mandantId ? 'i.mandant_id = ?' : 'i.mandant_id IS NOT NULL'
-  const where = gruppeId ? ` WHERE ${teamWhere} AND i.gruppe_id = ?` : ` WHERE ${teamWhere}`
-  const binds = [...(mandantId ? [mandantId] : []), ...(gruppeId ? [gruppeId] : [])]
+  const where = gruppeId ? ' WHERE i.mandant_id = ? AND i.gruppe_id = ?' : ' WHERE i.mandant_id = ?'
+  const binds = gruppeId ? [mandantId, gruppeId] : [mandantId]
   const itemRes = await db.prepare(`${ITEMS_SQL}${where}`).bind(...binds).all<ItemRow>()
   return mapItemRows(itemRes.results)
 }
 
-async function listGroups(db: D1Database, mandantId: string | null): Promise<AlternativeGroup[]> {
+export async function listAlternativeGroups(db: D1Database, mandantId: string): Promise<AlternativeGroup[]> {
   try {
     const groups = await db
-      .prepare(
-        `SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen
-         WHERE ${mandantId ? 'mandant_id = ?' : 'mandant_id IS NOT NULL'}`
-      )
-      .bind(...(mandantId ? [mandantId] : []))
+      .prepare(`SELECT id, titel, genau_eines FROM ausruestung_alternativgruppen WHERE mandant_id = ?`)
+      .bind(mandantId)
       .all<GroupRow>()
     const byGroup = await loadAlternativeItems(db, mandantId)
     return (groups.results || []).map((g) => mapGroup(g, byGroup.get(g.id) ?? []))
@@ -119,15 +112,6 @@ async function listGroups(db: D1Database, mandantId: string | null): Promise<Alt
     console.error('listAlternativeGroups:', error)
     return []
   }
-}
-
-export async function listAlternativeGroups(db: D1Database, mandantId: string): Promise<AlternativeGroup[]> {
-  return listGroups(db, mandantId)
-}
-
-/** Alle Teams – nur für die teamübergreifenden Packmuster (#403, bis zum eigenen Schritt) */
-export async function listAlternativeGroupsAlleTeams(db: D1Database): Promise<AlternativeGroup[]> {
-  return listGroups(db, null)
 }
 
 export async function getAlternativeGroupById(
