@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   count: vi.fn(),
   list: vi.fn(),
   get: vi.fn(),
+  dismiss: vi.fn(),
 }))
 
 vi.mock('@/lib/api-auth', async (importOriginal) => {
@@ -19,7 +20,14 @@ vi.mock('@/lib/api-auth', async (importOriginal) => {
     ...actual,
     requireAuth: vi.fn(async () => ({
       session: { id: 'u1' },
-      userContext: { userId: 'u1', role: mocks.role, mitreisenderId: null, permissions: [] },
+      userContext: {
+        userId: 'u1',
+        role: mocks.role,
+        mitreisenderId: null,
+        permissions: [],
+        mandantId: 'mandant_bestand',
+        mandant: { id: 'mandant_bestand' },
+      },
     })),
   }
 })
@@ -34,7 +42,7 @@ vi.mock('@/lib/booking-db', () => ({
   getBookingImportPending: mocks.get,
   confirmBookingImport: vi.fn(),
   createBookingImportPending: vi.fn(),
-  dismissBookingImport: vi.fn(),
+  dismissBookingImport: mocks.dismiss,
 }))
 
 import { GET, POST } from '@/app/api/booking-import/route'
@@ -83,5 +91,31 @@ describe('/api/booking-import – Berechtigung (#418)', () => {
     const json = (await res.json()) as { data: { count: number; list: unknown[] } }
     expect(json.data.count).toBe(2)
     expect(json.data.list).toHaveLength(2)
+    // nur das aktive Team (#403)
+    expect(mocks.count).toHaveBeenCalledWith(expect.anything(), 'mandant_bestand')
+    expect(mocks.list).toHaveBeenCalledWith(expect.anything(), 'mandant_bestand')
+  })
+
+  it('GET?id= mit fremdem/unbekanntem Import → 404', async () => {
+    mocks.role = 'owner'
+    const res = await get('?id=p9')
+    expect(res.status).toBe(404)
+    expect(await res.json()).toMatchObject({ success: false, code: 'not_found' })
+    expect(mocks.get).toHaveBeenCalledWith(expect.anything(), 'mandant_bestand', 'p9')
+  })
+
+  it('dismiss mit fremdem/unbekanntem Import → 404', async () => {
+    mocks.role = 'owner'
+    mocks.dismiss.mockResolvedValue(false)
+    const res = await POST(
+      new NextRequest('https://x.test/api/booking-import', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'dismiss', pending_id: 'p9' }),
+      }),
+      ctx
+    )
+    expect(res.status).toBe(404)
+    expect(await res.json()).toMatchObject({ success: false, code: 'not_found' })
+    expect(mocks.dismiss).toHaveBeenCalledWith(expect.anything(), 'mandant_bestand', 'p9')
   })
 })

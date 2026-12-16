@@ -205,8 +205,16 @@ describe('Buchungsmail einem Aufenthalt zuordnen', () => {
     const cpB = await platz(B, 'Waldrand')
     const vA = await urlaub(A)
     const vB = await urlaub(B)
-    raw.exec(`INSERT INTO booking_import_pending (id, quelle, betreff) VALUES ('p1', 'gmail', 'Ihre Buchung')`)
+    raw.exec(
+      `INSERT INTO booking_import_pending (id, mandant_id, quelle, betreff) VALUES ('p1', '${B}', 'gmail', 'Ihre Buchung')`
+    )
     const basis = { pending_id: 'p1', booking: { buchungsstatus: 'gebucht' as const } }
+
+    // Import von Team B aus Team A heraus (#403)
+    expect(await confirmBookingImport(db, A, { ...basis, urlaub_id: vA, campingplatz_id: cpA })).toBeNull()
+
+
+
 
     // Urlaub von Team A aus Team B heraus, fremder Platz im eigenen Urlaub
     expect(await confirmBookingImport(db, B, { ...basis, urlaub_id: vA, campingplatz_id: cpA })).toBeNull()

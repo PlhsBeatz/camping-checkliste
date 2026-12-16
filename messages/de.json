@@ -220,7 +220,7 @@
   },
   "buchungsmailAbsender": {
     "title": "Buchungsmails: erlaubte Absender",
-    "description": "Mails an die Import-Adresse werden nur von diesen Absendern übernommen; alle anderen werden verworfen und protokolliert.",
+    "description": "Mails an die Import-Adresse werden nur von diesen Absendern übernommen und deinem Team zugeordnet. Mails anderer Absender werden verworfen und protokolliert, ebenso Mails, deren Absender auch bei einem anderen Team eingetragen ist.",
     "label": "Zusätzlich erlaubt (eine Angabe pro Zeile)",
     "placeholder": "buchung@campingplatz.de\n@campingplatz-anbieter.de\nich@gmail.com",
     "hint": "Volle Adresse oder @domain (gilt auch für Subdomains), z. B. ein weiteres Postfach oder ein Campingplatz, der direkt an die Import-Adresse schickt.",

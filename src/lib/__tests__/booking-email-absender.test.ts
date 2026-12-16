@@ -49,18 +49,20 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
   it('Konto-Adressen: nur Konten mit canImportBookingMail, normalisiert', async () => {
     const db = {
       prepare: () => ({
-        all: async () => ({
-          results: [
-            { email: 'Inhaber@Example.org', rolle: 'owner' },
-            { email: 'admin@example.org', rolle: 'admin' },
-            { email: 'kind@example.org', rolle: 'member' },
-            { email: 'gast@example.org', rolle: 'guest' },
-            { email: 'alt@example.org', rolle: 'unbekannt' },
-          ],
+        bind: () => ({
+          all: async () => ({
+            results: [
+              { email: 'Inhaber@Example.org', rolle: 'owner', mandant_id: 't' },
+              { email: 'admin@example.org', rolle: 'admin', mandant_id: 't' },
+              { email: 'kind@example.org', rolle: 'member', mandant_id: 't' },
+              { email: 'gast@example.org', rolle: 'guest', mandant_id: 't' },
+              { email: 'alt@example.org', rolle: 'unbekannt', mandant_id: 't' },
+            ],
+          }),
         }),
       }),
     } as unknown as D1Database
-    await expect(ladeKontoAbsender(db, null)).resolves.toEqual(['admin@example.org', 'inhaber@example.org'])
+    await expect(ladeKontoAbsender(db, 't')).resolves.toEqual(['admin@example.org', 'inhaber@example.org'])
   })
 
   it('Logs zeigen nur die Domain', () => {
@@ -73,10 +75,10 @@ describe('Absenderprüfung Buchungsmail (#353)', () => {
       prepare: vi.fn((sql: string) => {
         statements.push(sql)
         return {
-          all: async () => ({ results: [{ email: 'ich@gmail.com', role: 'admin' }] }),
+          all: async () => ({ results: [{ email: 'ich@gmail.com', rolle: 'admin', mandant_id: 't' }] }),
           bind: () => ({
-            // Listen aller Teams (Empfang ohne Team, #403)
-            all: async () => ({ results: [{ wert: JSON.stringify(['@sonnenhof.de']) }] }),
+            // Listen aller Teams (Empfang ermittelt das Team, #403)
+            all: async () => ({ results: [{ mandant_id: 't', wert: JSON.stringify(['@sonnenhof.de']) }] }),
             run: async () => ({}),
           }),
         }

@@ -17,7 +17,7 @@ import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { ParsedBookingFields } from '@/lib/booking-types'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
 import { requireManageBookingImports } from '@/lib/api-auth'
 import { z } from 'zod'
 import { zCampingStayEmailTyp, zNullableDate, zStayBookingFields } from '@/lib/api-schemas'
@@ -49,15 +49,13 @@ export const GET = withAuth(
     const countOnly = query.count === '1'
 
     if (countOnly) {
-      const count = await countPendingBookingImports(db)
+      const count = await countPendingBookingImports(db, tenant.id)
       return NextResponse.json({ success: true, data: { count } })
     }
 
     if (id) {
-      const pending = await getBookingImportPending(db, id)
-      if (!pending) {
-        return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
-      }
+      const pending = await getBookingImportPending(db, tenant.id, id)
+      if (!pending) throw new ApiError(404, 'not_found', 'Nicht gefunden')
       const storedParsed: ParsedBookingFields | null = pending.parsed_fields_json
         ? (JSON.parse(pending.parsed_fields_json) as ParsedBookingFields)
         : null
@@ -81,8 +79,8 @@ export const GET = withAuth(
       })
     }
 
-    const count = await countPendingBookingImports(db)
-    const list = await listPendingBookingImports(db)
+    const count = await countPendingBookingImports(db, tenant.id)
+    const list = await listPendingBookingImports(db, tenant.id)
     return NextResponse.json({ success: true, data: { count, list } })
   },
   { route: 'GET /api/booking-import', query: getQuery, permission: requireManageBookingImports }
@@ -92,8 +90,9 @@ export const POST = withAuth(
   async ({ db, env, body, tenant }) => {
 
     if (body.action === 'dismiss' && body.pending_id) {
-      const ok = await dismissBookingImport(db, body.pending_id)
-      return NextResponse.json({ success: ok })
+      const ok = await dismissBookingImport(db, tenant.id, body.pending_id)
+      if (!ok) throw new ApiError(404, 'not_found', 'Import nicht gefunden')
+      return NextResponse.json({ success: true })
     }
 
     if (body.action === 'confirm' && body.pending_id && body.urlaub_id && body.booking) {
@@ -140,10 +139,8 @@ export const POST = withAuth(
       let pdfExtract = { included: [] as Awaited<ReturnType<typeof extractBookingPdfTextsFromRaw>>['included'], skipped: [] as Awaited<ReturnType<typeof extractBookingPdfTextsFromRaw>>['skipped'] }
 
       if (body.pending_id) {
-        const pending = await getBookingImportPending(db, body.pending_id)
-        if (!pending) {
-          return NextResponse.json({ success: false, error: 'Import nicht gefunden' }, { status: 404 })
-        }
+        const pending = await getBookingImportPending(db, tenant.id, body.pending_id)
+        if (!pending) throw new ApiError(404, 'not_found', 'Import nicht gefunden')
         betreff = pending.betreff ?? betreff
         emailText = pending.inhalt_text ?? emailText
         absender = pending.absender

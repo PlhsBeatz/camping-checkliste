@@ -9,7 +9,7 @@ import {
 } from '@/lib/db/app-einstellungen'
 import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db/attention'
 import {
-  ladeAbsenderRegelnAlleTeams,
+  ermittleImportTeam,
   ladeErlaubteAbsender,
   ladeKontoAbsender,
   ladeVerworfeneBuchungsmails,
@@ -44,7 +44,7 @@ describe('Einstellungen je Team', () => {
     expect(await ladeErlaubteAbsender(db, A)).toEqual(['@platz-a.de'])
   })
 
-  it('Einstellungsseite zeigt nur Konten des Teams; der Empfang prüft gegen alle Teams', async () => {
+  it('Einstellungsseite zeigt nur Konten des Teams; der Empfang ermittelt das Team aus dem Absender', async () => {
     raw.exec(`
       INSERT INTO users (id, email, password_hash, role) VALUES
         ('u-a', 'anna@example.test', 'x', 'admin'),
@@ -53,15 +53,40 @@ describe('Einstellungen je Team', () => {
         ('u-a', '${A}', 'owner'),
         ('u-b', '${B}', 'owner');
     `)
-    await setAppEinstellung(db, B, ABSENDER, ['@platz-b.de'])
+    await setAppEinstellung(db, A, ABSENDER, ['@gemeinsam.de'])
+    await setAppEinstellung(db, B, ABSENDER, ['@platz-b.de', '@gemeinsam.de', '@example.test'])
 
     expect(await ladeKontoAbsender(db, A)).toEqual(['anna@example.test'])
     expect(await ladeKontoAbsender(db, B)).toEqual(['bert@example.test'])
-    expect((await ladeAbsenderRegelnAlleTeams(db)).sort()).toEqual([
-      '@platz-b.de',
-      'anna@example.test',
-      'bert@example.test',
-    ])
+
+    // Konto-Adressen gehen vor (anna passt auch auf B's Domain-Regel)
+    expect(await ermittleImportTeam(db, ['anna+caf_x@example.test', null])).toBe(A)
+    expect(await ermittleImportTeam(db, ['bert@example.test'])).toBe(B)
+    // Weiterleitung: Umschlag fremd, Kopf trifft die Liste von B
+    expect(await ermittleImportTeam(db, ['fwd@fremd.de', 'Platz <info@platz-b.de>'])).toBe(B)
+    // mehrdeutig bzw. unbekannt → kein Team
+    expect(await ermittleImportTeam(db, ['buchung@gemeinsam.de'])).toBeNull()
+    expect(await ermittleImportTeam(db, ['spam@fremd.de'])).toBeNull()
+  })
+
+  it('Gäste schicken keine Buchungsmails für das gastgebende Team', async () => {
+    raw.exec(`
+      INSERT INTO users (id, email, password_hash, role) VALUES ('u-g', 'gast@example.test', 'x', 'standard');
+      INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle) VALUES
+        ('u-g', '${A}', 'guest'),
+        ('u-g', '${B}', 'owner');
+    `)
+    expect(await ermittleImportTeam(db, ['gast@example.test'])).toBe(B)
+  })
+
+  it('Inhaber in zwei Teams: Konto nicht eindeutig → verworfen', async () => {
+    raw.exec(`
+      INSERT INTO users (id, email, password_hash, role) VALUES ('u-d', 'doppelt@example.test', 'x', 'admin');
+      INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle) VALUES
+        ('u-d', '${A}', 'owner'),
+        ('u-d', '${B}', 'admin');
+    `)
+    expect(await ermittleImportTeam(db, ['doppelt@example.test'])).toBeNull()
   })
 
   it('verworfene Mails zählen vorerst im Bestands-Team', async () => {
