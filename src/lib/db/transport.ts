@@ -522,7 +522,7 @@ export async function isTransportVehicleInUse(
          ) OR EXISTS (
            SELECT 1 FROM urlaub_transportmittel ut WHERE ut.transport_id = ? AND ut.mandant_id = tm.mandant_id
          ) OR EXISTS (
-           SELECT 1 FROM urlaub_mitreisende WHERE transport_id = ?
+           SELECT 1 FROM urlaub_mitreisende um WHERE um.transport_id = ? AND um.mandant_id = tm.mandant_id
          ) OR EXISTS (
            SELECT 1 FROM faelligkeiten f WHERE f.transport_id = ? AND f.mandant_id = tm.mandant_id
          ) OR EXISTS (
@@ -1011,11 +1011,11 @@ export async function replaceTransportVehicle(
   await db
     .prepare(
       `UPDATE urlaub_mitreisende
-       SET transport_id = ?
-       WHERE transport_id = ?
+       SET transport_id = ?1
+       WHERE transport_id = ?2 AND mandant_id = ?3
          AND urlaub_id IN (
            SELECT id FROM urlaube
-           WHERE mandant_id = ? AND COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?
+           WHERE mandant_id = ?3 AND COALESCE(NULLIF(TRIM(abfahrtdatum), ''), startdatum) >= ?4
          )`
     )
     .bind(newId, oldId, mandantId, swap)

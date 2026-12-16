@@ -8,9 +8,10 @@
  * Bewusst ohne Next-/API-Abhängigkeiten: wird auch in `worker.ts` (Packlisten-WebSocket,
  * vor OpenNext) genutzt. Für Routen unter `withAuth`: `requireUrlaubZugriff` aus `vacation-access.ts`.
  *
- * Regeln heute (immer nur Urlaube des aktiven Teams, #402):
+ * Regeln heute (immer nur Urlaube des aktiven Teams = Eigentümer-Team des Urlaubs, #402/#403):
  * - Admin/Inhaber: jeder Urlaub des Teams, alle Rechte
  * - Mitglied mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
+ *   (die Teilnahme zählt nur im Team des Urlaubs)
  * - sonst kein Zugriff – fremde und unbekannte Urlaube sind nicht unterscheidbar (404)
  */
 
@@ -50,7 +51,7 @@ export async function resolveUrlaubZugriff(
       `SELECT u.*,
               EXISTS (
                 SELECT 1 FROM urlaub_mitreisende um
-                WHERE um.urlaub_id = u.id AND um.mitreisender_id = ?
+                WHERE um.urlaub_id = u.id AND um.mitreisender_id = ? AND um.mandant_id = u.mandant_id
               ) AS zugriff_mitglied
        FROM urlaube u
        WHERE u.id = ? AND u.mandant_id = ?`
