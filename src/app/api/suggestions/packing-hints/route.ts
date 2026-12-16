@@ -25,8 +25,8 @@ export const GET = withAuth(
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
     const [tagIds, snapshot, suggestions] = await Promise.all([
       seasonTagIdsForVacation(db, tenant.id, vacationId),
-      getPackingPatternSnapshot(db),
-      listSmartSuggestions(db, { status: 'open', kontextId: vacationId }),
+      getPackingPatternSnapshot(db, tenant.id),
+      listSmartSuggestions(db, tenant.id, { status: 'open', kontextId: vacationId }),
     ])
     const packingHints = suggestions.filter(
       (s) => s.kind === 'packing_add' || s.kind === 'packing_copack' || s.kind === 'temp_promote'

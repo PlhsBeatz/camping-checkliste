@@ -1,12 +1,12 @@
 /**
  * Packlisten-Muster aus Historie. XOR braucht zusätzlich einen inhaltlichen
  * Zusammenhang; optionales KI-Veto verwirft Zufallspaare.
+ * Je Team (#403): Muster nur aus den Packlisten des Teams, Vorschläge nur im Team.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { findCurrentOrNextVacation } from '@/lib/attention-feed'
 import { getCampingplaetzeForVacation } from '@/lib/db/campingplaetze'
-import { getVacationsAlleTeams } from '@/lib/db/vacations'
-import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
+import { getVacations } from '@/lib/db/vacations'
 import { formatSeasonBuckets, seasonFromYmd, type SeasonBucket } from '@/lib/packing-season-tags'
 import {
   fitReasonText,
@@ -15,8 +15,8 @@ import {
   loadTripPackProfiles,
   profileFromVacation,
 } from '@/lib/packing-trip-match'
-import { setSmartSuggestionStatus, upsertSmartSuggestion } from '@/lib/smart-suggestions'
-import { listAlternativeGroupsAlleTeams } from '@/lib/packing-alternatives'
+import { upsertSmartSuggestion } from '@/lib/smart-suggestions'
+import { listAlternativeGroups } from '@/lib/packing-alternatives'
 import { confirmXorCandidatesWithAi } from '@/lib/xor-ai-confirm'
 import { xorItemsRelated, xorOptionsRelated } from '@/lib/xor-relatedness'
 
@@ -73,12 +73,13 @@ function snapshotId(): string {
 }
 
 export async function getPackingPatternSnapshot(
-  db: D1Database
+  db: D1Database,
+  mandantId: string
 ): Promise<PackingPatternSnapshot | null> {
   try {
     const row = await db
-      .prepare('SELECT payload_json FROM packing_pattern_snapshot WHERE id = ?')
-      .bind(snapshotId())
+      .prepare('SELECT payload_json FROM packing_pattern_snapshot WHERE mandant_id = ? AND id = ?')
+      .bind(mandantId, snapshotId())
       .first<{ payload_json: string }>()
     if (!row?.payload_json) return null
     return JSON.parse(row.payload_json) as PackingPatternSnapshot
@@ -87,37 +88,43 @@ export async function getPackingPatternSnapshot(
   }
 }
 
-async function saveSnapshot(db: D1Database, snapshot: PackingPatternSnapshot): Promise<void> {
+async function saveSnapshot(db: D1Database, mandantId: string, snapshot: PackingPatternSnapshot): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO packing_pattern_snapshot (id, payload_json, computed_at)
-       VALUES (?, ?, datetime('now'))
-       ON CONFLICT(id) DO UPDATE SET payload_json = excluded.payload_json, computed_at = excluded.computed_at`
+      `INSERT INTO packing_pattern_snapshot (mandant_id, id, payload_json, computed_at)
+       VALUES (?, ?, ?, datetime('now'))
+       ON CONFLICT(mandant_id, id) DO UPDATE SET payload_json = excluded.payload_json, computed_at = excluded.computed_at`
     )
-    .bind(snapshotId(), JSON.stringify(snapshot))
+    .bind(mandantId, snapshotId(), JSON.stringify(snapshot))
     .run()
 }
 
-export async function computePackingPatternSnapshot(db: D1Database): Promise<PackingPatternSnapshot> {
+export async function computePackingPatternSnapshot(
+  db: D1Database,
+  mandantId: string
+): Promise<PackingPatternSnapshot> {
   const [listRes, tempRes] = await Promise.all([
     db
       .prepare(
         `SELECT pe.gegenstand_id, ag.was, ag.kategorie_id, ag.is_standard,
                 p.urlaub_id, u.startdatum, u.enddatum, pe.gepackt
          FROM packlisten_eintraege pe
-         JOIN packlisten p ON pe.packliste_id = p.id
+         JOIN packlisten p ON pe.packliste_id = p.id AND p.mandant_id = pe.mandant_id
          JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id
-         JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id
-         WHERE ag.status != 'Ausgemustert'`
+         JOIN ausruestungsgegenstaende ag ON pe.gegenstand_id = ag.id AND ag.mandant_id = pe.mandant_id
+         WHERE pe.mandant_id = ? AND ag.status != 'Ausgemustert'`
       )
+      .bind(mandantId)
       .all<ListRow>(),
     db
       .prepare(
         `SELECT pet.was, pet.kategorie_id, p.urlaub_id, u.startdatum
          FROM packlisten_eintraege_temporaer pet
-         JOIN packlisten p ON pet.packliste_id = p.id
-         JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id`
+         JOIN packlisten p ON pet.packliste_id = p.id AND p.mandant_id = pet.mandant_id
+         JOIN urlaube u ON p.urlaub_id = u.id AND u.mandant_id = p.mandant_id
+         WHERE pet.mandant_id = ?`
       )
+      .bind(mandantId)
       .all<TempRow>(),
   ])
 
@@ -418,20 +425,21 @@ export async function computePackingPatternSnapshot(db: D1Database): Promise<Pac
     xor_candidates: xorTrim,
     never_packed,
   }
-  await saveSnapshot(db, snapshot)
+  await saveSnapshot(db, mandantId, snapshot)
   return snapshot
 }
 
 /** True, wenn die Packliste des Urlaubs mindestens einen (regulären oder temporären) Eintrag hat. */
 export async function vacationPacklisteHasItems(
   db: D1Database,
+  mandantId: string,
   vacationId: string
 ): Promise<boolean> {
   const row = await db
     .prepare(
       `SELECT 1 AS ok
        FROM packlisten p
-       WHERE p.urlaub_id = ?
+       WHERE p.urlaub_id = ? AND p.mandant_id = ?
          AND (
            EXISTS (SELECT 1 FROM packlisten_eintraege pe WHERE pe.packliste_id = p.id AND pe.mandant_id = p.mandant_id)
            OR EXISTS (
@@ -441,24 +449,24 @@ export async function vacationPacklisteHasItems(
          )
        LIMIT 1`
     )
-    .bind(vacationId)
+    .bind(vacationId, mandantId)
     .first<{ ok: number }>()
   return !!row
 }
 
 export async function publishPatternSuggestions(
   db: D1Database,
+  mandantId: string,
   opts?: { apiKey?: string | null }
 ): Promise<number> {
-  const snapshot = await getPackingPatternSnapshot(db)
+  const snapshot = await getPackingPatternSnapshot(db, mandantId)
   if (!snapshot) return 0
-  // Übergang bis zum Packlisten-Modul (#403): Muster und Vorschläge sind noch teamübergreifend
-  const vacations = await getVacationsAlleTeams(db)
+  const vacations = await getVacations(db, mandantId)
   // Nur aktueller/nächster Urlaub – vergangene und später folgende bleiben außen vor
   const next = findCurrentOrNextVacation(vacations)
   const season = seasonFromYmd(next?.startdatum)
   const existingAltIds = new Set<string>()
-  for (const g of await listAlternativeGroupsAlleTeams(db)) {
+  for (const g of await listAlternativeGroups(db, mandantId)) {
     for (const item of g.items) existingAltIds.add(item.gegenstand_id)
   }
   let n = 0
@@ -471,23 +479,22 @@ export async function publishPatternSuggestions(
         .prepare(
           `SELECT pe.gegenstand_id FROM packlisten_eintraege pe
            JOIN packlisten p ON pe.packliste_id = p.id AND p.mandant_id = pe.mandant_id
-           WHERE p.urlaub_id = ?`
+           WHERE p.urlaub_id = ? AND p.mandant_id = ?`
         )
-        .bind(next.id)
+        .bind(next.id, mandantId)
         .all<{ gegenstand_id: string }>(),
-      vacationPacklisteHasItems(db, next.id),
+      vacationPacklisteHasItems(db, mandantId, next.id),
     ])
     for (const r of rows.results || []) currentIds.add(r.gegenstand_id)
     packlisteHasItems = hasItems
   }
 
-  // Vergleichsreisen nur aus dem Team des nächsten Urlaubs
-  const trips = await loadTripPackProfiles(db, next?.mandant_id ?? BESTAND_MANDANT_ID)
+  const trips = await loadTripPackProfiles(db, mandantId)
   const itemOcc = await loadItemTripOccurrences(db, trips)
   const allTrips = [...trips.values()]
   let targetProfile = next ? trips.get(next.id) : undefined
   if (next && !targetProfile) {
-    const places = await getCampingplaetzeForVacation(db, next.mandant_id ?? BESTAND_MANDANT_ID, next.id)
+    const places = await getCampingplaetzeForVacation(db, mandantId, next.id)
     targetProfile = profileFromVacation(next, places.map((p) => p.land))
   }
 
@@ -516,7 +523,7 @@ export async function publishPatternSuggestions(
           : `Stand in ${add.count} Packlisten.`
       const fingerprint = `add:${add.gegenstand_id}:${next.id}`
       keepAddFingerprints.add(fingerprint)
-      const ok = await upsertSmartSuggestion(db, {
+      const ok = await upsertSmartSuggestion(db, mandantId, {
         kind: 'packing_add',
         fingerprint,
         titel: `Oft mitgenommen: ${add.was}`,
@@ -546,7 +553,7 @@ export async function publishPatternSuggestions(
       const missingWas = hasA ? pair.b_was : pair.a_was
       const fingerprint = `copack:${next.id}:${missing}`
       keepCopackFingerprints.add(fingerprint)
-      const ok = await upsertSmartSuggestion(db, {
+      const ok = await upsertSmartSuggestion(db, mandantId, {
         kind: 'packing_copack',
         fingerprint,
         titel: `${missingWas} fehlt oft nicht, wenn ${present} dabei ist`,
@@ -572,24 +579,22 @@ export async function publishPatternSuggestions(
         .prepare(
           `SELECT id, kind, fingerprint FROM smart_vorschlaege
            WHERE kind IN ('packing_add', 'packing_copack')
-             AND status IN ('pending', 'snoozed') AND kontext_id = ?`
+             AND status IN ('pending', 'snoozed') AND kontext_id = ? AND mandant_id = ?`
         )
-        .bind(next.id)
+        .bind(next.id, mandantId)
         .all<{ id: string; kind: string; fingerprint: string }>()
-      for (const row of stalePacking.results || []) {
-        const keep =
-          row.kind === 'packing_copack' ? keepCopackFingerprints : keepAddFingerprints
-        if (!keep.has(row.fingerprint)) {
-          await setSmartSuggestionStatus(db, row.id, 'dismissed')
-        }
-      }
+      const stale = (stalePacking.results || []).filter((row) => {
+        const keep = row.kind === 'packing_copack' ? keepCopackFingerprints : keepAddFingerprints
+        return !keep.has(row.fingerprint)
+      })
+      await dismissSuggestions(db, mandantId, stale.map((row) => row.id))
     } catch (error) {
       console.error('stale packing suggestion cleanup:', error)
     }
   }
 
   for (const temp of snapshot.temp_repeats.slice(0, 8)) {
-    const ok = await upsertSmartSuggestion(db, {
+    const ok = await upsertSmartSuggestion(db, mandantId, {
       kind: 'temp_promote',
       fingerprint: `temp:${temp.was.toLowerCase()}|${temp.kategorie_id}`,
       titel: `„${temp.was}“ immer wieder nur temporär`,
@@ -605,6 +610,7 @@ export async function publishPatternSuggestions(
   const xorFingerprints = new Set<string>()
   const xorForPublish = await confirmXorCandidatesWithAi(
     db,
+    mandantId,
     opts?.apiKey,
     snapshot.xor_candidates.slice(0, 6)
   )
@@ -617,7 +623,7 @@ export async function publishPatternSuggestions(
     const leftLabel = left?.names.join(' und ') ?? xor.names[0] ?? ''
     const rightLabel = right?.names.join(' und ') ?? xor.names[1] ?? ''
     const isBundle = (left?.ids.length ?? 1) > 1 || (right?.ids.length ?? 1) > 1
-    const ok = await upsertSmartSuggestion(db, {
+    const ok = await upsertSmartSuggestion(db, mandantId, {
       kind: 'xor_candidate',
       fingerprint: fp,
       titel: `Entweder ${leftLabel} oder ${rightLabel}`,
@@ -646,14 +652,15 @@ export async function publishPatternSuggestions(
     const staleXor = await db
       .prepare(
         `SELECT id, fingerprint FROM smart_vorschlaege
-         WHERE kind = 'xor_candidate' AND status IN ('pending', 'snoozed')`
+         WHERE kind = 'xor_candidate' AND status IN ('pending', 'snoozed') AND mandant_id = ?`
       )
+      .bind(mandantId)
       .all<{ id: string; fingerprint: string }>()
-    for (const row of staleXor.results || []) {
-      if (!xorFingerprints.has(row.fingerprint)) {
-        await setSmartSuggestionStatus(db, row.id, 'dismissed')
-      }
-    }
+    await dismissSuggestions(
+      db,
+      mandantId,
+      (staleXor.results || []).filter((row) => !xorFingerprints.has(row.fingerprint)).map((row) => row.id)
+    )
   } catch (error) {
     console.error('stale xor cleanup:', error)
   }
@@ -661,6 +668,29 @@ export async function publishPatternSuggestions(
   return n
 }
 
+/** Veraltete Vorschläge des Teams in einer Anweisung verwerfen (D1-Abfragen sparen) */
+async function dismissSuggestions(db: D1Database, mandantId: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const platzhalter = ids.map((_, i) => `?${i + 2}`).join(', ')
+  await db
+    .prepare(
+      `UPDATE smart_vorschlaege SET status = 'dismissed', snoozed_until = NULL, updated_at = datetime('now')
+       WHERE mandant_id = ?1 AND id IN (${platzhalter})`
+    )
+    .bind(mandantId, ...ids)
+    .run()
+}
+
+function snapshotHatMuster(s: PackingPatternSnapshot): boolean {
+  return (
+    s.frequent_adds.length > 0 || s.copack.length > 0 || s.temp_repeats.length > 0 || s.xor_candidates.length > 0
+  )
+}
+
+/**
+ * Cron: Muster und Vorschläge je Team nacheinander (#403). Teams ohne Muster (z. B. neue Teams
+ * ohne Packhistorie) überspringen das Veröffentlichen; ein Fehler in einem Team stoppt die anderen nicht.
+ */
 export async function refreshPackingPatternsAndSuggestions(
   db: D1Database,
   opts?: { apiKey?: string | null }
@@ -668,7 +698,18 @@ export async function refreshPackingPatternsAndSuggestions(
   snapshot_at: string
   suggestions: number
 }> {
-  const snapshot = await computePackingPatternSnapshot(db)
-  const suggestions = await publishPatternSuggestions(db, opts)
-  return { snapshot_at: snapshot.computed_at, suggestions }
+  const teams = await db.prepare(`SELECT id FROM mandanten WHERE status = 'aktiv' ORDER BY id`).all<{ id: string }>()
+  let snapshotAt = ''
+  let suggestions = 0
+  for (const t of teams.results ?? []) {
+    try {
+      const snapshot = await computePackingPatternSnapshot(db, t.id)
+      snapshotAt = snapshot.computed_at
+      if (!snapshotHatMuster(snapshot)) continue
+      suggestions += await publishPatternSuggestions(db, t.id, opts)
+    } catch (error) {
+      console.error('refreshPackingPatternsAndSuggestions: Team übersprungen', t.id, error)
+    }
+  }
+  return { snapshot_at: snapshotAt, suggestions }
 }

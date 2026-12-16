@@ -34,7 +34,7 @@ export async function applySmartSuggestionAccept(
       .bind(packlisteId, gegenstandId, mandantId)
       .first<{ id: string }>()
     if (existing) {
-      await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+      await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
       return { ok: true }
     }
 
@@ -56,7 +56,7 @@ export async function applySmartSuggestionAccept(
       spec.pauschalGruppenModus
     )
     if (!added) return { ok: false, error: 'Gegenstand konnte nicht auf die Packliste' }
-    await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+    await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
 
@@ -84,17 +84,17 @@ export async function applySmartSuggestionAccept(
       nameList.length >= 2 ? `${nameList[0]} oder ${nameList[1]}` : suggestion.titel
     const group = await createAlternativeGroup(db, mandantId, optionIds, titel)
     if (!group) return { ok: false, error: 'Gruppe konnte nicht angelegt werden' }
-    await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+    await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
 
   if (suggestion.kind === 'place_gap') {
-    await setSmartSuggestionStatus(db, suggestion.id, 'dismissed')
+    await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'dismissed')
     return { ok: true }
   }
 
   if (suggestion.kind === 'place_update') {
-    await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+    await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
 
@@ -110,10 +110,10 @@ export async function applySmartSuggestionAccept(
     }
     const updated = await updateCampingplatz(db, mandantId, cpId, { platzplan_url: chosen })
     if (!updated) return { ok: false, error: 'Campingplatz konnte nicht aktualisiert werden' }
-    await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+    await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
 
-  await setSmartSuggestionStatus(db, suggestion.id, 'accepted')
+  await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
   return { ok: true }
 }

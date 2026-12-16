@@ -169,7 +169,7 @@ export async function checkCampingplatzForUpdates(
   if (changes.length === 0) return { changes: [], suggestionId: null, recrawled }
 
   const summary = changes.map((c) => c.label).join(', ')
-  const suggestion = await upsertSmartSuggestion(db, {
+  const suggestion = await upsertSmartSuggestion(db, mandantId, {
     kind: 'place_update',
     fingerprint: placeUpdateFingerprint(cp.id, changes),
     titel: `Aktualisierte Daten: ${cp.name}`,

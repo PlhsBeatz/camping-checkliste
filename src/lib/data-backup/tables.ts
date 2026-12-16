@@ -230,7 +230,7 @@ export const PK_PARTS: Record<string, string[]> = {
   verbrauch_ereignisse: ['id'],
   attention_snooze: ['mandant_id', 'item_key'],
   smart_vorschlaege: ['id'],
-  packing_pattern_snapshot: ['id'],
+  packing_pattern_snapshot: ['mandant_id', 'id'],
   ausruestung_alternativgruppen: ['id'],
   ausruestung_alternativgruppe_items: ['gruppe_id', 'gegenstand_id'],
   ai_call_cache: ['cache_key'],
