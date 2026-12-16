@@ -24,7 +24,7 @@ export async function getVacations(
     const result = await db
       .prepare(
         `SELECT u.* FROM urlaube u
-         INNER JOIN urlaub_mitreisende um ON u.id = um.urlaub_id
+         INNER JOIN urlaub_mitreisende um ON u.id = um.urlaub_id AND um.mandant_id = u.mandant_id
          WHERE u.mandant_id = ? AND um.mitreisender_id = ?
          ORDER BY u.startdatum DESC`
       )
