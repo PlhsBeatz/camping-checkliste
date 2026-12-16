@@ -51,9 +51,9 @@ export async function processWartungFaelligkeitPush(
   for (const [mandantId, items] of nachTeam(reminderItems)) {
     for (const item of items) {
       const payload = buildWartungWebhookPayload(item, 'reminder', today)
-      // Webhooks sind noch nicht je Team getrennt – folgt mit dem Integrations-Modul (#403)
       await deliverEventToAllWebhooks(
         db,
+        mandantId,
         buildWartungCloudEvent('de.camping-packliste.wartung.reminder', payload)
       )
     }
@@ -90,6 +90,7 @@ export async function processWartungFaelligkeitPush(
       const payload = buildWartungWebhookPayload(item, 'due', today)
       await deliverEventToAllWebhooks(
         db,
+        mandantId,
         buildWartungCloudEvent('de.camping-packliste.wartung.due', payload)
       )
     }

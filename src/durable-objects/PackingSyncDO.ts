@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/triple-slash-reference */
 /// <reference path="../../cloudflare-workers.d.ts" />
 import { DurableObject } from 'cloudflare:workers'
-import { processIntegrationEventsForVacation } from '@/lib/integration-events'
+import { processIntegrationDebounced } from '@/lib/integration-events'
 
 /** Trailing-Ruhe vor Webhook-Lauf; Max. Wartezeit ab erstem Event im Burst. */
 const INTEGRATION_DEBOUNCE_MS = 10_000
@@ -146,9 +146,7 @@ export class PackingSyncDO extends DurableObject<PackingSyncEnv> {
     if (!pending?.vacationId || !pending.packedDelta || !this.env.DB) return
 
     try {
-      await processIntegrationEventsForVacation(this.env.DB, pending.vacationId, {
-        packedDelta: pending.packedDelta,
-      })
+      await processIntegrationDebounced(this.env.DB, pending.vacationId, pending.packedDelta)
     } catch (err) {
       console.warn('PackingSyncDO integration alarm failed:', err)
     }

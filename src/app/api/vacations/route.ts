@@ -87,7 +87,7 @@ export const PUT = withAuth(
     await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
-    await notifyIntegrationChange(cfEnv, id)
+    await notifyIntegrationChange(cfEnv, tenant.id, id)
     await refreshAllIcalCachesSafe(db, tenant.id, 'ical after vacation update')
 
     return NextResponse.json({ success: true, data: vacation })

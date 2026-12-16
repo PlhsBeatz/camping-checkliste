@@ -24,6 +24,7 @@ const weightSchema = z.object({
 })
 
 async function broadcastWeightChange(
+  mandantId: string,
   vacationId: string,
   options?: { equipmentChanged?: boolean }
 ): Promise<void> {
@@ -31,7 +32,7 @@ async function broadcastWeightChange(
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
     await notifyPackingSyncChange(cfEnv, vacationId)
     if (options?.equipmentChanged) {
-      await notifyIntegrationChange(cfEnv, vacationId)
+      await notifyIntegrationChange(cfEnv, mandantId, vacationId)
     }
   } catch (err) {
     logger.warn('Weight change broadcast failed', err, { route: '/api/pack-status/entry-weight' })
@@ -59,7 +60,7 @@ export const PATCH = withAuth(
         return NextResponse.json({ error: 'Gewicht konnte nicht zurückgesetzt werden' }, { status: 400 })
       }
       const data = await getPackStatus(db, tenant.id, vacationId)
-      await broadcastWeightChange(vacationId)
+      await broadcastWeightChange(tenant.id, vacationId)
       return NextResponse.json({ success: true, data: data ?? undefined })
     }
 
@@ -72,7 +73,7 @@ export const PATCH = withAuth(
         return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
       }
       const data = await getPackStatus(db, tenant.id, vacationId)
-      await broadcastWeightChange(vacationId)
+      await broadcastWeightChange(tenant.id, vacationId)
       return NextResponse.json({ success: true, data: data ?? undefined })
     }
 
@@ -93,7 +94,7 @@ export const PATCH = withAuth(
       return NextResponse.json({ error: 'Pack-Status nicht gefunden' }, { status: 404 })
     }
 
-    await broadcastWeightChange(vacationId, { equipmentChanged: scope === 'equipment' })
+    await broadcastWeightChange(tenant.id, vacationId, { equipmentChanged: scope === 'equipment' })
     return NextResponse.json({ success: true, data })
   },
   { route: 'PATCH /api/pack-status/entry-weight', schema: weightSchema }

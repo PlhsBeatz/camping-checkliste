@@ -62,6 +62,7 @@ function webhookLogVacationId(data: CloudEventData): string | null {
 
 export async function deliverWebhookEvent(
   db: D1Database,
+  mandantId: string,
   webhook: {
     id: string
     url: string
@@ -98,7 +99,7 @@ export async function deliverWebhookEvent(
     errorMessage = err instanceof Error ? err.message : String(err)
   }
 
-  await logWebhookDelivery(db, {
+  await logWebhookDelivery(db, mandantId, {
     id: crypto.randomUUID(),
     webhook_id: webhook.id,
     event_type: event.type,
@@ -110,34 +111,37 @@ export async function deliverWebhookEvent(
   })
 }
 
+/** Ereignis an alle aktiven Webhooks des Teams (#403) */
 export async function deliverEventToAllWebhooks(
   db: D1Database,
+  mandantId: string,
   event: CloudEventPayload
 ): Promise<void> {
-  const webhooks = await getEnabledIntegrationWebhooks(db)
-  await Promise.allSettled(webhooks.map((wh) => deliverWebhookEvent(db, wh, event)))
+  const webhooks = await getEnabledIntegrationWebhooks(db, mandantId)
+  await Promise.allSettled(webhooks.map((wh) => deliverWebhookEvent(db, mandantId, wh, event)))
 }
 
 export async function deliverTestWebhook(
   db: D1Database,
+  mandantId: string,
   webhookId: string,
   data: TripStatusPayload
 ): Promise<{ success: boolean; http_status: number | null; error: string | null }> {
-  const webhooks = await getEnabledIntegrationWebhooks(db)
+  const webhooks = await getEnabledIntegrationWebhooks(db, mandantId)
   const webhook = webhooks.find((w) => w.id === webhookId)
   if (!webhook) {
     return { success: false, http_status: null, error: 'Webhook nicht gefunden oder deaktiviert' }
   }
 
   const event = buildCloudEvent('de.camping-packliste.integration.test', data.vacation.id, data)
-  await deliverWebhookEvent(db, webhook, event)
+  await deliverWebhookEvent(db, mandantId, webhook, event)
 
   const delivery = await db
     .prepare(
       `SELECT http_status, success, error_message FROM integration_webhook_deliveries
-       WHERE webhook_id = ? AND event_id = ? ORDER BY created_at DESC LIMIT 1`
+       WHERE webhook_id = ? AND event_id = ? AND mandant_id = ? ORDER BY created_at DESC LIMIT 1`
     )
-    .bind(webhookId, event.id)
+    .bind(webhookId, event.id, mandantId)
     .first<{ http_status: number | null; success: number; error_message: string | null }>()
 
   return {

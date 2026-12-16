@@ -81,7 +81,7 @@ export const PUT = withAuth(
       })
       // Vorgemerkt ändert den Integrations-Fortschritt nicht
       if (!useVorgemerkt) {
-        await notifyIntegrationChange(cfEnv, vacationId, {
+        await notifyIntegrationChange(cfEnv, tenant.id, vacationId, {
           packedDelta: gepackt ? 1 : -1,
         })
       }

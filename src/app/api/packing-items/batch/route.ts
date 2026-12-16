@@ -61,7 +61,7 @@ export const POST = withAuth(
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
     await notifyPackingSyncChange(cfEnv, vacationId)
-    await notifyIntegrationChange(cfEnv, vacationId)
+    await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
 
     const successCount = results.filter((r) => r.success).length
     return NextResponse.json({
