@@ -17,6 +17,7 @@ import type {
   OptimierungZeitfenster,
 } from './types'
 import { getVacations } from './vacations'
+import { teamR2Key } from '@/lib/r2-team'
 
 // --- Optimierungen (Tools, Admin) ---
 
@@ -586,14 +587,16 @@ export async function getOptimierungFotoById(
   }
 }
 
+/** R2-Schlüssel eines Optimierungs-Fotos im Team-Bereich: `m/<team>/opt/<id>/<foto>.<ext>` (#407) */
 export function buildOptimierungFotoObjectKey(
+  mandantId: string,
   optimierungId: string,
   fotoId: string,
   contentType: string
 ): string {
   const ct = contentType.toLowerCase()
   const ext = ct.includes('png') ? 'png' : ct.includes('webp') ? 'webp' : 'jpg'
-  return `opt/${optimierungId}/${fotoId}.${ext}`
+  return teamR2Key(mandantId, `opt/${optimierungId}/${fotoId}.${ext}`)
 }
 
 export async function createOptimierungFoto(

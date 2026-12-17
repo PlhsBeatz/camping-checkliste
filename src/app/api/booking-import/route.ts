@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCampingStaysForVacation } from '@/lib/db/campingplaetze'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { getVacations } from '@/lib/db/vacations'
 import {
   confirmBookingImport,
@@ -146,7 +146,7 @@ export const POST = withAuth(
         absender = pending.absender
 
         if (pending.r2_object_key) {
-          const bucket = await getCampingPhotosR2(env)
+          const bucket = await getTeamR2(env, tenant.id)
           if (bucket) {
             const obj = await bucket.get(pending.r2_object_key)
             if (obj) {

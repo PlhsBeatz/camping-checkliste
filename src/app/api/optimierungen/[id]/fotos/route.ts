@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import {
   getOptimierungById,
   getOptimierungFotos,
@@ -37,7 +37,7 @@ export const POST = withAuth<{ id: string }>(
       return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
     }
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) {
       return NextResponse.json(
         { success: false, error: 'R2-Speicher nicht konfiguriert' },
@@ -88,7 +88,7 @@ export const POST = withAuth<{ id: string }>(
       )
     }
 
-    const objectKey = buildOptimierungFotoObjectKey(optimierungId, created.id, outMime)
+    const objectKey = buildOptimierungFotoObjectKey(tenant.id, optimierungId, created.id, outMime)
     await bucket.put(objectKey, outBytes, { httpMetadata: { contentType: outMime } })
     const updated = await updateOptimierungFotoR2(db, tenant.id, created.id, objectKey, outMime)
     return NextResponse.json({ success: true, data: updated }, { status: 201 })

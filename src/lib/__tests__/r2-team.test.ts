@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  FremderR2SchluesselError,
+  fremdesTeamPraefix,
+  r2KeyGehoertZumTeam,
+  teamBucket,
+  teamR2Key,
+  umzugsZiel,
+} from '@/lib/r2-team'
+import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
+import { buildOptimierungFotoObjectKey } from '@/lib/db/optimierungen'
+
+/** Team-Präfix im Bucket CAMPING_PHOTOS (#407) */
+describe('Team-Schlüssel', () => {
+  it('baut m/<team>/<pfad> und lehnt ungültige Team-IDs ab', () => {
+    expect(teamR2Key('mandant_bestand', 'cp/x/y.webp')).toBe('m/mandant_bestand/cp/x/y.webp')
+    expect(teamR2Key('t1', '/opt/a.jpg')).toBe('m/t1/opt/a.jpg')
+    expect(() => teamR2Key('../t2', 'cp/a')).toThrow()
+    expect(() => teamR2Key('a/b', 'cp/a')).toThrow()
+    expect(() => teamR2Key('t1', '')).toThrow()
+  })
+
+  it('Schlüssel-Erzeuger legen neue Dateien im Team-Bereich ab', () => {
+    expect(buildCampingplatzFotoObjectKey('t1', 'p1', 'f1', 'image/webp')).toBe('m/t1/cp/p1/f1.webp')
+    expect(buildOptimierungFotoObjectKey('t1', 'o1', 'f1', 'image/png')).toBe('m/t1/opt/o1/f1.png')
+  })
+
+  it('erkennt fremde Präfixe und lässt Altschlüssel nur in der Übergangszeit zu', () => {
+    expect(fremdesTeamPraefix('m/t2/cp/a', 't1')).toBe(true)
+    expect(fremdesTeamPraefix('m/t1/cp/a', 't1')).toBe(false)
+    expect(fremdesTeamPraefix('cp/a', 't1')).toBe(false)
+    // „m/t1x/…“ gehört nicht zu „t1“
+    expect(r2KeyGehoertZumTeam('m/t1x/cp/a', 't1')).toBe(false)
+    expect(r2KeyGehoertZumTeam('m/t1/cp/a', 't1', false)).toBe(true)
+    expect(r2KeyGehoertZumTeam('cp/a', 't1', true)).toBe(true)
+    expect(r2KeyGehoertZumTeam('cp/a', 't1', false)).toBe(false)
+  })
+
+  it('Umzugsziel hängt das Präfix nur einmal an', () => {
+    expect(umzugsZiel('t1', 'booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
+    expect(umzugsZiel('t1', 'm/t1/booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
+  })
+})
+
+describe('teamBucket', () => {
+  const roh = () => ({ get: vi.fn(async () => null), put: vi.fn(async () => null), delete: vi.fn(async () => undefined) })
+
+  it('reicht eigene und Altschlüssel durch', async () => {
+    const b = roh()
+    const tb = teamBucket(b as never, 't1')
+    await tb.get('m/t1/cp/a')
+    await tb.put('m/t1/cp/a', new Uint8Array([1]))
+    await tb.delete(['cp/alt', 'm/t1/cp/a'])
+    expect(b.get).toHaveBeenCalledWith('m/t1/cp/a', undefined)
+    expect(b.put).toHaveBeenCalledTimes(1)
+    expect(b.delete).toHaveBeenCalledWith(['cp/alt', 'm/t1/cp/a'])
+  })
+
+  it('wirft bei Schlüsseln eines anderen Teams, ohne den Bucket anzufassen', async () => {
+    const b = roh()
+    const tb = teamBucket(b as never, 't1')
+    expect(() => tb.get('m/t2/cp/a')).toThrow(FremderR2SchluesselError)
+    expect(() => tb.put('m/t2/cp/a', new Uint8Array([1]))).toThrow(FremderR2SchluesselError)
+    await expect(tb.delete(['m/t1/a', 'm/t2/b'])).rejects.toThrow(FremderR2SchluesselError)
+    expect(b.get).not.toHaveBeenCalled()
+    expect(b.put).not.toHaveBeenCalled()
+    expect(b.delete).not.toHaveBeenCalled()
+  })
+})

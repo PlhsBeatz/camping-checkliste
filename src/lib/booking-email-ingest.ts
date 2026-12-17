@@ -10,6 +10,7 @@ import {
   extractEmailBodies,
 } from './booking-email-extract'
 import { logger } from './logger'
+import { teamR2Key } from './r2-team'
 import { absenderDomain, ermittleImportTeam, zaehleVerworfeneBuchungsmail } from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
@@ -85,7 +86,7 @@ export async function ingestBookingEmail(
 
     if (env.CAMPING_PHOTOS && rawBuffer.byteLength <= BOOKING_EML_MAX_R2_BYTES) {
       try {
-        const key = `booking-eml/${id}.eml`
+        const key = teamR2Key(mandantId, `booking-eml/${id}.eml`)
         await env.CAMPING_PHOTOS.put(key, rawBuffer, {
           httpMetadata: { contentType: 'message/rfc822' },
         })
