@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
 import { r2SchluesselDesTeams } from '@/lib/data-backup/team-import'
 import { withAuth } from '@/lib/api-handler'
@@ -39,7 +39,7 @@ export const GET = withAuth(
       return NextResponse.json({ error: 'Datei fehlt in R2' }, { status: 404 })
     }
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
 
     const obj = await bucket.get(key)
@@ -67,7 +67,7 @@ export const PUT = withAuth(
       return NextResponse.json({ error: 'Datei zu groß' }, { status: 413 })
     }
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
 
     /* Nur Dateien annehmen, auf die importierte Daten des Teams verweisen – kein beliebiges Schreiben in den Bucket */

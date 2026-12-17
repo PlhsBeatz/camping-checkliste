@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listCampingplatzFotosWithR2Keys, updateCampingplatzFotoR2 } from '@/lib/db/campingplaetze'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
 import { buildCampingplatzFotoObjectKey } from '@/lib/campingplatz-foto-import'
 import { legacyNull, validationError, withAuth } from '@/lib/api-handler'
@@ -85,7 +85,7 @@ export const POST = withAuth(
     const dryRun = body.dryRun === true
     const batchOffset = Math.max(0, Math.floor(Number(body.batchOffset ?? 0)))
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) {
       return NextResponse.json({ success: false, error: 'R2-Speicher nicht konfiguriert' }, { status: 503 })
     }
@@ -146,7 +146,7 @@ export const POST = withAuth(
           continue
         }
         batchBytesAfter += result.data.byteLength
-        const newKey = buildCampingplatzFotoObjectKey(foto.campingplatz_id, foto.id, 'image/webp')
+        const newKey = buildCampingplatzFotoObjectKey(tenant.id, foto.campingplatz_id, foto.id, 'image/webp')
 
         await bucket.put(newKey, result.data, { httpMetadata: { contentType: 'image/webp' } })
         const updated = await updateCampingplatzFotoR2(db, tenant.id, foto.id, newKey, 'image/webp')

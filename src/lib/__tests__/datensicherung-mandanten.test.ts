@@ -6,10 +6,14 @@ import { asD1, schemaDb } from './helpers/sqlite-d1'
 
 /** Datensicherung je Team (#407): Export, Import und R2-Dateien nur im aktiven Team */
 const state = vi.hoisted(() => ({ db: null as unknown, bucket: null as unknown }))
-vi.mock('@/lib/db/client', () => ({
-  getDB: vi.fn(async () => state.db),
-  getCampingPhotosR2: vi.fn(async () => state.bucket),
-}))
+vi.mock('@/lib/db/client', async () => {
+  const { teamBucket } = await vi.importActual<typeof import('@/lib/r2-team')>('@/lib/r2-team')
+  return {
+    getDB: vi.fn(async () => state.db),
+    getCampingPhotosR2: vi.fn(async () => state.bucket),
+    getTeamR2: vi.fn(async (_env: unknown, m: string) => (state.bucket ? teamBucket(state.bucket as never, m) : null)),
+  }
+})
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 import { COOKIE_NAME, createToken } from '@/lib/auth'

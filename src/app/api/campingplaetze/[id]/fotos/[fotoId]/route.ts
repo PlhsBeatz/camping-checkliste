@@ -4,7 +4,7 @@ import {
   deleteCampingplatzFoto,
   setCampingplatzCoverFoto,
 } from '@/lib/db/campingplaetze'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 
@@ -30,7 +30,7 @@ export const DELETE = withAuth<Params>(
     }
 
     if (r2_object_key) {
-      const bucket = await getCampingPhotosR2(env)
+      const bucket = await getTeamR2(env, tenant.id)
       if (bucket) {
         await bucket.delete(r2_object_key)
       }

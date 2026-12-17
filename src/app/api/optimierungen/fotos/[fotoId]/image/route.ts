@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { getOptimierungFotoById } from '@/lib/db/optimierungen'
 import { requireReadOptimierung } from '@/lib/api-auth'
 import { withAuth } from '@/lib/api-handler'
@@ -11,7 +11,7 @@ export const GET = withAuth<{ fotoId: string }>(
       return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
     }
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) {
       return NextResponse.json({ error: 'R2-Speicher nicht konfiguriert' }, { status: 503 })
     }

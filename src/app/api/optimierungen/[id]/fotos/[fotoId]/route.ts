@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { getOptimierungById, deleteOptimierungFoto } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung } from '@/lib/api-auth'
 import { withAuth } from '@/lib/api-handler'
@@ -18,7 +18,7 @@ export const DELETE = withAuth<{ id: string; fotoId: string }>(
     }
 
     if (r2_object_key) {
-      const bucket = await getCampingPhotosR2(env)
+      const bucket = await getTeamR2(env, tenant.id)
       if (bucket) {
         await bucket.delete(r2_object_key)
       }

@@ -485,6 +485,8 @@ export default function DatensicherungPage() {
             </CardContent>
           </Card>
 
+          <R2UmzugCard disabled={busy} />
+
           <Card>
             <CardHeader>
               <div className="flex items-center gap-1.5">
@@ -558,6 +560,94 @@ async function parseFetchJson(
   } catch (e) {
     return { ok: false, kind: 'invalidJson', error: e instanceof Error ? e.message : String(e) }
   }
+}
+
+interface R2UmzugDaten {
+  offen: number
+  umgezogen?: number
+  ohneDatei?: number
+  uebersprungen?: string[]
+  fehler?: string[]
+}
+
+/** Bestandsdateien in den Team-Bereich verschieben (#407) – nur sichtbar, solange etwas offen ist */
+function R2UmzugCard({ disabled }: { disabled: boolean }) {
+  const t = useTranslations('datensicherung')
+  const [offen, setOffen] = useState<number | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+  const [bericht, setBericht] = useState<string | null>(null)
+
+  useEffect(() => {
+    let abgebrochen = false
+    void (async () => {
+      try {
+        const res = await fetch('/api/admin/r2-umzug', { cache: 'no-store' })
+        const json = (await res.json()) as ApiResponse<R2UmzugDaten>
+        if (!abgebrochen && json.success && json.data) setOffen(json.data.offen)
+      } catch {
+        /* Karte bleibt verborgen */
+      }
+    })()
+    return () => {
+      abgebrochen = true
+    }
+  }, [])
+
+  const starten = async () => {
+    setLaeuft(true)
+    setBericht(null)
+    let umgezogen = 0
+    let ohneDatei = 0
+    const uebersprungen = new Set<string>()
+    const fehler: string[] = []
+    try {
+      // Stapelweise bis nichts mehr offen ist oder ein Lauf nichts mehr schafft
+      for (let runde = 0; runde < 200; runde++) {
+        const res = await fetch('/api/admin/r2-umzug', { method: 'POST', cache: 'no-store' })
+        const json = (await res.json()) as ApiResponse<R2UmzugDaten>
+        if (!json.success || !json.data) {
+          fehler.push(json.error ?? t('errorStatus', { status: res.status }))
+          break
+        }
+        const d = json.data
+        umgezogen += d.umgezogen ?? 0
+        ohneDatei += d.ohneDatei ?? 0
+        d.uebersprungen?.forEach((k) => uebersprungen.add(k))
+        fehler.push(...(d.fehler ?? []))
+        setOffen(d.offen)
+        if (d.offen === 0 || (d.umgezogen ?? 0) === 0) break
+      }
+    } catch (e) {
+      fehler.push(e instanceof Error ? e.message : String(e))
+    } finally {
+      const teile = [t('r2UmzugErgebnis', { umgezogen })]
+      if (ohneDatei > 0) teile.push(t('r2UmzugOhneDatei', { anzahl: ohneDatei }))
+      if (uebersprungen.size > 0) teile.push(t('r2UmzugUebersprungen', { anzahl: uebersprungen.size }))
+      if (fehler.length > 0) teile.push(t('r2UmzugFehler', { anzahl: fehler.length, erster: fehler[0] ?? '' }))
+      setBericht(teile.join(' '))
+      setLaeuft(false)
+    }
+  }
+
+  if (offen === null || (offen === 0 && bericht === null)) return null
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('r2UmzugTitle')}</CardTitle>
+        <CardDescription>{t('r2UmzugDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm">{offen === 0 ? t('r2UmzugFertig') : t('r2UmzugOffen', { anzahl: offen })}</p>
+        {offen > 0 && (
+          <Button onClick={() => void starten()} disabled={disabled || laeuft}>
+            {laeuft ? t('r2UmzugLaeuft') : t('r2UmzugStarten')}
+          </Button>
+        )}
+        {bericht && <p className="text-sm text-muted-foreground">{bericht}</p>}
+      </CardContent>
+    </Card>
+  )
 }
 
 function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {

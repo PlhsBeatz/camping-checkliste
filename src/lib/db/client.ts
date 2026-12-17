@@ -4,6 +4,7 @@
 
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { teamBucket, type TeamBucket } from '@/lib/r2-team'
 
 export interface CloudflareEnv {
   DB: D1Database
@@ -53,6 +54,12 @@ export async function getDB(env?: CloudflareEnv): Promise<D1Database> {
   throw new Error(
     'D1 Database binding "DB" not found. Bitte stellen Sie sicher, dass die Datenbank im Cloudflare Dashboard korrekt an den Worker gebunden ist.'
   )
+}
+
+/** Bucket-Zugriff des aktiven Teams mit Präfixprüfung (#407) – für alle teambezogenen Dateien */
+export async function getTeamR2(env: CloudflareEnv | undefined, mandantId: string): Promise<TeamBucket | null> {
+  const bucket = await getCampingPhotosR2(env)
+  return bucket ? teamBucket(bucket, mandantId) : null
 }
 
 export async function getCampingPhotosR2(env?: CloudflareEnv): Promise<R2Bucket | null> {

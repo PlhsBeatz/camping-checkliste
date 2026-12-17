@@ -1,5 +1,6 @@
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import { googleFetch } from '@/lib/google-api-fetch'
+import { teamR2Key } from '@/lib/r2-team'
 
 const IMPORT_MAX_PX = 1600
 
@@ -26,7 +27,13 @@ export async function fetchGooglePlacePhotoBytes(opts: {
   return { data: buf, contentType }
 }
 
-export function buildCampingplatzFotoObjectKey(campingplatzId: string, fotoId: string, contentType: string): string {
+/** R2-Schlüssel eines Campingplatz-Fotos im Team-Bereich: `m/<team>/cp/<platz>/<foto>.<ext>` (#407) */
+export function buildCampingplatzFotoObjectKey(
+  mandantId: string,
+  campingplatzId: string,
+  fotoId: string,
+  contentType: string
+): string {
   const ext = extFromContentType(contentType)
-  return `cp/${campingplatzId}/${fotoId}.${ext}`
+  return teamR2Key(mandantId, `cp/${campingplatzId}/${fotoId}.${ext}`)
 }

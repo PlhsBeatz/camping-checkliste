@@ -15,7 +15,7 @@ import {
   deleteRoutesForCampingplatz,
   getRoutesForUserAndCampingplatzIds,
 } from '@/lib/db/campingplatz-routes'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { CampingplatzTyp } from '@/lib/db/types'
 import { getUserById } from '@/lib/db/users'
 import { runInBackground } from '@/lib/wait-until'
@@ -315,7 +315,7 @@ export const DELETE = withAuth(
       )
       .bind(id, tenant.id)
       .all<{ r2_object_key: string }>()
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (bucket && r2Keys.results?.length) {
       for (const row of r2Keys.results) {
         if (row.r2_object_key) await bucket.delete(row.r2_object_key)

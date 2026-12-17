@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
 import { withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
@@ -42,7 +42,7 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
 
     const { maxWidthPx } = query
 
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     if (row.r2_object_key && bucket) {
       const obj = await bucket.get(row.r2_object_key)
       if (!obj) {

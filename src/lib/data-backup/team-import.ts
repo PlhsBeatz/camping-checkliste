@@ -5,14 +5,10 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { R2_KEY_TABLES } from './r2-keys'
+import { fremdesTeamPraefix } from '@/lib/r2-team'
 
 /** R2-Tabellen mit Team-Spalte (der Wohnwagen-Katalog ist teamübergreifend) */
-const R2_TEAM_TABELLEN = R2_KEY_TABLES.filter((t) => t !== 'wohnwagen_katalog')
-
-/** Präfix neuer R2-Schlüssel je Team (§5.4) – fremde Präfixe sind nie erlaubt */
-function fremdesTeamPraefix(key: string, mandantId: string): boolean {
-  return key.startsWith('m/') && !key.startsWith(`m/${mandantId}/`)
-}
+export const R2_TEAM_TABELLEN = R2_KEY_TABLES.filter((t) => t !== 'wohnwagen_katalog')
 
 /**
  * R2-Schlüssel aus der Datei, die einem anderen Team gehören (dort in der DB verwendet oder mit

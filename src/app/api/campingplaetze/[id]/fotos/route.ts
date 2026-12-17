@@ -5,7 +5,7 @@ import {
   createCampingplatzFoto,
   updateCampingplatzFotoR2,
 } from '@/lib/db/campingplaetze'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
 import {
   buildCampingplatzFotoObjectKey,
   fetchGooglePlacePhotoBytes,
@@ -58,7 +58,7 @@ export const POST = withAuth<{ id: string }>(
     }
 
     const contentType = request.headers.get('content-type') || ''
-    const bucket = await getCampingPhotosR2(env)
+    const bucket = await getTeamR2(env, tenant.id)
     const googleKey = env.GOOGLE_MAPS_API_KEY
 
     if (contentType.includes('multipart/form-data')) {
@@ -100,7 +100,7 @@ export const POST = withAuth<{ id: string }>(
       if (!created?.id) {
         return NextResponse.json({ success: false, error: 'Foto konnte nicht angelegt werden' }, { status: 500 })
       }
-      const objectKey = buildCampingplatzFotoObjectKey(campingplatzId, created.id, outMime)
+      const objectKey = buildCampingplatzFotoObjectKey(tenant.id, campingplatzId, created.id, outMime)
       await bucket.put(objectKey, outBytes, { httpMetadata: { contentType: outMime } })
       const updated = await updateCampingplatzFotoR2(db, tenant.id, created.id, objectKey, outMime)
       return NextResponse.json({ success: true, data: updated }, { status: 201 })
@@ -135,7 +135,7 @@ export const POST = withAuth<{ id: string }>(
         const optimized = await optimizeCampingPhotoToWebp(fetched.data, fetched.contentType)
         const outBytes = optimized.ok ? optimized.data : fetched.data
         const outMime: string = optimized.ok ? 'image/webp' : fetched.contentType
-        const objectKey = buildCampingplatzFotoObjectKey(campingplatzId, foto.id, outMime)
+        const objectKey = buildCampingplatzFotoObjectKey(tenant.id, campingplatzId, foto.id, outMime)
         await bucket.put(objectKey, outBytes, {
           httpMetadata: { contentType: outMime },
         })
