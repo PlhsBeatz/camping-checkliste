@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { D1Database } from '@cloudflare/workers-types'
 import { ApiError } from '@/lib/api-handler'
-import { requireUrlaubZugriff, resolveUrlaubZugriff, type ZugriffsKontext } from '@/lib/vacation-access'
+import { requireUrlaubZugriff, resolveUrlaubZugriff, sichtbareUrlaube, type ZugriffsKontext } from '@/lib/vacation-access'
 
 /** Minimales D1-Double: liefert die vorgegebene Zeile und merkt sich die Bind-Werte */
 function fakeDb(row: Record<string, unknown> | null) {
@@ -77,5 +77,14 @@ describe('requireUrlaubZugriff', () => {
       expect(err).toBeInstanceOf(ApiError)
       expect(err).toMatchObject({ status: 404, message: 'Urlaub nicht gefunden' })
     }
+  })
+})
+
+describe('sichtbareUrlaube', () => {
+  it('Admin alle, Mitglied mit Mitreisendem gefiltert, ohne Mitreisenden keine', () => {
+    expect(sichtbareUrlaube({ role: 'admin', mitreisenderId: null })).toEqual({ alle: true })
+    expect(sichtbareUrlaube({ role: 'member', mitreisenderId: 'm1' })).toEqual({ mitreisenderId: 'm1' })
+    expect(sichtbareUrlaube({ role: 'member', mitreisenderId: null })).toBeNull()
+    expect(sichtbareUrlaube({ role: 'guest', mitreisenderId: null })).toBeNull()
   })
 })

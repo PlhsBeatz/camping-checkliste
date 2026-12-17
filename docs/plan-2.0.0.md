@@ -46,7 +46,14 @@ Ob Gäste für einen gemeinsamen Urlaub ihre **eigene** Ausrüstung nutzen könn
 wird in 2.1 entschieden. Der Code wird in 2.0 so gebaut, dass B später nur eine Stelle erweitert
 (`resolveUrlaubZugriff`, §5.3).
 
-### 2.1 Gast (entschieden 12.12.2026, #400)
+### 2.1 Gast (entschieden 12.12.2026, #400 – **zurückgestellt am 17.12.2026**, nicht in 2.0.0)
+
+> **Zurückgestellt:** Im gemeinsamen Urlaub ist der Gast dasselbe wie ein Mitglied mit eigenem Haushalt.
+> Für den Testkreis reicht deshalb „Mitglied“ in einem separaten Haushalt. Der Gast hätte nur Ausrüstung,
+> Campingplätze, Rastplätze, Transportmittel und Checklisten des Teams verborgen. Übernommen in 2.0.0: Urlaubsliste ohne
+> verknüpften Mitreisenden leer, Entfernen in der Packliste nur für den eigenen Haushalt (für alle Mitglieder).
+> Der Server-Entwurf (Sperre per Standard mit `gast: true`) liegt auf dem Branch `feat/gast-rechte-entwurf`, Weiterführung in #406.
+
 
 | Punkt | Regel |
 |---|---|
@@ -341,7 +348,7 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 13. Datenschicht `src/lib/db/*` mit `mandantId`-Pflichtparameter (je Fachmodul ein PR auf `feat/mandanten`)
 14. Statischer SQL-Test + ESLint-Regel
 15. Mandanten-Wechsler und mehrere Mitgliedschaften je Nutzer
-16. Gastrolle (Zugriff über Teilnahme, §2.1)
+16. ~~Gastrolle (Zugriff über Teilnahme, §2.1)~~ – zurückgestellt (#406, ohne Milestone); stattdessen Mitglied im eigenen Haushalt
 17. Durable Object, R2-Präfixe, Backup/Export je Mandant
 18. Crons je Mandant, Zeitzone je Mandant
 19. Buchungsimport-Adresse und Integrations-Tokens je Mandant
@@ -353,7 +360,7 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250)
 26. Generalprobe der Datenmigration auf Staging, Sicherheitsreview, Release
 
-**Kritischer Pfad:** 3 → 5/6 → 11–13 → 16–19 → 24 → 26. i18n (7, 23) und Doku laufen parallel.
+**Kritischer Pfad:** 3 → 5/6 → 11–13 → 17–19 → 24 → 26. i18n (7, 23) und Doku laufen parallel.
 
 ### Milestone 2.1 – Englisch und Auswertung des Testkreises
 
