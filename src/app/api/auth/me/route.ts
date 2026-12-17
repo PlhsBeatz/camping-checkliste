@@ -5,7 +5,7 @@ import { canAccessSystemSettings, canManageStammdaten } from '@/lib/faehigkeiten
 import { getDB, CloudflareEnv } from '@/lib/db/client'
 import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
-import { getBenutzerMitMitgliedschaft } from '@/lib/db/mitgliedschaften'
+import { getBenutzerMitMitgliedschaft, listEigeneMitgliedschaften } from '@/lib/db/mitgliedschaften'
 import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
@@ -36,6 +36,9 @@ export async function GET(request: NextRequest) {
     let personentyp: 'erwachsen' | 'kind' | null = null
     let gruppe_id: string | null = null
 
+    // Alle Teams des Benutzers für den Teamwechsler (#405)
+    const teams = await listEigeneMitgliedschaften(db, user.id)
+
     if (mitreisenderId) {
       permissions = await getMitreisendeBerechtigungen(db, mitglied.mandantId, mitreisenderId)
       const stamm = await getMitreisenderStammdaten(db, mitglied.mandantId, mitreisenderId)
@@ -57,6 +60,7 @@ export async function GET(request: NextRequest) {
           name: mitglied.mandant.name,
           status: mitglied.mandant.status,
         },
+        teams: teams.map((t) => ({ id: t.mandantId, name: t.name, status: t.status, rolle: t.rolle })),
         personentyp,
         gruppe_id,
         permissions,

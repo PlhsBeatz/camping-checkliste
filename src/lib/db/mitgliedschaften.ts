@@ -58,8 +58,8 @@ interface Zeile {
 
 /**
  * Benutzer samt Mitgliedschaft im gewünschten Team – in **einer** D1-Abfrage.
- * Ist der Benutzer dort nicht (mehr) Mitglied oder fehlt `mandantId` (Alt-Token), gilt die
- * älteste übrige Mitgliedschaft. `null`, wenn es den Benutzer nicht gibt.
+ * Ist der Benutzer dort nicht (mehr) Mitglied oder fehlt `mandantId` (Anmeldung, Alt-Token), gilt das
+ * zuletzt genutzte Team (`users.letzter_mandant_id`, #405), sonst die älteste aktive Mitgliedschaft. `null`, wenn es den Benutzer nicht gibt.
  */
 export async function getBenutzerMitMitgliedschaft(
   db: D1Database,
@@ -76,7 +76,11 @@ export async function getBenutzerMitMitgliedschaft(
        LEFT JOIN mandant_mitglieder mm ON mm.user_id = u.id
        LEFT JOIN mandanten m ON m.id = mm.mandant_id
        WHERE u.id = ?
-       ORDER BY CASE WHEN mm.mandant_id = ? THEN 0 ELSE 1 END, mm.erstellt_am, mm.mandant_id
+       ORDER BY CASE WHEN mm.mandant_id = ? THEN 0
+                     WHEN mm.mandant_id = u.letzter_mandant_id AND m.status = 'aktiv' THEN 1
+                     WHEN m.status = 'aktiv' THEN 2
+                     ELSE 3 END,
+                mm.erstellt_am, mm.mandant_id
        LIMIT 1`
     )
     .bind(userId, mandantId ?? '')
@@ -107,6 +111,37 @@ function zeileZuMitgliedschaft(row: Zeile): Mitgliedschaft | null {
       sprache: row.m_sprache ?? 'de',
     },
   }
+}
+
+/** Ein Team des Benutzers – für den Teamwechsler (#405) */
+export interface EigeneMitgliedschaft {
+  mandantId: string
+  name: string
+  status: MandantStatus
+  rolle: UserRole
+}
+
+/** Alle Teams des Benutzers, nach Name sortiert (Teamwechsler, #405) */
+export async function listEigeneMitgliedschaften(db: D1Database, userId: string): Promise<EigeneMitgliedschaft[]> {
+  const res = await db
+    .prepare(
+      `SELECT mm.mandant_id, mm.rolle, m.name, m.status
+       FROM mandant_mitglieder mm
+       JOIN mandanten m ON m.id = mm.mandant_id
+       WHERE mm.user_id = ?
+       ORDER BY m.name COLLATE NOCASE, m.id`
+    )
+    .bind(userId)
+    .all<{ mandant_id: string; rolle: string; name: string; status: MandantStatus }>()
+  return (res.results ?? []).flatMap((r) => {
+    const rolle = normalizeUserRole(r.rolle)
+    return rolle ? [{ mandantId: r.mandant_id, name: r.name, status: r.status, rolle }] : []
+  })
+}
+
+/** Zuletzt genutztes Team merken – öffnet die nächste Anmeldung (#405) */
+export async function setLetzterMandant(db: D1Database, userId: string, mandantId: string): Promise<void> {
+  await db.prepare('UPDATE users SET letzter_mandant_id = ? WHERE id = ?').bind(mandantId, userId).run()
 }
 
 /** Mitglieder eines Teams (Benutzerverwaltung) */

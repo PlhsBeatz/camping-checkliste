@@ -21,6 +21,7 @@ export const GETDB_FREIGABEN = {
   'src/app/api/auth/change-password/route.ts': 'ohne withAuth',
   'src/app/api/auth/login/route.ts': 'ohne withAuth',
   'src/app/api/auth/me/route.ts': 'ohne withAuth',
+  'src/app/api/auth/team-wechseln/route.ts': 'ohne withAuth',
   'src/app/api/health/route.ts': 'ohne withAuth',
   'src/app/api/integrations/booking-import/route.ts': 'ohne withAuth',
   'src/app/api/integrations/calendar.ics/route.ts': 'ohne withAuth',

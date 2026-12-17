@@ -282,7 +282,10 @@ async function buildUserIdRemapForEmailCollisions(
  */
 function ohneAltspalten(table: string, row: Record<string, unknown>, backupAus1x: boolean): Record<string, unknown> {
   if (backupAus1x) return row
-  if (table === 'users' && row.mitreisender_id != null) return { ...row, mitreisender_id: null }
+  if (table === 'users' && (row.mitreisender_id != null || row.letzter_mandant_id != null)) {
+    // letzter_mandant_id: Team-Auswahl des Geräts/Kontos, nach einem Restore ohne Bedeutung (#405)
+    return { ...row, mitreisender_id: null, letzter_mandant_id: null }
+  }
   if (table === 'mitreisende' && row.user_id != null) return { ...row, user_id: null }
   return row
 }

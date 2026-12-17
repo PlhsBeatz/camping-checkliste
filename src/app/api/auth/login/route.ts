@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     await safely('Erfolg', () => recordLoginSuccess(db, keys, nowSec), undefined)
 
-    // Aktives Team = älteste Mitgliedschaft; ohne Mitgliedschaft kein Zugang (#402)
+    // Aktives Team = zuletzt genutztes, sonst älteste aktive Mitgliedschaft (#405); ohne Mitgliedschaft kein Zugang (#402)
     const mitglied = await getBenutzerMitMitgliedschaft(db, user.id)
     if (!mitglied?.mitgliedschaft) return apiErrorResponse(403, 'no_membership')
 
