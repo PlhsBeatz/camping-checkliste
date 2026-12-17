@@ -10,6 +10,7 @@ import {
   mitreisendenGruppeExists,
 } from '@/lib/db/mitreisende'
 import { requireFaehigkeit } from '@/lib/api-auth'
+import { isMitreisenderVerknuepft } from '@/lib/db/mitgliedschaften'
 import { canManageMembers } from '@/lib/faehigkeiten'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
@@ -195,6 +196,10 @@ export const DELETE = withAuth(
       return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 })
     }
 
+    // Verknüpftes Konto: erst den Zugang zum Team entziehen (DELETE /api/users/[id]), dann löschen (#405)
+    if (await isMitreisenderVerknuepft(db, tenant.id, id)) {
+      throw new ApiError(409, 'conflict', 'Mit diesem Mitreisenden ist ein Benutzerkonto verknüpft – erst den Zugang entziehen')
+    }
     const success = await deleteMitreisender(db, tenant.id, id)
 
     if (!success) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')

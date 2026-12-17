@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getUserById, updateUserPassword } from '@/lib/db/users'
-import { getMitgliedRolle } from '@/lib/db/mitgliedschaften'
+import { getMitgliedRolle, hatMitgliedschaftAusserhalb } from '@/lib/db/mitgliedschaften'
 import { hashPassword } from '@/lib/auth'
 import { canManageUserWithRole } from '@/lib/faehigkeiten'
 import { isPasswordLongEnough } from '@/lib/password-policy'
@@ -37,6 +37,16 @@ export const POST = withAuth(
     if (!canManageUserWithRole(userContext, targetRole)) {
       throw new ApiError(403, 'forbidden', 'Nur Inhaber können das Passwort eines Inhabers zurücksetzen')
     }
+    // Konto auch in einem anderen Team (#405): Ein Admin dieses Teams darf es nicht übernehmen –
+    // über das temporäre Passwort käme er sonst an die Daten (und Rechte) des anderen Teams
+    if (await hatMitgliedschaftAusserhalb(db, userContext.mandantId, userId)) {
+      throw new ApiError(
+        409,
+        'conflict',
+        'Dieses Konto gehört auch zu einem anderen Team – das Passwort kann nur die Person selbst ändern'
+      )
+    }
+
 
     const temporaryPassword = isPasswordLongEnough(newPassword)
       ? newPassword

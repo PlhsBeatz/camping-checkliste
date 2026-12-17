@@ -412,9 +412,19 @@ export async function updateMitreisender(
 /**
  * Löschen eines Mitreisenden des Teams; `false`, wenn er nicht (mehr) zum Team gehört
  */
+/**
+ * Mitreisenden löschen. Ist noch ein Benutzerkonto mit ihm verknüpft, bleibt er stehen (`false`) –
+ * sonst bliebe ein Mitglied ohne Person zurück, das in der Verwaltung nicht mehr auftaucht (#405).
+ */
 export async function deleteMitreisender(db: D1Database, mandantId: string, id: string): Promise<boolean> {
   try {
-    const r = await db.prepare('DELETE FROM mitreisende WHERE id = ? AND mandant_id = ?').bind(id, mandantId).run()
+    const r = await db
+      .prepare(
+        `DELETE FROM mitreisende WHERE id = ?1 AND mandant_id = ?2
+           AND NOT EXISTS (SELECT 1 FROM mandant_mitglieder WHERE mandant_id = ?2 AND mitreisender_id = ?1)`
+      )
+      .bind(id, mandantId)
+      .run()
     return (r.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error deleting mitreisender:', error)
