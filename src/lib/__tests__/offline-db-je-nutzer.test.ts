@@ -4,6 +4,7 @@ import {
   LEGACY_OFFLINE_DB_NAME,
   clearServiceWorkerRuntimeCaches,
   offlineDbName,
+  planOfflineAktivierung,
 } from '@/lib/offline-db'
 
 describe('Offline-DB je Nutzer (#351)', () => {
@@ -38,5 +39,24 @@ describe('Offline-DB je Nutzer (#351)', () => {
 
   it('ohne Cache-API kein Fehler', async () => {
     await expect(clearServiceWorkerRuntimeCaches()).resolves.toBeUndefined()
+  })
+})
+
+describe('Offline-DB je Team (#405)', () => {
+  const b = (userId: string, mandantId: string | null) => ({ userId, mandantId })
+
+  it('erster Nutzer, gleicher Stand, Nutzerwechsel', () => {
+    expect(planOfflineAktivierung(null, b('u1', 'm1'))).toBe('erstmals')
+    expect(planOfflineAktivierung(b('u1', 'm1'), b('u1', 'm1'))).toBe('unveraendert')
+    expect(planOfflineAktivierung(b('u1', 'm1'), b('u2', 'm1'))).toBe('nutzerwechsel')
+  })
+
+  it('Gerät aus der Zeit vor 2.0.0: Nutzer-DB samt Outbox ins Team übernehmen statt löschen', () => {
+    expect(planOfflineAktivierung(b('u1', null), b('u1', 'm1'))).toBe('uebernehmen')
+  })
+
+  it('Teamwechsel löscht die Daten des alten Teams; Server ohne Team-Angabe ändert nichts', () => {
+    expect(planOfflineAktivierung(b('u1', 'm1'), b('u1', 'm2'))).toBe('teamwechsel')
+    expect(planOfflineAktivierung(b('u1', 'm1'), b('u1', null))).toBe('unveraendert')
   })
 })

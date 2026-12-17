@@ -29,15 +29,28 @@ import {
   activateOfflineUser,
   cacheAuthUser,
   clearAuthUser,
+  beobachteOfflineBesitzer,
   prepareOfflineDb,
   resetOfflineDataForLogout,
 } from '@/lib/offline-db'
 import type { Personentyp } from '@/lib/db/types'
 
+/** Ein Team des Benutzers (aus /api/auth/me, #405) */
+export interface AuthTeam {
+  id: string
+  name: string
+  status: 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
+  rolle: UserRole
+}
+
 export interface AuthUser {
   id: string
   email: string
   role: UserRole
+  /** Aktives Team (ab 2.0.0) */
+  mandant?: { id: string; name: string; status: AuthTeam['status'] }
+  /** Alle Teams des Benutzers – Teamwechsler nur bei mehr als einem (#405) */
+  teams?: AuthTeam[]
   mitreisender_id: string | null
   personentyp?: Personentyp | null
   gruppe_id?: string | null
@@ -109,11 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await fetch('/api/auth/me')
       const data = (await res.json()) as { success?: boolean; user?: AuthUser }
       if (res.ok && data.success && data.user) {
-        // Datenbank dieses Nutzers aktivieren; bei Nutzerwechsel sind die Daten des vorherigen
-        // gelöscht – neu laden, damit nichts davon im Speicher (Query-Cache, Zustände) bleibt
+        // Datenbank dieses Nutzers und Teams aktivieren (#405); bei Nutzer- oder Teamwechsel sind die
+        // Daten des vorherigen gelöscht – neu laden, damit nichts davon im Speicher (Query-Cache, Zustände) bleibt
         let wechsel = false
         try {
-          wechsel = (await activateOfflineUser(data.user.id)) === 'gewechselt'
+          wechsel = (await activateOfflineUser(data.user.id, data.user.mandant?.id ?? null)) === 'gewechselt'
         } catch (err) {
           console.warn('Offline-Nutzer aktivieren fehlgeschlagen:', err)
         }
@@ -174,6 +187,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchUser()
   }, [fetchUser])
+
+  // Nutzer- oder Teamwechsel in einem anderen Tab (#405): neu laden statt im alten Team weiterzuarbeiten
+  useEffect(() => beobachteOfflineBesitzer(() => window.location.reload()), [])
 
   useEffect(() => {
     let init = true

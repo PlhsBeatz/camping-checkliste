@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { AppLogo } from '@/components/app-logo'
+import { TeamWechsler } from '@/components/team-wechsler'
 import { useAuth } from '@/components/auth-provider'
 import { cn } from '@/lib/utils'
 import { isSettingsRoute } from '@/lib/settings-navigation'
@@ -128,6 +129,11 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
 
         {/* Navigation – min-h-0 damit Flex-Footer sichtbar bleibt */}
         <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y py-4">
+          {/* Teamwechsler (#405) – nur bei mehreren Teams */}
+          <div className="px-3 pb-2 empty:hidden">
+            <TeamWechsler onGewechselt={onClose} />
+          </div>
+
           {/* Main Menu Items */}
           <div className="px-3 space-y-1">
             {menuItems.map((item) => (

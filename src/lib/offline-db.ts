@@ -6,9 +6,10 @@
  *
  * Außerdem: Sync-Queue für Mutationen, die bei Reconnect mit Last-Write-Wins gesendet werden.
  *
- * Je Nutzer eine eigene Datenbank (`camping-<userId>`, ab 2.0.0 `camping-<userId>-<mandantId>`, #351),
- * damit auf einem Gerät keine fremden Daten sichtbar werden und die Outbox nie im falschen Konto
- * landet. Aktiver Nutzer: `activateOfflineUser` (nach /api/auth/me), Aufräumen: `resetOfflineDataForLogout`.
+ * Je Nutzer und Team eine eigene Datenbank (`camping-<userId>-<mandantId>`, #351/#405; vor 2.0.0
+ * `camping-<userId>`), damit auf einem Gerät keine fremden Daten sichtbar werden und die Outbox nie im
+ * falschen Konto oder Team landet. Aktiv: `activateOfflineUser` (nach /api/auth/me bzw. Teamwechsel),
+ * Aufräumen: `resetOfflineDataForLogout`.
  */
 
 import Dexie, { type EntityTable } from 'dexie'
@@ -519,37 +520,71 @@ export const LEGACY_OFFLINE_DB_NAME = 'CampingChecklisteOffline'
 export const ANON_OFFLINE_DB_NAME = 'camping-anonym'
 /** localStorage: zuletzt aktiver Nutzer – damit offline die richtige Datenbank geöffnet wird */
 export const ACTIVE_OFFLINE_USER_KEY = 'campcheck.offline-user'
+/** localStorage: Team des aktiven Nutzers (#405); fehlt bei Geräten aus der Zeit vor 2.0.0 */
+export const ACTIVE_OFFLINE_TEAM_KEY = 'campcheck.offline-team'
+
 
 /** Datenbankname je Nutzer (und ab 2.0.0 je Mandant) */
 export function offlineDbName(userId: string, mandantId?: string | null): string {
   return mandantId ? `camping-${userId}-${mandantId}` : `camping-${userId}`
 }
 
-function readActiveOfflineUser(): string | null {
+/** Besitzer der aktiven Offline-Datenbank */
+export interface OfflineBesitzer {
+  userId: string
+  /** `null`: Datenbank aus der Zeit vor 2.0.0 (nur je Nutzer) */
+  mandantId: string | null
+}
+
+function readActiveOffline(): OfflineBesitzer | null {
   try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(ACTIVE_OFFLINE_USER_KEY)
+    if (typeof localStorage === 'undefined') return null
+    const userId = localStorage.getItem(ACTIVE_OFFLINE_USER_KEY)
+    return userId ? { userId, mandantId: localStorage.getItem(ACTIVE_OFFLINE_TEAM_KEY) } : null
   } catch {
     return null
   }
 }
 
-function writeActiveOfflineUser(userId: string | null): void {
+function writeActiveOffline(besitzer: OfflineBesitzer | null): void {
   try {
     if (typeof localStorage === 'undefined') return
-    if (userId) localStorage.setItem(ACTIVE_OFFLINE_USER_KEY, userId)
+    if (besitzer) localStorage.setItem(ACTIVE_OFFLINE_USER_KEY, besitzer.userId)
     else localStorage.removeItem(ACTIVE_OFFLINE_USER_KEY)
+    if (besitzer?.mandantId) localStorage.setItem(ACTIVE_OFFLINE_TEAM_KEY, besitzer.mandantId)
+    else localStorage.removeItem(ACTIVE_OFFLINE_TEAM_KEY)
   } catch {
     /* privater Modus o. Ä. – dann gilt nur die laufende Sitzung */
   }
 }
 
+function besitzerDbName(besitzer: OfflineBesitzer | null): string {
+  return besitzer ? offlineDbName(besitzer.userId, besitzer.mandantId) : ANON_OFFLINE_DB_NAME
+}
+
+/**
+ * Was beim Aktivieren eines Nutzers/Teams mit den Offline-Daten passiert (#351, #405):
+ * - `erstmals`: erster Nutzer auf dem Gerät – anonyme DB verwerfen, Alt-DB ggf. übernehmen
+ * - `unveraendert`: gleicher Nutzer, gleiches Team
+ * - `uebernehmen`: gleicher Nutzer, bisher DB nur je Nutzer (vor 2.0.0) – Inhalt samt Outbox ins Team kopieren
+ * - `teamwechsel` / `nutzerwechsel`: Datenbank (inkl. Outbox) des Vorgängers und SW-Laufzeit-Caches löschen
+ */
+export type OfflineAktivierung = 'erstmals' | 'unveraendert' | 'uebernehmen' | 'teamwechsel' | 'nutzerwechsel'
+
+export function planOfflineAktivierung(vorher: OfflineBesitzer | null, neu: OfflineBesitzer): OfflineAktivierung {
+  if (!vorher) return 'erstmals'
+  if (vorher.userId !== neu.userId) return 'nutzerwechsel'
+  if (vorher.mandantId === neu.mandantId) return 'unveraendert'
+  if (vorher.mandantId === null) return 'uebernehmen'
+  // Server ohne Team-Angabe (älterer Stand): vorhandene Team-DB weiter nutzen
+  if (neu.mandantId === null) return 'unveraendert'
+  return 'teamwechsel'
+}
+
 let currentInstance: OfflineDB | null = null
 
 function currentOfflineDb(): OfflineDB {
-  if (!currentInstance) {
-    const userId = readActiveOfflineUser()
-    currentInstance = new OfflineDB(userId ? offlineDbName(userId) : ANON_OFFLINE_DB_NAME)
-  }
+  if (!currentInstance) currentInstance = new OfflineDB(besitzerDbName(readActiveOffline()))
   return currentInstance
 }
 
@@ -582,6 +617,13 @@ export async function clearServiceWorkerRuntimeCaches(): Promise<void> {
   )
 }
 
+async function kopiereAlleTabellen(von: OfflineDB, nach: OfflineDB): Promise<void> {
+  for (const table of von.tables) {
+    const rows = await table.toArray()
+    if (rows.length > 0) await nach.table(table.name).bulkPut(rows)
+  }
+}
+
 /**
  * Einmalige Übernahme aus der alten, nicht nutzergebundenen Datenbank: gehört sie diesem Nutzer
  * (zwischengespeicherter Auth-User), werden alle Tabellen inkl. Outbox kopiert; sonst verworfen.
@@ -593,10 +635,7 @@ async function migrateLegacyOfflineDb(userId: string, target: OfflineDB): Promis
   try {
     const owner = await legacy.authUser.get('me')
     if (owner?.user_id === userId) {
-      for (const table of legacy.tables) {
-        const rows = await table.toArray()
-        if (rows.length > 0) await target.table(table.name).bulkPut(rows)
-      }
+      await kopiereAlleTabellen(legacy, target)
       result = 'uebernommen'
     }
   } catch (err) {
@@ -613,7 +652,7 @@ async function migrateLegacyOfflineDb(userId: string, target: OfflineDB): Promis
  * Datenbank vorhanden, deren Besitzer übernehmen – sonst wäre ein Gerät nach dem Update offline leer.
  */
 export async function prepareOfflineDb(): Promise<void> {
-  if (readActiveOfflineUser() || !(await Dexie.exists(LEGACY_OFFLINE_DB_NAME))) return
+  if (readActiveOffline() || !(await Dexie.exists(LEGACY_OFFLINE_DB_NAME))) return
   const legacy = new OfflineDB(LEGACY_OFFLINE_DB_NAME)
   let owner: string | undefined
   try {
@@ -621,38 +660,91 @@ export async function prepareOfflineDb(): Promise<void> {
   } finally {
     legacy.close()
   }
-  if (owner) await activateOfflineUser(owner)
+  if (owner) await activateOfflineUser(owner, null)
+}
+
+async function outboxAnzahl(name: string): Promise<number> {
+  const db = new OfflineDB(name)
+  try {
+    return await db.syncQueue.count()
+  } finally {
+    db.close()
+  }
 }
 
 /**
- * Nutzer für die Offline-Daten festlegen (nach erfolgreichem /api/auth/me).
- * - gleicher Nutzer: nichts zu tun
- * - erster Nutzer auf dem Gerät: anonyme DB verwerfen, alte DB ggf. übernehmen
- * - anderer Nutzer: Datenbank und Outbox des vorherigen Nutzers sowie SW-Laufzeit-Caches löschen
+ * Nutzer und Team für die Offline-Daten festlegen (nach /api/auth/me bzw. Teamwechsel), siehe
+ * `planOfflineAktivierung`. `gewechselt` heißt: Daten des Vorgängers sind weg – neu laden.
+ *
+ * Teamwechsel ohne Rückfrage (z. B. neue Anmeldung landet im zuletzt auf einem anderen Gerät genutzten
+ * Team): Hat das alte Team noch ungesendete Änderungen, bleibt seine Datenbank stehen und wird beim
+ * Zurückwechseln weiter gesendet. Nur `ungesendetVerwerfen` (vom Nutzer bestätigt) löscht sie.
  */
-export async function activateOfflineUser(userId: string): Promise<'unveraendert' | 'aktiviert' | 'gewechselt'> {
-  const previous = readActiveOfflineUser()
-  if (previous === userId) return 'unveraendert'
+export async function activateOfflineUser(
+  userId: string,
+  mandantId: string | null,
+  opts: { ungesendetVerwerfen?: boolean } = {}
+): Promise<'unveraendert' | 'aktiviert' | 'gewechselt'> {
+  const vorher = readActiveOffline()
+  const neu: OfflineBesitzer = { userId, mandantId }
+  const plan = planOfflineAktivierung(vorher, neu)
+  if (plan === 'unveraendert') return 'unveraendert'
+
+  if (plan === 'uebernehmen') {
+    // Bisherige Nutzer-DB gehört zum (bis 2.0.0 einzigen) Team – samt Outbox übernehmen
+    await closeCurrentOfflineDb()
+    const alt = new OfflineDB(besitzerDbName(vorher))
+    const ziel = new OfflineDB(besitzerDbName(neu))
+    try {
+      await kopiereAlleTabellen(alt, ziel)
+      // Ab jetzt schreibt die App in die Team-DB; was in der Zwischenzeit noch in die Outbox der
+      // alten DB kam (laufender Sync, Mutation beim Start), vor dem Löschen nachziehen
+      writeActiveOffline(neu)
+      const spaet = await alt.syncQueue.toArray()
+      if (spaet.length > 0) await ziel.syncQueue.bulkPut(spaet)
+    } finally {
+      alt.close()
+      ziel.close()
+    }
+    await Dexie.delete(besitzerDbName(vorher))
+    return 'aktiviert'
+  }
 
   await closeCurrentOfflineDb()
-  await Dexie.delete(previous ? offlineDbName(previous) : ANON_OFFLINE_DB_NAME)
-  if (previous) await clearServiceWorkerRuntimeCaches()
+  const altName = besitzerDbName(vorher)
+  const behalten =
+    plan === 'teamwechsel' && !opts.ungesendetVerwerfen && (await outboxAnzahl(altName).catch(() => 1)) > 0
+  if (!behalten) await Dexie.delete(altName)
+  if (plan !== 'erstmals') await clearServiceWorkerRuntimeCaches()
 
-  writeActiveOfflineUser(userId)
+
+  writeActiveOffline(neu)
   const db = currentOfflineDb()
-  await migrateLegacyOfflineDb(userId, db)
-  return previous ? 'gewechselt' : 'aktiviert'
+  if (plan === 'erstmals') await migrateLegacyOfflineDb(userId, db)
+  return plan === 'erstmals' ? 'aktiviert' : 'gewechselt'
 }
 
 /** Abmelden: Datenbank (inkl. Outbox) des Nutzers und SW-Laufzeit-Caches löschen */
 export async function resetOfflineDataForLogout(): Promise<void> {
-  const name = (await closeCurrentOfflineDb()) ?? (() => {
-    const userId = readActiveOfflineUser()
-    return userId ? offlineDbName(userId) : ANON_OFFLINE_DB_NAME
-  })()
-  writeActiveOfflineUser(null)
+  const name = (await closeCurrentOfflineDb()) ?? besitzerDbName(readActiveOffline())
+  writeActiveOffline(null)
   await Dexie.delete(name)
   await clearServiceWorkerRuntimeCaches()
+}
+
+/**
+ * Anderer Tab hat Nutzer oder Team gewechselt (#405): Dieser Tab zeigt sonst weiter Daten des alten
+ * Teams und schreibt mit dem neuen Cookie ins falsche Team – dann neu laden. Gibt die Abmeldung zurück.
+ */
+export function beobachteOfflineBesitzer(beiWechsel: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const handler = (e: StorageEvent) => {
+    if ((e.key === ACTIVE_OFFLINE_USER_KEY || e.key === ACTIVE_OFFLINE_TEAM_KEY) && e.oldValue !== e.newValue) {
+      beiWechsel()
+    }
+  }
+  window.addEventListener('storage', handler)
+  return () => window.removeEventListener('storage', handler)
 }
 
 /** Alle noch nicht gesendeten Änderungen (ausstehend und vom Server abgelehnt) – Warnung vor dem Abmelden */
