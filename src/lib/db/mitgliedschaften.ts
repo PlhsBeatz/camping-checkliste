@@ -210,6 +210,24 @@ export async function addMitgliedschaft(
     .run()
 }
 
+/**
+ * Neue Mitgliedschaft (Einladung, #405) – bestehende bleiben unverändert, damit eine Einladung nie
+ * eine Rolle überschreibt. `false`: schon Mitglied oder Mitreisender inzwischen anders verknüpft.
+ */
+export async function addMitgliedschaftFallsNeu(
+  db: D1Database,
+  input: { userId: string; mandantId: string; rolle: UserRole; mitreisenderId: string | null }
+): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle, mitreisender_id) VALUES (?, ?, ?, ?)
+       ON CONFLICT DO NOTHING`
+    )
+    .bind(input.userId, input.mandantId, input.rolle, input.mitreisenderId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
+}
+
 export type RollenwechselErgebnis = 'ok' | 'kein_mitglied' | 'letzter_inhaber'
 
 /**
@@ -236,6 +254,36 @@ export async function updateMitgliedRolle(
     return vorher ? 'letzter_inhaber' : 'kein_mitglied'
   }
   return 'ok'
+}
+
+export type EntfernenErgebnis = 'ok' | 'kein_mitglied' | 'letzter_inhaber'
+
+/**
+ * Mitglied aus dem Team entfernen (#405). Das Konto bleibt bestehen (ggf. Mitglied anderer Teams),
+ * der verknüpfte Mitreisende bleibt im Team. Der letzte Inhaber kann nicht entfernt werden –
+ * geprüft in derselben Anweisung.
+ */
+export async function removeMitglied(db: D1Database, mandantId: string, userId: string): Promise<EntfernenErgebnis> {
+  const res = await db
+    .prepare(
+      `DELETE FROM mandant_mitglieder
+       WHERE mandant_id = ?1 AND user_id = ?2
+         AND (rolle <> 'owner'
+              OR (SELECT COUNT(*) FROM mandant_mitglieder WHERE mandant_id = ?1 AND rolle = 'owner') > 1)`
+    )
+    .bind(mandantId, userId)
+    .run()
+  if ((res.meta?.changes ?? 0) > 0) return 'ok'
+  return (await getMitgliedRolle(db, mandantId, userId)) ? 'letzter_inhaber' : 'kein_mitglied'
+}
+
+/** Ist der Benutzer (auch) Mitglied eines anderen Teams? – dann gehört sein Konto nicht diesem Team allein */
+export async function hatMitgliedschaftAusserhalb(db: D1Database, mandantId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS x FROM mandant_mitglieder WHERE user_id = ? AND mandant_id <> ? LIMIT 1')
+    .bind(userId, mandantId)
+    .first<{ x: number }>()
+  return !!row
 }
 
 /** Benutzer im Team mit einem Mitreisenden verknüpfen (bzw. lösen mit `null`) */

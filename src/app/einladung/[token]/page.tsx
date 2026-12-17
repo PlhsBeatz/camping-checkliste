@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,10 +29,15 @@ export default function EinladungPage() {
   const router = useRouter()
   const params = useParams()
   const token = params.token as string
+  const t = useTranslations('einladung')
   const [invitation, setInvitation] = useState<{
     mitreisender_name: string
+    team_name: string
     role: string
+    angemeldet_als: string | null
+    bereits_mitglied: boolean
   } | null>(null)
+  const [annehmend, setAnnehmend] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,11 +54,22 @@ export default function EinladungPage() {
     fetch(`/api/auth/accept-invite?token=${encodeURIComponent(token)}`)
       .then(res => res.json())
       .then((data: unknown) => {
-        const d = data as { success?: boolean; mitreisender_name?: string; role?: string; error?: string }
+        const d = data as {
+          success?: boolean
+          mitreisender_name?: string
+          team_name?: string
+          role?: string
+          angemeldet_als?: string | null
+          bereits_mitglied?: boolean
+          error?: string
+        }
         if (d.success && d.mitreisender_name) {
           setInvitation({
             mitreisender_name: d.mitreisender_name,
-            role: d.role ?? ''
+            team_name: d.team_name ?? '',
+            role: d.role ?? '',
+            angemeldet_als: d.angemeldet_als ?? null,
+            bereits_mitglied: d.bereits_mitglied === true,
           })
         } else {
           setError(d.error ?? 'Einladung ungültig')
@@ -80,6 +99,29 @@ export default function EinladungPage() {
     router.refresh()
   }
 
+  // Angemeldetes Konto tritt dem Team bei (#405); Neuladen öffnet die App im neuen Team
+  const mitKontoAnnehmen = async () => {
+    setError(null)
+    setAnnehmend(true)
+    try {
+      const res = await fetch('/api/auth/accept-invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, bestehendesKonto: true }),
+      })
+      const json = (await res.json()) as { success?: boolean; error?: string }
+      if (!res.ok || !json.success) {
+        setError(json.error ?? t('annehmenFehlgeschlagen'))
+        return
+      }
+      window.location.assign('/')
+    } catch {
+      setError(t('annehmenFehlgeschlagen'))
+    } finally {
+      setAnnehmend(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-scroll-pattern">
@@ -106,12 +148,40 @@ export default function EinladungPage() {
           <AppLogo size="default" variant="centered" />
           <div className="text-center">
             <h2 className="text-xl font-semibold text-brand-heading">Einladung annehmen</h2>
-            <p className="text-gray-600 mt-1">
-              Konto erstellen für: <strong>{invitation?.mitreisender_name}</strong>
-            </p>
+            {invitation?.team_name && (
+              <p className="text-muted-foreground mt-1">{t('teamHinweis', { team: invitation.team_name })}</p>
+            )}
+            {!invitation?.angemeldet_als && (
+              <p className="text-gray-600 mt-1">
+                Konto erstellen für: <strong>{invitation?.mitreisender_name}</strong>
+              </p>
+            )}
           </div>
         </div>
 
+        {invitation?.angemeldet_als ? (
+          <div className="space-y-4">
+            {error && (
+              <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+                {error}
+              </div>
+            )}
+            <p className="text-center text-sm">{t('angemeldetAls', { email: invitation.angemeldet_als })}</p>
+            {invitation.bereits_mitglied ? (
+              <>
+                <p className="text-center text-sm text-muted-foreground">{t('bereitsMitglied')}</p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/">{t('zurApp')}</Link>
+                </Button>
+              </>
+            ) : (
+              <Button type="button" className="w-full" disabled={annehmend} onClick={() => void mitKontoAnnehmen()}>
+                {annehmend ? t('wirdAngenommen') : t('mitKontoAnnehmen')}
+              </Button>
+            )}
+          </div>
+        ) : (
+        <>
         {/* method="post": Ein Absenden vor der Hydration darf das Passwort nicht in die URL schreiben */}
         <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
@@ -160,6 +230,17 @@ export default function EinladungPage() {
             {isSubmitting ? 'Wird erstellt…' : 'Konto erstellen und anmelden'}
           </Button>
         </form>
+        <p className="text-center text-sm text-muted-foreground">
+          {t('kontoVorhanden')}{' '}
+          <Link
+            href={`/login?callbackUrl=${encodeURIComponent(`/einladung/${token}`)}`}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('anmeldenUndAnnehmen')}
+          </Link>
+        </p>
+        </>
+        )}
       </div>
     </div>
   )

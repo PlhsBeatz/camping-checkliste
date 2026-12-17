@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2, AlertTriangle } from 'lucide-react'
+import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2, AlertTriangle, UserMinus } from 'lucide-react'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -36,7 +36,7 @@ import {
 } from '@/components/brand-empty-illustrations'
 import { Mitreisender, MitreisendenGruppe, Personentyp } from '@/lib/db/types'
 import { DEFAULT_INVITE_ROLE, INVITABLE_ROLES, isMemberRole, type InvitableRole, type UserRole } from '@/lib/user-roles'
-import { assignableRoles } from '@/lib/faehigkeiten'
+import { assignableRoles, canManageUserWithRole } from '@/lib/faehigkeiten'
 import { userRoleLabel, personentypLabel } from '@/lib/user-role-labels'
 import { useAuth } from '@/components/auth-provider'
 import type { ApiResponse } from '@/lib/api-types'
@@ -74,6 +74,7 @@ function TravelerRow({
   onDelete,
   onInvite,
   onResetPassword,
+  onRemoveMember,
   resettingUserId,
 }: {
   traveler: Mitreisender
@@ -83,6 +84,8 @@ function TravelerRow({
   onDelete: (id: string) => void
   onInvite: (t: Mitreisender) => void
   onResetPassword?: (t: Mitreisender) => void
+  /** Konto aus dem Team entfernen (#405) – nicht für das eigene Konto */
+  onRemoveMember?: (t: Mitreisender) => void
   resettingUserId?: string | null
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -138,6 +141,18 @@ function TravelerRow({
             >
               <KeyRound className="h-4 w-4 mr-2" />
               {resettingUserId === traveler.user_id ? tr('resetting') : tr('resetPassword')}
+            </DropdownMenuItem>
+          )}
+          {traveler.user_id && onRemoveMember && (
+            <DropdownMenuItem
+              onSelect={() => {
+                setMenuOpen(false)
+                onRemoveMember(traveler)
+              }}
+              className="text-destructive focus:text-destructive"
+            >
+              <UserMinus className="h-4 w-4 mr-2" />
+              {tr('removeMember')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -198,6 +213,9 @@ export function TravelersManager({
   const [resetResult, setResetResult] = useState<{ email: string; temporaryPassword: string } | null>(null)
   const [copyFeedback, setCopyFeedback] = useState(false)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
+  const [removeMemberTraveler, setRemoveMemberTraveler] = useState<Mitreisender | null>(null)
+  const [removingMember, setRemovingMember] = useState(false)
+
   const [resetPasswordConfirmTraveler, setResetPasswordConfirmTraveler] = useState<Mitreisender | null>(null)
   const [assignMeConfirmOpen, setAssignMeConfirmOpen] = useState(false)
 
@@ -643,6 +661,24 @@ export function TravelersManager({
     }
   }
 
+  const handleRemoveMember = async (traveler: Mitreisender) => {
+    if (!traveler.user_id) return
+    setRemovingMember(true)
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(traveler.user_id)}`, { method: 'DELETE' })
+      const data = (await res.json()) as { success?: boolean; error?: string }
+      if (data.success) {
+        onRefresh()
+      } else {
+        alert(data.error ?? tr('removeMemberFailed'))
+      }
+    } catch {
+      alert(tr('removeMemberFailed'))
+    } finally {
+      setRemovingMember(false)
+    }
+  }
+
   const handleResetPassword = async (traveler: Mitreisender) => {
     if (!traveler.user_id) return
     setResettingUserId(traveler.user_id)
@@ -771,6 +807,14 @@ export function TravelersManager({
                     onDelete={handleDelete}
                     onInvite={openInvite}
                     onResetPassword={canAccessConfig ? (t) => setResetPasswordConfirmTraveler(t) : undefined}
+                    onRemoveMember={
+                      canAccessConfig &&
+                      user != null &&
+                      traveler.user_id !== user?.id &&
+                      (traveler.user_role == null || canManageUserWithRole(user, traveler.user_role))
+                        ? (t) => setRemoveMemberTraveler(t)
+                        : undefined
+                    }
                     resettingUserId={resettingUserId}
                   />
                 ))}
@@ -1141,6 +1185,31 @@ export function TravelersManager({
           }
         }}
         isLoading={resettingUserId != null}
+      />
+
+      {/* Mitglied aus dem Team entfernen (#405) */}
+      <ConfirmDialog
+        open={!!removeMemberTraveler}
+        onOpenChange={(open) => !open && setRemoveMemberTraveler(null)}
+        title={tr('removeMemberTitle')}
+        description={
+          removeMemberTraveler
+            ? tr('removeMemberDescription', {
+                name: removeMemberTraveler.name,
+                email: removeMemberTraveler.user_email ?? '–',
+              })
+            : ''
+        }
+        confirmLabel={tr('removeMember')}
+        cancelLabel={tc('cancel')}
+        loadingLabel={tr('removingMember')}
+        onConfirm={async () => {
+          if (removeMemberTraveler) {
+            await handleRemoveMember(removeMemberTraveler)
+            setRemoveMemberTraveler(null)
+          }
+        }}
+        isLoading={removingMember}
       />
 
       {/* Passwort zurückgesetzt – temporäres Passwort anzeigen */}

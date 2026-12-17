@@ -1207,7 +1207,12 @@
     "resetDone": "Das temporäre Passwort für <strong>{email}</strong> wurde erstellt. Der Benutzer muss sich damit anmelden und unter „Mein Profil“ → „Passwort ändern“ ein neues Passwort setzen.",
     "copied": "Kopiert!",
     "copy": "Kopieren",
-    "share": "Teilen"
+    "share": "Teilen",
+    "removeMember": "Aus Team entfernen",
+    "removeMemberTitle": "Aus dem Team entfernen?",
+    "removeMemberDescription": "{name} ({email}) verliert den Zugriff auf dieses Team. Das Konto selbst und der Mitreisende bleiben bestehen; ein Wiedereintritt ist nur über eine neue Einladung möglich.",
+    "removingMember": "Wird entfernt…",
+    "removeMemberFailed": "Mitglied konnte nicht entfernt werden"
   },
   "passwort": {
     "currentRequired": "Aktuelles Passwort erforderlich",
@@ -2418,5 +2423,16 @@
     "fehlerOffline": "Keine Verbindung – Teamwechsel ist nur online möglich.",
     "fehlerGesperrt": "Dieses Team ist gesperrt.",
     "fehlerAllgemein": "Team konnte nicht gewechselt werden."
+  },
+  "einladung": {
+    "teamHinweis": "Einladung ins Team „{team}“",
+    "angemeldetAls": "Sie sind angemeldet als {email}.",
+    "mitKontoAnnehmen": "Einladung mit diesem Konto annehmen",
+    "wirdAngenommen": "Wird angenommen…",
+    "bereitsMitglied": "Sie sind bereits Mitglied dieses Teams.",
+    "zurApp": "Zur App",
+    "kontoVorhanden": "Sie haben schon ein Konto?",
+    "anmeldenUndAnnehmen": "Anmelden und Einladung annehmen",
+    "annehmenFehlgeschlagen": "Einladung konnte nicht angenommen werden"
   }
 }

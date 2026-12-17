@@ -13,7 +13,8 @@ export const API_ROUTES_OHNE_WITHAUTH: Readonly<Record<string, string>> = {
   'auth/login/route.ts': 'Anmeldung – noch keine Sitzung',
   'auth/logout/route.ts': 'Abmeldung muss auch mit ungültiger Sitzung funktionieren',
   'auth/bootstrap/route.ts': 'Ersteinrichtung – noch kein Benutzer',
-  'auth/accept-invite/route.ts': 'Einladung über Token, Konto entsteht erst',
+  'auth/accept-invite/route.ts':
+    'Einladung über Token: neues Konto entsteht erst; bestehende Konten prüft die Route selbst (Session + Token-Version, #405)',
   'auth/me/route.ts':
     'Sitzungsprüfung selbst: eigenes 401-Format { user: null }, liest den vollen User-Datensatz in einem D1-Zugriff',
   'auth/change-password/route.ts':

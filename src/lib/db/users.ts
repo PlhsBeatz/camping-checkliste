@@ -472,16 +472,17 @@ export async function clearUserMustChangePassword(
 export async function getInvitationByToken(
   db: D1Database,
   token: string
-): Promise<(Einladung & { mitreisender_name: string }) | null> {
+): Promise<(Einladung & { mitreisender_name: string; team_name: string }) | null> {
   const row = await db
     .prepare(
-      `SELECT e.*, m.name as mitreisender_name 
+      `SELECT e.*, m.name as mitreisender_name, t.name as team_name
        FROM einladungen e 
        JOIN mitreisende m ON e.mitreisender_id = m.id AND m.mandant_id = e.mandant_id
+       JOIN mandanten t ON t.id = e.mandant_id
        WHERE e.token = ? AND e.angenommen_am IS NULL`
     )
     .bind(token)
-    .first<Omit<Einladung, 'role'> & { role: string; mitreisender_name: string }>()
+    .first<Omit<Einladung, 'role'> & { role: string; mitreisender_name: string; team_name: string }>()
   // einladungen.role speichert noch die Altwerte 'admin'/'standard' (CHECK in der Tabelle)
   return row ? { ...row, role: invitableRoleFromLegacy(row.role) } : null
 }
@@ -511,23 +512,22 @@ export async function createInvitation(
   }
 }
 
+/**
+ * Einladung atomar als angenommen markieren: `false`, wenn sie inzwischen (z. B. durch eine
+ * gleichzeitige Anfrage mit demselben Token) schon angenommen wurde.
+ */
 export async function acceptInvitation(
   db: D1Database,
   mandantId: string,
   invitationId: string
 ): Promise<boolean> {
-  try {
-    await db
-      .prepare(
-        'UPDATE einladungen SET angenommen_am = datetime(\'now\') WHERE id = ? AND mandant_id = ?'
-      )
-      .bind(invitationId, mandantId)
-      .run()
-    return true
-  } catch (error) {
-    console.error('Error accepting invitation:', error)
-    return false
-  }
+  const r = await db
+    .prepare(
+      "UPDATE einladungen SET angenommen_am = datetime('now') WHERE id = ? AND mandant_id = ? AND angenommen_am IS NULL"
+    )
+    .bind(invitationId, mandantId)
+    .run()
+  return (r.meta?.changes ?? 0) > 0
 }
 
 // --- Auth: Mitreisende Berechtigungen ---
