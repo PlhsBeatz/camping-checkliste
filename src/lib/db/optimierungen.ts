@@ -496,22 +496,6 @@ export async function recalculateOptimierungFaelligkeitenFuerUrlaub(
   return recalculateAllOptimierungFaelligkeiten(db, row.mandant_id)
 }
 
-/** Cron: Fälligkeiten aller Teams neu berechnen, je Team mit dessen Urlauben */
-export async function recalculateOptimierungFaelligkeitenAlleTeams(db: D1Database): Promise<number> {
-  const res = await db
-    .prepare(
-      `SELECT DISTINCT mandant_id FROM optimierungen
-       WHERE faelligkeit_modus IN ('naechster_urlaub', 'saisonstart')
-         AND status NOT IN ('idee', 'verworfen')`
-    )
-    .all<{ mandant_id: string }>()
-  let summe = 0
-  for (const { mandant_id } of res.results || []) {
-    summe += await recalculateAllOptimierungFaelligkeiten(db, mandant_id)
-  }
-  return summe
-}
-
 export async function listOptimierungFotoR2Keys(
   db: D1Database,
   mandantId: string,

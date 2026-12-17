@@ -19,6 +19,8 @@ const NICHT_IM_BACKUP = new Set([
   'feedback_submissions',
   'api_nutzung',
   'app_einstellungen',
+  // Cursor des Tageslaufs (#408) – nach einem Restore läuft der Tag einfach erneut
+  'tageslauf_stand',
   // Rückgängig-Journal von Ausrüstungs-Importen – verweist auf den Stand vor dem Restore
   'ausruestung_importe',
   // Integrationen (Zugangstoken, Webhooks, Kalender-Token und deren Caches): bisher nicht gesichert;

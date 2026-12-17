@@ -94,23 +94,22 @@ describe('Wartung je Team', () => {
     expect(vb!.sort_order).toBe(va!.sort_order)
   })
 
-  it('Cron liest alle Teams, markiert und benachrichtigt aber je Team', async () => {
+  it('Tageslauf liest, markiert und benachrichtigt je Team (#408)', async () => {
     const a = await faelligkeit(A, 'TÜV')
     const b = await faelligkeit(B, 'Gasprüfung')
     raw.exec(`UPDATE faelligkeiten SET naechste_faelligkeit = '2000-01-01'`)
-    const due = await listFaelligkeitenDueForWebhook(db)
-    expect(due.map((f) => [f.id, f.mandant_id]).sort()).toEqual(
-      [
-        [a.id, A],
-        [b.id, B],
-      ].sort()
-    )
+    const heute = '2000-01-01'
+    expect((await listFaelligkeitenDueForWebhook(db, A, heute)).map((f) => f.id)).toEqual([a.id])
+    expect((await listFaelligkeitenDueForWebhook(db, B, heute)).map((f) => f.id)).toEqual([b.id])
+    // Kalendertag des Teams zählt: am Vortag noch nicht fällig
+    expect(await listFaelligkeitenDueForWebhook(db, A, '1999-12-31')).toEqual([])
 
     // Falsches Team: nichts markiert
     await markFaelligkeitDueSent(db, B, [a.id])
-    expect((await listFaelligkeitenDueForWebhook(db)).map((f) => f.id)).toContain(a.id)
+    expect((await listFaelligkeitenDueForWebhook(db, A, heute)).map((f) => f.id)).toEqual([a.id])
     await markFaelligkeitDueSent(db, A, [a.id])
-    expect((await listFaelligkeitenDueForWebhook(db)).map((f) => f.id)).toEqual([b.id])
+    expect(await listFaelligkeitenDueForWebhook(db, A, heute)).toEqual([])
+    expect((await listFaelligkeitenDueForWebhook(db, B, heute)).map((f) => f.id)).toEqual([b.id])
 
     raw.exec(`
       INSERT INTO users (id, email, password_hash, role, push_notifications_enabled) VALUES

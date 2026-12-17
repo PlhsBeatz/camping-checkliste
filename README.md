@@ -53,7 +53,7 @@ flowchart LR
     DO["Durable Object<br/>PackingSyncDO"]
     D1[("D1<br/>camping-db")]
     R2[("R2<br/>Fotos, Buchungsmails, Backups")]
-    CRON["Cron<br/>05:00 Tageslauf · 02:30 Backup"]
+    CRON["Cron<br/>stündlich Tageslauf je Team · 02:30 Backup"]
     MAIL["Email Routing<br/>Buchungsimport"]
   end
 

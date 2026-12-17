@@ -687,9 +687,21 @@ function snapshotHatMuster(s: PackingPatternSnapshot): boolean {
   )
 }
 
+/** Tageslauf eines Teams (#408): Muster neu berechnen und Vorschläge veröffentlichen */
+export async function refreshPackingPatternsFuerTeam(
+  db: D1Database,
+  mandantId: string,
+  opts?: { apiKey?: string | null }
+): Promise<{ snapshot_at: string; suggestions: number }> {
+  const snapshot = await computePackingPatternSnapshot(db, mandantId)
+  if (!snapshotHatMuster(snapshot)) return { snapshot_at: snapshot.computed_at, suggestions: 0 }
+  const suggestions = await publishPatternSuggestions(db, mandantId, opts)
+  return { snapshot_at: snapshot.computed_at, suggestions }
+}
+
 /**
- * Cron: Muster und Vorschläge je Team nacheinander (#403). Teams ohne Muster (z. B. neue Teams
- * ohne Packhistorie) überspringen das Veröffentlichen; ein Fehler in einem Team stoppt die anderen nicht.
+ * Alle aktiven Teams nacheinander (Tests, manueller Lauf). Teams ohne Muster überspringen das
+ * Veröffentlichen; ein Fehler in einem Team stoppt die anderen nicht.
  */
 export async function refreshPackingPatternsAndSuggestions(
   db: D1Database,
@@ -703,10 +715,9 @@ export async function refreshPackingPatternsAndSuggestions(
   let suggestions = 0
   for (const t of teams.results ?? []) {
     try {
-      const snapshot = await computePackingPatternSnapshot(db, t.id)
-      snapshotAt = snapshot.computed_at
-      if (!snapshotHatMuster(snapshot)) continue
-      suggestions += await publishPatternSuggestions(db, t.id, opts)
+      const r = await refreshPackingPatternsFuerTeam(db, t.id, opts)
+      snapshotAt = r.snapshot_at
+      suggestions += r.suggestions
     } catch (error) {
       console.error('refreshPackingPatternsAndSuggestions: Team übersprungen', t.id, error)
     }

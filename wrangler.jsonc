@@ -126,7 +126,8 @@
     "NEXTJS_ENV": "production"
   },
   "triggers": {
-    // 05:00 UTC Tageslauf (Erinnerungen, iCal …); 02:30 UTC D1-Backup nach R2 (BACKUP_CRON in worker.ts)
-    "crons": ["0 5 * * *", "30 2 * * *"]
+    // Stündlich: Tageslauf je Team ab 05:00 Ortszeit, Plattform-Aufgaben um 05:00 UTC (#408);
+    // 02:30 UTC D1-Backup nach R2 (BACKUP_CRON in worker.ts)
+    "crons": ["0 * * * *", "30 2 * * *"]
   }
 }

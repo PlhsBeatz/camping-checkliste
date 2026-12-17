@@ -14,6 +14,7 @@ import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket, PACKING_SYNC_TEILNEHMER_HEADER } from './src/lib/packing-sync-auth'
 import { packingSyncDoName } from './src/lib/packing-sync'
+import { istPlattformLauf, offeneTeamsFuerTageslauf } from './src/lib/tageslauf'
 import { logger } from './src/lib/logger'
 import { runScheduledD1Backup } from './src/lib/data-backup/scheduled-r2-backup'
 import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
@@ -201,7 +202,20 @@ export default {
       logger.warn('INTEGRATION_CRON_SECRET fehlt – Cron übersprungen', undefined, { handler: 'scheduled' })
       return
     }
+    // Stündlicher Tageslauf je Team (#408): die Next-Route nur starten, wenn ein Team dran ist oder
+    // der tägliche Plattform-Lauf ansteht – spart den Kaltstart von OpenNext in den übrigen Stunden.
+    const plattform = istPlattformLauf(controller.scheduledTime)
+    if (!plattform) {
+      try {
+        if (env.DB && (await offeneTeamsFuerTageslauf(env.DB, new Date(controller.scheduledTime), 1)).length === 0) return
+      } catch (err) {
+        logger.warn('Tageslauf: Vorabprüfung fehlgeschlagen, Route wird trotzdem aufgerufen', err, {
+          handler: 'scheduled',
+        })
+      }
+    }
     const url = new URL(CRON_DAILY_PATH, 'https://cron.internal')
+    if (plattform) url.searchParams.set('plattform', '1')
     ctx.waitUntil(
       handler.fetch(
         new Request(url.toString(), {
