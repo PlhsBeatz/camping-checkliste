@@ -7,6 +7,8 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zId, zOptId } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
+
 import { z } from 'zod'
 
 const removeSchema = z.object({
@@ -40,6 +42,10 @@ export const POST = withAuth(
 
     const packingItemIds = removals.map((r) => r.packingItemId).filter(Boolean)
     const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, packingItemIds)
+    await requireEntfernenErlaubt(db, userContext, tenant.id, vacationId, {
+      zuordnungen: removals.filter((r) => vacationById.get(r.packingItemId) === vacationId),
+    })
+
 
     let removed = 0
     let failed = 0

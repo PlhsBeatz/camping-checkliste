@@ -192,3 +192,39 @@ export function canEditPackProfileForMitreisender(
   if (isMemberRole(a.role) && a.personentyp === 'kind') return a.mitreisenderId === target.id
   return false
 }
+
+// --- Entfernen in der Packliste -----------------------------------------------------------------
+
+/** Ein Packlisten-Eintrag aus Sicht der Entfernen-Regel */
+export interface EntfernbarerEintrag {
+  /** Pauschaler Eintrag (gilt für alle bzw. Gruppen, ohne Personenzeilen) */
+  pauschal: boolean
+  /** Zugeordnete Personen mit Stammdaten */
+  mitreisende: { id: string; personentyp: Personentyp; gruppe_id: string | null }[]
+}
+
+/**
+ * Zuordnung einer Person aus einem Eintrag entfernen: nur für Profile, die man bearbeiten darf
+ * (Admin alle, erwachsenes Mitglied der eigene Haushalt, Kind nur sich selbst) – und immer die
+ * eigene Person (wie der Packprofil-Umfang im Client, auch ohne Haushalt).
+ */
+export function canRemovePackAssignment(
+  a: Akteur,
+  target: { id: string; personentyp: Personentyp; gruppe_id: string | null },
+  vacationMitreisendeIds: string[]
+): boolean {
+  if (canEditPackProfileForMitreisender(a, target, vacationMitreisendeIds)) return true
+  return isMemberRole(a.role) && !!a.mitreisenderId && a.mitreisenderId === target.id && vacationMitreisendeIds.includes(target.id)
+}
+
+/**
+ * Ganzen Eintrag löschen: Admin immer; pauschale Einträge mit `can_edit_pauschal_entries`;
+ * sonst nur, wenn alle zugeordneten Personen zum eigenen Bereich gehören – Einträge anderer
+ * Haushalte bleiben stehen (vorher durfte jedes Mitglied jeden Eintrag löschen).
+ */
+export function canDeletePackingItem(a: Akteur, item: EntfernbarerEintrag, vacationMitreisendeIds: string[]): boolean {
+  if (canPackForAll(a)) return true
+  if (item.pauschal) return canEditPauschalEntries(a)
+  if (item.mitreisende.length === 0) return false
+  return item.mitreisende.every((m) => canRemovePackAssignment(a, m, vacationMitreisendeIds))
+}

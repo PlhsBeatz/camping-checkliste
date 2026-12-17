@@ -7,6 +7,8 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { withAuth, zOptId } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
+
 import { z } from 'zod'
 
 const deleteQuery = z.object({
@@ -28,7 +30,11 @@ export const DELETE = withAuth(
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (vacationId) {
       await requireUrlaubZugriff(db, userContext, vacationId)
+      await requireEntfernenErlaubt(db, userContext, tenant.id, vacationId, {
+        zuordnungen: [{ packingItemId, mitreisenderId }],
+      })
     }
+
 
     const success = await removeMitreisenderFromPackingItem(db, tenant.id, packingItemId, mitreisenderId)
 
