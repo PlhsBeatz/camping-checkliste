@@ -110,11 +110,11 @@ describe('Daten-Backup: Import mit zusammengesetztem Schlüssel', () => {
       },
     })
 
-    const erst = await importBackupBundle(asD1(ziel), bundle('2026-01-01 00:00:00'), { dryRun: false, mode: 'mergeById' })
+    const erst = await importBackupBundle(asD1(ziel), 'plattform', bundle('2026-01-01 00:00:00'), { dryRun: false, mode: 'mergeById' })
     expect(erst.errors).toEqual([])
     expect(erst.tablesWritten.verbrauch_medien_ausruestung).toBe(2)
 
-    const zweit = await importBackupBundle(asD1(ziel), bundle('2026-02-01 00:00:00'), { dryRun: false, mode: 'mergeById' })
+    const zweit = await importBackupBundle(asD1(ziel), 'plattform', bundle('2026-02-01 00:00:00'), { dryRun: false, mode: 'mergeById' })
     expect(zweit.errors).toEqual([])
     expect(
       ziel.prepare('SELECT medium_id, equipment_id, created_at FROM verbrauch_medien_ausruestung ORDER BY equipment_id').all()
@@ -133,9 +133,9 @@ describe('Daten-Backup: 1.x-Sicherung ohne Team (#403)', () => {
       data: { attention_snooze: [{ item_key: 'wartung:f1', snoozed_until: bis, created_at: '2026-01-01 00:00:00' }] },
     })
 
-    const erst = await importBackupBundle(asD1(ziel), bundle('2027-01-10'), { dryRun: false, mode: 'mergeById' })
+    const erst = await importBackupBundle(asD1(ziel), 'plattform', bundle('2027-01-10'), { dryRun: false, mode: 'mergeById' })
     expect(erst.errors).toEqual([])
-    const zweit = await importBackupBundle(asD1(ziel), bundle('2027-02-01'), { dryRun: false, mode: 'mergeById' })
+    const zweit = await importBackupBundle(asD1(ziel), 'plattform', bundle('2027-02-01'), { dryRun: false, mode: 'mergeById' })
     expect(zweit.errors).toEqual([])
     expect(ziel.prepare('SELECT mandant_id, item_key, snoozed_until FROM attention_snooze').all()).toEqual([
       { mandant_id: 'mandant_bestand', item_key: 'wartung:f1', snoozed_until: '2027-02-01' },
@@ -157,6 +157,7 @@ describe('Daten-Backup: Mitgliedschaften und Altspalten (#403)', () => {
     const ziel = schemaDb()
     const res = await importBackupBundle(
       asD1(ziel),
+      'plattform',
       { meta: { formatVersion: 1, exportedAt: '2026-01-01 00:00:00', domains: ['auth'] }, data: { users: [konto('u-alt', 'admin')] } },
       { dryRun: false, mode: 'mergeById' }
     )
@@ -171,6 +172,7 @@ describe('Daten-Backup: Mitgliedschaften und Altspalten (#403)', () => {
     ziel.exec("INSERT INTO mandanten (id, name) VALUES ('team-b', 'B')")
     const res = await importBackupBundle(
       asD1(ziel),
+      'plattform',
       {
         meta: { formatVersion: BACKUP_FORMAT_VERSION, exportedAt: '2027-01-01 00:00:00', domains: ['auth'] },
         data: {
@@ -195,6 +197,7 @@ describe('Daten-Backup: Mitgliedschaften und Altspalten (#403)', () => {
     `)
     const res = await importBackupBundle(
       asD1(ziel),
+      'plattform',
       {
         meta: { formatVersion: BACKUP_FORMAT_VERSION, exportedAt: '2027-01-01 00:00:00', domains: ['auth'] },
         data: {

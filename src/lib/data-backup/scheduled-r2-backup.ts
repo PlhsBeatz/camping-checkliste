@@ -73,7 +73,7 @@ export async function runScheduledD1Backup(
   now: Date = new Date()
 ): Promise<ScheduledBackupResult> {
   const started = Date.now()
-  const { bundle, warnings } = await buildBackupBundle(db, { includeAuth: true })
+  const { bundle, warnings } = await buildBackupBundle(db, 'plattform', { includeAuth: true })
 
   let rows = 0
   for (const t of Object.values(bundle.data)) rows += t.length

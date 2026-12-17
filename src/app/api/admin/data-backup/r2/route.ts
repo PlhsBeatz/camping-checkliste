@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
-import { R2_KEY_TABLES, isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
+import { isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
+import { r2SchluesselDesTeams } from '@/lib/data-backup/team-import'
 import { withAuth } from '@/lib/api-handler'
 import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
@@ -13,7 +14,9 @@ import { z } from 'zod'
  * unkritisch – statt alles in einem Request zu laden und zu komprimieren.
  *
  * GET  ?key=…  → Datei aus R2 streamen
- * PUT  ?key=…  → Datei nach R2 schreiben (nur Keys, die in D1 referenziert sind)
+ * PUT  ?key=…  → Datei nach R2 schreiben
+ * Beides nur für Dateien, auf die Datensätze des aktiven Teams verweisen (#407) – sonst wären
+ * fremde Fotos, Buchungs-Mails und die täglichen D1-Sicherungen lesbar bzw. überschreibbar.
  */
 
 /** Obergrenze pro Datei beim Hochladen (Fotos/Mails liegen deutlich darunter) */
@@ -28,9 +31,13 @@ function plausibleKey(raw: string | undefined): string | null {
 }
 
 export const GET = withAuth(
-  async ({ env, query }) => {
+  async ({ db, env, query, tenant }) => {
     const key = plausibleKey(query.key)
     if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
+    // Fremde und unbekannte Dateien einheitlich 404
+    if (!(await r2SchluesselDesTeams(db, tenant.id, [key])).has(key)) {
+      return NextResponse.json({ error: 'Datei fehlt in R2' }, { status: 404 })
+    }
 
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
@@ -51,7 +58,7 @@ export const GET = withAuth(
 
 /** Body ist die rohe Datei – daher kein `schema` in withAuth */
 export const PUT = withAuth(
-  async ({ request, db, env, query }) => {
+  async ({ request, db, env, query, tenant }) => {
     const key = plausibleKey(query.key)
     if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
 
@@ -63,12 +70,8 @@ export const PUT = withAuth(
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
 
-    /* Nur Dateien annehmen, auf die importierte Daten verweisen – kein beliebiges Schreiben in den Bucket */
-    const sql = R2_KEY_TABLES.map((t) => `SELECT 1 AS ok FROM ${t} WHERE r2_object_key = ?1`).join(
-      ' UNION ALL '
-    )
-    const ref = await db.prepare(`${sql} LIMIT 1`).bind(key).first<{ ok: number }>()
-    if (!ref) {
+    /* Nur Dateien annehmen, auf die importierte Daten des Teams verweisen – kein beliebiges Schreiben in den Bucket */
+    if (!(await r2SchluesselDesTeams(db, tenant.id, [key])).has(key)) {
       return NextResponse.json(
         { error: 'Kein Datensatz verweist auf diese Datei – zuerst die Daten importieren.' },
         { status: 409 }

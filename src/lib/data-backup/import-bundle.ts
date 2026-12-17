@@ -1,11 +1,15 @@
 /**
  * Backup-Bundle in D1 importieren (mergeById = UPSERT: ON CONFLICT … DO UPDATE, kein INSERT OR REPLACE bei RESTRICT-Ketten).
+ * Für ein Team (#407): nur dessen Tabellen, jede Zeile bekommt das Team, bestehende Zeilen anderer
+ * Teams werden nie überschrieben, Verweise und R2-Dateien nur innerhalb des Teams (`team-import.ts`).
  */
 import type { D1Database, D1PreparedStatement, R2Bucket } from '@cloudflare/workers-types'
 
 import type { BackupBundle, ImportResult, ImportMode } from './types'
 import { BACKUP_FORMAT_VERSION } from './types'
-import { BACKUP_TABLE_ORDER, PK_PARTS } from './tables'
+import { BACKUP_TABLE_ORDER, NICHT_IN_TEAM_SICHERUNG, PK_PARTS, type Sicherungsbereich } from './tables'
+import { fremdeR2Schluessel, r2SchluesselDesTeams, zeilenMitFremdenVerweisen } from './team-import'
+import { collectR2KeysFromBackupData } from './r2-keys'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
 import { ergaenzeFehlendeMitgliedschaften } from '@/lib/db/mitgliedschaften'
@@ -98,8 +102,8 @@ function isSubrequestLimitError(e: unknown): boolean {
 
 interface TableSchema {
   columns: Set<string>
-  /** Spalte → referenzierte Tabelle */
-  foreignKeys: { from: string; table: string }[]
+  /** Spalte → referenzierte Tabelle und Spalte (`to` leer = Primärschlüssel `id`) */
+  foreignKeys: { from: string; table: string; to: string }[]
 }
 
 /**
@@ -117,12 +121,12 @@ async function loadTableSchemas(
 
   const toSchema = (
     cols: { name?: string }[],
-    fks: { from?: string; table?: string }[]
+    fks: { from?: string; table?: string; to?: string | null }[]
   ): TableSchema => ({
     columns: new Set(cols.map((c) => c.name).filter((n): n is string => Boolean(n))),
     foreignKeys: fks
       .filter((f) => typeof f.from === 'string' && typeof f.table === 'string')
-      .map((f) => ({ from: f.from as string, table: f.table as string })),
+      .map((f) => ({ from: f.from as string, table: f.table as string, to: f.to || 'id' })),
   })
 
   if (budget.take()) {
@@ -137,7 +141,7 @@ async function loadTableSchemas(
           t,
           toSchema(
             (res[i * 2]?.results ?? []) as { name?: string }[],
-            (res[i * 2 + 1]?.results ?? []) as { from?: string; table?: string }[]
+            (res[i * 2 + 1]?.results ?? []) as { from?: string; table?: string; to?: string | null }[]
           )
         )
       })
@@ -151,9 +155,9 @@ async function loadTableSchemas(
     if (!budget.take(2)) break
     try {
       const cols = await db.prepare(`PRAGMA table_info(${t})`).all<{ name?: string }>()
-      let fks: { from?: string; table?: string }[] = []
+      let fks: { from?: string; table?: string; to?: string | null }[] = []
       try {
-        fks = (await db.prepare(`PRAGMA foreign_key_list(${t})`).all<{ from?: string; table?: string }>())
+        fks = (await db.prepare(`PRAGMA foreign_key_list(${t})`).all<{ from?: string; table?: string; to?: string | null }>())
           .results ?? []
       } catch {
         /* ohne FK-Info → statische Reihenfolge */
@@ -343,7 +347,9 @@ function buildUserUpsertStatement(
  * Merge ohne impliziten DELETE: INSERT … ON CONFLICT DO UPDATE (= UPSERT).
  * INSERT OR REPLACE würde bei bestehendem PK löschen → RESTRICT-Kinder verweigern FK.
  */
-export function buildMergeUpsertSql(table: string, cols: string[]): string | null {
+export function buildMergeUpsertSql(table: string, cols: string[], nurEigenesTeam = false): string | null {
+  // Team-Import: eine bestehende Zeile eines anderen Teams bleibt unverändert (#407)
+  const guard = nurEigenesTeam && cols.includes('mandant_id') ? ` WHERE ${table}.mandant_id = excluded.mandant_id` : ''
   const pkParts = COMPOSITE_PRIMARY_KEY[table]
   if (pkParts) {
     const missing = pkParts.filter((c) => !cols.includes(c))
@@ -356,7 +362,7 @@ export function buildMergeUpsertSql(table: string, cols: string[]): string | nul
       return `${insertPart} ON CONFLICT(${conflict}) DO NOTHING`
     }
     const setClause = updates.map((c) => `${c} = excluded.${c}`).join(', ')
-    return `${insertPart} ON CONFLICT(${conflict}) DO UPDATE SET ${setClause}`
+    return `${insertPart} ON CONFLICT(${conflict}) DO UPDATE SET ${setClause}${guard}`
   }
 
   if (cols.includes('id')) {
@@ -367,10 +373,11 @@ export function buildMergeUpsertSql(table: string, cols: string[]): string | nul
       return `${insertPart} ON CONFLICT(id) DO NOTHING`
     }
     const setClause = updates.map((c) => `${c} = excluded.${c}`).join(', ')
-    return `${insertPart} ON CONFLICT(id) DO UPDATE SET ${setClause}`
+    return `${insertPart} ON CONFLICT(id) DO UPDATE SET ${setClause}${guard}`
   }
 
   /** Extrem selten für unsere Stammdaten-Tabellen; REPLACE riskiert weiter FK-Probleme. */
+  if (nurEigenesTeam) return null
   const qm = cols.map(() => '?').join(', ')
   return `INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${qm})`
 }
@@ -391,6 +398,7 @@ function filterRowForTable(
 
 export async function importBackupBundle(
   db: D1Database,
+  bereich: Sicherungsbereich,
   bundle: BackupBundle,
   opts: { dryRun: boolean; mode: ImportMode; r2Bucket?: R2Bucket | null; r2FilesFromZip?: Map<string, Uint8Array> | null }
 ): Promise<ImportResult> {
@@ -412,10 +420,28 @@ export async function importBackupBundle(
   }
 
   const budget = new D1Budget(MAX_D1_AUFRUFE - D1_AUFRUFE_RESERVE)
+  const team = bereich === 'plattform' ? null : bereich.mandantId
+  if (team) {
+    const ausgelassen = Object.keys(bundle.data).filter((t) => NICHT_IN_TEAM_SICHERUNG.has(t) && bundle.data[t]?.length)
+    if (ausgelassen.length > 0) {
+      warnings.push(`Nicht Teil der Team-Sicherung, übersprungen: ${ausgelassen.join(', ')}`)
+    }
+    bundle = {
+      ...bundle,
+      data: Object.fromEntries(Object.entries(bundle.data).filter(([t]) => !NICHT_IN_TEAM_SICHERUNG.has(t))),
+    }
+  }
   const tablesInBundle = BACKUP_TABLE_ORDER.filter((t) => bundle.data[t]?.length)
   /** mitreisende/users immer mitladen – für E-Mail-Abgleich und Nacharbeit nach dem Import */
   const schemaTables = [...new Set([...tablesInBundle, 'users', 'mitreisende'])]
   const schemas = await loadTableSchemas(db, schemaTables, budget)
+  if (team) {
+    // Referenzierte Tabellen außerhalb der Datei: Team-Spalte für die Verweisprüfung kennen
+    const eltern = [...new Set([...schemas.values()].flatMap((sc) => sc.foreignKeys.map((f) => f.table)))].filter(
+      (t) => !schemas.has(t)
+    )
+    for (const [t, sc] of await loadTableSchemas(db, eltern, budget)) schemas.set(t, sc)
+  }
   const schemaOf = (t: string): TableSchema | undefined => {
     const sc = schemas.get(t)
     return sc && sc.columns.size > 0 ? sc : undefined
@@ -455,6 +481,16 @@ export async function importBackupBundle(
     )
   }
 
+  /** Team-Import: R2-Schlüssel anderer Teams (werden an den Zeilen geleert) */
+  let fremdeKeys = new Set<string>()
+  if (team) {
+    const keys = collectR2KeysFromBackupData(bundle.data)
+    if (keys.length > 0 && budget.take()) fremdeKeys = await fremdeR2Schluessel(db, team, keys)
+  }
+  let geleerteKeys = 0
+  let fremdeVerweise = 0
+  let nichtUebernommen = 0
+
   /** Gesetzt, sobald das Aufruf-Budget erschöpft ist – danach wird nichts mehr geschrieben. */
   let abgebrochen = false
   const nichtImportiert: string[] = []
@@ -489,7 +525,24 @@ export async function importBackupBundle(
     /** Vorbereitete Schreibvorgänge dieser Tabelle (Label für Fehlermeldungen) */
     const pending: { label: string; stmt: D1PreparedStatement }[] = []
 
-    for (const rawRow of rows) {
+    // Team-Import: Verweise nur auf Datensätze des eigenen Teams (sonst z. B. Kategorien unter
+    // einer Hauptkategorie eines anderen Teams)
+    let schlecht = new Set<number>()
+    if (team) {
+      const verweise = schema.foreignKeys.filter((fk) => schemaOf(fk.table)?.columns.has('mandant_id'))
+      if (verweise.length > 0 && budget.take()) {
+        schlecht = await zeilenMitFremdenVerweisen(db, team, rows, verweise, (parent, to) =>
+          // Selbstverweise und Probelauf: Zeilen derselben Datei gelten als vorhanden
+          parent === table || opts.dryRun
+            ? new Set((bundle.data[parent] ?? []).map((r) => r[to]).filter((w) => w != null).map(String))
+            : new Set()
+        )
+        fremdeVerweise += schlecht.size
+      }
+    }
+
+    for (const [rowIndex, rawRow] of rows.entries()) {
+      if (schlecht.has(rowIndex)) continue
       if (table === 'users') {
         const ph = rawRow.password_hash
         if (ph === undefined || ph === null || ph === '') {
@@ -517,15 +570,22 @@ export async function importBackupBundle(
       }
 
       const row = filterRowForTable(table, rowSource, allowed)
-      // 1.x-Backups kennen kein Team: ins Bestands-Team (wie der Spalten-Default). Nötig, wo
-      // mandant_id Teil des Primärschlüssels ist (z. B. attention_snooze, #403)
-      if (allowed.has('mandant_id') && (row.mandant_id === undefined || row.mandant_id === null)) {
+      if (team) {
+        // Jede Zeile gehört dem importierenden Team – egal, was die Datei sagt
+        row.mandant_id = team
+        if (typeof row.r2_object_key === 'string' && fremdeKeys.has(row.r2_object_key)) {
+          row.r2_object_key = null
+          geleerteKeys++
+        }
+      } else if (allowed.has('mandant_id') && (row.mandant_id === undefined || row.mandant_id === null)) {
+        // 1.x-Backups kennen kein Team: ins Bestands-Team (wie der Spalten-Default). Nötig, wo
+        // mandant_id Teil des Primärschlüssels ist (z. B. attention_snooze, #403)
         row.mandant_id = BESTAND_MANDANT_ID
       }
       const cols = Object.keys(row)
       if (cols.length === 0) continue
 
-      const sql = buildMergeUpsertSql(table, cols)
+      const sql = buildMergeUpsertSql(table, cols, !!team)
       if (sql === null) {
         const need = COMPOSITE_PRIMARY_KEY[table]?.join(', ') ?? '?'
         errors.push(
@@ -550,8 +610,9 @@ export async function importBackupBundle(
           break
         }
         try {
-          await db.batch(chunk.map((c) => c.stmt))
-          count += chunk.length
+          const res = await db.batch(chunk.map((c) => c.stmt))
+          // Team-Import: Zeilen eines anderen Teams mit derselben ID bleiben unverändert (0 Änderungen)
+          count += team ? res.reduce((n, r) => n + (Number(r.meta?.changes) > 0 ? 1 : 0), 0) : chunk.length
           continue
         } catch (e) {
           if (isSubrequestLimitError(e)) {
@@ -566,8 +627,8 @@ export async function importBackupBundle(
             break
           }
           try {
-            await c.stmt.run()
-            count++
+            const r = await c.stmt.run()
+            if (!team || Number(r.meta?.changes) > 0) count++
           } catch (e) {
             if (isSubrequestLimitError(e)) {
               abgebrochen = true
@@ -578,8 +639,19 @@ export async function importBackupBundle(
         }
       }
       if (abgebrochen) nichtImportiert.push(`${table} (teilweise: ${count}/${pending.length})`)
+      else if (team) nichtUebernommen += pending.length - count
     }
     tablesWritten[table] = count
+  }
+
+  if (fremdeVerweise > 0) {
+    warnings.push(`${fremdeVerweise} Zeile(n) übersprungen: Sie verweisen auf Daten, die es in diesem Team nicht gibt.`)
+  }
+  if (geleerteKeys > 0) {
+    warnings.push(`${geleerteKeys} Datei-Verweis(e) entfernt: Die Datei gehört nicht zu diesem Team.`)
+  }
+  if (nichtUebernommen > 0) {
+    warnings.push(`${nichtUebernommen} Zeile(n) nicht übernommen: Die ID ist bereits anderweitig vergeben.`)
   }
 
   if (abgebrochen) {
@@ -609,6 +681,20 @@ export async function importBackupBundle(
   let r2ObjectsWritten: number | undefined
   const zipFiles = opts.r2FilesFromZip
 
+  /** Team-Import: nur Dateien, die das Team nach dem Import verwendet – nie fremde überschreiben */
+  const r2Erlaubt = async (keys: string[]): Promise<(k: string) => boolean> => {
+    if (!team) return () => true
+    if (opts.dryRun) {
+      const inDatei = new Set(collectR2KeysFromBackupData(bundle.data))
+      return (k) => inDatei.has(k) && !fremdeKeys.has(k)
+    }
+    const erlaubt = await r2SchluesselDesTeams(db, team, keys)
+    return (k) => erlaubt.has(k)
+  }
+  const meldeR2Uebersprungen = (n: number) => {
+    if (n > 0) warnings.push(`${n} Datei(en) aus der Sicherung übersprungen: nicht von diesem Team verwendet.`)
+  }
+
   if (zipFiles && zipFiles.size > 0) {
     const bucket = opts.r2Bucket
     if (!bucket) {
@@ -616,11 +702,15 @@ export async function importBackupBundle(
         `ZIP enthält ${zipFiles.size} R2-Datei(en), aber CAMPING_PHOTOS ist nicht gebunden — nur D1-Metadaten wurden importiert, keine Binärdaten.`
       )
     } else {
-      const files: R2BinaryFile[] = [...zipFiles.entries()].map(([key, data]) => ({
-        key,
-        data,
-        contentType: contentTypeFromKey(key),
-      }))
+      const istErlaubt = await r2Erlaubt([...zipFiles.keys()])
+      const files: R2BinaryFile[] = [...zipFiles.entries()]
+        .filter(([key]) => istErlaubt(key))
+        .map(([key, data]) => ({
+          key,
+          data,
+          contentType: contentTypeFromKey(key),
+        }))
+      meldeR2Uebersprungen(zipFiles.size - files.length)
       const r2Result = await putBinaryR2ObjectsToBucket(bucket, files, opts.dryRun)
       warnings.push(...r2Result.warnings)
       errors.push(...r2Result.errors)
@@ -635,7 +725,10 @@ export async function importBackupBundle(
           `Backup enthält ${r2Photos.length} R2-Bilddatei(en) (JSON-legacy), aber CAMPING_PHOTOS ist nicht gebunden — nur D1-Metadaten wurden importiert, keine Binärdaten.`
         )
       } else {
-        const r2Result = await putR2CampingPhotosFromBackup(bucket, r2Photos, opts.dryRun)
+        const istErlaubt = await r2Erlaubt(r2Photos.map((p) => p.key))
+        const erlaubtePhotos = r2Photos.filter((p) => istErlaubt(p.key))
+        meldeR2Uebersprungen(r2Photos.length - erlaubtePhotos.length)
+        const r2Result = await putR2CampingPhotosFromBackup(bucket, erlaubtePhotos, opts.dryRun)
         warnings.push(...r2Result.warnings)
         errors.push(...r2Result.errors)
         r2ObjectsWritten = r2Result.written
