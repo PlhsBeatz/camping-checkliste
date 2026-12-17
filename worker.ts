@@ -12,7 +12,7 @@
 import openNextWorker from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
-import { authorizePackingSyncSocket } from './src/lib/packing-sync-auth'
+import { authorizePackingSyncSocket, PACKING_SYNC_TEILNEHMER_HEADER } from './src/lib/packing-sync-auth'
 import { logger } from './src/lib/logger'
 import { runScheduledD1Backup } from './src/lib/data-backup/scheduled-r2-backup'
 import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
@@ -116,7 +116,11 @@ async function routeRequest(
     const stub = env.PACKING_SYNC_DO.get(
       env.PACKING_SYNC_DO.idFromName(vacationId)
     )
-    return stub.fetch(request)
+    // Teilnehmer für spätere Prüfungen im DO mitgeben (#405); immer überschreiben, damit ein Client
+    // den internen Header nicht selbst setzen kann
+    const headers = new Headers(request.headers)
+    headers.set(PACKING_SYNC_TEILNEHMER_HEADER, JSON.stringify(access.teilnehmer))
+    return stub.fetch(new Request(request, { headers }))
   }
 
   // Cloudflare-spezifisch: caches.default (nicht im Standard CacheStorage-Typ)
