@@ -4,9 +4,9 @@ import { z } from 'zod'
 import { CloudflareEnv } from '@/lib/db/client'
 import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
 import { getVacations, createVacation, updateVacation, deleteVacation } from '@/lib/db/vacations'
-import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
+import { sichtbareUrlaube } from '@/lib/vacation-access'
 import { ApiError, withAuth, zDate, zId, zOptionalDate, zText } from '@/lib/api-handler'
 
 const ansichtSchema = z.enum(['packliste', 'alles']).nullable().optional()
@@ -37,11 +37,11 @@ const deleteQuery = z.object({ id: zId })
 
 export const GET = withAuth(
   async ({ db, userContext, tenant }) => {
-    const mitreisenderFilter =
-      !canSeeAllVacations(userContext) && userContext.mitreisenderId
-        ? userContext.mitreisenderId
-        : undefined
-    const vacations = await getVacations(db, tenant.id, mitreisenderFilter)
+    // Ohne verknüpften Mitreisenden keine Urlaube (vorher sah man dann alle in der Liste)
+    const sichtbar = sichtbareUrlaube(userContext)
+    const vacations = sichtbar
+      ? await getVacations(db, tenant.id, 'mitreisenderId' in sichtbar ? sichtbar.mitreisenderId : undefined)
+      : []
     return NextResponse.json({ success: true, data: vacations })
   },
   { route: 'GET /api/vacations' }
