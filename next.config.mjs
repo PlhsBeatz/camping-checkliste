@@ -24,9 +24,12 @@ if (process.argv.includes('dev')) {
 /** Für Next `env:`; echtes `process.env` setzt `pnpm dev` via `scripts/next-dev.mjs` + `.dev.vars`. */
 const devVars = loadDevVars();
 
-// Häufig genutzte Top-Level-Routen, die wir aktiv precachen wollen, damit die installierte
-// PWA auch beim ersten Cold-Start offline brauchbar ist (HTML-Shell aus dem Precache,
-// die eigentlichen Daten kommen aus IndexedDB).
+// Nur die Routen, die eine installierte PWA für den Offline-Kaltstart braucht (HTML-Shell aus dem
+// Precache, die eigentlichen Daten kommen aus IndexedDB). Alles Weitere landet beim ersten Besuch im
+// Laufzeit-Cache (`app-html`/`app-rsc`, siehe `src/app/sw.ts`); Unbekanntes fällt auf `/~offline` zurück.
+// Bewusst klein: Bei jedem SW-Update holt der Service Worker alle Einträge gleichzeitig – jeder ist ein
+// SSR-Rendering im Worker. 16 parallele Seiten (inkl. Alt-URLs, die nur weiterleiten und damit doppelt
+// rendern) haben auf dem Free Tier gehäuft 1102 (`exceededCpu`) ausgelöst. Keine Redirect-Pfade aufnehmen.
 // Revision: Commit-SHA wenn vorhanden, sonst feste App-Revision – nicht Date.now(),
 // sonst invalidiert jeder Deploy alle Precache-Einträge und erzeugt Traffic-Spikes (1102).
 const precacheUrls = [
@@ -35,17 +38,6 @@ const precacheUrls = [
   '/packliste',
   '/pack-status',
   '/urlaube',
-  '/ausruestung',
-  '/kategorien',
-  '/tags',
-  '/mitreisende',
-  '/transportmittel',
-  '/campingplaetze',
-  '/profil',
-  '/tools/sonnen-ausrichtung',
-  '/tools/checklisten',
-  '/tools/wartung',
-  '/tools/optimierungen',
   '/manifest.json',
 ];
 const swRevision =
