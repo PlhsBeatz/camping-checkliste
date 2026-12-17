@@ -20,6 +20,7 @@ import {
   canWriteWartung,
 } from '@/lib/permissions'
 import { apiErrorResponse } from '@/lib/api-error-response'
+import { TEAM_HEADER, teamPasst } from '@/lib/team-header'
 
 export async function requireAuth(
   request: NextRequest
@@ -39,6 +40,11 @@ export async function requireAuth(
   const mitgliedschaft = user.mitgliedschaft
   if (!mitgliedschaft) {
     return apiErrorResponse(403, 'no_membership')
+  }
+  // Client hält Daten eines anderen Teams (entfernt → Rückfall auf ein anderes Team, oder Teamwechsel
+  // in einem anderen Tab): nicht still umschalten, sondern den Client neu laden lassen (#405)
+  if (!teamPasst(request.headers.get(TEAM_HEADER), mitgliedschaft.mandantId)) {
+    return apiErrorResponse(409, 'team_gewechselt')
   }
   if (mitgliedschaft.mandant.status !== 'aktiv') {
     return apiErrorResponse(403, 'tenant_locked')

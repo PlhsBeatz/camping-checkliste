@@ -4,6 +4,7 @@
  * Reconnect über `processSyncQueue` an die jeweilige API geschickt.
  */
 
+import { istTeamGewechselt } from '@/lib/team-guard'
 import {
   offlineDb,
   cacheVacations,
@@ -632,6 +633,10 @@ export async function processSyncQueue(): Promise<{
               lastError: 'Nicht angemeldet – wird nach dem Anmelden gesendet',
             })
             break
+          } else if (result === 'team') {
+            // Team gewechselt (#405): Outbox unverändert stehen lassen, nichts weiter senden
+            failed++
+            break
           } else {
             failed++
             // Bei Netzwerkfehler abbrechen, damit Reihenfolge erhalten bleibt
@@ -661,7 +666,7 @@ export async function processSyncQueue(): Promise<{
   return processSyncQueueInFlight
 }
 
-type SendResult = 'ok' | 'retry' | 'auth' | { status: number; message: string }
+type SendResult = 'ok' | 'retry' | 'auth' | 'team' | { status: number; message: string }
 
 /**
  * Mappt einen Sync-Queue-Eintrag auf einen konkreten API-Aufruf.
@@ -669,6 +674,7 @@ type SendResult = 'ok' | 'retry' | 'auth' | { status: number; message: string }
  *  - `'ok'`     → Server hat akzeptiert, Eintrag aus Queue entfernen.
  *  - `{status, message}` → Server hat abgelehnt (4xx), Eintrag als 'failed' markieren.
  *  - `'auth'`   → 401, Sitzung abgelaufen: abbrechen, Eintrag behalten.
+ *  - `'team'`   → 409 `team_gewechselt` (#405): abbrechen, Eintrag bleibt beim alten Team.
  *  - `'retry'`  → Netzwerkproblem / 5xx, Eintrag bleibt für nächsten Reconnect.
  */
 async function sendQueueEntry(e: SyncQueueEntry): Promise<SendResult> {
@@ -687,6 +693,9 @@ async function sendQueueEntry(e: SyncQueueEntry): Promise<SendResult> {
     })
     if (res.ok) return 'ok'
     if (res.status === 401) return 'auth'
+    // Server löst ein anderes Team auf (#405): Eintrag gehört zum alten Team – stehen lassen, nicht
+    // als abgelehnt markieren; der Team-Schutz lädt neu und schaltet die Offline-Daten um
+    if (await istTeamGewechselt(res)) return 'team'
     if (res.status >= 400 && res.status < 500) {
       console.warn('SyncQueue: Server lehnt Eintrag ab', e.table, e.action, e.key, res.status)
       return { status: res.status, message: await readErrorMessage(res) }

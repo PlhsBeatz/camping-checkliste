@@ -32,8 +32,14 @@ import {
   beobachteOfflineBesitzer,
   prepareOfflineDb,
   resetOfflineDataForLogout,
+  aktivesOfflineTeam,
 } from '@/lib/offline-db'
+import { installTeamGuard, neuLadenNachTeamwechsel } from '@/lib/team-guard'
 import type { Personentyp } from '@/lib/db/types'
+
+// Beim Laden des Moduls, also vor den ersten API-Aufrufen der Seite (Effekte der Kinder laufen vor
+// denen des Providers): API-Aufrufe tragen das Team der Offline-Daten, 409 `team_gewechselt` lädt neu (#405)
+installTeamGuard({ team: aktivesOfflineTeam, beiWechsel: neuLadenNachTeamwechsel })
 
 /** Ein Team des Benutzers (aus /api/auth/me, #405) */
 export interface AuthTeam {

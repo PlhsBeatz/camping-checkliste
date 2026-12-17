@@ -546,6 +546,11 @@ function readActiveOffline(): OfflineBesitzer | null {
   }
 }
 
+/** Team der aktiven Offline-Daten – geht als `x-campcheck-team` an die API (#405) */
+export function aktivesOfflineTeam(): string | null {
+  return readActiveOffline()?.mandantId ?? null
+}
+
 function writeActiveOffline(besitzer: OfflineBesitzer | null): void {
   try {
     if (typeof localStorage === 'undefined') return

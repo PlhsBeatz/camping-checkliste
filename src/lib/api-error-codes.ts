@@ -20,6 +20,8 @@ export const API_ERROR_CODES = [
   'no_membership',
   /** Aktives Team ist gesperrt bzw. zur Löschung vorgemerkt (#402) */
   'tenant_locked',
+  /** Client erwartet ein anderes Team als das aufgelöste (Header `x-campcheck-team`, #405) – neu laden */
+  'team_gewechselt',
   'not_found',
   'method_not_allowed',
   'conflict',
@@ -74,6 +76,7 @@ export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   forbidden: 'Keine Berechtigung',
   no_membership: 'Dein Konto gehört zu keinem Team',
   tenant_locked: 'Dieses Team ist gesperrt',
+  team_gewechselt: 'Das aktive Team hat sich geändert – bitte neu laden',
   not_found: 'Nicht gefunden',
   method_not_allowed: 'Methode nicht erlaubt',
   conflict: 'Konflikt mit dem aktuellen Stand',
