@@ -125,5 +125,5 @@ export const POST = withAuth(
       },
     })
   },
-  { route: 'POST /api/feedback', schema: feedbackSchema }
+  { route: 'POST /api/feedback', schema: feedbackSchema, gast: true }
 )

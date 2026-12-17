@@ -102,5 +102,5 @@ export const POST = withAuth(
       data: { updated, failed, total: assignments.length },
     })
   },
-  { route: 'POST /api/packing-items/pauschal-gruppen/batch', schema: assignSchema }
+  { route: 'POST /api/packing-items/pauschal-gruppen/batch', schema: assignSchema, gast: true }
 )

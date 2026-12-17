@@ -9,5 +9,5 @@ export const POST = withAuth(
     await bumpTokenVersion(db, userContext.userId)
     return clearAuthCookie(NextResponse.json({ success: true }))
   },
-  { route: 'POST /api/auth/logout-all' }
+  { route: 'POST /api/auth/logout-all', gast: true }
 )

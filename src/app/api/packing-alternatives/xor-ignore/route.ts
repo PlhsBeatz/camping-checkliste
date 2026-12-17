@@ -47,7 +47,7 @@ export const GET = withAuth(
     const ignoredGroupIds = await ignoredIdsForVacation(db, tenant.id, vacationId)
     return NextResponse.json({ success: true, data: { ignoredGroupIds } })
   },
-  { route: 'GET /api/packing-alternatives/xor-ignore', query: getQuery }
+  { route: 'GET /api/packing-alternatives/xor-ignore', query: getQuery, gast: true }
 )
 
 export const POST = withAuth(
@@ -75,7 +75,7 @@ export const POST = withAuth(
     await notifyPackingSyncChange(env, vacationId)
     return NextResponse.json({ success: true })
   },
-  { route: 'POST /api/packing-alternatives/xor-ignore', schema: ignoreSchema }
+  { route: 'POST /api/packing-alternatives/xor-ignore', schema: ignoreSchema, gast: true }
 )
 
 export const DELETE = withAuth(
@@ -103,5 +103,5 @@ export const DELETE = withAuth(
     await notifyPackingSyncChange(env, vacationId)
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/packing-alternatives/xor-ignore', schema: ignoreSchema }
+  { route: 'DELETE /api/packing-alternatives/xor-ignore', schema: ignoreSchema, gast: true }
 )

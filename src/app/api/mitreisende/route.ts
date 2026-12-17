@@ -12,7 +12,7 @@ import {
 import { requireFaehigkeit } from '@/lib/api-auth'
 import { isMitreisenderVerknuepft } from '@/lib/db/mitgliedschaften'
 import { canManageMembers } from '@/lib/faehigkeiten'
-import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { mitreisendeFuerAntwort, requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zSitzTransportMap } from '@/lib/api-schemas'
@@ -69,7 +69,7 @@ export const GET = withAuth(
         requireUrlaubZugriff(db, userContext, vacationId),
         getMitreisendeForVacation(db, tenant.id, vacationId),
       ])
-      return NextResponse.json({ success: true, data: mitreisende })
+      return NextResponse.json({ success: true, data: mitreisendeFuerAntwort(userContext, mitreisende) })
     }
 
     const adminErr = requireFaehigkeit(canManageMembers)(userContext)
@@ -78,7 +78,7 @@ export const GET = withAuth(
     const gruppen = includeGroups ? await getMitreisendenGruppen(db, tenant.id) : undefined
     return NextResponse.json({ success: true, data: mitreisende, gruppen })
   },
-  { route: 'GET /api/mitreisende', query: getQuery }
+  { route: 'GET /api/mitreisende', query: getQuery, gast: true }
 )
 
 export const POST = withAuth(

@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { D1Database } from '@cloudflare/workers-types'
 import { ApiError } from '@/lib/api-handler'
-import { requireUrlaubZugriff, resolveUrlaubZugriff, type ZugriffsKontext } from '@/lib/vacation-access'
+import {
+  mitreisendeFuerAntwort,
+  requireUrlaubZugriff,
+  resolveUrlaubZugriff,
+  sichtbareUrlaube,
+  type ZugriffsKontext,
+} from '@/lib/vacation-access'
 
 /** Minimales D1-Double: liefert die vorgegebene Zeile und merkt sich die Bind-Werte */
 function fakeDb(row: Record<string, unknown> | null) {
@@ -42,9 +48,12 @@ describe('resolveUrlaubZugriff', () => {
     expect(bind).toHaveBeenCalledWith('m1', 'u1', T)
   })
 
-  it('Gast: bis #406 kein Zugriff, auch mit Teilnahme', async () => {
-    const { db } = fakeDb({ ...urlaub, zugriff_mitglied: 1 })
-    expect(await resolveUrlaubZugriff(db, gast, 'u1')).toBeNull()
+  it('Gast (#406): mit Teilnahme lesen und packen, ohne Teilnahme kein Zugriff', async () => {
+    expect(await resolveUrlaubZugriff(fakeDb({ ...urlaub, zugriff_mitglied: 1 }).db, gast, 'u1')).toMatchObject({
+      packen: true,
+      bearbeiten: false,
+    })
+    expect(await resolveUrlaubZugriff(fakeDb({ ...urlaub, zugriff_mitglied: 0 }).db, gast, 'u1')).toBeNull()
   })
 
   it('Mitglied ohne Teilnahme: kein Zugriff', async () => {
@@ -77,5 +86,22 @@ describe('requireUrlaubZugriff', () => {
       expect(err).toBeInstanceOf(ApiError)
       expect(err).toMatchObject({ status: 404, message: 'Urlaub nicht gefunden' })
     }
+  })
+})
+
+describe('sichtbareUrlaube und mitreisendeFuerAntwort (#406)', () => {
+  it('Admin alle, mit Mitreisendem gefiltert, ohne Mitreisenden keine', () => {
+    expect(sichtbareUrlaube({ role: 'admin', mitreisenderId: null })).toEqual({ alle: true })
+    expect(sichtbareUrlaube({ role: 'member', mitreisenderId: 'm1' })).toEqual({ mitreisenderId: 'm1' })
+    expect(sichtbareUrlaube({ role: 'guest', mitreisenderId: 'm1' })).toEqual({ mitreisenderId: 'm1' })
+    expect(sichtbareUrlaube({ role: 'member', mitreisenderId: null })).toBeNull()
+  })
+
+  it('Gäste sehen keine Konto-E-Mail, Rolle oder Gewicht', () => {
+    const liste = [{ id: 'm1', user_email: 'a@example.test', user_role: 'owner', koerpergewicht: 80 }]
+    expect(mitreisendeFuerAntwort({ role: 'member' }, liste)).toEqual(liste)
+    expect(mitreisendeFuerAntwort({ role: 'guest' }, liste)).toEqual([
+      { id: 'm1', user_email: null, user_role: null, koerpergewicht: null },
+    ])
   })
 })

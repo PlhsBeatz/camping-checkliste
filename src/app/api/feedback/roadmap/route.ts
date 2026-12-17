@@ -13,5 +13,5 @@ export const GET = withAuth(
     const data = await fetchRoadmap()
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/feedback/roadmap' }
+  { route: 'GET /api/feedback/roadmap', gast: true }
 )

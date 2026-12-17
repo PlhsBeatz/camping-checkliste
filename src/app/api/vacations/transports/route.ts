@@ -66,7 +66,7 @@ export const GET = withAuth(
       },
     })
   },
-  { route: 'GET /api/vacations/transports', query: getQuery }
+  { route: 'GET /api/vacations/transports', query: getQuery, gast: true }
 )
 
 export const PUT = withAuth(

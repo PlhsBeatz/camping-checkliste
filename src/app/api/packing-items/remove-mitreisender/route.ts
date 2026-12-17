@@ -46,5 +46,5 @@ export const DELETE = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/packing-items/remove-mitreisender', query: deleteQuery }
+  { route: 'DELETE /api/packing-items/remove-mitreisender', query: deleteQuery, gast: true }
 )

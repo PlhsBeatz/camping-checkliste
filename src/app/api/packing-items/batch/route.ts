@@ -69,5 +69,5 @@ export const POST = withAuth(
       data: { added: successCount, total: items.length, results },
     })
   },
-  { route: 'POST /api/packing-items/batch', schema: batchSchema }
+  { route: 'POST /api/packing-items/batch', schema: batchSchema, gast: true }
 )

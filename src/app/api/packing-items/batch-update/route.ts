@@ -85,5 +85,5 @@ export const PATCH = withAuth(
       },
     })
   },
-  { route: 'PATCH /api/packing-items/batch-update', schema: batchUpdateSchema }
+  { route: 'PATCH /api/packing-items/batch-update', schema: batchUpdateSchema, gast: true }
 )

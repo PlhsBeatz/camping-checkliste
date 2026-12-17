@@ -16,5 +16,5 @@ export const GET = withAuth<{ id: string }>(
     const emails = await getEmailsForStay(db, tenant.id, params.id)
     return NextResponse.json({ success: true, data: emails })
   },
-  { route: 'GET /api/vacations/stays/[id]/emails' }
+  { route: 'GET /api/vacations/stays/[id]/emails', gast: true }
 )

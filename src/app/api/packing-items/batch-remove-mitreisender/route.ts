@@ -70,5 +70,5 @@ export const POST = withAuth(
       data: { removed, failed, total: removals.length },
     })
   },
-  { route: 'POST /api/packing-items/batch-remove-mitreisender', schema: removeSchema }
+  { route: 'POST /api/packing-items/batch-remove-mitreisender', schema: removeSchema, gast: true }
 )

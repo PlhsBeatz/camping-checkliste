@@ -30,7 +30,7 @@ export const GET = withAuth(
 
     return NextResponse.json({ success: true, data: tags })
   },
-  { route: 'GET /api/tags' }
+  { route: 'GET /api/tags', gast: true }
 )
 
 export const POST = withAuth(

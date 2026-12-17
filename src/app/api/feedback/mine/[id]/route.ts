@@ -137,5 +137,5 @@ export const GET = withAuth<{ id: string }>(
       },
     })
   },
-  { route: 'GET /api/feedback/mine/[id]' }
+  { route: 'GET /api/feedback/mine/[id]', gast: true }
 )

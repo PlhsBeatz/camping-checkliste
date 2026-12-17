@@ -96,5 +96,5 @@ export const POST = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'POST /api/packing-items/confirm-vorgemerkt', schema: confirmSchema }
+  { route: 'POST /api/packing-items/confirm-vorgemerkt', schema: confirmSchema, gast: true }
 )

@@ -19,7 +19,7 @@ export const GET = withAuth(
     const data = await getTagKategorien(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/tag-kategorien' }
+  { route: 'GET /api/tag-kategorien', gast: true }
 )
 
 export const POST = withAuth(

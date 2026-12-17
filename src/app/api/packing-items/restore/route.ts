@@ -45,5 +45,5 @@ export const POST = withAuth(
 
     return NextResponse.json({ success: true, data: { id: item.id } })
   },
-  { route: 'POST /api/packing-items/restore', schema: restoreSchema }
+  { route: 'POST /api/packing-items/restore', schema: restoreSchema, gast: true }
 )

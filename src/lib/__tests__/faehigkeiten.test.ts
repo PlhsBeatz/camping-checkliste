@@ -24,6 +24,8 @@ const MATRIX: Record<string, [RollenFaehigkeit, Record<UserRole, boolean>]> = {
   canPackForAll: [F.canPackForAll, { owner: true, admin: true, member: false, guest: false }],
   canManageSuggestions: [F.canManageSuggestions, { owner: true, admin: true, member: false, guest: false }],
   canReceiveOptimierungPush: [F.canReceiveOptimierungPush, { owner: true, admin: true, member: false, guest: false }],
+  canAccessTeamBereich: [F.canAccessTeamBereich, { owner: true, admin: true, member: true, guest: false }],
+  zugriffUeberTeilnahme: [F.zugriffUeberTeilnahme, { owner: false, admin: false, member: true, guest: true }],
 }
 
 describe('Rechte-Matrix nach Rolle', () => {
@@ -101,5 +103,27 @@ describe('Anzeigenamen der Rollen', () => {
     expect(userRoleLabel('owner')).toBe('Inhaber')
     expect(userRoleLabel('guest')).toBe('Gast')
     expect(userRoleLabel(null)).toBe('')
+  })
+})
+
+describe('Gast (#406): packt im gemeinsamen Urlaub wie ein Mitglied', () => {
+  const gast = { role: 'guest' as const, personentyp: 'erwachsen' as const, gruppeId: 'g-gast', mitreisenderId: 'm-gast' }
+  const gastKind = { role: 'guest' as const, personentyp: 'kind' as const, gruppeId: 'g-gast', mitreisenderId: 'k-gast' }
+
+  it('eigener Haushalt ja, Haushalt des Gastgebers nein', () => {
+    const teilnehmer = ['m-gast', 'k-gast', 'm-host']
+    expect(F.canSelectOtherProfiles(gast)).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(gast, { id: 'k-gast', personentyp: 'kind', gruppe_id: 'g-gast' }, teilnehmer)).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(gast, { id: 'm-host', personentyp: 'erwachsen', gruppe_id: 'g-host' }, teilnehmer)).toBe(false)
+    expect(F.canEditPackProfileForMitreisender(gastKind, { id: 'k-gast', personentyp: 'kind', gruppe_id: 'g-gast' }, teilnehmer)).toBe(true)
+    expect(F.canEditPackProfileForMitreisender(gastKind, { id: 'm-gast', personentyp: 'erwachsen', gruppe_id: 'g-gast' }, teilnehmer)).toBe(false)
+  })
+
+  it('Vorgemerkt bei eigenen Kindern freigeben, sonst keine Verwaltungsrechte', () => {
+    const flag = ['gepackt_erfordert_elternkontrolle']
+    expect(F.canConfirmVorgemerktForChild(gast, { personentyp: 'kind', gruppe_id: 'g-gast' }, flag)).toBe(true)
+    expect(F.canConfirmVorgemerktForChild(gast, { personentyp: 'kind', gruppe_id: 'g-host' }, flag)).toBe(false)
+    expect(F.canPackForAll(gast)).toBe(false)
+    expect(F.canReadWartung(gast)).toBe(false)
   })
 })

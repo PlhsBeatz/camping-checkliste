@@ -23,7 +23,7 @@ export const GET = withAuth(
     const mainCategories = await getMainCategories(db, tenant.id)
     return NextResponse.json({ success: true, data: mainCategories })
   },
-  { route: 'GET /api/main-categories' }
+  { route: 'GET /api/main-categories', gast: true }
 )
 
 export const POST = withAuth(

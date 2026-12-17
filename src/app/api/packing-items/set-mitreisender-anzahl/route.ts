@@ -49,5 +49,5 @@ export const PUT = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/packing-items/set-mitreisender-anzahl', schema: setAnzahlSchema }
+  { route: 'PUT /api/packing-items/set-mitreisender-anzahl', schema: setAnzahlSchema, gast: true }
 )

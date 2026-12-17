@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCampingplaetzeForVacation, getCampingStaysForVacation } from '@/lib/db/campingplaetze'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
-import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { mitreisendeFuerAntwort, requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getEmailsForStays } from '@/lib/booking-db'
 import { withAuth } from '@/lib/api-handler'
 
@@ -27,8 +27,8 @@ export const GET = withAuth<{ id: string }>(
 
     return NextResponse.json({
       success: true,
-      data: { vacation, mitreisende, campingplaetze, stays, stayEmails },
+      data: { vacation, mitreisende: mitreisendeFuerAntwort(userContext, mitreisende), campingplaetze, stays, stayEmails },
     })
   },
-  { route: 'GET /api/vacations/[id]' }
+  { route: 'GET /api/vacations/[id]', gast: true }
 )

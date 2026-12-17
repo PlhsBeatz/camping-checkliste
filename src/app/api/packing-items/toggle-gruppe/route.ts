@@ -88,5 +88,5 @@ export const PUT = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/packing-items/toggle-gruppe', schema: toggleGruppeSchema }
+  { route: 'PUT /api/packing-items/toggle-gruppe', schema: toggleGruppeSchema, gast: true }
 )

@@ -57,5 +57,5 @@ export const POST = withAuth(
       },
     })
   },
-  { route: 'POST /api/packing-items/batch-delete', schema: batchDeleteSchema }
+  { route: 'POST /api/packing-items/batch-delete', schema: batchDeleteSchema, gast: true }
 )

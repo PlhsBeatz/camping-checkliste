@@ -62,5 +62,5 @@ export const PUT = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/packing-items/pauschal-gruppen', schema: gruppenSchema }
+  { route: 'PUT /api/packing-items/pauschal-gruppen', schema: gruppenSchema, gast: true }
 )

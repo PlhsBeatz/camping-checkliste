@@ -130,5 +130,5 @@ export const PUT = withAuth(
       data: { updated: patches.length, failed, total: updates.length },
     })
   },
-  { route: 'PUT /api/packing-items/toggle-mitreisender-batch', schema: toggleBatchSchema }
+  { route: 'PUT /api/packing-items/toggle-mitreisender-batch', schema: toggleBatchSchema, gast: true }
 )

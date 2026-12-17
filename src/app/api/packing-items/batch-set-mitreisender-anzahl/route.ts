@@ -84,5 +84,5 @@ export const POST = withAuth(
       data: { updated, failed, total: updates.length },
     })
   },
-  { route: 'POST /api/packing-items/batch-set-mitreisender-anzahl', schema: anzahlSchema }
+  { route: 'POST /api/packing-items/batch-set-mitreisender-anzahl', schema: anzahlSchema, gast: true }
 )

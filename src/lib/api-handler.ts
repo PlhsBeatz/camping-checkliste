@@ -33,6 +33,7 @@ import { z } from 'zod'
 import { requireAdmin, requireAuth } from '@/lib/api-auth'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
+import { canAccessTeamBereich } from '@/lib/faehigkeiten'
 import type { UserContext } from '@/lib/permissions'
 import type { AuthSession } from '@/lib/auth'
 import type { MandantKontext } from '@/lib/db/mitgliedschaften'
@@ -183,6 +184,12 @@ export interface WithAuthOptions<
    * Gibt eine Fehlerantwort (403) oder `null` zurück.
    */
   permission?: (userContext: UserContext) => NextResponse | null
+  /**
+   * Route auch für Gäste (#406). Ohne diese Angabe antworten alle Routen Gästen mit 403 –
+   * freigegeben werden nur Urlaubs-/Packlisten-Routen mit eigener Teilnahmeprüfung und das eigene Konto.
+   * Die Liste prüft `gast-routen.test.ts`.
+   */
+  gast?: true
 }
 
 type Infer<T> = T extends z.ZodType ? z.infer<T> : undefined
@@ -220,6 +227,9 @@ export function withAuth<
       const { userContext } = auth
       const session = auth.session as AuthSession
 
+      if (!options.gast && !canAccessTeamBereich(userContext)) {
+        return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+      }
       if (options.role === 'admin') {
         const err = requireAdmin(userContext)
         if (err) return err

@@ -57,5 +57,5 @@ export const GET = withAuth(
       }
     )
   },
-  { route: 'GET /api/app/releases', query: releasesQuery }
+  { route: 'GET /api/app/releases', query: releasesQuery, gast: true }
 )

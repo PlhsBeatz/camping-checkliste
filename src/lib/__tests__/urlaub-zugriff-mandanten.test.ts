@@ -51,3 +51,12 @@ describe('resolveUrlaubZugriff je Team', () => {
     expect((await getVacations(db, A, 'm-a')).map((v) => v.id)).toEqual(['u-a'])
   })
 })
+
+describe('Gast (#406)', () => {
+  it('teilnehmender Gast liest und packt, bearbeitet nicht; ohne Teilnahme kein Zugriff', async () => {
+    expect(await resolveUrlaubZugriff(db, ctx(A, 'guest', 'm-a'), 'u-a')).toMatchObject({ packen: true, bearbeiten: false })
+    raw.exec(`INSERT INTO mitreisende (id, name, mandant_id) VALUES ('m-gast', 'Gast', '${A}')`)
+    expect(await resolveUrlaubZugriff(db, ctx(A, 'guest', 'm-gast'), 'u-a')).toBeNull()
+    expect(await resolveUrlaubZugriff(db, ctx(A, 'guest', null), 'u-a')).toBeNull()
+  })
+})

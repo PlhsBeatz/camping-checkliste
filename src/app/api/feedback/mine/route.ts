@@ -80,5 +80,5 @@ export const GET = withAuth(
 
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/feedback/mine' }
+  { route: 'GET /api/feedback/mine', gast: true }
 )

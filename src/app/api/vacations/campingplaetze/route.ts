@@ -6,8 +6,8 @@ import {
   type CampingStayInput,
 } from '@/lib/db/campingplaetze'
 import { getVacations, getVacation } from '@/lib/db/vacations'
-import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
+import { sichtbareUrlaube, requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
@@ -44,20 +44,22 @@ export const GET = withAuth(
     const vacationId = query.urlaubId || query.vacationId
 
     if (!vacationId) {
-      const mitreisenderFilter =
-        !canSeeAllVacations(userContext) && userContext.mitreisenderId
-          ? userContext.mitreisenderId
-          : undefined
-      const vacations = await getVacations(db, tenant.id, mitreisenderFilter)
+      // Ohne Teilnahme-Mitreisenden keine Urlaube (#406 – vorher sah man dann alle in der Liste)
+      const sichtbar = sichtbareUrlaube(userContext)
+      const vacations = sichtbar
+        ? await getVacations(db, tenant.id, 'mitreisenderId' in sichtbar ? sichtbar.mitreisenderId : undefined)
+        : []
       const ids = vacations.map((v) => v.id)
       const byVacation = await getCampingplaetzeForVacationsBatch(db, tenant.id, ids)
       return NextResponse.json({ success: true, data: byVacation })
     }
 
+    // Nur Urlaube mit Zugriff (vorher konnte jedes Mitglied die Stationen jedes Urlaubs lesen)
+    await requireUrlaubZugriff(db, userContext, vacationId)
     const campingplaetze = await getCampingplaetzeForVacation(db, tenant.id, vacationId)
     return NextResponse.json({ success: true, data: campingplaetze })
   },
-  { route: 'GET /api/vacations/campingplaetze', query: listQuery }
+  { route: 'GET /api/vacations/campingplaetze', query: listQuery, gast: true }
 )
 
 export const PUT = withAuth(

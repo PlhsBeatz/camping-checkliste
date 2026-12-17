@@ -77,7 +77,7 @@ export const GET = withAuth(
 
     return NextResponse.json({ success: true, data: items })
   },
-  { route: 'GET /api/packing-items', query: getQuery }
+  { route: 'GET /api/packing-items', query: getQuery, gast: true }
 )
 
 export const POST = withAuth(
@@ -146,7 +146,7 @@ export const POST = withAuth(
 
     return NextResponse.json({ success: true }, { status: 201 })
   },
-  { route: 'POST /api/packing-items', schema: postSchema }
+  { route: 'POST /api/packing-items', schema: postSchema, gast: true }
 )
 
 export const PUT = withAuth(
@@ -322,7 +322,7 @@ export const PUT = withAuth(
 
     return NextResponse.json({ success: true, data: success })
   },
-  { route: 'PUT /api/packing-items', schema: putSchema }
+  { route: 'PUT /api/packing-items', schema: putSchema, gast: true }
 )
 
 export const DELETE = withAuth(
@@ -352,5 +352,5 @@ export const DELETE = withAuth(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/packing-items', query: deleteQuery }
+  { route: 'DELETE /api/packing-items', query: deleteQuery, gast: true }
 )

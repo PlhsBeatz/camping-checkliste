@@ -217,3 +217,18 @@ describe('Helfer', () => {
     expect((bad as NextResponse).status).toBe(400)
   })
 })
+
+describe('withAuth und Gäste (#406)', () => {
+  it('Gast: 403 ohne gast-Freigabe, Handler läuft mit gast: true', async () => {
+    authAs('guest')
+    const handler = vi.fn(async () => NextResponse.json({ success: true }))
+    const gesperrt = withAuth(handler, { route: 'GET /api/demo' })
+    expect((await gesperrt(req(), ctx)).status).toBe(403)
+    expect(handler).not.toHaveBeenCalled()
+    const frei = withAuth(handler, { route: 'GET /api/demo', gast: true })
+    expect((await frei(req(), ctx)).status).toBe(200)
+    // Admin-Routen bleiben für Gäste gesperrt, auch mit gast: true
+    const admin = withAuth(handler, { route: 'GET /api/demo', gast: true, role: 'admin' })
+    expect((await admin(req(), ctx)).status).toBe(403)
+  })
+})

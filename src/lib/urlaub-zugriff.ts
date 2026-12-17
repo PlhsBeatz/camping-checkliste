@@ -10,16 +10,15 @@
  *
  * Regeln heute (immer nur Urlaube des aktiven Teams = Eigentümer-Team des Urlaubs, #402/#403):
  * - Admin/Inhaber: jeder Urlaub des Teams, alle Rechte
- * - Mitglied mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
- *   (die Teilnahme zählt nur im Team des Urlaubs)
+ * - Mitglied oder Gast (#406) mit verknüpftem Mitreisenden, der am Urlaub teilnimmt: lesen und packen
+ *   (die Teilnahme zählt nur im Team des Urlaubs; Gäste sind Mitglied im Team des Gastgebers)
  * - sonst kein Zugriff – fremde und unbekannte Urlaube sind nicht unterscheidbar (404)
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import type { Vacation } from '@/lib/db/types'
 import type { UserContext } from '@/lib/permissions'
-import { isMemberRole } from '@/lib/user-roles'
-import { canEditVacations, canPackForAll, canSeeAllVacations } from '@/lib/faehigkeiten'
+import { canEditVacations, canPackForAll, canSeeAllVacations, zugriffUeberTeilnahme } from '@/lib/faehigkeiten'
 
 export interface UrlaubZugriff {
   urlaub: Vacation
@@ -64,7 +63,7 @@ export async function resolveUrlaubZugriff(
   if (canSeeAllVacations(ctx)) {
     return { urlaub, lesen: true, packen: canPackForAll(ctx), bearbeiten: canEditVacations(ctx) }
   }
-  if (isMemberRole(ctx.role) && ctx.mitreisenderId && zugriff_mitglied) {
+  if (zugriffUeberTeilnahme(ctx) && ctx.mitreisenderId && zugriff_mitglied) {
     return { urlaub, lesen: true, packen: true, bearbeiten: false }
   }
   return null

@@ -7,7 +7,7 @@
  */
 
 import type { Personentyp } from '@/lib/db/types'
-import { isAdminRole, isMemberRole, isOwnerRole, OWNER_ROLE, type UserRole } from './user-roles'
+import { isAdminRole, isGuestRole, isMemberRole, isOwnerRole, OWNER_ROLE, type UserRole } from './user-roles'
 import {
   BERECHTIGUNG_CAN_EDIT_PAUSCHAL,
   BERECHTIGUNG_GEPACKT_ELTERN,
@@ -29,6 +29,24 @@ export interface Akteur {
 type MitRolle = Pick<Akteur, 'role'>
 
 // --- Rollenbasierte Fähigkeiten ---------------------------------------------------------------
+
+/**
+ * Bereiche des Teams außerhalb gemeinsamer Urlaube (Stammdaten, Ausrüstung, Tools, Campingplätze …).
+ * Gäste (#406) sehen nur Urlaube, an denen ihr Mitreisender teilnimmt – Routen ohne `gast: true`
+ * in `withAuth` antworten ihnen mit 403.
+ */
+export function canAccessTeamBereich(a: MitRolle): boolean {
+  return !isGuestRole(a.role)
+}
+
+/**
+ * Teilnahme-Rolle: Zugriff auf einen Urlaub nur über den eigenen, teilnehmenden Mitreisenden.
+ * Mitglieder und Gäste (#406) packen dort gleich – Gäste sehen sonst nichts vom Team.
+ */
+export function zugriffUeberTeilnahme(a: MitRolle): boolean {
+  return isMemberRole(a.role) || isGuestRole(a.role)
+}
+
 
 /** Einstellungen und Stammdaten (Ausrüstung, Kategorien, Transportmittel, Campingplätze …) */
 export function canManageStammdaten(a: MitRolle): boolean {
@@ -127,9 +145,9 @@ function hat(a: Akteur, key: string): boolean {
   return a.permissions?.includes(key) ?? false
 }
 
-/** Mitglied, das als Erwachsener für die eigene Reisegruppe handeln darf */
+/** Mitglied oder Gast, das als Erwachsener für die eigene Reisegruppe handeln darf */
 function istErwachsenesMitglied(a: Akteur): boolean {
-  return isMemberRole(a.role) && a.personentyp === 'erwachsen'
+  return zugriffUeberTeilnahme(a) && a.personentyp === 'erwachsen'
 }
 
 /** Admin: alle Profile; erwachsenes Mitglied: Gruppenmitglieder (Filter im UI/API nach Urlaub) */
@@ -189,6 +207,6 @@ export function canEditPackProfileForMitreisender(
   if (!vacationMitreisendeIds.includes(target.id)) return false
   if (canPackForAll(a)) return true
   if (istErwachsenesMitglied(a) && a.gruppeId) return target.gruppe_id === a.gruppeId
-  if (isMemberRole(a.role) && a.personentyp === 'kind') return a.mitreisenderId === target.id
+  if (zugriffUeberTeilnahme(a) && a.personentyp === 'kind') return a.mitreisenderId === target.id
   return false
 }
