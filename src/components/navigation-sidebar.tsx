@@ -134,12 +134,14 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
             <TeamWechsler onGewechselt={onClose} />
           </div>
 
-          {/* Main Menu Items */}
+          {/* Main Menu Items – kein Link-Prefetch: die Sidebar steht auf jeder Seite, sonst rendert der
+              Worker bei jedem Seitenaufruf alle Ziele gleichzeitig vor (1102 auf dem Free Tier). */}
           <div className="px-3 space-y-1">
             {menuItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 onClick={() => onClose()}
                 className={cn(
                   'flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors',
@@ -193,6 +195,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     onClick={() => onClose()}
                     className={cn(
                       'flex items-center justify-between px-4 py-2 text-xs tracking-wide rounded-lg transition-colors',
@@ -217,6 +220,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
         <div className="shrink-0 border-t border-subtle px-3 py-2">
           <Link
             href="/einstellungen"
+            prefetch={false}
             onClick={() => onClose()}
             className={cn(
               'flex items-center gap-3 w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors',

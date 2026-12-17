@@ -52,6 +52,9 @@ export function GroupedNavList({
                 ) : null}
                 <Link
                   href={item.href}
+                  // Kein Prefetch: Der Einstellungs-Hub zeigt ~15 Ziele auf einmal – Next würde alle
+                  // gleichzeitig vorrendern (40–400 ms CPU je Route, 1102 auf dem Free Tier).
+                  prefetch={false}
                   onClick={onNavigate}
                   className={cn(
                     'flex items-center gap-3 px-4 py-3.5 text-sm font-medium transition-colors',

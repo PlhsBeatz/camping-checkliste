@@ -9,14 +9,24 @@ import { buildBackupZipBuffer } from './backup-zip'
 import { collectR2KeysFromBackupData } from './r2-keys'
 
 const R2_ENDPOINT = '/api/admin/data-backup/r2'
-/** Parallele Einzel-Requests – schont Browser und Worker gleichermaßen */
-const PARALLEL = 4
+/**
+ * Parallele Einzel-Requests – schont Browser und Worker gleichermaßen. Bewusst klein: Jeder Request
+ * kostet im Worker Auth + Routing; bei ~170 Dateien führten Spitzen gleichzeitiger Requests auf dem
+ * Free Tier zu 1102 (`exceededCpu`). Lieber etwas länger warten als abgebrochene Downloads.
+ */
+export const R2_TRANSFER_PARALLEL = 2
 
 export type TransferProgress = (done: number, total: number) => void
 
-async function runPool<T>(items: T[], worker: (item: T) => Promise<void>, onDone?: () => void) {
+/** Arbeitet `items` mit höchstens `limit` gleichzeitig laufenden `worker`-Aufrufen ab. */
+export async function runPool<T>(
+  items: T[],
+  worker: (item: T) => Promise<void>,
+  onDone?: () => void,
+  limit = R2_TRANSFER_PARALLEL
+) {
   let next = 0
-  const runners = Array.from({ length: Math.min(PARALLEL, items.length) }, async () => {
+  const runners = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
     while (next < items.length) {
       const item = items[next++]!
       await worker(item)
