@@ -18,8 +18,6 @@ import { zSitzTransportMap } from '@/lib/api-schemas'
 
 const createSchema = z.object({
   name: zText(100).nullish().transform(legacyNull),
-  userId: zOptId.nullish(),
-  user_id: zOptId.nullish(),
   isDefaultMember: z.boolean().nullish().transform(legacyNull),
   is_default_member: z.boolean().nullish().transform(legacyNull),
   gruppeId: zOptId.nullish(),
@@ -32,8 +30,6 @@ const createSchema = z.object({
 const updateSchema = z.object({
   id: zOptId.nullish().transform(legacyNull),
   name: zText(100).nullish().transform(legacyNull),
-  userId: zOptId.nullish(),
-  user_id: zOptId.nullish(),
   isDefaultMember: z.boolean().nullish().transform(legacyNull),
   is_default_member: z.boolean().nullish().transform(legacyNull),
   gruppeId: zOptId.nullish(),
@@ -89,8 +85,6 @@ export const POST = withAuth(
     try {
       const {
         name,
-        userId,
-        user_id,
         isDefaultMember,
         is_default_member,
         gruppeId,
@@ -104,7 +98,6 @@ export const POST = withAuth(
         return NextResponse.json({ success: false, error: 'Name is required' }, { status: 400 })
       }
 
-      const finalUserId = userId ?? user_id
       const finalIsDefault = isDefaultMember ?? is_default_member
       const finalGruppeId = gruppeId ?? gruppe_id
 
@@ -116,7 +109,6 @@ export const POST = withAuth(
       }
 
       const id = await createMitreisender(db, tenant.id, name, {
-        userId: finalUserId,
         isDefaultMember: finalIsDefault,
         gruppeId: finalGruppeId,
         personentyp: personentyp ?? 'erwachsen',
@@ -138,8 +130,6 @@ export const PUT = withAuth(
       const {
         id,
         name,
-        userId,
-        user_id,
         isDefaultMember,
         is_default_member,
         gruppeId,
@@ -170,7 +160,6 @@ export const PUT = withAuth(
         return NextResponse.json({ success: false, error: 'ID and name are required' }, { status: 400 })
       }
 
-      const finalUserId = userId ?? user_id
       const finalIsDefault = isDefaultMember ?? is_default_member
       const finalGruppeId = gruppeId ?? gruppe_id
 
@@ -182,7 +171,6 @@ export const PUT = withAuth(
       }
 
       const aktualisiert = await updateMitreisender(db, tenant.id, id, name, {
-        userId: finalUserId,
         isDefaultMember: finalIsDefault,
         gruppeId: finalGruppeId,
         personentyp,

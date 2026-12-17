@@ -479,13 +479,9 @@ export interface User {
   id: string
   email: string
   password_hash: string
-  /**
-   * @deprecated Altwert ('system_admin' | 'admin' | 'standard'), nur noch Spiegel für das Bestands-Team.
-   * Rolle je Team: `mandant_mitglieder.rolle` (#402); entfällt mit dem Aufräumen am Ende von #403.
-   */
-  role: import('../mandanten/legacy-rollen').LegacyUserRole
-  /** @deprecated Spiegel für das Bestands-Team; Verknüpfung je Team: `mandant_mitglieder.mitreisender_id` */
-  mitreisender_id: string | null
+  // `users.role`/`users.mitreisender_id` sind Altspalten ohne Bedeutung (#403): Rolle und Mitreisender je Team
+  // stehen in `mandant_mitglieder`. Die Spalten fallen mit dem Basisschema (#356) weg.
+
   password_reset_token?: string | null
   password_reset_expires?: string | null
   /** Nach Admin-Passwort-Reset: User muss beim nächsten Login Passwort ändern */

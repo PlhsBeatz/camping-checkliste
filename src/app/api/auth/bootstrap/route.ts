@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       return apiErrorResponse(400, 'validation', `E-Mail und Passwort (min. ${PASSWORD_MIN_LENGTH} Zeichen) erforderlich`)
     }
 
-    const userId = await createUser(db, email, await hashPassword(password), ERSTER_BENUTZER_ROLLE, null)
+    const userId = await createUser(db, email, await hashPassword(password))
     if (!userId) {
       return apiErrorResponse(500, 'internal', 'Benutzer konnte nicht erstellt werden')
     }

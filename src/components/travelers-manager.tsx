@@ -356,7 +356,6 @@ export function TravelersManager({
         body: JSON.stringify({
           id: editingTraveler.id,
           name: form.name,
-          userId: editingTraveler.user_id ?? null,
           gruppeId: form.gruppeId,
           personentyp: form.personentyp,
           farbe: form.farbe || null,

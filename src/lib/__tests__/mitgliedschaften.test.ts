@@ -15,7 +15,6 @@ import {
   invitableRoleFromLegacy,
   normalizeUserRole,
   toLegacyInvitableRole,
-  toLegacyUserRole,
 } from '@/lib/mandanten/legacy-rollen'
 import { USER_ROLES } from '@/lib/user-roles'
 import { asD1, schemaDb } from './helpers/sqlite-d1'
@@ -88,14 +87,11 @@ describe('Mitglieder verwalten', () => {
     expect((await listMitglieder(db, BESTAND_MANDANT_ID)).map((m) => m.role)).toEqual(['owner', 'member'])
   })
 
-  it('Rollenwechsel im Bestands-Team spiegelt users.role im Altformat', async () => {
-    expect(await updateMitgliedRolle(db, BESTAND_MANDANT_ID, 'u-mitglied', 'admin')).toBe('ok')
-    expect(zeile<{ role: string }>("SELECT role FROM users WHERE id = 'u-mitglied'")?.role).toBe('admin')
-  })
-
-  it('Rollenwechsel in einem anderen Team lässt users.role unberührt', async () => {
-    expect(await updateMitgliedRolle(db, 'team-b', 'u-mitglied', 'member')).toBe('ok')
-    expect(zeile<{ role: string }>("SELECT role FROM users WHERE id = 'u-mitglied'")?.role).toBe('standard')
+  it('Rollenwechsel schreibt nur die Mitgliedschaft – Altspalte users.role bleibt unberührt (#403)', async () => {
+    const vorher = zeile<{ role: string }>("SELECT role FROM users WHERE id = 'u-inhaber'")?.role
+    await updateMitgliedRolle(db, BESTAND_MANDANT_ID, 'u-mitglied', 'owner')
+    expect(await updateMitgliedRolle(db, BESTAND_MANDANT_ID, 'u-inhaber', 'member')).toBe('ok')
+    expect(zeile<{ role: string }>("SELECT role FROM users WHERE id = 'u-inhaber'")?.role).toBe(vorher)
   })
 
   it('der letzte Inhaber kann nicht herabgestuft werden', async () => {
@@ -114,13 +110,12 @@ describe('Mitglieder verwalten', () => {
     expect(await updateMitgliedRolle(db, 'team-b', 'u-inhaber', 'member')).toBe('kein_mitglied')
   })
 
-  it('Mitreisenden verknüpfen: Mitgliedschaft und Alt-Spalten im Bestands-Team', async () => {
+  it('Mitreisenden verknüpfen: nur die Mitgliedschaft, Altspalten bleiben unberührt (#403)', async () => {
+    const vorher = zeile<{ mitreisender_id: string | null }>("SELECT mitreisender_id FROM users WHERE id = 'u-inhaber'")
     await setMitgliedMitreisender(db, BESTAND_MANDANT_ID, 'u-inhaber', 'm2')
     expect(await isMitreisenderVerknuepft(db, BESTAND_MANDANT_ID, 'm2')).toBe(true)
-    expect(zeile<{ mitreisender_id: string }>("SELECT mitreisender_id FROM users WHERE id = 'u-inhaber'")).toEqual({
-      mitreisender_id: 'm2',
-    })
-    expect(zeile<{ user_id: string }>("SELECT user_id FROM mitreisende WHERE id = 'm2'")).toEqual({ user_id: 'u-inhaber' })
+    expect(zeile("SELECT mitreisender_id FROM users WHERE id = 'u-inhaber'")).toEqual(vorher)
+    expect(zeile<{ user_id: string | null }>("SELECT user_id FROM mitreisende WHERE id = 'm2'")?.user_id).toBeNull()
   })
 
   it('neue Mitgliedschaft (Einladung angenommen)', async () => {
@@ -137,7 +132,7 @@ describe('Backup aus 1.x importiert (Benutzer ohne Mitgliedschaft)', () => {
         ('u-alt-admin', 'alt-admin@example.test', 'x', 'admin', 'm2'),
         ('u-alt-inhaber', 'alt-inhaber@example.test', 'x', 'system_admin', NULL);
     `)
-    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(2)
+    expect(await ergaenzeFehlendeMitgliedschaften(db, ['u-alt-admin', 'u-alt-inhaber'])).toBe(2)
     expect((await getBenutzerMitMitgliedschaft(db, 'u-alt-admin', null))?.mitgliedschaft).toMatchObject({
       mandantId: BESTAND_MANDANT_ID,
       rolle: 'admin',
@@ -147,7 +142,7 @@ describe('Backup aus 1.x importiert (Benutzer ohne Mitgliedschaft)', () => {
   })
 
   it('lässt bestehende Mitgliedschaften unberührt und ist wiederholbar', async () => {
-    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(0)
+    expect(await ergaenzeFehlendeMitgliedschaften(db, ['u-mitglied', 'u-inhaber'])).toBe(0)
     expect((await getBenutzerMitMitgliedschaft(db, 'u-mitglied', 'team-b'))?.mitgliedschaft?.rolle).toBe('admin')
   })
 
@@ -156,7 +151,7 @@ describe('Backup aus 1.x importiert (Benutzer ohne Mitgliedschaft)', () => {
     // users.mitreisender_id ist UNIQUE – den Konflikt erzeugt eine abweichende Mitgliedschaft
     raw.exec("UPDATE mandant_mitglieder SET mitreisender_id = 'm2' WHERE user_id = 'u-inhaber'")
     raw.exec("UPDATE users SET mitreisender_id = 'm2' WHERE id = 'u-alt'")
-    expect(await ergaenzeFehlendeMitgliedschaften(db)).toBe(1)
+    expect(await ergaenzeFehlendeMitgliedschaften(db, ['u-alt'])).toBe(1)
     expect((await getBenutzerMitMitgliedschaft(db, 'u-alt', null))?.mitgliedschaft).toMatchObject({
       rolle: 'member',
       mitreisenderId: null,
@@ -172,8 +167,6 @@ describe('Altwerte der Rollen (1.x)', () => {
     expect(normalizeUserRole('unbekannt')).toBeNull()
     expect(normalizeUserRole(undefined)).toBeNull()
     for (const role of USER_ROLES) expect(normalizeUserRole(role)).toBe(role)
-    expect(toLegacyUserRole('owner')).toBe('system_admin')
-    expect(toLegacyUserRole('guest')).toBe('standard')
   })
 
   it('Einladungen speichern weiter admin/standard', () => {
@@ -181,5 +174,11 @@ describe('Altwerte der Rollen (1.x)', () => {
     expect(toLegacyInvitableRole('admin')).toBe('admin')
     expect(invitableRoleFromLegacy('standard')).toBe('member')
     expect(invitableRoleFromLegacy('admin')).toBe('admin')
+  })
+
+  it('Konten außerhalb des Backups (z. B. nach dem Löschen eines Teams) bleiben ohne Team', async () => {
+    raw.exec("INSERT INTO users (id, email, password_hash, role) VALUES ('u-verwaist', 'v@example.test', 'x', 'standard')")
+    expect(await ergaenzeFehlendeMitgliedschaften(db, ['u-anderes'])).toBe(0)
+    expect((await getBenutzerMitMitgliedschaft(db, 'u-verwaist', null))?.mitgliedschaft).toBeNull()
   })
 })

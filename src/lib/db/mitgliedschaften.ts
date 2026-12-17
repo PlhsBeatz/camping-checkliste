@@ -2,13 +2,15 @@
  * Mitgliedschaften: Benutzer ↔ Team (Mandant) mit Rolle und Mitreisendem (#402).
  *
  * Ohne Next-Abhängigkeiten – auch in `worker.ts` (Packlisten-WebSocket) nutzbar.
- * Für das Bestands-Team werden `users.role` und `users.mitreisender_id` als Spiegel mitgeschrieben
- * (Rücksprung auf 1.8.x); das entfällt mit dem Aufräumen am Ende von #403.
+ * Einzige Quelle für Rolle und Mitreisenden je Team. Die Altspalten `users.role`, `users.mitreisender_id`
+ * und `mitreisende.user_id` werden nicht mehr gelesen oder geschrieben (#403) – nur
+ * `ergaenzeFehlendeMitgliedschaften` liest sie aus Backups von 1.x.
+
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
-import { normalizeUserRole, toLegacyUserRole } from '@/lib/mandanten/legacy-rollen'
+import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
 import type { UserRole } from '@/lib/user-roles'
 
 export type MandantStatus = 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
@@ -198,54 +200,31 @@ export async function updateMitgliedRolle(
     const vorher = await getMitgliedRolle(db, mandantId, userId)
     return vorher ? 'letzter_inhaber' : 'kein_mitglied'
   }
-  if (mandantId === BESTAND_MANDANT_ID) {
-    await db
-      .prepare("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?")
-      .bind(toLegacyUserRole(rolle), userId)
-      .run()
-  }
   return 'ok'
 }
 
-/**
- * Benutzer im Team mit einem Mitreisenden verknüpfen (bzw. lösen mit `null`).
- * Hält die Alt-Spalten `users.mitreisender_id` und `mitreisende.user_id` für das Bestands-Team mit.
- */
+/** Benutzer im Team mit einem Mitreisenden verknüpfen (bzw. lösen mit `null`) */
 export async function setMitgliedMitreisender(
   db: D1Database,
   mandantId: string,
   userId: string,
   mitreisenderId: string | null
 ): Promise<void> {
-  const statements = [
-    db
-      .prepare('UPDATE mandant_mitglieder SET mitreisender_id = ? WHERE mandant_id = ? AND user_id = ?')
-      .bind(mitreisenderId, mandantId, userId),
-  ]
-  if (mandantId === BESTAND_MANDANT_ID) {
-    statements.push(
-      db
-        .prepare("UPDATE users SET mitreisender_id = ?, updated_at = datetime('now') WHERE id = ?")
-        .bind(mitreisenderId, userId)
-    )
-    if (mitreisenderId) {
-      statements.push(
-        db
-          .prepare("UPDATE mitreisende SET user_id = ?, updated_at = datetime('now') WHERE id = ? AND mandant_id = ?")
-          .bind(userId, mitreisenderId, mandantId)
-      )
-    }
-  }
-  await db.batch(statements)
+  await db
+    .prepare('UPDATE mandant_mitglieder SET mitreisender_id = ? WHERE mandant_id = ? AND user_id = ?')
+    .bind(mitreisenderId, mandantId, userId)
+    .run()
 }
 
 /**
- * Benutzer ohne jede Mitgliedschaft dem Bestands-Team zuordnen – Rolle und Mitreisender aus den
- * Alt-Spalten von `users`. Nötig nach dem Import eines Backups aus 1.x (ohne `mandant_mitglieder`),
+ * Benutzer aus einem 1.x-Backup (`userIds`) ohne jede Mitgliedschaft dem Bestands-Team zuordnen –
+ * Rolle und Mitreisender aus den Alt-Spalten von `users`. Andere Konten ohne Team (z. B. nach dem
+ * Löschen eines Teams) bleiben unberührt. Nötig nach dem Import eines Backups aus 1.x (ohne `mandant_mitglieder`),
  * sonst wären diese Konten ausgesperrt (403 `no_membership`). Ist der Mitreisende im Team schon
  * verknüpft, bleibt die neue Mitgliedschaft ohne Mitreisenden. Liefert die Zahl ergänzter Zeilen.
  */
-export async function ergaenzeFehlendeMitgliedschaften(db: D1Database): Promise<number> {
+export async function ergaenzeFehlendeMitgliedschaften(db: D1Database, userIds: string[]): Promise<number> {
+  if (userIds.length === 0) return 0
   const res = await db
     .prepare(
       `INSERT OR IGNORE INTO mandant_mitglieder (user_id, mandant_id, rolle, mitreisender_id)
@@ -254,12 +233,13 @@ export async function ergaenzeFehlendeMitgliedschaften(db: D1Database): Promise<
               CASE WHEN u.mitreisender_id IS NULL
                      OR EXISTS (SELECT 1 FROM mandant_mitglieder x
                                 WHERE x.mandant_id = ?1 AND x.mitreisender_id = u.mitreisender_id)
-                     OR NOT EXISTS (SELECT 1 FROM mitreisende m WHERE m.id = u.mitreisender_id)
+                     OR NOT EXISTS (SELECT 1 FROM mitreisende m WHERE m.id = u.mitreisender_id AND m.mandant_id = ?1)
                    THEN NULL ELSE u.mitreisender_id END
        FROM users u
-       WHERE NOT EXISTS (SELECT 1 FROM mandant_mitglieder mm WHERE mm.user_id = u.id)`
+       WHERE u.id IN (SELECT value FROM json_each(?2))
+         AND NOT EXISTS (SELECT 1 FROM mandant_mitglieder mm WHERE mm.user_id = u.id)`
     )
-    .bind(BESTAND_MANDANT_ID)
+    .bind(BESTAND_MANDANT_ID, JSON.stringify(userIds))
     .run()
   return res.meta?.changes ?? 0
 }
