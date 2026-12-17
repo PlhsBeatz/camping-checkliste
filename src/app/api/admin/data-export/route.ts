@@ -60,7 +60,7 @@ function optionalR2BatchLimit(v: unknown): number | undefined {
 }
 
 export const POST = withAuth(
-  async ({ db, env, body }) => {
+  async ({ db, env, body, tenant }) => {
     const options: ExportOptions = {
       presets: parsePresets(body.presets),
       vacationIds: Array.isArray(body.vacationIds)
@@ -74,8 +74,10 @@ export const POST = withAuth(
     }
 
     const r2Bucket = await getCampingPhotosR2(env)
+    // Nur das aktive Team (#407) – plattformweit sichert nur der tägliche Cron
     const { bundle, warnings, r2PhotoFiles, deliverZipArchive, r2ZipBatch } = await buildBackupBundle(
       db,
+      { mandantId: tenant.id },
       options,
       { r2Bucket }
     )

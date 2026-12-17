@@ -284,3 +284,46 @@ export function domainLabelsForPresets(presets: BackupPreset[] | undefined): str
   if (!presets?.length) return ['full']
   return [...presets]
 }
+
+/**
+ * Nicht Teil der Datensicherung eines Teams (#407): Konten, Teams, Mitgliedschaften und Einladungen
+ * gehören zur Plattform (Wiederherstellung über alle Teams folgt mit dem Betreiber, #410);
+ * Wohnwagen-Katalog und Caches sind teamübergreifend. Alle übrigen Tabellen tragen `mandant_id`.
+ */
+export const NICHT_IN_TEAM_SICHERUNG: ReadonlySet<string> = new Set([
+  'mandanten',
+  'users',
+  'mandant_mitglieder',
+  'einladungen',
+  'wohnwagen_katalog',
+  'campingplatz_routen_cache',
+  'campingplatz_segment_routen_cache',
+  'ai_call_cache',
+])
+
+/**
+ * Wessen Daten eine Sicherung umfasst: ein Team (Routen der App, #407) oder die ganze Plattform
+ * (tägliches Backup per Cron; später Wiederherstellung durch den Betreiber, #410).
+ */
+export type Sicherungsbereich = { mandantId: string } | 'plattform'
+
+/** Tabellen der Team-Sicherung in FK-sicherer Reihenfolge */
+export const TEAM_SICHERUNG_TABELLEN: readonly string[] = BACKUP_TABLE_ORDER.filter(
+  (t) => !NICHT_IN_TEAM_SICHERUNG.has(t)
+)
+
+/**
+ * Nur Daten des Teams: Tabellen außerhalb der Team-Sicherung entfernen, Zeilen anderer Teams
+ * verwerfen. Letzte Absicherung von Export und Import – auch wenn eine Abfrage oder Datei mehr liefert.
+ */
+export function nurDatenDesTeams(
+  data: Record<string, Record<string, unknown>[]>,
+  mandantId: string
+): Record<string, Record<string, unknown>[]> {
+  const out: Record<string, Record<string, unknown>[]> = {}
+  for (const [table, rows] of Object.entries(data)) {
+    if (!TEAM_SICHERUNG_TABELLEN.includes(table) || !Array.isArray(rows)) continue
+    out[table] = rows.filter((r) => !!r && typeof r === 'object' && r.mandant_id === mandantId)
+  }
+  return out
+}

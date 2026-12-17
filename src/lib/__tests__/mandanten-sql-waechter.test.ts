@@ -99,7 +99,7 @@ const OHNE_APP_SQL: Record<string, string> = {
 
 /** Dateien, die bewusst über alle Teams hinweg arbeiten – mit Begründung */
 const AUSNAHMEN: Record<string, string> = {
-  'src/lib/data-backup/': 'Datensicherung über die ganze DB; Backup je Team folgt mit Plan-Schritt 17',
+  'src/lib/data-backup/': 'Datensicherung: je Team über den Bereich `{ mandantId }` (#407, `nurDatenDesTeams`); plattformweit nur der tägliche Cron',
   'src/lib/db/buchungsimport-empfang-alle-teams.ts':
     'E-Mail-Empfang ermittelt das Team aus dem Absender (eine Adresse für alle Teams); eigene Adresse je Team folgt, Plan §6.3',
 }

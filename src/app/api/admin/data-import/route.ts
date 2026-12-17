@@ -14,7 +14,7 @@ const importSchema = z.object({
 
 /** Body ist multipart (ZIP/JSON-Datei) oder JSON – daher kein `schema` in withAuth */
 export const POST = withAuth(
-  async ({ request, db, env }) => {
+  async ({ request, db, env, tenant }) => {
     const contentType = request.headers.get('content-type') || ''
 
     let dryRun = false
@@ -85,7 +85,8 @@ export const POST = withAuth(
     }
 
     const r2Bucket = await getCampingPhotosR2(env)
-    const result = await importBackupBundle(db, bundle, {
+    // Nur ins aktive Team (#407)
+    const result = await importBackupBundle(db, { mandantId: tenant.id }, bundle, {
       dryRun,
       mode: 'mergeById',
       r2Bucket,

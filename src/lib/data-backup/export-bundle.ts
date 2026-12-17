@@ -1,5 +1,6 @@
 /**
- * Backup-Bundle aus D1 zusammenbauen (Admin-Export).
+ * Backup-Bundle aus D1 zusammenbauen. Für ein Team (#407) nur dessen Zeilen und ohne Konten,
+ * Mitgliedschaften und Einladungen (`NICHT_IN_TEAM_SICHERUNG`); für die Plattform (Cron) alles.
  */
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 
@@ -12,7 +13,10 @@ import {
   AUTH_TABLES,
   BACKUP_TABLE_ORDER,
   mergePresetTables,
+  NICHT_IN_TEAM_SICHERUNG,
+  nurDatenDesTeams,
   rowKey,
+  type Sicherungsbereich,
   domainLabelsForPresets,
   topologicalTableList,
   WARTUNG_TABLES,
@@ -95,14 +99,19 @@ async function loadXorGroupsForEquipmentIds(
 
 async function selectAllSafe(
   db: D1Database,
+  bereich: Sicherungsbereich,
   table: string
 ): Promise<{ rows: Record<string, unknown>[]; error?: string }> {
   if (!BACKUP_TABLE_ORDER.includes(table)) {
     return { rows: [], error: 'Unbekannte Tabelle' }
   }
+  if (bereich !== 'plattform' && NICHT_IN_TEAM_SICHERUNG.has(table)) return { rows: [] }
   try {
     if (!(await tableExists(db, table))) return { rows: [] }
-    const r = await db.prepare(`SELECT * FROM ${table}`).all()
+    const r =
+      bereich === 'plattform'
+        ? await db.prepare(`SELECT * FROM ${table}`).all()
+        : await db.prepare(`SELECT * FROM ${table} WHERE mandant_id = ?`).bind(bereich.mandantId).all()
     return { rows: (r.results ?? []) as Record<string, unknown>[] }
   } catch (e) {
     return { rows: [], error: e instanceof Error ? e.message : String(e) }
@@ -648,6 +657,7 @@ function resolveR2PhotoBatchLimit(requested?: number): number {
 
 export async function buildBackupBundle(
   db: D1Database,
+  bereich: Sicherungsbereich,
   options: ExportOptions,
   ctx?: { r2Bucket?: R2Bucket | null }
 ): Promise<{
@@ -658,7 +668,9 @@ export async function buildBackupBundle(
   r2ZipBatch?: ZipExportMeta['r2Batch']
 }> {
   const warnings: string[] = []
-  const includeAuth = options.includeAuth === true
+  const istTeam = bereich !== 'plattform'
+  // Team-Sicherung: nie Konten, Mitgliedschaften oder Einladungen (#407)
+  const includeAuth = !istTeam && options.includeAuth === true
   const vacuumIds = (options.vacationIds ?? []).filter((id) => typeof id === 'string' && id.length > 0)
 
   const tableSet = mergePresetTables(options.presets)
@@ -667,6 +679,11 @@ export async function buildBackupBundle(
   }
   if (!includeAuth) {
     AUTH_TABLES.forEach((t) => tableSet.delete(t))
+  }
+  if (istTeam) {
+    NICHT_IN_TEAM_SICHERUNG.forEach((t) => tableSet.delete(t))
+    // Berechtigungen der Mitreisenden sind Teamdaten (liegen sonst bei den Anmeldedaten)
+    if (tableSet.has('mitreisende')) tableSet.add('mitreisende_berechtigungen')
   }
 
   const isFullExport = !options.presets?.length
@@ -700,7 +717,7 @@ export async function buildBackupBundle(
     for (const table of tables) {
       if (closed[table]) data[table] = closed[table] as BackupTableData
       else {
-        const { rows, error } = await selectAllSafe(db, table)
+        const { rows, error } = await selectAllSafe(db, bereich, table)
         if (error) warnings.push(`${table}: ${error}`)
         data[table] = rows as BackupTableData
       }
@@ -717,7 +734,7 @@ export async function buildBackupBundle(
         data[table] = (rowsVac ?? []) as BackupTableData
         continue
       }
-      const { rows, error } = await selectAllSafe(db, table)
+      const { rows, error } = await selectAllSafe(db, bereich, table)
       if (error) warnings.push(`${table}: ${error}`)
       data[table] = rows as BackupTableData
     }
@@ -760,7 +777,14 @@ export async function buildBackupBundle(
     }
   }
 
-  if (!includeAuth && isFullExport) {
+  if (istTeam) {
+    // Abfragen über IDs (Urlaubs-/Wartungs-Auswahl) können Zeilen anderer Teams treffen – hier verwerfen
+    const teamDaten = nurDatenDesTeams(data, bereich.mandantId)
+    for (const t of Object.keys(data)) data[t] = (teamDaten[t] ?? []) as BackupTableData
+    if (options.includeAuth === true) {
+      warnings.push('Konten, Mitgliedschaften und Einladungen sind nicht Teil der Team-Sicherung.')
+    }
+  } else if (!includeAuth && isFullExport) {
     let usersRemoved = 0
     tables.forEach((t) => {
       if (!AUTH_TABLES.has(t)) return

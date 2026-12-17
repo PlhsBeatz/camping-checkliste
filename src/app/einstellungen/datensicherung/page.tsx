@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { useAuth } from '@/components/auth-provider'
-import { Download, Upload, AlertTriangle, ChevronDown, Info } from 'lucide-react'
+import { Download, Upload, ChevronDown, Info } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -99,12 +99,10 @@ export default function DatensicherungPage() {
   const router = useRouter()
   const [vacations, setVacations] = useState<Vacation[]>([])
   const [presetState, setPresetState] = useState<Record<UiPresetKey, boolean>>(emptyUiPresetState)
-  /* auth-Preset nur per API; UI nutzt includeAuth */
   const [fullExport, setFullExport] = useState(true)
   const [selectedVacationIds, setSelectedVacationIds] = useState<Set<string>>(new Set())
   const [vacationPickerOpen, setVacationPickerOpen] = useState(false)
   const [autoClosure, setAutoClosure] = useState(true)
-  const [includeAuth, setIncludeAuth] = useState(false)
   const [includeR2Photos, setIncludeR2Photos] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -155,7 +153,6 @@ export default function DatensicherungPage() {
           presets: selectedPresets,
           vacationIds: selectedVacationIds.size > 0 ? [...selectedVacationIds] : undefined,
           autoClosure,
-          includeAuth,
         }),
       })
       if (!res.ok) {
@@ -219,7 +216,7 @@ export default function DatensicherungPage() {
     } finally {
       setBusy(false)
     }
-  }, [selectedPresets, selectedVacationIds, autoClosure, includeAuth, includeR2Photos, t])
+  }, [selectedPresets, selectedVacationIds, autoClosure, includeR2Photos, t])
 
   const runImport = async (dryRun: boolean, file: File | null) => {
     setImportReport(null)
@@ -339,6 +336,7 @@ export default function DatensicherungPage() {
       <Card>
             <CardHeader>
               <CardTitle>{t('export')}</CardTitle>
+              <CardDescription>{t('teamScope')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-start gap-2">
@@ -406,24 +404,6 @@ export default function DatensicherungPage() {
                     <DetailHint>{t('imagesDetail')}</DetailHint>
                   </div>
                   <p className="text-sm text-muted-foreground">{t('imagesHint')}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2">
-                <Checkbox
-                  id="inclAuth"
-                  checked={includeAuth}
-                  onCheckedChange={(c) => setIncludeAuth(c === true)}
-                />
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor="inclAuth" className="font-medium flex items-center gap-1">
-                      <AlertTriangle className="h-4 w-4 text-amber-600" />
-                      {t('auth')}
-                    </Label>
-                    <DetailHint>{t('authDetail')}</DetailHint>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{t('authHint')}</p>
                 </div>
               </div>
 

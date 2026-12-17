@@ -222,6 +222,7 @@ Ein späteres „Urlaub teilen“ (Möglichkeit B) erweitert diese Funktion stat
 | Durable Object | `idFromName(\`${mandantId}:${urlaubId}\`)` des Eigentümers; Zugriff über `resolveUrlaubZugriff` |
 | R2 | Neue Schlüssel `m/<mandantId>/…`; Auslieferung nur über DB-Lookup mit `mandant_id` |
 | Crons | Je Mandant in Portionen (Cursor in D1), Kalendertag aus `mandanten.zeitzone`; Backup bleibt plattformweit |
+| Datensicherung (Einstellungen) | Nur das aktive Team, für Inhaber: Export ohne Konten, Mitgliedschaften und Einladungen; Import schreibt jede Zeile ins Team, überschreibt keine Zeilen anderer Teams, Verweise und R2-Dateien nur innerhalb des Teams (entschieden 17.12.2026, #407). Plattformweite Wiederherstellung folgt mit dem Betreiber (#410) |
 | Buchungsimport per Mail | Adresse je Mandant (§6.3) |
 | Integrationen (HA, iCal, Webhooks) | Tokens tragen `mandant_id` |
 | Offline (Dexie/Serwist) | DB-Name `camping-<userId>-<mandantId>`; Abmelden und Mandantenwechsel leeren Outbox und Caches |
