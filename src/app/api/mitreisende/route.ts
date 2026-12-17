@@ -103,10 +103,7 @@ export const POST = withAuth(
       const finalGruppeId = gruppeId ?? gruppe_id
 
       if (finalGruppeId && !(await mitreisendenGruppeExists(db, tenant.id, finalGruppeId))) {
-        return NextResponse.json(
-          { success: false, error: 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.' },
-          { status: 400 }
-        )
+        throw new ApiError(400, 'validation', 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.')
       }
 
       const id = await createMitreisender(db, tenant.id, name, {
@@ -165,10 +162,7 @@ export const PUT = withAuth(
       const finalGruppeId = gruppeId ?? gruppe_id
 
       if (finalGruppeId && !(await mitreisendenGruppeExists(db, tenant.id, finalGruppeId))) {
-        return NextResponse.json(
-          { success: false, error: 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.' },
-          { status: 400 }
-        )
+        throw new ApiError(400, 'validation', 'Der gewählte Haushalt existiert nicht. Bitte Seite aktualisieren.')
       }
 
       const aktualisiert = await updateMitreisender(db, tenant.id, id, name, {

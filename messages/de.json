@@ -1216,7 +1216,8 @@
     "deleteLinkedPersonHint": "Entfernt die Person aus allen Urlauben, Ausrüstungsgegenständen und Packlisten. Das lässt sich nicht rückgängig machen. Der Zugang zum Team wird dabei immer mit entzogen.",
     "deleteLinkedConfirmAccess": "Zugang entziehen",
     "deleteLinkedConfirmBoth": "Zugang entziehen und Person löschen",
-    "deleteLinkedRunning": "Wird ausgeführt…"
+    "deleteLinkedRunning": "Wird ausgeführt…",
+    "noHouseholdHint": "In diesem Team gibt es noch keinen Haushalt. Legen Sie zuerst einen Haushalt an – jede Person gehört zu einem Haushalt."
   },
   "passwort": {
     "currentRequired": "Aktuelles Passwort erforderlich",
