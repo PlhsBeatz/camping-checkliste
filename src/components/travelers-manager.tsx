@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2, AlertTriangle, UserMinus } from 'lucide-react'
+import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2, AlertTriangle } from 'lucide-react'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -74,7 +74,7 @@ function TravelerRow({
   onDelete,
   onInvite,
   onResetPassword,
-  onRemoveMember,
+  canDelete,
   resettingUserId,
 }: {
   traveler: Mitreisender
@@ -84,8 +84,8 @@ function TravelerRow({
   onDelete: (id: string) => void
   onInvite: (t: Mitreisender) => void
   onResetPassword?: (t: Mitreisender) => void
-  /** Konto aus dem Team entfernen (#405) – nicht für das eigene Konto */
-  onRemoveMember?: (t: Mitreisender) => void
+  /** Löschen anbieten – bei verknüpftem Konto nur, wenn man dessen Zugang entziehen darf (#405) */
+  canDelete: boolean
   resettingUserId?: string | null
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -143,18 +143,6 @@ function TravelerRow({
               {resettingUserId === traveler.user_id ? tr('resetting') : tr('resetPassword')}
             </DropdownMenuItem>
           )}
-          {traveler.user_id && onRemoveMember && (
-            <DropdownMenuItem
-              onSelect={() => {
-                setMenuOpen(false)
-                onRemoveMember(traveler)
-              }}
-              className="text-destructive focus:text-destructive"
-            >
-              <UserMinus className="h-4 w-4 mr-2" />
-              {tr('removeMember')}
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem
             onSelect={() => {
               setMenuOpen(false)
@@ -164,16 +152,18 @@ function TravelerRow({
             <Pencil className="h-4 w-4 mr-2" />
             {tc('edit')}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              setMenuOpen(false)
-              onDelete(traveler.id)
-            }}
-            className="text-destructive focus:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            {tc('delete')}
-          </DropdownMenuItem>
+          {canDelete && (
+            <DropdownMenuItem
+              onSelect={() => {
+                setMenuOpen(false)
+                onDelete(traveler.id)
+              }}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              {tc('delete')}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -213,8 +203,9 @@ export function TravelersManager({
   const [resetResult, setResetResult] = useState<{ email: string; temporaryPassword: string } | null>(null)
   const [copyFeedback, setCopyFeedback] = useState(false)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
-  const [removeMemberTraveler, setRemoveMemberTraveler] = useState<Mitreisender | null>(null)
-  const [removingMember, setRemovingMember] = useState(false)
+  // Löschen einer Person mit Konto (#405): Zugang entziehen und/oder Person löschen
+  const [zugangEntziehen, setZugangEntziehen] = useState(false)
+  const [personLoeschen, setPersonLoeschen] = useState(false)
 
   const [resetPasswordConfirmTraveler, setResetPasswordConfirmTraveler] = useState<Mitreisender | null>(null)
   const [assignMeConfirmOpen, setAssignMeConfirmOpen] = useState(false)
@@ -437,29 +428,45 @@ export function TravelersManager({
   }
 
   const handleDelete = (id: string) => {
+    setZugangEntziehen(false)
+    setPersonLoeschen(false)
     setDeleteTravelerId(id)
   }
+
+  const deleteTarget = deleteTravelerId ? travelers.find((t) => t.id === deleteTravelerId) ?? null : null
+  const deleteMitKonto = !!deleteTarget?.user_id
 
   const executeDeleteTraveler = async () => {
     if (!deleteTravelerId) return
     const id = deleteTravelerId
+    const kontoId = deleteTarget?.user_id ?? null
 
     setIsLoading(true)
     try {
-      const res = await fetch(`/api/mitreisende?id=${id}`, {
-        method: 'DELETE'
-      })
-      const data = (await res.json()) as ApiResponse<unknown>
-      if (data.success) {
-        onRefresh()
-      } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+      // Erst den Zugang entziehen – eine Person mit Konto lässt sich nicht löschen
+      if (kontoId && zugangEntziehen) {
+        const res = await fetch(`/api/users/${encodeURIComponent(kontoId)}`, { method: 'DELETE' })
+        const data = (await res.json()) as ApiResponse<unknown>
+        if (!data.success) {
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          return
+        }
+      }
+      if (!kontoId || personLoeschen) {
+        const res = await fetch(`/api/mitreisende?id=${id}`, {
+          method: 'DELETE'
+        })
+        const data = (await res.json()) as ApiResponse<unknown>
+        if (!data.success) {
+          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        }
       }
     } catch (error) {
       console.error('Failed to delete traveler:', error)
       alert(tc('deleteError'))
     } finally {
       setIsLoading(false)
+      onRefresh()
     }
   }
 
@@ -661,24 +668,6 @@ export function TravelersManager({
     }
   }
 
-  const handleRemoveMember = async (traveler: Mitreisender) => {
-    if (!traveler.user_id) return
-    setRemovingMember(true)
-    try {
-      const res = await fetch(`/api/users/${encodeURIComponent(traveler.user_id)}`, { method: 'DELETE' })
-      const data = (await res.json()) as { success?: boolean; error?: string }
-      if (data.success) {
-        onRefresh()
-      } else {
-        alert(data.error ?? tr('removeMemberFailed'))
-      }
-    } catch {
-      alert(tr('removeMemberFailed'))
-    } finally {
-      setRemovingMember(false)
-    }
-  }
-
   const handleResetPassword = async (traveler: Mitreisender) => {
     if (!traveler.user_id) return
     setResettingUserId(traveler.user_id)
@@ -807,13 +796,12 @@ export function TravelersManager({
                     onDelete={handleDelete}
                     onInvite={openInvite}
                     onResetPassword={canAccessConfig ? (t) => setResetPasswordConfirmTraveler(t) : undefined}
-                    onRemoveMember={
-                      canAccessConfig &&
-                      user != null &&
-                      traveler.user_id !== user?.id &&
-                      (traveler.user_role == null || canManageUserWithRole(user, traveler.user_role))
-                        ? (t) => setRemoveMemberTraveler(t)
-                        : undefined
+                    canDelete={
+                      !traveler.user_id ||
+                      (canAccessConfig &&
+                        user != null &&
+                        traveler.user_id !== user.id &&
+                        (traveler.user_role == null || canManageUserWithRole(user, traveler.user_role)))
                     }
                     resettingUserId={resettingUserId}
                   />
@@ -1144,10 +1132,64 @@ export function TravelersManager({
         open={!!deleteTravelerId}
         onOpenChange={(open) => !open && setDeleteTravelerId(null)}
         title={tr('deleteTraveler')}
-        description={tr('deleteTravelerConfirm')}
+        description={
+          deleteMitKonto && deleteTarget
+            ? tr('deleteLinkedDescription', { name: deleteTarget.name, email: deleteTarget.user_email ?? '–' })
+            : tr('deleteTravelerConfirm')
+        }
+        confirmLabel={
+          !deleteMitKonto
+            ? tc('delete')
+            : personLoeschen
+              ? tr('deleteLinkedConfirmBoth')
+              : tr('deleteLinkedConfirmAccess')
+        }
+        loadingLabel={deleteMitKonto ? tr('deleteLinkedRunning') : undefined}
+        confirmDisabled={deleteMitKonto && !zugangEntziehen && !personLoeschen}
         onConfirm={executeDeleteTraveler}
         isLoading={isLoading}
-      />
+      >
+        {deleteMitKonto && deleteTarget && (
+          <div className="space-y-4 py-2">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="loeschen-zugang"
+                checked={zugangEntziehen}
+                disabled={personLoeschen}
+                onCheckedChange={(v) => setZugangEntziehen(!!v)}
+                className="mt-0.5"
+              />
+              <div className="space-y-1">
+                <Label htmlFor="loeschen-zugang" className="cursor-pointer font-medium">
+                  {tr('deleteLinkedAccess')}
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  {tr('deleteLinkedAccessHint', { email: deleteTarget.user_email ?? '–' })}
+                  {!personLoeschen && ` ${tr('deleteLinkedAccessKeepHint')}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="loeschen-person"
+                checked={personLoeschen}
+                onCheckedChange={(v) => {
+                  setPersonLoeschen(!!v)
+                  // Person ohne entzogenen Zugang lässt sich nicht löschen
+                  if (v) setZugangEntziehen(true)
+                }}
+                className="mt-0.5"
+              />
+              <div className="space-y-1">
+                <Label htmlFor="loeschen-person" className="cursor-pointer font-medium">
+                  {tr('deleteLinkedPerson', { name: deleteTarget.name })}
+                </Label>
+                <p className="text-sm text-muted-foreground">{tr('deleteLinkedPersonHint')}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </ConfirmDialog>
 
       {/* Passwort zurücksetzen – Sicherheitsabfrage */}
       <ConfirmDialog
@@ -1185,31 +1227,6 @@ export function TravelersManager({
           }
         }}
         isLoading={resettingUserId != null}
-      />
-
-      {/* Mitglied aus dem Team entfernen (#405) */}
-      <ConfirmDialog
-        open={!!removeMemberTraveler}
-        onOpenChange={(open) => !open && setRemoveMemberTraveler(null)}
-        title={tr('removeMemberTitle')}
-        description={
-          removeMemberTraveler
-            ? tr('removeMemberDescription', {
-                name: removeMemberTraveler.name,
-                email: removeMemberTraveler.user_email ?? '–',
-              })
-            : ''
-        }
-        confirmLabel={tr('removeMember')}
-        cancelLabel={tc('cancel')}
-        loadingLabel={tr('removingMember')}
-        onConfirm={async () => {
-          if (removeMemberTraveler) {
-            await handleRemoveMember(removeMemberTraveler)
-            setRemoveMemberTraveler(null)
-          }
-        }}
-        isLoading={removingMember}
       />
 
       {/* Passwort zurückgesetzt – temporäres Passwort anzeigen */}

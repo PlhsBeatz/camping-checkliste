@@ -16,6 +16,10 @@ export interface ConfirmDialogProps {
   variant?: 'destructive' | 'default'
   onConfirm: () => void | Promise<void>
   isLoading?: boolean
+  /** Bestätigen-Button gesperrt (z. B. keine Option gewählt) */
+  confirmDisabled?: boolean
+  /** Zusätzlicher Inhalt zwischen Beschreibung und Buttons (z. B. Optionen) */
+  children?: React.ReactNode
 }
 
 /**
@@ -33,6 +37,8 @@ export function ConfirmDialog({
   variant = 'destructive',
   onConfirm,
   isLoading = false,
+  confirmDisabled = false,
+  children,
 }: ConfirmDialogProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const busy = isLoading || isSubmitting
@@ -54,6 +60,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
     >
+      {children}
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
         <Button
           variant="outline"
@@ -66,7 +73,7 @@ export function ConfirmDialog({
         <Button
           variant={variant}
           onClick={handleConfirm}
-          disabled={busy}
+          disabled={busy || confirmDisabled}
           className="w-full sm:w-auto"
         >
           {busy ? loadingLabel : confirmLabel}

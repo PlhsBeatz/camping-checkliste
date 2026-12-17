@@ -1208,11 +1208,15 @@
     "copied": "Kopiert!",
     "copy": "Kopieren",
     "share": "Teilen",
-    "removeMember": "Aus Team entfernen",
-    "removeMemberTitle": "Aus dem Team entfernen?",
-    "removeMemberDescription": "{name} ({email}) verliert den Zugriff auf dieses Team. Das Konto selbst und der Mitreisende bleiben bestehen; ein Wiedereintritt ist nur über eine neue Einladung möglich.",
-    "removingMember": "Wird entfernt…",
-    "removeMemberFailed": "Mitglied konnte nicht entfernt werden"
+    "deleteLinkedDescription": "Mit {name} ist das Benutzerkonto {email} verknüpft. Wählen Sie aus, was gelöscht werden soll.",
+    "deleteLinkedAccess": "Zugang zu diesem Team entziehen",
+    "deleteLinkedAccessHint": "{email} kann dieses Team nicht mehr öffnen. Das Konto selbst und seine anderen Teams bleiben bestehen.",
+    "deleteLinkedAccessKeepHint": "Die Person bleibt mit allen Daten erhalten und kann später neu eingeladen werden.",
+    "deleteLinkedPerson": "Person „{name}“ endgültig löschen",
+    "deleteLinkedPersonHint": "Entfernt die Person aus allen Urlauben, Ausrüstungsgegenständen und Packlisten. Das lässt sich nicht rückgängig machen. Der Zugang zum Team wird dabei immer mit entzogen.",
+    "deleteLinkedConfirmAccess": "Zugang entziehen",
+    "deleteLinkedConfirmBoth": "Zugang entziehen und Person löschen",
+    "deleteLinkedRunning": "Wird ausgeführt…"
   },
   "passwort": {
     "currentRequired": "Aktuelles Passwort erforderlich",

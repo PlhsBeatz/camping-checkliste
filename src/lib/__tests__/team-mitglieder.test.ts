@@ -14,6 +14,8 @@ import { removeMitglied } from '@/lib/db/mitgliedschaften'
 import { GET as einladungLesen, POST as einladungAnnehmen } from '@/app/api/auth/accept-invite/route'
 import { DELETE as mitgliedEntfernen } from '@/app/api/users/[id]/route'
 import { POST as passwortReset } from '@/app/api/auth/password-reset/route'
+import { DELETE as mitreisenderLoeschen } from '@/app/api/mitreisende/route'
+import { deleteMitreisender } from '@/lib/db/mitreisende'
 
 let raw: DatabaseSync
 
@@ -161,5 +163,32 @@ describe('Passwort-Reset', () => {
     })
     expect(res.status).toBe(409)
     expect(raw.prepare("SELECT password_hash AS p FROM users WHERE id = 'u-mitglied'").get()).toEqual({ p: 'x' })
+  })
+})
+
+describe('Person mit verknüpftem Konto löschen', () => {
+  beforeEach(() => {
+    raw.exec(`
+      INSERT INTO mitreisenden_gruppe (id, name) VALUES ('ga', 'Familie A');
+      INSERT INTO mitreisende (id, name, gruppe_id) VALUES ('ma', 'Mia', 'ga');
+      UPDATE mandant_mitglieder SET mitreisender_id = 'ma' WHERE user_id = 'u-mitglied' AND mandant_id = '${A}';
+    `)
+  })
+
+  const loeschen = async () =>
+    mitreisenderLoeschen(req('/api/mitreisende?id=ma', 'DELETE', { cookie: await cookie('u-admin') }), { params: Promise.resolve({}) })
+
+  it('erst Zugang entziehen, dann löschen', async () => {
+    expect((await loeschen()).status).toBe(409)
+    expect(raw.prepare("SELECT COUNT(*) AS n FROM mitreisende WHERE id = 'ma'").get()).toEqual({ n: 1 })
+    // Datenschicht schützt auch ohne Vorprüfung
+    expect(await deleteMitreisender(asD1(raw), A, 'ma')).toBe(false)
+
+    const entfernt = await mitgliedEntfernen(req('/api/users/u-mitglied', 'DELETE', { cookie: await cookie('u-admin') }), {
+      params: Promise.resolve({ id: 'u-mitglied' }),
+    })
+    expect(entfernt.status).toBe(200)
+    expect((await loeschen()).status).toBe(200)
+    expect(raw.prepare("SELECT COUNT(*) AS n FROM mitreisende WHERE id = 'ma'").get()).toEqual({ n: 0 })
   })
 })
