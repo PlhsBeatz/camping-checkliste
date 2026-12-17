@@ -219,7 +219,7 @@ Ein späteres „Urlaub teilen“ (Möglichkeit B) erweitert diese Funktion stat
 
 | Stelle | Umsetzung |
 |---|---|
-| Durable Object | `idFromName(\`${mandantId}:${urlaubId}\`)` des Eigentümers; Zugriff über `resolveUrlaubZugriff` |
+| Durable Object | `idFromName(\`${mandantId}:${urlaubId}\`)` des Eigentümers (`packingSyncDoName`, umgesetzt #407); Zugriff über `resolveUrlaubZugriff`; der Webhook-Debounce merkt sich das Team im geplanten Eintrag |
 | R2 | Neue Schlüssel `m/<mandantId>/…` (`src/lib/r2-team.ts`); Auslieferung nur über DB-Lookup mit `mandant_id`, Zugriff über `getTeamR2` mit Präfixprüfung. Bestandsdateien zieht jedes Team einmalig über „Dateien ins Team verschieben“ (Datensicherung, `/api/admin/r2-umzug`) um; danach `R2_ALTSCHLUESSEL_ERLAUBT` abschalten. Teamübergreifend ohne Präfix: `wwk/…` (Wohnwagen-Katalog), `d1-backups/…` (#407) |
 | Crons | Je Mandant in Portionen (Cursor in D1), Kalendertag aus `mandanten.zeitzone`; Backup bleibt plattformweit |
 | Datensicherung (Einstellungen) | Nur das aktive Team, für Inhaber: Export ohne Konten, Mitgliedschaften und Einladungen; Import schreibt jede Zeile ins Team, überschreibt keine Zeilen anderer Teams, Verweise und R2-Dateien nur innerhalb des Teams (entschieden 17.12.2026, #407). Plattformweite Wiederherstellung folgt mit dem Betreiber (#410) |

@@ -30,7 +30,7 @@ async function broadcastWeightChange(
 ): Promise<void> {
   try {
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
-    await notifyPackingSyncChange(cfEnv, vacationId)
+    await notifyPackingSyncChange(cfEnv, mandantId, vacationId)
     if (options?.equipmentChanged) {
       await notifyIntegrationChange(cfEnv, mandantId, vacationId)
     }

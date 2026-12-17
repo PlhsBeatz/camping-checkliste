@@ -72,7 +72,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: false, error: 'Ignorieren fehlgeschlagen' }, { status: 500 })
     }
 
-    await notifyPackingSyncChange(env, vacationId)
+    await notifyPackingSyncChange(env, tenant.id, vacationId)
     return NextResponse.json({ success: true })
   },
   { route: 'POST /api/packing-alternatives/xor-ignore', schema: ignoreSchema }
@@ -100,7 +100,7 @@ export const DELETE = withAuth(
       return NextResponse.json({ success: false, error: 'Löschen fehlgeschlagen' }, { status: 500 })
     }
 
-    await notifyPackingSyncChange(env, vacationId)
+    await notifyPackingSyncChange(env, tenant.id, vacationId)
     return NextResponse.json({ success: true })
   },
   { route: 'DELETE /api/packing-alternatives/xor-ignore', schema: ignoreSchema }

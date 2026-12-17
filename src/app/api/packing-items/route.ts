@@ -142,7 +142,7 @@ export const POST = withAuth(
     }
 
     const cfEnv = await cloudflareEnv()
-    await notifyPackingSyncChange(cfEnv, vacationId)
+    await notifyPackingSyncChange(cfEnv, tenant.id, vacationId)
     await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
 
     return NextResponse.json({ success: true }, { status: 201 })
@@ -293,7 +293,7 @@ export const PUT = withAuth(
 
       if (onlyGepacktToggle) {
         const useVorgemerkt = gepacktRequiresParentApproval(userContext)
-        await notifyPackingSyncChange(cfEnv, vacationId, {
+        await notifyPackingSyncChange(cfEnv, tenant.id, vacationId, {
           type: 'packing-patch',
           patches: [
             useVorgemerkt
@@ -316,7 +316,7 @@ export const PUT = withAuth(
           })
         }
       } else {
-        await notifyPackingSyncChange(cfEnv, vacationId)
+        await notifyPackingSyncChange(cfEnv, tenant.id, vacationId)
         await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
       }
     }
@@ -348,7 +348,7 @@ export const DELETE = withAuth(
 
     if (vacationId) {
       const cfEnv = await cloudflareEnv()
-      await notifyPackingSyncChange(cfEnv, vacationId)
+      await notifyPackingSyncChange(cfEnv, tenant.id, vacationId)
       await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
     }
 

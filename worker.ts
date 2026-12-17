@@ -13,6 +13,7 @@ import openNextWorker from './.open-next/worker.js'
 import { PackingSyncDO } from './src/durable-objects/PackingSyncDO'
 import { ingestBookingEmail } from './src/lib/booking-email-ingest'
 import { authorizePackingSyncSocket, PACKING_SYNC_TEILNEHMER_HEADER } from './src/lib/packing-sync-auth'
+import { packingSyncDoName } from './src/lib/packing-sync'
 import { logger } from './src/lib/logger'
 import { runScheduledD1Backup } from './src/lib/data-backup/scheduled-r2-backup'
 import { CSP_REPORT_PATH, handleCspReport, withSecurityHeaders } from './src/lib/security-headers'
@@ -114,7 +115,7 @@ async function routeRequest(
       return new Response(access.message, { status: access.status })
     }
     const stub = env.PACKING_SYNC_DO.get(
-      env.PACKING_SYNC_DO.idFromName(vacationId)
+      env.PACKING_SYNC_DO.idFromName(packingSyncDoName(access.teilnehmer.mandantId, vacationId))
     )
     // Teilnehmer für spätere Prüfungen im DO mitgeben (#405); immer überschreiben, damit ein Client
     // den internen Header nicht selbst setzen kann

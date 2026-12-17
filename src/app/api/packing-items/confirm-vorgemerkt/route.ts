@@ -65,7 +65,7 @@ export const POST = withAuth(
       const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
       // Bestätigung: Vorgemerkt → echt gepackt (Fortschritt +1)
       if (mitreisenderId) {
-        await notifyPackingSyncChange(cfEnv, vacationId, {
+        await notifyPackingSyncChange(cfEnv, tenant.id, vacationId, {
           type: 'packing-patch',
           patches: [
             {
@@ -78,7 +78,7 @@ export const POST = withAuth(
           ],
         })
       } else {
-        await notifyPackingSyncChange(cfEnv, vacationId, {
+        await notifyPackingSyncChange(cfEnv, tenant.id, vacationId, {
           type: 'packing-patch',
           patches: [
             {

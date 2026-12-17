@@ -116,7 +116,7 @@ export const PUT = withAuth(
 
     if (vacationId && patches.length > 0) {
       const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
-      await notifyPackingSyncChange(cfEnv, vacationId, {
+      await notifyPackingSyncChange(cfEnv, tenant.id, vacationId, {
         type: 'packing-patch',
         patches,
       })
