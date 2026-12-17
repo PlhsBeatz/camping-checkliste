@@ -220,7 +220,7 @@ export function TravelersManager({
 
   const [form, setForm] = useState({
     name: '',
-    gruppeId: 'grp-familie',
+    gruppeId: '',
     personentyp: 'erwachsen' as Personentyp,
     farbe: DEFAULT_USER_COLOR_BG,
     koerpergewicht: '',
@@ -277,7 +277,8 @@ export function TravelersManager({
 
   const defaultGruppeId = useMemo(() => {
     const preferred = sortedGruppen.find((g) => g.urlaub_standard_mitnehmen)?.id
-    return preferred ?? sortedGruppen[0]?.id ?? 'grp-familie'
+    // Ohne Haushalt keine Vorauswahl (#452) – kein fest verdrahteter Bestands-Haushalt
+    return preferred ?? sortedGruppen[0]?.id ?? ''
   }, [sortedGruppen])
 
   const gruppenForSelect = useMemo(() => {
@@ -326,7 +327,7 @@ export function TravelersManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name,
-          gruppeId: form.gruppeId,
+          gruppeId: form.gruppeId || null,
           personentyp: form.personentyp,
           farbe: form.farbe || null,
           koerpergewicht: (() => {
@@ -365,7 +366,7 @@ export function TravelersManager({
         body: JSON.stringify({
           id: editingTraveler.id,
           name: form.name,
-          gruppeId: form.gruppeId,
+          gruppeId: form.gruppeId || null,
           personentyp: form.personentyp,
           farbe: form.farbe || null,
           koerpergewicht: (() => {
@@ -875,24 +876,43 @@ export function TravelersManager({
                 </Select>
               </div>
             )}
-            <div>
-              <Label>{tr('household')}</Label>
-              <Select
-                value={form.gruppeId}
-                onValueChange={(v) => setForm({ ...form, gruppeId: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={tr('householdPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {gruppenForSelect.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {sortedGruppen.length === 0 ? (
+              <div className="rounded-lg border border-subtle bg-muted/40 p-3 space-y-2">
+                <p className="text-sm text-muted-foreground">{tr('noHouseholdHint')}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowDialog(false)
+                    setEditingGroup(null)
+                    setGroupForm({ name: '', urlaubStandardMitnehmen: true })
+                    setShowGroupDialog(true)
+                  }}
+                >
+                  {tr('createHousehold')}
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <Label>{tr('household')}</Label>
+                <Select
+                  value={form.gruppeId}
+                  onValueChange={(v) => setForm({ ...form, gruppeId: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={tr('householdPlaceholder')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {gruppenForSelect.map((g) => (
+                      <SelectItem key={g.id} value={g.id}>
+                        {g.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>{tr('personType')}</Label>
               <Select
@@ -988,7 +1008,8 @@ export function TravelersManager({
             )}
             <Button
               onClick={editingTraveler ? handleUpdate : handleCreate}
-              disabled={isLoading}
+              // Neue Person nur mit Haushalt des Teams
+              disabled={isLoading || (!editingTraveler && !form.gruppeId)}
               className="w-full"
             >
               {isLoading ? tc('savingProgress') : editingTraveler ? tc('updateSubmit') : tc('createSubmit')}

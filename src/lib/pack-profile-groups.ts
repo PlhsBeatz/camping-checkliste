@@ -8,13 +8,17 @@ export interface PackProfileGroup {
   members: Mitreisender[]
 }
 
-/** Eigene Reisegruppe: verknüpfter Mitreisender, sonst Familie / erste Gruppe am Urlaub */
+/**
+ * Eigene Reisegruppe: verknüpfter Mitreisender, sonst der standardmäßig mitgenommene Haushalt,
+ * sonst die erste Gruppe am Urlaub. Keine fest verdrahtete Bestands-ID (#452) – je Team eigene Haushalte.
+ */
 export function resolveOwnGruppeId(
   userGruppeId: string | null | undefined,
   vacationMitreisende: Mitreisender[]
 ): string | null {
   if (userGruppeId) return userGruppeId
-  if (vacationMitreisende.some((m) => m.gruppe_id === 'grp-familie')) return 'grp-familie'
+  const standard = vacationMitreisende.find((m) => m.gruppe_id && m.urlaub_standard_mitnehmen)
+  if (standard?.gruppe_id) return standard.gruppe_id
   return vacationMitreisende.find((m) => m.gruppe_id)?.gruppe_id ?? null
 }
 
