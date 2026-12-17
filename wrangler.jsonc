@@ -123,7 +123,9 @@
     "head_sampling_rate": 1
   },
   "vars": {
-    "NEXTJS_ENV": "production"
+    "NEXTJS_ENV": "production",
+    // Basis der Buchungsimport-Adresse; je Team `buchung+<token>@…` (#409, Email Routing mit Subadressierung)
+    "BUCHUNGSMAIL_ADRESSE": "buchung@andi-melli.de"
   },
   "triggers": {
     // Stündlich: Tageslauf je Team ab 05:00 Ortszeit, Plattform-Aufgaben um 05:00 UTC (#408);

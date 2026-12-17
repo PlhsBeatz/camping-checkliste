@@ -11,6 +11,8 @@ export interface CloudflareEnv {
   PACKING_SYNC_DO?: DurableObjectNamespace
   CAMPING_PHOTOS?: R2Bucket
   GOOGLE_MAPS_API_KEY?: string
+  /** Basis der Buchungsimport-Adresse, z. B. `buchung@example.de` – je Team mit `+<token>` (#409) */
+  BUCHUNGSMAIL_ADRESSE?: string
   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?: string
   JWT_SECRET?: string
   VAPID_PUBLIC_KEY?: string

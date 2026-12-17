@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Mail } from 'lucide-react'
+import { Copy, Mail, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -13,7 +13,13 @@ import { parseAbsenderListe, type VerworfeneBuchungsmails } from '@/lib/booking-
 import { formatDateTime } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 
-type Daten = { absender: string[]; konten: string[]; verworfen: VerworfeneBuchungsmails | null }
+type Daten = {
+  absender: string[]
+  konten: string[]
+  verworfen: VerworfeneBuchungsmails | null
+  /** Import-Adresse des Teams (#409); null ohne konfigurierte Basisadresse */
+  adresse: string | null
+}
 const URL = '/api/integrations/booking-mail-absender'
 const ZEILENUMBRUCH = '\n'
 
@@ -71,6 +77,29 @@ export function BuchungsmailAbsenderCard() {
     }
   }
 
+  const adresseKopieren = async () => {
+    if (!data?.adresse) return
+    try {
+      await navigator.clipboard.writeText(data.adresse)
+      setMeldung({ art: 'ok', text: t('adresseKopiert') })
+    } catch {
+      setMeldung({ art: 'fehler', text: tc('saveFailed') })
+    }
+  }
+
+  const adresseErneuern = async () => {
+    if (typeof window !== 'undefined' && !window.confirm(t('adresseErneuernConfirm'))) return
+    setBusy(true)
+    setMeldung(null)
+    try {
+      anwenden(await fetchApiData<Daten>(URL, { method: 'POST' }))
+    } catch (e) {
+      fehler(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const zaehlerZuruecksetzen = async () => {
     setBusy(true)
     setMeldung(null)
@@ -97,6 +126,27 @@ export function BuchungsmailAbsenderCard() {
           <p className="text-sm text-destructive">{t('loadFailed')}</p>
         ) : (
           <>
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">{t('adresseLabel')}</p>
+              {data?.adresse ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="rounded-md border border-subtle bg-muted px-2 py-1 text-sm break-all">
+                    {data.adresse}
+                  </code>
+                  <Button size="sm" variant="outline" onClick={() => void adresseKopieren()} aria-label={t('adresseKopieren')}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void adresseErneuern()}>
+                    <RefreshCw className="mr-1.5 h-4 w-4" />
+                    {t('adresseErneuern')}
+                  </Button>
+                </div>
+              ) : (
+                data && <p className="text-sm text-muted-foreground">{t('adresseFehlt')}</p>
+              )}
+              <p className="text-xs text-muted-foreground">{t('adresseHint')}</p>
+            </div>
+
             <div className="space-y-1.5">
               <p className="text-sm font-medium">{t('kontenLabel')}</p>
               {data && data.konten.length > 0 && (

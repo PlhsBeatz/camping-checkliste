@@ -11,7 +11,7 @@ import {
 } from './booking-email-extract'
 import { logger } from './logger'
 import { teamR2Key } from './r2-team'
-import { absenderDomain, ermittleImportTeam, zaehleVerworfeneBuchungsmail } from './booking-email-absender'
+import { absenderDomain, ordneBuchungsmailZu, zaehleVerworfeneBuchungsmail } from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
 
@@ -29,24 +29,29 @@ export async function ingestBookingEmail(
   try {
     // Absenderprüfung (#353) vor dem Lesen der Mail – unbekannte Absender lösen weder
     // Speicher- noch KI-Kosten aus. Verworfen wird still (kein Bounce, der die Adresse bestätigt).
-    // Die Regeln bestimmen zugleich das Team der Mail (#403); ohne eindeutiges Team verworfen.
+    // Das Team kommt aus dem Token der Empfängeradresse (#409), bei der alten Adresse aus dem Absender.
     const headerFrom = message.headers.get('from')
-    const mandantId = await ermittleImportTeam(env.DB, [message.from, headerFrom])
-    if (!mandantId) {
+    const zuordnung = await ordneBuchungsmailZu(env.DB, message.to, [message.from, headerFrom])
+    if (!zuordnung.ok) {
       const kopfDomain = absenderDomain(headerFrom)
       const umschlagDomain = absenderDomain(message.from)
-      logger.warn('Buchungsmail ohne eindeutiges Team (Absender unbekannt oder mehrdeutig) verworfen', undefined, {
-        handler: 'email',
-        umschlagDomain,
-        kopfDomain,
-      })
-      try {
-        await zaehleVerworfeneBuchungsmail(env.DB, kopfDomain ?? umschlagDomain)
-      } catch (err) {
-        logger.warn('Zähler verworfener Buchungsmails nicht aktualisiert', err, { handler: 'email' })
+      logger.warn(
+        zuordnung.grund === 'token_unbekannt'
+          ? 'Buchungsmail an unbekannte Team-Adresse verworfen'
+          : 'Buchungsmail von unbekanntem bzw. mehrdeutigem Absender verworfen',
+        undefined,
+        { handler: 'email', umschlagDomain, kopfDomain, mandantId: zuordnung.zaehlenIn }
+      )
+      if (zuordnung.zaehlenIn) {
+        try {
+          await zaehleVerworfeneBuchungsmail(env.DB, kopfDomain ?? umschlagDomain, zuordnung.zaehlenIn)
+        } catch (err) {
+          logger.warn('Zähler verworfener Buchungsmails nicht aktualisiert', err, { handler: 'email' })
+        }
       }
       return 'abgelehnt'
     }
+    const mandantId = zuordnung.mandantId
 
     const rawBuffer = await new Response(message.raw).arrayBuffer()
     const headerSubject = decodeMimeHeaderValue(message.headers.get('subject'))
