@@ -220,7 +220,7 @@
   },
   "buchungsmailAbsender": {
     "title": "Buchungsmails: erlaubte Absender",
-    "description": "Mails an die Import-Adresse werden nur von diesen Absendern übernommen und deinem Team zugeordnet. Mails anderer Absender werden verworfen und protokolliert, ebenso Mails, deren Absender auch bei einem anderen Team eingetragen ist.",
+    "description": "Mails an die Import-Adresse deines Teams werden nur von diesen Absendern übernommen. Mails anderer Absender werden verworfen und protokolliert.",
     "label": "Zusätzlich erlaubt (eine Angabe pro Zeile)",
     "placeholder": "buchung@campingplatz.de\n@campingplatz-anbieter.de\nich@gmail.com",
     "hint": "Volle Adresse oder @domain (gilt auch für Subdomains), z. B. ein weiteres Postfach oder ein Campingplatz, der direkt an die Import-Adresse schickt.",
@@ -230,7 +230,16 @@
     "kontenHint": "Login-Adressen von Inhaber und Admins – passen auch bei automatischer Weiterleitung aus diesem Postfach.",
     "verworfen": "{anzahl, plural, one {# Mail} other {# Mails}} von unbekannten Absendern verworfen, zuletzt am {datum}{domain, select, none {} other { von @{domain}}}.",
     "verworfenReset": "Zähler zurücksetzen",
-    "verworfenNone": "Bisher keine Mails verworfen."
+    "verworfenNone": "Bisher keine Mails verworfen.",
+    "adresseLabel": "Import-Adresse deines Teams",
+    "adresseHint": "Buchungsbestätigungen an diese Adresse weiterleiten (z. B. per Gmail-Filter). Mails landen nur in diesem Team und nur von den unten erlaubten Absendern.",
+    "adresseFehlt": "Für diese Umgebung ist keine Import-Adresse eingerichtet.",
+    "adresseKopieren": "Adresse kopieren",
+    "adresseKopiert": "Adresse kopiert.",
+    "adresseErneuern": "Neue Adresse erzeugen",
+    "adresseErneuernConfirm": "Neue Import-Adresse erzeugen? Die bisherige Adresse nimmt danach keine Mails mehr an – Weiterleitungen müssen angepasst werden.",
+    "dialogTitle": "Weiterleitung per E-Mail",
+    "dialogHint": "Die Import-Adresse deines Teams findest du unter Einstellungen → Integrationen. Dorthin weitergeleitete Buchungsbestätigungen erscheinen hier."
   },
   "optimierungen": {
     "title": "Optimierungen",

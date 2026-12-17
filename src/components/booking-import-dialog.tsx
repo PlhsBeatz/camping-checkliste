@@ -62,6 +62,7 @@ import { isExtraDepartureDayBooking } from '@/lib/booking-stay-dates'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Input as InputComponent } from '@/components/ui/input'
 import { Textarea as TextareaComponent } from '@/components/ui/textarea'
 import { SelectTrigger as SelectTriggerComponent } from '@/components/ui/select'
@@ -1262,13 +1263,7 @@ export function BookingImportDialog({
           </section>
         )}
 
-        <section className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground space-y-1.5">
-          <p className="font-medium text-sm text-foreground">Gmail-Weiterleitung</p>
-          <p>
-            Buchungsmails an <strong>buchung@andi-melli.de</strong> weiterleiten (Cloudflare Email
-            Routing → Worker).
-          </p>
-        </section>
+        <ImportAdresseHinweis />
       </div>
     </ResponsiveModal>
     <BookingExtraDayDialog
@@ -1281,5 +1276,16 @@ export function BookingImportDialog({
     />
     {bottomToast}
     </>
+  )
+}
+
+/** Hinweis auf die Import-Adresse des Teams (#409) – die Adresse selbst steht in den Integrations-Einstellungen */
+function ImportAdresseHinweis() {
+  const t = useTranslations('buchungsmailAbsender')
+  return (
+    <section className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground space-y-1.5">
+      <p className="font-medium text-sm text-foreground">{t('dialogTitle')}</p>
+      <p>{t('dialogHint')}</p>
+    </section>
   )
 }

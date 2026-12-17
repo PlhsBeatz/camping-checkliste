@@ -11,10 +11,11 @@
  *
  * Bewusst ohne schwere Imports (läuft im E-Mail-Handler des Workers).
  *
- * Teams (#403): Regeln und Zähler werden je Team gespeichert. Es gibt eine Import-Adresse für alle
- * Teams; der Empfang ermittelt das Team aus dem Absender (`ermittleImportTeam`). Mails ohne
- * eindeutiges Team werden verworfen und im Bestands-Team gezählt (eine eigene Adresse je Team
- * folgt, Plan §6.3).
+ * Teams (#403, #409): Regeln und Zähler werden je Team gespeichert. Jedes Team hat eine eigene
+ * Import-Adresse `buchung+<token>@…` (`buchungsmail-adresse.ts`); das Token bestimmt das Team, die
+ * Absender werden nur gegen dessen Regeln geprüft. Mails an die alte Adresse ohne Token ordnet
+ * `ermittleImportTeam` weiter über den Absender zu; ohne eindeutiges Team verworfen und im
+ * Bestands-Team gezählt.
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
@@ -26,6 +27,7 @@ import {
 } from '@/lib/db/buchungsimport-empfang-alle-teams'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { canImportBookingMail } from '@/lib/faehigkeiten'
+import { teamZuBuchungsmailToken, tokenAusEmpfaenger } from '@/lib/buchungsmail-adresse'
 import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
 
 export const MAX_ERLAUBTE_ABSENDER = 100
@@ -163,6 +165,35 @@ export async function ermittleImportTeam(
   return null
 }
 
+export type BuchungsmailZuordnung =
+  | { ok: true; mandantId: string }
+  /** `zaehlenIn`: Team, dessen Zähler verworfener Mails erhöht wird (unbekanntes Token: keins) */
+  | { ok: false; grund: 'token_unbekannt' | 'absender_unbekannt'; zaehlenIn: string | null }
+
+/**
+ * Team einer eingehenden Buchungsmail (#409): mit Token in der Empfängeradresse das Team des Tokens
+ * (Absender nur gegen dessen Regeln), sonst wie bisher über den Absender.
+ */
+export async function ordneBuchungsmailZu(
+  db: D1Database,
+  empfaenger: string | null | undefined,
+  absender: Array<string | null | undefined>
+): Promise<BuchungsmailZuordnung> {
+  const token = tokenAusEmpfaenger(empfaenger)
+  if (token) {
+    const mandantId = await teamZuBuchungsmailToken(db, token)
+    if (!mandantId) return { ok: false, grund: 'token_unbekannt', zaehlenIn: null }
+    const [konten, liste] = await Promise.all([ladeKontoAbsender(db, mandantId), ladeErlaubteAbsender(db, mandantId)])
+    return absenderErlaubt([...konten, ...liste], absender)
+      ? { ok: true, mandantId }
+      : { ok: false, grund: 'absender_unbekannt', zaehlenIn: mandantId }
+  }
+  const mandantId = await ermittleImportTeam(db, absender)
+  return mandantId
+    ? { ok: true, mandantId }
+    : { ok: false, grund: 'absender_unbekannt', zaehlenIn: BESTAND_MANDANT_ID }
+}
+
 export interface VerworfeneBuchungsmails {
   anzahl: number
   zuletztAm: string
@@ -170,10 +201,14 @@ export interface VerworfeneBuchungsmails {
 }
 
 /**
- * Verworfene Mail zählen – ein UPSERT, damit die Einstellungsseite fehlende Regeln zeigt.
- * Verworfene Mails haben kein Team und werden im Bestands-Team gezählt (#403, siehe Kopfkommentar).
+ * Verworfene Mail zählen – ein UPSERT, damit die Einstellungsseite fehlende Regeln zeigt. Mit Token
+ * im Team der Adresse, sonst (alte Adresse, kein Team ermittelbar) im Bestands-Team (siehe Kopfkommentar).
  */
-export async function zaehleVerworfeneBuchungsmail(db: D1Database, domain: string | null): Promise<void> {
+export async function zaehleVerworfeneBuchungsmail(
+  db: D1Database,
+  domain: string | null,
+  mandantId: string = BESTAND_MANDANT_ID
+): Promise<void> {
   await db
     .prepare(
       `INSERT INTO app_einstellungen (mandant_id, schluessel, wert)
@@ -187,7 +222,7 @@ export async function zaehleVerworfeneBuchungsmail(db: D1Database, domain: strin
          ),
          updated_at = datetime('now')`
     )
-    .bind(BESTAND_MANDANT_ID, APP_EINSTELLUNG.buchungsmailVerworfen, new Date().toISOString(), domain)
+    .bind(mandantId, APP_EINSTELLUNG.buchungsmailVerworfen, new Date().toISOString(), domain)
     .run()
 }
 

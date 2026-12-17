@@ -256,6 +256,8 @@ Mail-Vorlagen kommen aus den Übersetzungsdateien. Mailversand wird erst für ei
 Adresse `buchung+<token>@<domain>` (Subadressierung bzw. Catch-All in Email Routing), Token je Mandant in D1;
 zusätzlich Liste erlaubter Absender je Mandant. Unbekannte Tokens oder Absender werden verworfen.
 
+Umgesetzt (#409): Token in `mandanten.buchungsmail_token` (beim ersten Öffnen der Integrations-Einstellungen erzeugt, erneuerbar), Basisadresse aus der Worker-Variable `BUCHUNGSMAIL_ADRESSE`. Mit Token gelten nur die Absenderregeln dieses Teams; verworfene Mails zählen dort. Mails an die alte Adresse ohne Token ordnet der Empfang weiter über den Absender zu (Übergang). In Cloudflare Email Routing muss die Subadressierung eingeschaltet sein.
+
 ## 7. Kosten für KI und Google
 
 ### 7.1 Möglichkeiten
