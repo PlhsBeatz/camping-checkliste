@@ -18,6 +18,7 @@ import { gepacktRequiresParentApproval } from '@/lib/permissions'
 import { z } from 'zod'
 import { withAuth, zId, zOptId, zText } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
 
 const zAnzahl = z.number().min(0).max(100_000)
 const zOptionalId = z.string().trim().max(100)
@@ -338,6 +339,7 @@ export const DELETE = withAuth(
       return NextResponse.json({ success: true })
     }
     await requireUrlaubZugriff(db, userContext, vacationId)
+    await requireEntfernenErlaubt(db, userContext, tenant.id, vacationId, { eintraege: [id] })
     const success = await deletePackingItem(db, tenant.id, id)
 
     if (!success) {

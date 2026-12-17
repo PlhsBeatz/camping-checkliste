@@ -10,6 +10,8 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
+import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
+
 import { z } from 'zod'
 
 const batchDeleteSchema = z.object({
@@ -36,6 +38,8 @@ export const POST = withAuth(
 
     const vacationById = await getVacationIdsFromPackingItems(db, tenant.id, itemIds)
     const validIds = filterPackingItemIdsForVacation(vacationById, itemIds, vacationId)
+    await requireEntfernenErlaubt(db, userContext, tenant.id, vacationId, { eintraege: validIds })
+
     const failedLookup = itemIds.length - validIds.length
 
     const deleted = await deletePackingItemsBatch(db, tenant.id, validIds)
