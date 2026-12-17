@@ -2402,5 +2402,21 @@
         "checkliste": "{done} von {total} erledigt ({percent} %)"
       }
     }
+  },
+  "teamWechsel": {
+    "ausloeser": "Team: {name}",
+    "ausloeserHinweis": "Team wechseln",
+    "titel": "Team wechseln",
+    "beschreibung": "Du bist Mitglied in mehreren Teams. Jedes Team hat eigene Urlaube, Packlisten und Ausrüstung.",
+    "aktiv": "Aktiv",
+    "gesperrt": "Gesperrt",
+    "loeschungAngefordert": "Löschung angefordert",
+    "wechselt": "Wechselt …",
+    "ungesendetTitel": "Ungesendete Änderungen",
+    "ungesendetBeschreibung": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht an den Server gesendet und {count, plural, one {geht} other {gehen}} beim Teamwechsel verloren. Geh am besten zuerst online, damit sie übertragen {count, plural, one {wird} other {werden}}.",
+    "ungesendetBestaetigen": "Trotzdem wechseln",
+    "fehlerOffline": "Keine Verbindung – Teamwechsel ist nur online möglich.",
+    "fehlerGesperrt": "Dieses Team ist gesperrt.",
+    "fehlerAllgemein": "Team konnte nicht gewechselt werden."
   }
 }
