@@ -198,6 +198,8 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
   `mandant_id` beim Anlegen vom Eltern-Datensatz (`INSERT … SELECT … FROM eltern WHERE id = ? AND mandant_id = ?`).
 - Vitest-Wächter (`mandanten-sql-waechter.test.ts`) prüft alle SQL-Strings unter `src/` auf umgestellten Tabellen auf
   `mandant_id`; die Tabellenliste wächst je Modul-PR. ESLint erlaubt `getDB` nur in `api-handler.ts`, Crons und Worker.
+                                                        **Umgesetzt in #404:** `no-restricted-imports` auf `getDB`, Freigaben mit Begründung in `eslint/getdb-freigaben.mjs`
+                                                        (Auth-Helfer, Routen ohne `withAuth`, Cron, Hintergrund-Erfassung); `getdb-freigaben.test.ts` hält die Liste knapp.
 - Isolations-E2E: zwei Mandanten plus ein Gast; alle ID-Routen von A aus B und als Gast → 404, außer Urlauben mit Teilnahme.
 
 ### 5.3 Zugriff auf Urlaube

@@ -1,6 +1,8 @@
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
+import { GETDB_FREIGABEN } from "./eslint/getdb-freigaben.mjs";
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -55,6 +57,28 @@ const eslintConfig = [
           noStrings: false,
           ignoreProps: true,
           allowedStrings: ["·", "–", "—", "-", "/", "|", "•", "…", "%", "+", "×", ":", "(", ")", "€", "km", "kg"],
+        },
+      ],
+    },
+  },
+// Mandantentrennung (#404): Datenbank nur über withAuth (mit Team), getDB() direkt nur an
+  // freigegebenen Stellen – Liste und Begründungen in eslint/getdb-freigaben.mjs
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx", "worker.ts"],
+    ignores: ["src/**/__tests__/**", ...Object.keys(GETDB_FREIGABEN)],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // erfasst @/lib/db/client und relative Pfade
+              group: ["**/db/client", "./client"],
+              importNames: ["getDB"],
+              message:
+                "Datenbank über withAuth ({ db, tenant }) holen – getDB() nur an freigegebenen Stellen (eslint/getdb-freigaben.mjs, #404).",
+            },
+          ],
         },
       ],
     },
