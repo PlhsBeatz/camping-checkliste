@@ -4,10 +4,9 @@
  * Client: GPS-Ankunft auf der Rückfahrt (API markiert ebenfalls „sent“).
  */
 import type { D1Database } from '@cloudflare/workers-types'
-import { todayInAppTimezone } from '@/lib/app-timezone'
 import { isVerbrauchEndstandPushSent, markVerbrauchEndstandPushSent } from '@/lib/db/users'
-import { getVacationsAlleTeams } from '@/lib/db/vacations'
-import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
+import { getVacations } from '@/lib/db/vacations'
+import { empfaengerMitUrlaubszugriff } from '@/lib/push-urlaub-empfaenger'
 import { getOpenVerbrauchEndstandMessungen } from '@/lib/db/verbrauch'
 import { buildVerbrauchEndstandPush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
@@ -75,9 +74,15 @@ export async function notifyVerbrauchEndstandForVacation(
     mediaNames,
   })
 
+  // Cron: nur Mitglieder mit Zugriff auf den Urlaub (#408)
   const recipients = opts.userId
     ? [opts.userId]
-    : await listUsersWithVerbrauchEndstandPush(db, opts.urlaubId)
+    : await empfaengerMitUrlaubszugriff(
+        db,
+        opts.mandantId,
+        opts.urlaubId,
+        await listUsersWithVerbrauchEndstandPush(db, opts.urlaubId)
+      )
 
   let pushes = 0
   for (const userId of recipients) {
@@ -94,11 +99,13 @@ export async function notifyVerbrauchEndstandForVacation(
   }
 }
 
+/** Tageslauf eines Teams (#408); `today` in der Team-Zeitzone */
 export async function processVerbrauchEndstandPush(
-  db: D1Database
+  db: D1Database,
+  mandantId: string,
+  today: string
 ): Promise<{ checked: number; notified: number; pushes: number }> {
-  const today = todayInAppTimezone()
-  const vacations = await getVacationsAlleTeams(db)
+  const vacations = await getVacations(db, mandantId)
   const candidates = findVacationsForEndstandReminder(vacations, today).filter((v) =>
     isFirstDayHomeAfterVacation(v, today)
   )
@@ -107,7 +114,7 @@ export async function processVerbrauchEndstandPush(
   let pushes = 0
   for (const v of candidates) {
     const result = await notifyVerbrauchEndstandForVacation(db, {
-      mandantId: v.mandant_id ?? BESTAND_MANDANT_ID,
+      mandantId,
       urlaubId: v.id,
       urlaubTitel: v.titel,
     })

@@ -2,7 +2,7 @@
  * Tägliche Push-Erinnerung 30 Kalendertage vor restzahlung_faellig_am.
  */
 import type { D1Database } from '@cloudflare/workers-types'
-import { differenceCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
+import { differenceCalendarDays } from '@/lib/app-timezone'
 import { buildRestzahlungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
 import { USER_ROLES } from '@/lib/user-roles'
@@ -40,10 +40,12 @@ export async function listUsersWithRestzahlungPush(db: D1Database, mandantId: st
   return (res.results || []).map((r) => r.id)
 }
 
+/** Tageslauf eines Teams (#408); `today` in der Team-Zeitzone */
 export async function processRestzahlungPush(
-  db: D1Database
+  db: D1Database,
+  mandantId: string,
+  today: string
 ): Promise<{ checked: number; notified: number; pushes: number }> {
-  const today = todayInAppTimezone()
   let rows: DueRow[] = []
   try {
     const res = await db
@@ -53,11 +55,13 @@ export async function processRestzahlungPush(
                 COALESCE(uc.push_restzahlung_30d_sent, 0) AS push_restzahlung_30d_sent
          FROM urlaub_campingplaetze uc
          JOIN campingplaetze c ON c.id = uc.campingplatz_id AND c.mandant_id = uc.mandant_id
-         WHERE uc.restzahlung_faellig_am IS NOT NULL
+         WHERE uc.mandant_id = ?
+           AND uc.restzahlung_faellig_am IS NOT NULL
            AND trim(uc.restzahlung_faellig_am) != ''
            AND (uc.buchungsstatus IS NULL OR uc.buchungsstatus NOT IN ('bezahlt', 'storniert'))
          ORDER BY uc.restzahlung_faellig_am ASC`
       )
+      .bind(mandantId)
       .all<DueRow>()
     rows = res.results || []
   } catch {
@@ -73,17 +77,12 @@ export async function processRestzahlungPush(
     return { checked: rows.length, notified: 0, pushes: 0 }
   }
 
-  // Cron über alle Teams; Empfänger je Team (wenige Teams → wenige Abfragen)
-  const empfaengerJeTeam = new Map<string, string[]>()
+  // Nur Rollen, die alle Urlaube sehen – damit ist der Urlaubszugriff erfüllt
+  const recipients = await listUsersWithRestzahlungPush(db, mandantId)
   let pushes = 0
   let notified = 0
 
   for (const row of dueToday) {
-    let recipients = empfaengerJeTeam.get(row.mandant_id)
-    if (!recipients) {
-      recipients = await listUsersWithRestzahlungPush(db, row.mandant_id)
-      empfaengerJeTeam.set(row.mandant_id, recipients)
-    }
     const payload = buildRestzahlungDuePush({
       stayId: row.id,
       urlaubId: row.urlaub_id,

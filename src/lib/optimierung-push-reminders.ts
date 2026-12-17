@@ -3,13 +3,10 @@
  * Mehrere fällige Einträge → eine Sammel-Benachrichtigung pro Reminder-Abstand.
  */
 import type { D1Database } from '@cloudflare/workers-types'
-import {
-  differenceCalendarDays,
-  todayInAppTimezone,
-} from '@/lib/app-timezone'
+import { differenceCalendarDays } from '@/lib/app-timezone'
 import { buildOptimierungDuePush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
-import { recalculateOptimierungFaelligkeitenAlleTeams } from '@/lib/db/optimierungen'
+import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
 import { USER_ROLES } from '@/lib/user-roles'
 import { canReceiveOptimierungPush } from '@/lib/faehigkeiten'
 
@@ -70,43 +67,32 @@ async function markReminderSent(
  * Exakt 28 bzw. 14 Kalendertage vor `faellig_am` (App-Zeitzone).
  * Pro Abstand (4w / 2w) höchstens eine Sammel-Benachrichtigung.
  */
+/** Tageslauf eines Teams (#408); `today` in der Team-Zeitzone */
 export async function processOptimierungFaelligkeitPush(
-  db: D1Database
+  db: D1Database,
+  mandantId: string,
+  today: string
 ): Promise<{ checked: number; notified: number; pushes: number }> {
-  await recalculateOptimierungFaelligkeitenAlleTeams(db)
+  await recalculateAllOptimierungFaelligkeiten(db, mandantId)
 
-  const today = todayInAppTimezone()
-  // Cron über alle Teams; Empfänger und Markierungen je Team (#403)
   const res = await db
     .prepare(
       `SELECT id, mandant_id, titel, faellig_am,
               COALESCE(push_reminder_4w_sent, 0) AS push_reminder_4w_sent,
               COALESCE(push_reminder_2w_sent, 0) AS push_reminder_2w_sent
        FROM optimierungen
-       WHERE mandant_id IS NOT NULL
+       WHERE mandant_id = ?
          AND faellig_am IS NOT NULL
          AND faellig_am != ''
          AND status IN ('geplant', 'in_arbeit')
        ORDER BY titel COLLATE NOCASE ASC`
     )
+    .bind(mandantId)
     .all<DueRow>()
 
   const rows = res.results || []
-  const rowsByTeam = new Map<string, DueRow[]>()
-  for (const row of rows) {
-    const list = rowsByTeam.get(row.mandant_id) ?? []
-    list.push(row)
-    rowsByTeam.set(row.mandant_id, list)
-  }
-
-  let notified = 0
-  let pushes = 0
-  for (const [mandantId, teamRows] of rowsByTeam) {
-    const result = await processTeam(db, mandantId, teamRows, today)
-    notified += result.notified
-    pushes += result.pushes
-  }
-
+  if (rows.length === 0) return { checked: 0, notified: 0, pushes: 0 }
+  const { notified, pushes } = await processTeam(db, mandantId, rows, today)
   return { checked: rows.length, notified, pushes }
 }
 

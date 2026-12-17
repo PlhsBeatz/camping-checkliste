@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { getPackingItemsForHub } from '@/lib/db/packing'
-import { getVacation, getVacationAlleTeams, getVacationsAlleTeams } from '@/lib/db/vacations'
+import { getVacation, getVacationAlleTeams, getVacations } from '@/lib/db/vacations'
 import {
   applyIntegrationPackingDelta,
   getEnabledIntegrationWebhooks,
@@ -10,7 +10,7 @@ import {
   type IntegrationEventType,
   type IntegrationVacationStateRow,
 } from '@/lib/integration-db'
-import { addCalendarDays, normalizeCalendarDate, todayInAppTimezone } from '@/lib/app-timezone'
+import { addCalendarDays, normalizeCalendarDate } from '@/lib/app-timezone'
 import {
   buildTripStatusPayload,
   buildTripStatusPayloadFromProgress,
@@ -285,17 +285,16 @@ export async function processIntegrationDebounced(
   await processIntegrationEventsForVacation(db, team, vacationId, { packedDelta })
 }
 
-export async function processIntegrationCron(db: D1Database): Promise<number> {
-  const vacations = await getVacationsAlleTeams(db)
-  const cutoff = addCalendarDays(todayInAppTimezone(), -14)
+/** Tageslauf eines Teams (#408); `today` in der Team-Zeitzone */
+export async function processIntegrationCron(db: D1Database, mandantId: string, today: string): Promise<number> {
+  const vacations = await getVacations(db, mandantId)
+  const cutoff = addCalendarDays(today, -14)
 
   let processed = 0
   for (const v of vacations) {
     const end = normalizeCalendarDate(v.enddatum)
     if (end < cutoff) continue
-
-    if (!v.mandant_id) continue
-    await processIntegrationEventsForVacation(db, v.mandant_id, v.id, { cronMode: true })
+    await processIntegrationEventsForVacation(db, mandantId, v.id, { cronMode: true })
     processed += 1
   }
   return processed

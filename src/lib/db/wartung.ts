@@ -113,9 +113,6 @@ const FAELLIGKEIT_SPALTEN = `
 const FAELLIGKEIT_SELECT = `${FAELLIGKEIT_SPALTEN}
   WHERE f.mandant_id = ?`
 
-/** Nur für Crons: Fälligkeiten aller Teams, `mandant_id` steht in jeder Zeile */
-const FAELLIGKEIT_SELECT_ALLE_TEAMS = `${FAELLIGKEIT_SPALTEN}
-  WHERE f.mandant_id IS NOT NULL`
 
 /** Historie eines Teams – erster Bind-Wert `mandantId`; Name über die Mitgliedschaft im selben Team */
 const HISTORIE_SELECT = `
@@ -990,22 +987,23 @@ export async function getWartungStatusForIntegration(
   }
 }
 
-/** Cron: Erinnerungen aller Teams; `mandant_id` steht in jeder Fälligkeit */
+/** Tageslauf (#408): Erinnerungen eines Teams; `today` ist der Kalendertag in der Team-Zeitzone */
 export async function listFaelligkeitenDueForPush(
-  db: D1Database
+  db: D1Database,
+  mandantId: string,
+  today: string = todayInAppTimezone()
 ): Promise<Faelligkeit[]> {
-  const today = todayInAppTimezone()
   try {
     const res = await db
       .prepare(
-        `${FAELLIGKEIT_SELECT_ALLE_TEAMS}
+        `${FAELLIGKEIT_SELECT}
          AND f.is_archived = 0
            AND f.naechste_faelligkeit IS NOT NULL
            AND f.naechste_faelligkeit != ''
            AND COALESCE(f.push_reminder_sent, 0) = 0
            AND julianday(f.naechste_faelligkeit) - julianday(?) <= f.warnung_tage_vorher`
       )
-      .bind(today)
+      .bind(mandantId, today)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapFaelligkeitRow)
   } catch (error) {
@@ -1014,22 +1012,23 @@ export async function listFaelligkeitenDueForPush(
   }
 }
 
-/** Cron: Fälligkeiten aller Teams, deren Fälligkeitstag erreicht ist (Webhook „due“); mit `mandant_id` */
+/** Tageslauf (#408): Fälligkeiten eines Teams, deren Fälligkeitstag erreicht ist (Webhook „due“) */
 export async function listFaelligkeitenDueForWebhook(
-  db: D1Database
+  db: D1Database,
+  mandantId: string,
+  today: string = todayInAppTimezone()
 ): Promise<Faelligkeit[]> {
-  const today = todayInAppTimezone()
   try {
     const res = await db
       .prepare(
-        `${FAELLIGKEIT_SELECT_ALLE_TEAMS}
+        `${FAELLIGKEIT_SELECT}
          AND f.is_archived = 0
            AND f.naechste_faelligkeit IS NOT NULL
            AND f.naechste_faelligkeit != ''
            AND COALESCE(f.push_due_sent, 0) = 0
            AND f.naechste_faelligkeit <= ?`
       )
-      .bind(today)
+      .bind(mandantId, today)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapFaelligkeitRow)
   } catch (error) {

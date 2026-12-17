@@ -15,6 +15,8 @@ import { describe, expect, it } from 'vitest'
  * dann darf ein zweites Team angelegt werden.
  */
 const UMGESTELLTE_TABELLEN = new Set([
+  // Tageslauf (#408)
+  'tageslauf_stand',
   // Checklisten (#403, erstes Modul)
   'checklisten',
   'checklisten_kategorien',
@@ -173,8 +175,7 @@ describe('SQL-Wächter: Team-Filter auf umgestellten Tabellen (#403)', () => {
  */
 const URLAUBE_ALLE_TEAMS_ERLAUBT: Record<string, string> = {
   'src/lib/db/vacations.ts': 'Definition',
-  'src/lib/integration-events.ts': 'Cron und Durable Object kennen nur die Urlaubs-ID',
-  'src/lib/verbrauch-endstand-push.ts': 'Cron über alle Teams; Empfänger je Team des Urlaubs',
+  'src/lib/integration-events.ts': 'Durable Object: Rückfall für Debounce-Einträge ohne Team (vor #407)',
 }
 
 describe('Urlaube über alle Teams nur in freigegebenen Dateien (#403)', () => {
