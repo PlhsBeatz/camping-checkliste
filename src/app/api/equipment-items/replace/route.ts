@@ -110,7 +110,7 @@ export const POST = withAuth(
       try {
         const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
         for (const vacationId of vacationIds) {
-          await notifyPackingSyncChange(cfEnv, vacationId)
+          await notifyPackingSyncChange(cfEnv, tenant.id, vacationId)
         }
       } catch {
         /* ohne Worker-Kontext */

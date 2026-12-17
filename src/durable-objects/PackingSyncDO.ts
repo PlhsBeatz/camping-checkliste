@@ -31,6 +31,8 @@ export type PackingSyncEnv = {
 }
 
 type IntegrationPending = {
+  /** Team des Urlaubs (#407); fehlt nur bei Einträgen von vor der Team-Adressierung */
+  mandantId?: string
   vacationId: string
   packedDelta: number
   firstAt: number
@@ -81,10 +83,11 @@ export class PackingSyncDO extends DurableObject<PackingSyncEnv> {
     if (url.pathname === '/internal/schedule-integration' && request.method === 'POST') {
       try {
         const body = (await request.json()) as {
+          mandantId?: string
           vacationId?: string
           packedDelta?: number
         }
-        if (!body.vacationId || body.packedDelta == null || body.packedDelta === 0) {
+        if (!body.mandantId || !body.vacationId || body.packedDelta == null || body.packedDelta === 0) {
           return new Response(JSON.stringify({ ok: false }), {
             status: 400,
             headers: { 'Content-Type': 'application/json' },
@@ -94,6 +97,7 @@ export class PackingSyncDO extends DurableObject<PackingSyncEnv> {
         const firstAt = prev?.firstAt ?? Date.now()
         const packedDelta = (prev?.packedDelta ?? 0) + body.packedDelta
         await this.ctx.storage.put('integrationPending', {
+          mandantId: body.mandantId,
           vacationId: body.vacationId,
           packedDelta,
           firstAt,
@@ -162,7 +166,7 @@ export class PackingSyncDO extends DurableObject<PackingSyncEnv> {
     if (!pending?.vacationId || !pending.packedDelta || !this.env.DB) return
 
     try {
-      await processIntegrationDebounced(this.env.DB, pending.vacationId, pending.packedDelta)
+      await processIntegrationDebounced(this.env.DB, pending.mandantId, pending.vacationId, pending.packedDelta)
     } catch (err) {
       console.warn('PackingSyncDO integration alarm failed:', err)
     }

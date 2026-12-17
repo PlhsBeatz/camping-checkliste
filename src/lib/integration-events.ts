@@ -270,14 +270,19 @@ export async function processIntegrationEventsForVacation(
  * Nach dem Debounce im Durable Object: Es kennt nur die Urlaubs-ID, das Team kommt vom Urlaub.
  * Eine Abfrage mehr, aber nur einmal je gebündeltem Pack-Burst.
  */
+/**
+ * Nach dem Debounce im DO. `mandantId` kommt aus dem geplanten Eintrag (#407); nur Einträge aus
+ * der Zeit vor der Team-Adressierung tragen keins – dann das Team aus dem Urlaub lesen.
+ */
 export async function processIntegrationDebounced(
   db: D1Database,
+  mandantId: string | undefined,
   vacationId: string,
   packedDelta: number
 ): Promise<void> {
-  const vacation = await getVacationAlleTeams(db, vacationId)
-  if (!vacation?.mandant_id) return
-  await processIntegrationEventsForVacation(db, vacation.mandant_id, vacationId, { packedDelta })
+  const team = mandantId ?? (await getVacationAlleTeams(db, vacationId))?.mandant_id
+  if (!team) return
+  await processIntegrationEventsForVacation(db, team, vacationId, { packedDelta })
 }
 
 export async function processIntegrationCron(db: D1Database): Promise<number> {
@@ -317,6 +322,7 @@ export async function notifyIntegrationChange(
     if (options.packedDelta != null) {
       const scheduled = await scheduleIntegrationDebounce(
         env,
+        mandantId,
         vacationId,
         options.packedDelta
       )
@@ -330,7 +336,7 @@ export async function notifyIntegrationChange(
     }
 
     // Strukturänderung: Pending verwerfen, sofort Full-Recount
-    await clearIntegrationDebounce(env, vacationId)
+    await clearIntegrationDebounce(env, mandantId, vacationId)
     await processIntegrationEventsForVacation(db, mandantId, vacationId, {
       skipWebhookCheck: true,
     })

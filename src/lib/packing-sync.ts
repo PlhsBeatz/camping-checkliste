@@ -12,6 +12,15 @@ export interface PackingSyncEnv {
 }
 
 /**
+ * Name der DO-Instanz: je Team und Urlaub (#407). So landen Benachrichtigungen und
+ * WebSocket-Verbindungen nie in der Instanz eines anderen Teams – auch nicht bei gleicher Urlaubs-ID.
+ */
+export function packingSyncDoName(mandantId: string, vacationId: string): string {
+  if (!mandantId || !vacationId) throw new Error('packingSyncDoName: Team und Urlaub erforderlich')
+  return `${mandantId}:${vacationId}`
+}
+
+/**
  * Einzelne Gepackt-Änderung für Client-seitiges Merge ohne Full-Fetch.
  * Reine Vormerkungs-Änderungen senden `gepackt: false` + `gepackt_vorgemerkt`;
  * echtes Entpacken sendet `gepackt: false` ohne Vormerkungsfelder.
@@ -51,6 +60,7 @@ export type PackingSyncMessage =
  */
 export async function notifyPackingSyncChange(
   env: PackingSyncEnv,
+  mandantId: string,
   vacationId: string,
   message?: PackingSyncMessage
 ): Promise<void> {
@@ -60,7 +70,7 @@ export async function notifyPackingSyncChange(
   const payload: PackingSyncMessage = message ?? { type: 'packing-list-changed' }
 
   try {
-    const id = namespace.idFromName(vacationId)
+    const id = namespace.idFromName(packingSyncDoName(mandantId, vacationId))
     const stub = namespace.get(id)
     await stub.fetch(
       new Request('https://internal/internal/broadcast', {
@@ -80,6 +90,7 @@ export async function notifyPackingSyncChange(
  */
 export async function scheduleIntegrationDebounce(
   env: PackingSyncEnv,
+  mandantId: string,
   vacationId: string,
   packedDelta: number
 ): Promise<boolean> {
@@ -87,13 +98,13 @@ export async function scheduleIntegrationDebounce(
   if (!namespace || packedDelta === 0) return false
 
   try {
-    const id = namespace.idFromName(vacationId)
+    const id = namespace.idFromName(packingSyncDoName(mandantId, vacationId))
     const stub = namespace.get(id)
     const res = await stub.fetch(
       new Request('https://internal/internal/schedule-integration', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ vacationId, packedDelta }),
+        body: JSON.stringify({ mandantId, vacationId, packedDelta }),
       })
     )
     return res.ok
@@ -106,13 +117,14 @@ export async function scheduleIntegrationDebounce(
 /** Verwirft ausstehende Debounce-Deltas (z. B. vor sofortigem Full-Recount). */
 export async function clearIntegrationDebounce(
   env: PackingSyncEnv,
+  mandantId: string,
   vacationId: string
 ): Promise<void> {
   const namespace = env.PACKING_SYNC_DO
   if (!namespace) return
 
   try {
-    const id = namespace.idFromName(vacationId)
+    const id = namespace.idFromName(packingSyncDoName(mandantId, vacationId))
     const stub = namespace.get(id)
     await stub.fetch(
       new Request('https://internal/internal/clear-integration', { method: 'POST' })

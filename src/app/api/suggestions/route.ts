@@ -177,7 +177,7 @@ export const POST = withAuth(
         const vacationId = String(suggestion.payload.vacation_id ?? suggestion.kontext_id ?? '')
         if (vacationId) {
           const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv
-          await notifyPackingSyncChange(cfEnv, vacationId)
+          await notifyPackingSyncChange(cfEnv, tenant.id, vacationId)
           await notifyIntegrationChange(cfEnv, tenant.id, vacationId)
         }
       }
