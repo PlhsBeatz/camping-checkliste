@@ -22,7 +22,8 @@ interface NavigationSidebarProps {
 export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
   const pathname = usePathname()
   const t = useTranslations('nav')
-  const { canReadWartung, canReadOptimierung, canAccessConfig } = useAuth()
+  const { user, canReadWartung, canReadOptimierung, canAccessConfig } = useAuth()
+  const tb = useTranslations('betrieb')
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const attentionCount = useAttentionBadge()
   const bookingImportCount = useBookingImportBadge()
@@ -218,6 +219,20 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
         </nav>
 
         <div className="shrink-0 border-t border-subtle px-3 py-2">
+          {user?.ist_betreiber && (
+            <Link
+              href="/betrieb"
+              prefetch={false}
+              onClick={() => onClose()}
+              className={cn(
+                'flex items-center gap-3 w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors',
+                pathname.startsWith('/betrieb') ? 'nav-item-active' : navItemIdle
+              )}
+            >
+              <span className="material-icons text-xl">{'admin_panel_settings'}</span>
+              <span className="text-xs tracking-wide">{tb('navLabel')}</span>
+            </Link>
+          )}
           <Link
             href="/einstellungen"
             prefetch={false}

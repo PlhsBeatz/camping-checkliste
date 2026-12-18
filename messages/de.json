@@ -2456,5 +2456,42 @@
     "kontoVorhanden": "Sie haben schon ein Konto?",
     "anmeldenUndAnnehmen": "Anmelden und Einladung annehmen",
     "annehmenFehlgeschlagen": "Einladung konnte nicht angenommen werden"
+  },
+  "betrieb": {
+    "title": "Betrieb",
+    "navLabel": "Betrieb",
+    "navTeams": "Teams",
+    "navProtokoll": "Protokoll",
+    "backToApp": "Zurück zur App",
+    "standardHaushalt": "Standard-Haushalt",
+    "forbidden": "Dieser Bereich ist nur für den Betreiber der Installation.",
+    "teamsSubtitle": "Teams der Installation – nur Stammdaten, keine Inhalte",
+    "teamsLoading": "Teams werden geladen",
+    "loadFailed": "Daten konnten nicht geladen werden.",
+    "neuesTeam": "Neues Team",
+    "neuesTeamName": "Name des Teams",
+    "neuesTeamHint": "Legt das Team mit einem Standard-Haushalt an. Den Inhaber lädst du anschließend ein.",
+    "anlegen": "Anlegen",
+    "umbenennen": "Umbenennen",
+    "sperren": "Sperren",
+    "entsperren": "Entsperren",
+    "sperrenConfirm": "Team „{name}“ sperren? Mitglieder können sich danach nicht mehr in diesem Team anmelden.",
+    "mitglieder": "{anzahl, plural, one {# Mitglied} other {# Mitglieder}}",
+    "erstellt": "angelegt am {datum}",
+    "status": {
+      "aktiv": "Aktiv",
+      "gesperrt": "Gesperrt",
+      "loeschung_angefordert": "Löschung angefordert"
+    },
+    "protokollSubtitle": "Alle Aktionen im Betriebsbereich",
+    "protokollLeer": "Noch keine Einträge.",
+    "aktion": {
+      "mandant_angelegt": "Team angelegt",
+      "mandant_umbenannt": "Team umbenannt",
+      "mandant_gesperrt": "Team gesperrt",
+      "mandant_entsperrt": "Team entsperrt"
+    },
+    "umbenanntDetail": "„{alt}“ → „{neu}“",
+    "geloeschtesTeam": "gelöschtes Team"
   }
 }

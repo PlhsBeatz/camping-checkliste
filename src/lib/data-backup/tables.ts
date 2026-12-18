@@ -17,6 +17,8 @@ export const BACKUP_TABLE_ORDER: string[] = [
   'mitreisende',
   'tag_kategorien',
   'users',
+  // Betreiber-Protokoll (#410): nur in der Plattform-Sicherung
+  'betrieb_protokoll',
   'mandant_mitglieder',
   'kategorien',
   'tags',
@@ -164,6 +166,7 @@ export const WARTUNG_TABLES = new Set([
 export const AUTH_TABLES = new Set([
   'mandanten',
   'users',
+  'betrieb_protokoll',
   'mandant_mitglieder',
   'einladungen',
   'mitreisende_berechtigungen',
@@ -183,6 +186,7 @@ export const PK_PARTS: Record<string, string[]> = {
   mitreisende: ['id'],
   tag_kategorien: ['id'],
   users: ['id'],
+  betrieb_protokoll: ['id'],
   mandanten: ['id'],
   mandant_mitglieder: ['user_id', 'mandant_id'],
   kategorien: ['id'],
@@ -293,6 +297,7 @@ export function domainLabelsForPresets(presets: BackupPreset[] | undefined): str
 export const NICHT_IN_TEAM_SICHERUNG: ReadonlySet<string> = new Set([
   'mandanten',
   'users',
+  'betrieb_protokoll',
   'mandant_mitglieder',
   'einladungen',
   'wohnwagen_katalog',
