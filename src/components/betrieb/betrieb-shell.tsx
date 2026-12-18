@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Building2, ScrollText } from 'lucide-react'
+import { ArrowLeft, Building2, LogOut, ScrollText, Server } from 'lucide-react'
 import { AppLogo } from '@/components/app-logo'
 import { BrandSpinner } from '@/components/brand-spinner'
 import { PageShell } from '@/components/page-shell'
@@ -17,8 +17,10 @@ const navItemIdle = 'text-foreground dark:text-muted-foreground hover:bg-muted h
 function BetriebSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const pathname = usePathname()
   const t = useTranslations('betrieb')
+  const { betreiberOhneTeam, logout } = useAuth()
   const items = [
     { href: '/betrieb', label: t('navTeams'), icon: Building2, active: pathname === '/betrieb' },
+    { href: '/betrieb/plattform', label: t('navPlattform'), icon: Server, active: pathname.startsWith('/betrieb/plattform') },
     { href: '/betrieb/protokoll', label: t('navProtokoll'), icon: ScrollText, active: pathname.startsWith('/betrieb/protokoll') },
   ]
   return (
@@ -54,14 +56,25 @@ function BetriebSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           </div>
         </nav>
         <div className="shrink-0 border-t border-subtle px-3 py-2">
-          <Link
-            href="/"
-            prefetch={false}
-            className={cn('flex items-center gap-3 w-full px-4 py-3 text-sm font-medium rounded-lg', navItemIdle)}
-          >
-            <ArrowLeft className="h-5 w-5" />
-            <span className="text-xs tracking-wide">{t('backToApp')}</span>
-          </Link>
+          {betreiberOhneTeam ? (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className={cn('flex items-center gap-3 w-full px-4 py-3 text-sm font-medium rounded-lg', navItemIdle)}
+            >
+              <LogOut className="h-5 w-5" />
+              <span className="text-xs tracking-wide">{t('logout')}</span>
+            </button>
+          ) : (
+            <Link
+              href="/"
+              prefetch={false}
+              className={cn('flex items-center gap-3 w-full px-4 py-3 text-sm font-medium rounded-lg', navItemIdle)}
+            >
+              <ArrowLeft className="h-5 w-5" />
+              <span className="text-xs tracking-wide">{t('backToApp')}</span>
+            </Link>
+          )}
         </div>
       </aside>
     </>
@@ -70,12 +83,12 @@ function BetriebSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 
 /** Seitenrahmen für `/betrieb/**`: eigene Navigation, nur für Betreiber */
 export function BetriebShell({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, betreiberOhneTeam } = useAuth()
   const t = useTranslations('betrieb')
   if (loading) return <BrandSpinner />
   return (
     <PageShell containerClassName="space-y-6" sidebar={(p) => <BetriebSidebar {...p} />}>
-      {user?.ist_betreiber ? children : <p className="text-sm text-muted-foreground">{t('forbidden')}</p>}
+      {user?.ist_betreiber || betreiberOhneTeam ? children : <p className="text-sm text-muted-foreground">{t('forbidden')}</p>}
     </PageShell>
   )
 }

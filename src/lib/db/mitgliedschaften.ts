@@ -23,6 +23,8 @@ export interface MandantKontext {
   zeitzone: string
   waehrung: string
   sprache: string
+  /** Letzter Tag mit Aktivität (UTC, YYYY-MM-DD) – für die Betriebsübersicht (#410) */
+  zuletztAktiv?: string | null
 }
 
 export interface Mitgliedschaft {
@@ -57,6 +59,7 @@ interface Zeile {
   m_zeitzone: string | null
   m_waehrung: string | null
   m_sprache: string | null
+  m_zuletzt_aktiv?: string | null
 }
 
 /**
@@ -74,7 +77,7 @@ export async function getBenutzerMitMitgliedschaft(
       `SELECT u.id, u.email, u.token_version, u.must_change_password, u.ist_betreiber,
               mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
               m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
-              m.waehrung AS m_waehrung, m.sprache AS m_sprache
+              m.waehrung AS m_waehrung, m.sprache AS m_sprache, m.zuletzt_aktiv AS m_zuletzt_aktiv
        FROM users u
        LEFT JOIN mandant_mitglieder mm ON mm.user_id = u.id
        LEFT JOIN mandanten m ON m.id = mm.mandant_id
@@ -113,6 +116,7 @@ function zeileZuMitgliedschaft(row: Zeile): Mitgliedschaft | null {
       zeitzone: row.m_zeitzone ?? 'Europe/Berlin',
       waehrung: row.m_waehrung ?? 'EUR',
       sprache: row.m_sprache ?? 'de',
+      zuletztAktiv: row.m_zuletzt_aktiv ?? null,
     },
   }
 }

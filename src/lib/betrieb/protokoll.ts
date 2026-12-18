@@ -3,7 +3,17 @@
  */
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
 
-export const BETRIEB_AKTIONEN = ['mandant_angelegt', 'mandant_umbenannt', 'mandant_gesperrt', 'mandant_entsperrt'] as const
+export const BETRIEB_AKTIONEN = [
+  'mandant_angelegt',
+  'mandant_umbenannt',
+  'mandant_gesperrt',
+  'mandant_entsperrt',
+  'lizenz_gesetzt',
+  'inhaber_eingeladen',
+  'loeschung_angefordert',
+  'loeschung_zurueckgenommen',
+  'mandant_geloescht',
+] as const
 export type BetriebAktion = (typeof BETRIEB_AKTIONEN)[number]
 
 export interface Betreiber {
@@ -24,7 +34,8 @@ export interface ProtokollEintrag {
 /** Anweisung zum Eintragen – für `db.batch` zusammen mit der eigentlichen Änderung */
 export function protokollAnweisung(
   db: D1Database,
-  betreiber: Betreiber,
+  /** `null`: Aktion des Systems (z. B. endgültiges Löschen im Tageslauf) */
+  betreiber: Betreiber | null,
   aktion: BetriebAktion,
   mandantId: string | null,
   details?: Record<string, unknown>
@@ -33,7 +44,14 @@ export function protokollAnweisung(
     .prepare(
       `INSERT INTO betrieb_protokoll (id, user_id, user_email, aktion, mandant_id, details) VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .bind(crypto.randomUUID(), betreiber.userId, betreiber.email, aktion, mandantId, details ? JSON.stringify(details) : null)
+    .bind(
+      crypto.randomUUID(),
+      betreiber?.userId ?? null,
+      betreiber?.email ?? null,
+      aktion,
+      mandantId,
+      details ? JSON.stringify(details) : null
+    )
 }
 
 export async function ladeProtokoll(db: D1Database, limit = 200): Promise<ProtokollEintrag[]> {

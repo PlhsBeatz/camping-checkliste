@@ -36,6 +36,13 @@ function ProtokollInhalt() {
                 {' · '}
                 {e.mandant_name ?? t('geloeschtesTeam')}
               </p>
+              {e.aktion === 'mandant_geloescht' && e.details && (
+                <p className="text-xs text-muted-foreground">
+                  {String(e.details.name ?? '')}
+                  {' · '}
+                  {t('geloeschtDetail', { tabellen: Number(e.details.tabellen ?? 0), dateien: Number(e.details.dateien ?? 0) })}
+                </p>
+              )}
               {e.aktion === 'mandant_umbenannt' && e.details && (
                 <p className="text-xs text-muted-foreground">
                   {t('umbenanntDetail', { alt: String(e.details.alt ?? ''), neu: String(e.details.neu ?? '') })}
@@ -43,7 +50,7 @@ function ProtokollInhalt() {
               )}
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(`${e.zeit.replace(' ', 'T')}Z`)}
-                {e.user_email ? ` · ${e.user_email}` : ''}
+                {` · ${e.user_email ?? t('system')}`}
               </p>
             </ListTile>
           ))}

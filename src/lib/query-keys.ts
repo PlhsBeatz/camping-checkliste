@@ -95,6 +95,7 @@ export const queryKeys = {
   betrieb: {
     mandanten: ['betrieb', 'mandanten'] as const,
     protokoll: ['betrieb', 'protokoll'] as const,
+    plattform: ['betrieb', 'plattform'] as const,
   },
   rastplaetze: {
     all: ['rastplaetze'] as const,

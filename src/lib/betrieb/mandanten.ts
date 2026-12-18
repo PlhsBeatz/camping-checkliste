@@ -15,13 +15,22 @@ export interface BetriebMandant {
   lizenz: string | null
   lizenz_bis: string | null
   erstellt_am: string
+  /** Bei `loeschung_angefordert`: ab diesem Tag wird endgültig gelöscht */
+  loeschen_ab: string | null
+  /** Letzter Tag mit Aktivität eines Mitglieds (UTC) */
+  zuletzt_aktiv: string | null
+  /** Zuletzt ermittelter Speicher in R2 (`null`: noch nie ermittelt) */
+  speicher_bytes: number | null
+  speicher_dateien: number | null
+  speicher_stand: string | null
   mitglieder: number
 }
 
 export async function listeMandanten(db: D1Database): Promise<BetriebMandant[]> {
   const { results } = await db
     .prepare(
-      `SELECT m.id, m.name, m.status, m.zeitzone, m.lizenz, m.lizenz_bis, m.erstellt_am,
+      `SELECT m.id, m.name, m.status, m.zeitzone, m.lizenz, m.lizenz_bis, m.erstellt_am, m.loeschen_ab,
+              m.zuletzt_aktiv, m.speicher_bytes, m.speicher_dateien, m.speicher_stand,
               (SELECT COUNT(*) FROM mandant_mitglieder mm WHERE mm.mandant_id = m.id) AS mitglieder
        FROM mandanten m
        ORDER BY m.name COLLATE NOCASE, m.id`
@@ -84,5 +93,105 @@ export async function aendereMandant(
     )
   }
   if (anweisungen.length > 0) await db.batch(anweisungen)
+  return ladeMandant(db, id)
+}
+
+/** Lizenz und Ablaufdatum setzen (leer = keine) */
+export async function setzeLizenz(
+  db: D1Database,
+  betreiber: Betreiber,
+  id: string,
+  lizenz: { lizenz: string | null; lizenz_bis: string | null }
+): Promise<BetriebMandant | null> {
+  const vorher = await ladeMandant(db, id)
+  if (!vorher) return null
+  if (vorher.lizenz === lizenz.lizenz && vorher.lizenz_bis === lizenz.lizenz_bis) return vorher
+  await db.batch([
+    db.prepare('UPDATE mandanten SET lizenz = ?, lizenz_bis = ? WHERE id = ?').bind(lizenz.lizenz, lizenz.lizenz_bis, id),
+    protokollAnweisung(db, betreiber, 'lizenz_gesetzt', id, {
+      lizenz: lizenz.lizenz,
+      lizenz_bis: lizenz.lizenz_bis,
+    }),
+  ])
+  return ladeMandant(db, id)
+}
+
+/**
+ * Inhaber einladen: legt die Person im Standard-Haushalt des Teams an und erzeugt eine Einladung,
+ * deren Annahme die Rolle „Inhaber“ vergibt. Gibt das Einladungs-Token zurück.
+ */
+export async function ladeInhaberEin(
+  db: D1Database,
+  betreiber: Betreiber,
+  mandantId: string,
+  name: string
+): Promise<{ token: string } | null> {
+  const team = await db
+    .prepare(
+      `SELECT m.id, (SELECT g.id FROM mitreisenden_gruppe g WHERE g.mandant_id = m.id
+                     ORDER BY g.ist_standard_familie DESC, g.sort_order, g.id LIMIT 1) AS gruppe_id
+       FROM mandanten m WHERE m.id = ? AND m.status = 'aktiv'`
+    )
+    .bind(mandantId)
+    .first<{ id: string; gruppe_id: string | null }>()
+  if (!team?.gruppe_id) return null
+  const mitreisenderId = crypto.randomUUID()
+  const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO mitreisende (id, name, is_default_member, gruppe_id, personentyp, mandant_id)
+         VALUES (?, ?, 1, ?, 'erwachsen', ?)`
+      )
+      .bind(mitreisenderId, name.trim(), team.gruppe_id, mandantId),
+    db
+      .prepare(
+        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von, als_inhaber)
+         VALUES (?, ?, ?, ?, 'admin', ?, 1)`
+      )
+      .bind(crypto.randomUUID(), token, mandantId, mitreisenderId, betreiber.userId),
+    protokollAnweisung(db, betreiber, 'inhaber_eingeladen', mandantId, { name: name.trim() }),
+  ])
+  return { token }
+}
+
+/** Frist bis zum endgültigen Löschen */
+export const LOESCHFRIST_TAGE = 30
+
+/** Team zur Löschung vormerken: sofort gesperrt, endgültig ab `heute + Frist` */
+export async function fordereLoeschungAn(
+  db: D1Database,
+  betreiber: Betreiber,
+  id: string,
+  heute: string
+): Promise<BetriebMandant | null> {
+  const vorher = await ladeMandant(db, id)
+  if (!vorher) return null
+  if (vorher.status === 'loeschung_angefordert') return vorher
+  const ab = new Date(`${heute}T00:00:00Z`)
+  ab.setUTCDate(ab.getUTCDate() + LOESCHFRIST_TAGE)
+  const loeschenAb = ab.toISOString().slice(0, 10)
+  await db.batch([
+    db
+      .prepare(`UPDATE mandanten SET status = 'loeschung_angefordert', loeschen_ab = ? WHERE id = ?`)
+      .bind(loeschenAb, id),
+    protokollAnweisung(db, betreiber, 'loeschung_angefordert', id, { loeschen_ab: loeschenAb }),
+  ])
+  return ladeMandant(db, id)
+}
+
+/** Vorgemerkte Löschung zurücknehmen – das Team bleibt gesperrt, bis es entsperrt wird */
+export async function nimmLoeschungZurueck(
+  db: D1Database,
+  betreiber: Betreiber,
+  id: string
+): Promise<BetriebMandant | null> {
+  const vorher = await ladeMandant(db, id)
+  if (!vorher) return null
+  if (vorher.status !== 'loeschung_angefordert') return vorher
+  await db.batch([
+    db.prepare(`UPDATE mandanten SET status = 'gesperrt', loeschen_ab = NULL WHERE id = ?`).bind(id),
+    protokollAnweisung(db, betreiber, 'loeschung_zurueckgenommen', id),
+  ])
   return ladeMandant(db, id)
 }

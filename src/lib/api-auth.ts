@@ -49,8 +49,26 @@ export async function requireAuth(
   if (mitgliedschaft.mandant.status !== 'aktiv') {
     return apiErrorResponse(403, 'tenant_locked')
   }
+  await merkeAktivitaet(db, mitgliedschaft.mandantId, mitgliedschaft.mandant.zuletztAktiv)
   const userContext = await buildUserContext(db, user, mitgliedschaft)
   return { session, userContext }
+}
+
+/**
+ * Letzte Aktivität des Teams für die Betriebsübersicht (#410): höchstens ein Schreibzugriff je Team und
+ * Tag (der Stand kommt aus der ohnehin geladenen Mitgliedschaft). Fehler bremsen die Anfrage nicht.
+ */
+async function merkeAktivitaet(db: D1Database, mandantId: string, zuletztAktiv: string | null | undefined) {
+  const heute = new Date().toISOString().slice(0, 10)
+  if (zuletztAktiv === heute) return
+  try {
+    await db
+      .prepare('UPDATE mandanten SET zuletzt_aktiv = ? WHERE id = ? AND (zuletzt_aktiv IS NULL OR zuletzt_aktiv < ?)')
+      .bind(heute, mandantId, heute)
+      .run()
+  } catch {
+    /* nur Anzeige im Betriebsbereich */
+  }
 }
 
 /**

@@ -12,9 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
+import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { ApiQueryError, fetchApiData } from '@/lib/api-query'
-import type { BetriebMandant } from '@/lib/betrieb/mandanten'
-import { formatDate } from '@/lib/i18n/format'
+import { LOESCHFRIST_TAGE, type BetriebMandant } from '@/lib/betrieb/mandanten'
+import { formatDate, formatNumber } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
 
@@ -33,6 +34,13 @@ function TeamsInhalt() {
   const [fehler, setFehler] = useState<string | null>(null)
   const [umbenennen, setUmbenennen] = useState<BetriebMandant | null>(null)
   const [neuerName, setNeuerName] = useState('')
+  const [lizenzTeam, setLizenzTeam] = useState<BetriebMandant | null>(null)
+  const [lizenz, setLizenz] = useState({ name: '', bis: '' })
+  const [inhaberTeam, setInhaberTeam] = useState<BetriebMandant | null>(null)
+  const [inhaberName, setInhaberName] = useState('')
+  const [einladungsLink, setEinladungsLink] = useState<string | null>(null)
+  const [linkKopiert, setLinkKopiert] = useState(false)
+  const [altschluessel, setAltschluessel] = useState<Record<string, number>>({})
 
   const neuLaden = () =>
     Promise.all([
@@ -74,6 +82,47 @@ function TeamsInhalt() {
         body: JSON.stringify(aenderung),
       })
     )
+
+  const json = (method: string, body?: unknown) => ({
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const teamUrl = (m: BetriebMandant, pfad: string) => `${URL}/${encodeURIComponent(m.id)}/${pfad}`
+
+  const lizenzSpeichern = async () => {
+    if (!lizenzTeam) return
+    const ok = await ausfuehren(() =>
+      fetchApiData(teamUrl(lizenzTeam, 'lizenz'), json('PUT', { lizenz: lizenz.name.trim() || null, lizenz_bis: lizenz.bis || null }))
+    )
+    if (ok) setLizenzTeam(null)
+  }
+
+  const inhaberEinladen = async () => {
+    if (!inhaberTeam || !inhaberName.trim()) return
+    setBusy(true)
+    setFehler(null)
+    try {
+      const d = await fetchApiData<{ link: string }>(teamUrl(inhaberTeam, 'inhaber'), json('POST', { name: inhaberName.trim() }))
+      setEinladungsLink(d.link)
+      await neuLaden()
+    } catch (e) {
+      setFehler(e instanceof ApiQueryError ? e.message : tc('saveFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const speicherErmitteln = (m: BetriebMandant) =>
+    ausfuehren(async () => {
+      const d = await fetchApiData<{ altschluessel: number }>(teamUrl(m, 'speicher'), json('POST'))
+      setAltschluessel((a) => ({ ...a, [m.id]: d.altschluessel }))
+    })
+
+  const loeschen = (m: BetriebMandant) => {
+    if (typeof window !== 'undefined' && !window.confirm(t('loeschenConfirm', { name: m.name, tage: LOESCHFRIST_TAGE }))) return
+    void ausfuehren(() => fetchApiData(teamUrl(m, 'loeschung'), json('POST')))
+  }
 
   const sperren = (m: BetriebMandant) => {
     if (typeof window !== 'undefined' && !window.confirm(t('sperrenConfirm', { name: m.name }))) return
@@ -135,8 +184,60 @@ function TeamsInhalt() {
                   </span>
                   {t('mitglieder', { anzahl: m.mitglieder })} · {t('erstellt', { datum: formatDate(m.erstellt_am) })}
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  {t('lizenz')}: {m.lizenz ?? t('lizenzKeine')}
+                  {m.lizenz_bis ? ` ${t('lizenzBis', { datum: formatDate(m.lizenz_bis) })}` : ''}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {m.zuletzt_aktiv ? t('zuletztAktiv', { datum: formatDate(m.zuletzt_aktiv) }) : t('nieAktiv')}
+                  {' · '}
+                  {m.speicher_stand && m.speicher_bytes !== null
+                    ? t('speicher', {
+                        groesse: formatNumber(m.speicher_bytes / 1_000_000, {
+                          style: 'unit',
+                          unit: 'megabyte',
+                          maximumFractionDigits: 1,
+                        }),
+                        dateien: m.speicher_dateien ?? 0,
+                        datum: formatDate(m.speicher_stand),
+                      })
+                    : t('speicherUnbekannt')}
+                  {altschluessel[m.id] ? ` ${t('speicherAltschluessel', { anzahl: altschluessel[m.id] ?? 0 })}` : ''}
+                  {m.status === 'loeschung_angefordert' && m.loeschen_ab && (
+                    <span className="ml-2 text-destructive">{t('loeschenAb', { datum: formatDate(m.loeschen_ab) })}</span>
+                  )}
+                </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {m.status === 'aktiv' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setInhaberTeam(m)
+                      setInhaberName('')
+                      setEinladungsLink(null)
+                      setLinkKopiert(false)
+                    }}
+                  >
+                    {t('inhaberEinladen')}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void speicherErmitteln(m)}>
+                  {t('speicherErmitteln')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setLizenzTeam(m)
+                    setLizenz({ name: m.lizenz ?? '', bis: m.lizenz_bis ?? '' })
+                  }}
+                >
+                  {t('lizenzBearbeiten')}
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -158,11 +259,108 @@ function TeamsInhalt() {
                     {t('entsperren')}
                   </Button>
                 )}
+                {m.status === 'loeschung_angefordert' ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void ausfuehren(() => fetchApiData(teamUrl(m, 'loeschung'), json('DELETE')))}
+                  >
+                    {t('loeschungZuruecknehmen')}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => loeschen(m)}>
+                    {t('loeschen')}
+                  </Button>
+                )}
               </div>
             </ListTile>
           ))}
         </div>
       )}
+
+      <ResponsiveModal open={!!lizenzTeam} onOpenChange={(o) => !o && setLizenzTeam(null)} title={t('lizenzBearbeiten')}>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void lizenzSpeichern()
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="betrieb-lizenz">{t('lizenzName')}</Label>
+            <Input
+              id="betrieb-lizenz"
+              value={lizenz.name}
+              maxLength={50}
+              onChange={(e) => setLizenz((l) => ({ ...l, name: e.target.value }))}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t('lizenzAblauf')}</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <CalendarDatePicker
+                value={lizenz.bis}
+                onChange={(ymd) => setLizenz((l) => ({ ...l, bis: ymd }))}
+                placeholder={tc('optional')}
+                dialogTitle={t('lizenzAblauf')}
+              />
+              {lizenz.bis && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setLizenz((l) => ({ ...l, bis: '' }))}>
+                  {t('lizenzAblaufEntfernen')}
+                </Button>
+              )}
+            </div>
+          </div>
+          <Button type="submit" disabled={busy}>
+            {tc('save')}
+          </Button>
+        </form>
+      </ResponsiveModal>
+
+      <ResponsiveModal
+        open={!!inhaberTeam}
+        onOpenChange={(o) => !o && setInhaberTeam(null)}
+        title={t('inhaberEinladen')}
+        description={t('inhaberHint')}
+      >
+        {einladungsLink ? (
+          <div className="space-y-3">
+            <Label htmlFor="betrieb-einladungslink">{t('einladungLink')}</Label>
+            <Input id="betrieb-einladungslink" readOnly value={einladungsLink} onFocus={(e) => e.target.select()} />
+            <Button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(einladungsLink)
+                setLinkKopiert(true)
+              }}
+            >
+              {linkKopiert ? t('linkKopiert') : t('linkKopieren')}
+            </Button>
+          </div>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void inhaberEinladen()
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="betrieb-inhaber-name">{t('inhaberName')}</Label>
+              <Input
+                id="betrieb-inhaber-name"
+                value={inhaberName}
+                maxLength={100}
+                onChange={(e) => setInhaberName(e.target.value)}
+              />
+            </div>
+            <Button type="submit" disabled={busy || !inhaberName.trim()}>
+              {t('einladungErstellen')}
+            </Button>
+          </form>
+        )}
+      </ResponsiveModal>
 
       <ResponsiveModal open={!!umbenennen} onOpenChange={(o) => !o && setUmbenennen(null)} title={t('umbenennen')}>
         <form

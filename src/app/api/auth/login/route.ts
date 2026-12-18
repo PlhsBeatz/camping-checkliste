@@ -74,7 +74,14 @@ export async function POST(request: NextRequest) {
 
     // Aktives Team = zuletzt genutztes, sonst älteste aktive Mitgliedschaft (#405); ohne Mitgliedschaft kein Zugang (#402)
     const mitglied = await getBenutzerMitMitgliedschaft(db, user.id)
-    if (!mitglied?.mitgliedschaft) return apiErrorResponse(403, 'no_membership')
+    if (!mitglied?.mitgliedschaft) {
+      // Betreiber ohne eigenes Team: Sitzung ohne Team, nur für den Betriebsbereich (#410)
+      if (!mitglied?.ist_betreiber) return apiErrorResponse(403, 'no_membership')
+      const token = await createToken({ id: user.id, email: user.email, mandantId: null }, userTokenVersion(user))
+      const response = NextResponse.json({ success: true, ziel: '/betrieb' })
+      response.cookies.set(COOKIE_NAME, token, getAuthCookieOptions())
+      return response
+    }
 
     const token = await createToken(
       { id: user.id, email: user.email, mandantId: mitglied.mitgliedschaft.mandantId },

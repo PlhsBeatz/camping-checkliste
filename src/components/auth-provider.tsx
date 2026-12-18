@@ -96,6 +96,8 @@ interface AuthContextValue {
   canWriteWartung: boolean
   canReadOptimierung: boolean
   canWriteOptimierung: boolean
+  /** Betreiber ohne Mitgliedschaft in einem Team (#410): nur der Betriebsbereich steht offen */
+  betreiberOhneTeam: boolean
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -104,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [fromCache, setFromCache] = useState(false)
+  const [betreiberOhneTeam, setBetreiberOhneTeam] = useState(false)
 
   const queryClient = useQueryClient()
 
@@ -128,7 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const res = await fetch('/api/auth/me')
-      const data = (await res.json()) as { success?: boolean; user?: AuthUser }
+      const data = (await res.json()) as { success?: boolean; user?: AuthUser; code?: string; ist_betreiber?: boolean }
+      setBetreiberOhneTeam(res.status === 403 && data.code === 'no_membership' && data.ist_betreiber === true)
       if (res.ok && data.success && data.user) {
         // Datenbank dieses Nutzers und Teams aktivieren (#405); bei Nutzer- oder Teamwechsel sind die
         // Daten des vorherigen gelöscht – neu laden, damit nichts davon im Speicher (Query-Cache, Zustände) bleibt
@@ -167,6 +171,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await clearAuthUser()
         } catch {
           /* ignore */
+        }
+      } else if (res.status === 403 && data.code === 'no_membership' && data.ist_betreiber) {
+        // Betreiber ohne Team: keine App-Daten, aber der Betriebsbereich (#410)
+        try {
+          await clearAuthUser()
+        } catch {
+          /* ignore */
+        }
+        setUser(null)
+        setFromCache(false)
+        if (!window.location.pathname.startsWith('/betrieb')) {
+          window.location.href = '/betrieb'
+          return
         }
       } else if (res.status === 401) {
         // Server sagt eindeutig „nicht angemeldet“ (User gelöscht oder Sitzung widerrufen):
@@ -276,6 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canWriteWartung,
         canReadOptimierung,
         canWriteOptimierung,
+        betreiberOhneTeam,
       }}
     >
       {children}

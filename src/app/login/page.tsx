@@ -50,13 +50,14 @@ function LoginForm() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: data.email, password: data.password })
     })
-    const json = (await res.json()) as { success?: boolean; error?: string }
+    const json = (await res.json()) as { success?: boolean; error?: string; ziel?: string }
     if (!res.ok || !json.success) {
       setError(json.error ?? 'Login fehlgeschlagen')
       return
     }
     await refetch()
-    router.push(callbackUrl)
+    // Betreiber ohne Team (#410): nur der Betriebsbereich steht offen
+    router.push(json.ziel && !callbackUrl.startsWith(json.ziel) ? json.ziel : callbackUrl)
     router.refresh()
   }
 
