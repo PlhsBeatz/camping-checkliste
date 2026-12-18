@@ -63,6 +63,8 @@ export interface AuthUser {
   permissions: string[]
   must_change_password?: boolean
   is_system_admin?: boolean
+  /** Betreiber der Installation (#410) – zeigt den Betriebsbereich */
+  ist_betreiber?: boolean
   is_admin?: boolean
 }
 

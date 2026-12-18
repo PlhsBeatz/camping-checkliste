@@ -30,7 +30,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
 import { z } from 'zod'
-import { requireAdmin, requireAuth } from '@/lib/api-auth'
+import { requireAdmin, requireAuth, requireBetreiber } from '@/lib/api-auth'
 import { getDB, type CloudflareEnv } from '@/lib/db/client'
 import { logger } from '@/lib/logger'
 import type { UserContext } from '@/lib/permissions'
@@ -183,6 +183,22 @@ export interface WithAuthOptions<
    * Gibt eine Fehlerantwort (403) oder `null` zurück.
    */
   permission?: (userContext: UserContext) => NextResponse | null
+  /**
+   * Betreiber-Route unter `/api/betrieb/**` (#410): nur mit `users.ist_betreiber`, ohne aktives Team.
+   * Der Handler bekommt `betreiber` statt `tenant`/`userContext` – Inhalte eines Teams sind dort tabu.
+   */
+  operator?: boolean
+}
+
+/** Kontext einer Betreiber-Route: Plattformdaten, kein Team (#410) */
+export interface BetriebContext<TBody, TQuery, TParams> {
+  request: NextRequest
+  db: D1Database
+  env: CloudflareEnv
+  betreiber: { userId: string; email: string }
+  body: TBody
+  query: TQuery
+  params: TParams
 }
 
 type Infer<T> = T extends z.ZodType ? z.infer<T> : undefined
@@ -204,17 +220,74 @@ type RouteContext<TParams> = { params: Promise<TParams> }
 
 /**
  * Route-Handler mit Auth, optionaler Rollen- und zod-Prüfung und einheitlicher Fehlerbehandlung.
+ * Mit `operator: true` eine Betreiber-Route (#410) mit `BetriebContext`.
  */
 export function withAuth<
   TParams extends Record<string, string | string[]> = Record<string, never>,
   TBody extends z.ZodType | undefined = undefined,
   TQuery extends z.ZodType | undefined = undefined,
 >(
+  handler: (ctx: BetriebContext<Infer<TBody>, Infer<TQuery>, TParams>) => Promise<Response>,
+  options: Omit<WithAuthOptions<TBody, TQuery>, 'role' | 'permission' | 'operator'> & { operator: true }
+): (request: NextRequest, context: RouteContext<TParams>) => Promise<Response>
+export function withAuth<
+  TParams extends Record<string, string | string[]> = Record<string, never>,
+  TBody extends z.ZodType | undefined = undefined,
+  TQuery extends z.ZodType | undefined = undefined,
+>(
   handler: (ctx: AuthedContext<Infer<TBody>, Infer<TQuery>, TParams>) => Promise<Response>,
+  options: WithAuthOptions<TBody, TQuery> & { operator?: false }
+): (request: NextRequest, context: RouteContext<TParams>) => Promise<Response>
+export function withAuth<
+  TParams extends Record<string, string | string[]> = Record<string, never>,
+  TBody extends z.ZodType | undefined = undefined,
+  TQuery extends z.ZodType | undefined = undefined,
+>(
+  handler: (
+    ctx: AuthedContext<Infer<TBody>, Infer<TQuery>, TParams> & BetriebContext<Infer<TBody>, Infer<TQuery>, TParams>
+  ) => Promise<Response>,
   options: WithAuthOptions<TBody, TQuery>
 ): (request: NextRequest, context: RouteContext<TParams>) => Promise<Response> {
+  /** Body und Query prüfen – gemeinsam für Team- und Betreiber-Routen */
+  const eingaben = async (request: NextRequest): Promise<{ body: unknown; query: unknown } | NextResponse> => {
+    let body: unknown = undefined
+    if (options.schema) {
+      const parsed = await parseJsonBody(request, options.schema)
+      if (parsed instanceof NextResponse) return parsed
+      body = parsed.data
+    }
+    let query: unknown = undefined
+    if (options.query) {
+      const parsed = options.query.safeParse(Object.fromEntries(request.nextUrl.searchParams))
+      if (!parsed.success) return validationError(parsed.error)
+      query = parsed.data
+    }
+    return { body, query }
+  }
+
+  const runBetrieb = async (request: NextRequest, context: RouteContext<TParams>): Promise<Response> => {
+    const auth = await requireBetreiber(request)
+    if (auth instanceof NextResponse) return auth
+    const e = await eingaben(request)
+    if (e instanceof NextResponse) return e
+    const env = process.env as unknown as CloudflareEnv
+    const db = await getDB(env)
+    const params = context?.params ? await context.params : ({} as TParams)
+    // Absichtlich ohne tenant/userContext: Zugriff darauf wäre undefined
+    return handler({
+      request,
+      db,
+      env,
+      betreiber: auth.betreiber,
+      body: e.body as Infer<TBody>,
+      query: e.query as Infer<TQuery>,
+      params,
+    } as AuthedContext<Infer<TBody>, Infer<TQuery>, TParams> & BetriebContext<Infer<TBody>, Infer<TQuery>, TParams>)
+  }
+
   const run = async (request: NextRequest, context: RouteContext<TParams>): Promise<Response> => {
     try {
+      if (options.operator) return await runBetrieb(request, context)
       const auth = await requireAuth(request)
       if (auth instanceof NextResponse) return auth
       const { userContext } = auth
@@ -229,19 +302,9 @@ export function withAuth<
         if (err) return err
       }
 
-      let body: unknown = undefined
-      if (options.schema) {
-        const parsed = await parseJsonBody(request, options.schema)
-        if (parsed instanceof NextResponse) return parsed
-        body = parsed.data
-      }
-
-      let query: unknown = undefined
-      if (options.query) {
-        const parsed = options.query.safeParse(Object.fromEntries(request.nextUrl.searchParams))
-        if (!parsed.success) return validationError(parsed.error)
-        query = parsed.data
-      }
+      const e = await eingaben(request)
+      if (e instanceof NextResponse) return e
+      const { body, query } = e
 
       const env = process.env as unknown as CloudflareEnv
       const db = await getDB(env)
@@ -257,7 +320,7 @@ export function withAuth<
         body: body as Infer<TBody>,
         query: query as Infer<TQuery>,
         params,
-      })
+      } as AuthedContext<Infer<TBody>, Infer<TQuery>, TParams> & BetriebContext<Infer<TBody>, Infer<TQuery>, TParams>)
     } catch (error) {
       if (error instanceof ApiError) {
         return apiErrorResponse(error.status, error.code, error.message, error.fields)

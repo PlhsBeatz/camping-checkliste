@@ -38,6 +38,8 @@ export interface BenutzerMitMitgliedschaft {
   email: string
   token_version?: number | null
   must_change_password?: number | null
+  /** Betreiber der Installation (#410) – unabhängig von jedem Team */
+  ist_betreiber?: boolean
   mitgliedschaft: Mitgliedschaft | null
 }
 
@@ -46,6 +48,7 @@ interface Zeile {
   email: string
   token_version: number | null
   must_change_password: number | null
+  ist_betreiber: number | null
   mm_mandant_id: string | null
   mm_rolle: string | null
   mm_mitreisender_id: string | null
@@ -68,7 +71,7 @@ export async function getBenutzerMitMitgliedschaft(
 ): Promise<BenutzerMitMitgliedschaft | null> {
   const row = await db
     .prepare(
-      `SELECT u.id, u.email, u.token_version, u.must_change_password,
+      `SELECT u.id, u.email, u.token_version, u.must_change_password, u.ist_betreiber,
               mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
               m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
               m.waehrung AS m_waehrung, m.sprache AS m_sprache
@@ -91,6 +94,7 @@ export async function getBenutzerMitMitgliedschaft(
     email: row.email,
     token_version: row.token_version,
     must_change_password: row.must_change_password,
+    ist_betreiber: row.ist_betreiber === 1,
     mitgliedschaft: zeileZuMitgliedschaft(row),
   }
 }

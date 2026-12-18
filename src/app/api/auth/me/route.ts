@@ -25,7 +25,8 @@ export async function GET(request: NextRequest) {
     const mitglied = user.mitgliedschaft
     if (!mitglied) {
       return NextResponse.json(
-        { success: false, user: null, code: 'no_membership' },
+        // Betreiber ohne eigenes Team kann trotzdem in den Betriebsbereich (#410)
+        { success: false, user: null, code: 'no_membership', ist_betreiber: !!user.ist_betreiber },
         { status: 403 }
       )
     }
@@ -65,6 +66,7 @@ export async function GET(request: NextRequest) {
         gruppe_id,
         permissions,
         must_change_password: !!(user as { must_change_password?: number }).must_change_password,
+        ist_betreiber: !!user.ist_betreiber,
         // Alt-Felder für ältere Clients – neue Clients prüfen Fähigkeiten selbst
         is_system_admin: canAccessSystemSettings(akteur),
         is_admin: canManageStammdaten(akteur),

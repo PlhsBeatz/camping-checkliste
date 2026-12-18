@@ -38,6 +38,8 @@ interface PageShellProps {
   containerClassName?: string
   /** Kein container-Wrapper – Content füllt die Spalte selbst */
   bare?: boolean
+  /** Eigene Seitenleiste statt der App-Navigation (Betriebsbereich, #410) */
+  sidebar?: (props: { isOpen: boolean; onClose: () => void }) => ReactNode
 }
 
 /**
@@ -50,6 +52,7 @@ export function PageShell({
   contentClassName,
   containerClassName,
   bare = false,
+  sidebar,
 }: PageShellProps) {
   const [showNav, setShowNav] = useState(false)
   const openNav = useCallback(() => setShowNav(true), [])
@@ -79,7 +82,7 @@ export function PageShell({
       {/* min-h-dvh statt min-h-screen: 100vh ist im Mobile-Browser oft höher als
           der sichtbare Bereich (URL-Leiste) → leichter Geister-Scroll bei wenig Content. */}
       <div className="flex min-h-dvh max-w-full overflow-x-clip">
-        <NavigationSidebar isOpen={showNav} onClose={closeNav} />
+        {sidebar ? sidebar({ isOpen: showNav, onClose: closeNav }) : <NavigationSidebar isOpen={showNav} onClose={closeNav} />}
 
         <div
           className={cn(

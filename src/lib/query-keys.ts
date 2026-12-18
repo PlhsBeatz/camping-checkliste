@@ -92,6 +92,10 @@ export const queryKeys = {
   apiNutzung: {
     list: ['api-nutzung', 'list'] as const,
   },
+  betrieb: {
+    mandanten: ['betrieb', 'mandanten'] as const,
+    protokoll: ['betrieb', 'protokoll'] as const,
+  },
   rastplaetze: {
     all: ['rastplaetze'] as const,
     list: (includeArchived: boolean) => ['rastplaetze', 'list', { includeArchived }] as const,

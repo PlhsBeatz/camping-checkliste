@@ -54,6 +54,32 @@ export async function requireAuth(
 }
 
 /**
+ * Betreiber der Installation (#410): gültige Sitzung und `users.ist_betreiber = 1`. Bewusst ohne
+ * Team-Prüfung – Betreiber-Routen arbeiten nur mit Plattformdaten, nie mit Inhalten eines Teams.
+ */
+export async function requireBetreiber(
+  request: NextRequest
+): Promise<{ session: NonNullable<Awaited<ReturnType<typeof getSession>>>; betreiber: { userId: string; email: string } } | NextResponse> {
+  const session = await getSession(request)
+  if (!session) {
+    return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
+  }
+  const env = process.env as unknown as CloudflareEnv
+  const db = await getDB(env)
+  const user = await db
+    .prepare('SELECT id, email, token_version, ist_betreiber FROM users WHERE id = ?')
+    .bind(session.id)
+    .first<{ id: string; email: string; token_version: number | null; ist_betreiber: number | null }>()
+  if (!user || userTokenVersion(user) !== session.tokenVersion) {
+    return clearAuthCookie(apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet'))
+  }
+  if (user.ist_betreiber !== 1) {
+    return apiErrorResponse(403, 'forbidden', 'Nur für den Betreiber')
+  }
+  return { session, betreiber: { userId: user.id, email: user.email } }
+}
+
+/**
  * Nur JWT-Session prüfen – ohne D1. Kein Sitzungs-Widerruf (token_version) –
  * nur für unkritische, lesende Proxys verwenden.
  * Für häufige, lesende Proxys (Kacheln, Overpass), damit Free-Tier
