@@ -13,6 +13,15 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { BadgeCheck, HardDrive, Lock, LockOpen, MoreVertical, Pencil, Trash2, Undo2, UserPlus } from 'lucide-react'
 import { ApiQueryError, fetchApiData } from '@/lib/api-query'
 import { LOESCHFRIST_TAGE, type BetriebMandant } from '@/lib/betrieb/mandanten'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
@@ -40,6 +49,7 @@ function TeamsInhalt() {
   const [inhaberName, setInhaberName] = useState('')
   const [einladungsLink, setEinladungsLink] = useState<string | null>(null)
   const [linkKopiert, setLinkKopiert] = useState(false)
+  const [bestaetigen, setBestaetigen] = useState<{ art: 'sperren' | 'loeschen'; team: BetriebMandant } | null>(null)
   const [altschluessel, setAltschluessel] = useState<Record<string, number>>({})
 
   const neuLaden = () =>
@@ -119,14 +129,14 @@ function TeamsInhalt() {
       setAltschluessel((a) => ({ ...a, [m.id]: d.altschluessel }))
     })
 
-  const loeschen = (m: BetriebMandant) => {
-    if (typeof window !== 'undefined' && !window.confirm(t('loeschenConfirm', { name: m.name, tage: LOESCHFRIST_TAGE }))) return
-    void ausfuehren(() => fetchApiData(teamUrl(m, 'loeschung'), json('POST')))
-  }
-
-  const sperren = (m: BetriebMandant) => {
-    if (typeof window !== 'undefined' && !window.confirm(t('sperrenConfirm', { name: m.name }))) return
-    void aendern(m.id, { status: 'gesperrt' })
+  const bestaetigt = async () => {
+    if (!bestaetigen) return
+    const { art, team } = bestaetigen
+    const ok =
+      art === 'loeschen'
+        ? await ausfuehren(() => fetchApiData(teamUrl(team, 'loeschung'), json('POST')))
+        : await aendern(team.id, { status: 'gesperrt' })
+    if (ok !== false) setBestaetigen(null)
   }
 
   return (
@@ -170,7 +180,7 @@ function TeamsInhalt() {
       ) : (
         <div className="space-y-3">
           {data.map((m) => (
-            <ListTile key={m.id} className="flex flex-wrap items-center justify-between gap-3">
+            <ListTile key={m.id} className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-medium truncate">{m.name}</p>
                 <p className="text-xs text-muted-foreground">
@@ -208,76 +218,107 @@ function TeamsInhalt() {
                   )}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {m.status === 'aktiv' && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button
-                    size="sm"
-                    variant="outline"
+                    aria-label={t('aktionenFuer', { name: m.name })}
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
                     disabled={busy}
-                    onClick={() => {
-                      setInhaberTeam(m)
-                      setInhaberName('')
-                      setEinladungsLink(null)
-                      setLinkKopiert(false)
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {m.status === 'aktiv' && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setInhaberTeam(m)
+                        setInhaberName('')
+                        setEinladungsLink(null)
+                        setLinkKopiert(false)
+                      }}
+                    >
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      {t('inhaberEinladen')}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setUmbenennen(m)
+                      setNeuerName(m.name)
                     }}
                   >
-                    {t('inhaberEinladen')}
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void speicherErmitteln(m)}>
-                  {t('speicherErmitteln')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    setLizenzTeam(m)
-                    setLizenz({ name: m.lizenz ?? '', bis: m.lizenz_bis ?? '' })
-                  }}
-                >
-                  {t('lizenzBearbeiten')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    setUmbenennen(m)
-                    setNeuerName(m.name)
-                  }}
-                >
-                  {t('umbenennen')}
-                </Button>
-                {m.status === 'aktiv' && (
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => sperren(m)}>
-                    {t('sperren')}
-                  </Button>
-                )}
-                {m.status === 'gesperrt' && (
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void aendern(m.id, { status: 'aktiv' })}>
-                    {t('entsperren')}
-                  </Button>
-                )}
-                {m.status === 'loeschung_angefordert' ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => void ausfuehren(() => fetchApiData(teamUrl(m, 'loeschung'), json('DELETE')))}
+                    <Pencil className="h-4 w-4 mr-2" />
+                    {t('umbenennen')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setLizenzTeam(m)
+                      setLizenz({ name: m.lizenz ?? '', bis: m.lizenz_bis ?? '' })
+                    }}
                   >
-                    {t('loeschungZuruecknehmen')}
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => loeschen(m)}>
-                    {t('loeschen')}
-                  </Button>
-                )}
-              </div>
+                    <BadgeCheck className="h-4 w-4 mr-2" />
+                    {t('lizenzBearbeiten')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void speicherErmitteln(m)}>
+                    <HardDrive className="h-4 w-4 mr-2" />
+                    {t('speicherErmitteln')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {m.status === 'aktiv' && (
+                    <DropdownMenuItem onSelect={() => setBestaetigen({ art: 'sperren', team: m })}>
+                      <Lock className="h-4 w-4 mr-2" />
+                      {t('sperren')}
+                    </DropdownMenuItem>
+                  )}
+                  {m.status === 'gesperrt' && (
+                    <DropdownMenuItem onSelect={() => void aendern(m.id, { status: 'aktiv' })}>
+                      <LockOpen className="h-4 w-4 mr-2" />
+                      {t('entsperren')}
+                    </DropdownMenuItem>
+                  )}
+                  {m.status === 'loeschung_angefordert' ? (
+                    <DropdownMenuItem
+                      onSelect={() => void ausfuehren(() => fetchApiData(teamUrl(m, 'loeschung'), json('DELETE')))}
+                    >
+                      <Undo2 className="h-4 w-4 mr-2" />
+                      {t('loeschungZuruecknehmen')}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      onSelect={() => setBestaetigen({ art: 'loeschen', team: m })}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {t('loeschen')}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </ListTile>
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!bestaetigen}
+        onOpenChange={(o) => !o && setBestaetigen(null)}
+        title={bestaetigen?.art === 'loeschen' ? t('loeschenTitel') : t('sperrenTitel')}
+        description={
+          !bestaetigen
+            ? ''
+            : bestaetigen.art === 'loeschen'
+              ? t('loeschenConfirm', { name: bestaetigen.team.name, tage: LOESCHFRIST_TAGE })
+              : t('sperrenConfirm', { name: bestaetigen.team.name })
+        }
+        confirmLabel={bestaetigen?.art === 'loeschen' ? t('loeschenTitel') : t('sperren')}
+        loadingLabel={tc('saving')}
+        variant="destructive"
+        isLoading={busy}
+        onConfirm={bestaetigt}
+      />
 
       <ResponsiveModal open={!!lizenzTeam} onOpenChange={(o) => !o && setLizenzTeam(null)} title={t('lizenzBearbeiten')}>
         <form

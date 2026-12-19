@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -26,7 +26,6 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 export default function EinladungPage() {
-  const router = useRouter()
   const params = useParams()
   const token = params.token as string
   const t = useTranslations('einladung')
@@ -95,8 +94,9 @@ export default function EinladungPage() {
       setError(json.error ?? 'Registrierung fehlgeschlagen')
       return
     }
-    router.push('/')
-    router.refresh()
+    // Vollständig neu laden: Der Auth-Zustand stammt noch von vor der Anmeldung (kein Nutzer) –
+    // ein clientseitiger Wechsel zeigt sonst die App und schickt dann zur Anmeldung
+    window.location.assign('/')
   }
 
   // Angemeldetes Konto tritt dem Team bei (#405); Neuladen öffnet die App im neuen Team
