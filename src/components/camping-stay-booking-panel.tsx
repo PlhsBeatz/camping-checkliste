@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -40,6 +41,8 @@ type FormProps = {
 
 /** Formular für die Buchungsdaten eines Aufenthalts (PATCH /api/vacations/stays/:id/booking). */
 export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
+  const t = useTranslations('buchung.form')
+  const tc = useTranslations('common')
   const [saving, setSaving] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [form, setForm] = useState<StayBookingFields>({
@@ -128,7 +131,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
               className="text-[11px] text-muted-foreground hover:text-foreground"
               onClick={() => setForm((f) => ({ ...f, [key]: '' }))}
             >
-              Entfernen
+              {tc('remove')}
             </button>
           ) : null}
         </div>
@@ -158,7 +161,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label className="text-xs">Status</Label>
+          <Label className="text-xs">{t('status')}</Label>
           <Select
             value={form.buchungsstatus ?? '_none'}
             onValueChange={(v) =>
@@ -181,18 +184,18 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
             </SelectContent>
           </Select>
         </div>
-        {field('platznummer', 'Platznummer')}
-        {field('buchungsnummer', 'Buchungsnummer')}
+        {field('platznummer', t('platznummer'))}
+        {field('buchungsnummer', t('buchungsnummer'))}
         <div>
-          <Label className="text-xs">Preis gesamt</Label>
+          <Label className="text-xs">{t('preisGesamt')}</Label>
           <CurrencyInput
             value={form.preis_gesamt}
             currency={form.waehrung}
             onChange={(preis_gesamt) => setForm((f) => ({ ...f, preis_gesamt }))}
           />
         </div>
-        {field('checkin_zeit', 'Check-in', { placeholder: 'z. B. ab 14:00' })}
-        {field('checkout_zeit', 'Check-out', { placeholder: 'z. B. bis 11:00' })}
+        {field('checkin_zeit', t('checkin'), { placeholder: t('checkinPlaceholder') })}
+        {field('checkout_zeit', t('checkout'), { placeholder: t('checkoutPlaceholder') })}
       </div>
 
       <div className="border-t border-subtle pt-2">
@@ -204,9 +207,9 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
           className="flex w-full items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm font-medium text-brand-heading hover:text-foreground"
         >
           <span>
-            Weitere Felder
+            {t('weitereFelder')}
             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-              {moreFilled > 0 ? `${moreFilled} ausgefüllt` : 'Zugangscode, Fristen, Notizen …'}
+              {moreFilled > 0 ? t('ausgefuellt', { count: moreFilled }) : t('weitereFelderHinweis')}
             </span>
           </span>
           <ChevronDown
@@ -217,26 +220,26 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
         {moreOpen && (
           <div id={`booking-${stay.id}-more`} className="mt-2 space-y-2">
             <div className="grid grid-cols-2 gap-2">
-              {field('zugangscode', 'Zugangscode')}
-              {field('unterkunftstyp', 'Unterkunftstyp', { placeholder: 'z. B. Stellplatz' })}
+              {field('zugangscode', t('zugangscode'))}
+              {field('unterkunftstyp', t('unterkunftstyp'), { placeholder: t('unterkunftstypPlaceholder') })}
               <div className="col-span-2">
-                {field('kontakt_platz', 'Kontakt Platz', { placeholder: 'Telefon, E-Mail am Platz' })}
+                {field('kontakt_platz', t('kontaktPlatz'), { placeholder: t('kontaktPlatzPlaceholder') })}
               </div>
               <div>
-                <Label className="text-xs">Anzahlung</Label>
+                <Label className="text-xs">{t('anzahlung')}</Label>
                 <CurrencyInput
                   value={form.anzahlung_betrag}
                   currency={form.waehrung}
                   onChange={(anzahlung_betrag) => setForm((f) => ({ ...f, anzahlung_betrag }))}
                 />
               </div>
-              {dateField('restzahlung_faellig_am', 'Restzahlung fällig am')}
-              {dateField('buchungsdatum', 'Gebucht am')}
-              {dateField('stornierungsfrist', 'Stornierungsfrist')}
+              {dateField('restzahlung_faellig_am', t('restzahlungFaellig'))}
+              {dateField('buchungsdatum', t('gebuchtAm'))}
+              {dateField('stornierungsfrist', t('stornierungsfrist'))}
             </div>
             <div>
               <Label className="text-xs" htmlFor={`booking-${stay.id}-notizen_buchung`}>
-                Notizen Buchung
+                {t('notizen')}
               </Label>
               <Textarea
                 id={`booking-${stay.id}-notizen_buchung`}
@@ -252,7 +255,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
       <div className="flex gap-2">
         {onCancel && (
           <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
-            Abbrechen
+            {tc('cancel')}
           </Button>
         )}
         <Button
@@ -262,7 +265,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
           disabled={saving}
           onClick={() => void save()}
         >
-          {saving ? 'Speichern…' : 'Buchung speichern'}
+          {saving ? tc('saving') : t('speichern')}
         </Button>
       </div>
     </div>
@@ -278,6 +281,7 @@ type Props = {
 
 /** Kompakte Buchungs-Box mit aufklappbarem Formular (Urlaub bearbeiten). */
 export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, onSaved }: Props) {
+  const t = useTranslations('buchung.panel')
   const [open, setOpen] = useState(false)
   const { showBottomToast, bottomToast } = useBottomToast()
 
@@ -311,17 +315,20 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground mb-2">
             {stay.platznummer && (
               <span>
-                Platz <strong className="text-foreground">{stay.platznummer}</strong>
+                {t.rich('platz', {
+                  nummer: stay.platznummer,
+                  strong: (chunks) => <strong className="text-foreground">{chunks}</strong>,
+                })}
               </span>
             )}
-            {stay.buchungsnummer && <span>Buchung: {stay.buchungsnummer}</span>}
+            {stay.buchungsnummer && <span>{t('buchungsnummer', { nummer: stay.buchungsnummer })}</span>}
             {stay.buchungsstatus && (
               <span>
                 {BUCHUNGSSTATUS_LABELS[stay.buchungsstatus as Buchungsstatus] ??
                   stay.buchungsstatus}
               </span>
             )}
-            {stay.kontakt_platz && <span>Kontakt: {stay.kontakt_platz}</span>}
+            {stay.kontakt_platz && <span>{t('kontakt', { kontakt: stay.kontakt_platz })}</span>}
           </div>
         )}
 
@@ -352,14 +359,14 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
           {platzplanUrl && (
             <Button type="button" variant="outline" size="sm" className="h-7 text-xs" asChild>
               <a href={platzplanUrl} target="_blank" rel="noopener noreferrer">
-                Platzplan
+                {t('platzplan')}
                 <ExternalLink className="ml-1 h-3 w-3" />
               </a>
             </Button>
           )}
           <Button type="button" variant="outline" size="sm" className="h-7 text-xs" asChild>
             <a href={`/tools/sonnen-ausrichtung?mode=planung&stayId=${encodeURIComponent(stay.id)}`}>
-              Sonnen-Vorschau
+              {t('sonnenVorschau')}
             </a>
           </Button>
           {stay.platznummer && (
@@ -371,7 +378,7 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
               onClick={() => void copyPlatznummer()}
             >
               <Copy className="mr-1 h-3 w-3" />
-              Platznr.
+              {t('platznrKopieren')}
             </Button>
           )}
           {canEdit && (
@@ -382,7 +389,7 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
               className="h-7 text-xs ml-auto"
               onClick={() => setOpen((o) => !o)}
             >
-              Buchung{' '}
+              {t('buchung')}{' '}
               {open ? <ChevronUp className="ml-1 h-3 w-3" /> : <ChevronDown className="ml-1 h-3 w-3" />}
             </Button>
           )}

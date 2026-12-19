@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
@@ -37,6 +38,7 @@ function money(amount: number | null | undefined, currency: string) {
 
 /** Buchungsdaten eines Aufenthalts zum Nachlesen – gruppiert nach „Am Platz“, „Buchung & Kosten“, „Notizen“. */
 export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
+  const t = useTranslations('buchung.details')
   const currency = stay.waehrung ?? 'EUR'
 
   const copyPlatznummer = async () => {
@@ -101,11 +103,11 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
       value: (
         <span className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full bg-brand-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium">
-            +1 Tag länger gebucht
+            {t('extraTag')}
           </span>
           {stay.buchung_end_datum && (
             <span className="text-xs font-normal text-muted-foreground">
-              Gebucht bis {formatCalendarDateDe(stay.buchung_end_datum)}
+              {t('gebuchtBis', { date: formatCalendarDateDe(stay.buchung_end_datum) })}
             </span>
           )}
         </span>
@@ -118,7 +120,7 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
     : []
 
   if (amPlatz.length + buchung.length + notizen.length === 0) {
-    return <p className="text-sm text-muted-foreground">Noch keine Buchungsdaten hinterlegt.</p>
+    return <p className="text-sm text-muted-foreground">{t('keineDaten')}</p>
   }
 
   return (

@@ -2,6 +2,7 @@
 
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 import { formatStayDateRangeDe } from '@/lib/booking-stay-dates'
 
 export type BookingExtraDayDialogProps = {
@@ -21,6 +22,7 @@ export function BookingExtraDayDialog({
   onChooseExtraDay,
   onChooseUpdateStay,
 }: BookingExtraDayDialogProps) {
+  const t = useTranslations('buchung.extraDay')
   return (
     <ResponsiveModal
       open={open}
@@ -32,24 +34,23 @@ export function BookingExtraDayDialog({
       <div className="space-y-4 pb-1">
         <div className="rounded-lg border bg-muted/30 p-3 text-sm space-y-2">
           <p>
-            <span className="text-muted-foreground">Aufenthalt geplant:</span>{' '}
+            <span className="text-muted-foreground">{t('geplant')}</span>{' '}
             <span className="font-medium">{stayRangeLabel}</span>
           </p>
           <p>
-            <span className="text-muted-foreground">Laut Buchung:</span>{' '}
+            <span className="text-muted-foreground">{t('lautBuchung')}</span>{' '}
             <span className="font-medium">{importRangeLabel}</span>
           </p>
         </div>
         <p className="text-sm text-muted-foreground">
-          Anreisetag ist identisch – Abreise in der Buchung ist einen Tag später. Das ist oft
-          Absicht, um am Abreisetag weniger Zeitdruck zu haben.
+          {t('erklaerung')}
         </p>
         <div className="flex flex-col gap-2">
           <Button type="button" onClick={onChooseExtraDay}>
-            Ein Tag länger gebucht (Absicht)
+            {t('laengerGebucht')}
           </Button>
           <Button type="button" variant="outline" onClick={onChooseUpdateStay}>
-            Aufenthaltsdaten anpassen
+            {t('anpassen')}
           </Button>
         </div>
       </div>

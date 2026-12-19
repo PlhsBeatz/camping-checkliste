@@ -1,5 +1,6 @@
 import { BUCHUNGSSTATUS_LABELS, type Buchungsstatus } from '@/lib/booking-types'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 
 const TONE: Record<Buchungsstatus, string> = {
   angefragt: 'bg-brand-orange/15 text-accent-orange',
@@ -19,6 +20,7 @@ export function BookingStatusBadge({
   status: string | null | undefined
   className?: string
 }) {
+  const t = useTranslations('buchung')
   if (!status) {
     return (
       <span
@@ -27,7 +29,7 @@ export function BookingStatusBadge({
           className
         )}
       >
-        Keine Buchung
+        {t('keineBuchung')}
       </span>
     )
   }

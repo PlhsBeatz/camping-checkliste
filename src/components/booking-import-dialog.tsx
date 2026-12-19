@@ -221,6 +221,8 @@ export function BookingImportDialog({
   pendingCount = 0,
   onConfirmed,
 }: BookingImportDialogProps) {
+  const t = useTranslations('buchung.import')
+  const tc = useTranslations('common')
   const [pendingList, setPendingList] = useState<BookingImportPending[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [parsed, setParsed] = useState<ParsedBookingFields | null>(null)
@@ -758,11 +760,11 @@ export function BookingImportDialog({
             <CollapsibleContent>
               <div className="space-y-3 border-t border-border/60 px-4 py-4 bg-card/80">
                 <div>
-                  <Label>Betreff (optional)</Label>
+                  <Label>{t('betreff')}</Label>
                   <Input value={pasteBetreff} onChange={(e) => setPasteBetreff(e.target.value)} />
                 </div>
                 <div>
-                  <Label>E-Mail-Text</Label>
+                  <Label>{t('emailText')}</Label>
                   <Textarea
                     className="min-h-[100px] font-mono text-xs"
                     value={pasteInhalt}
@@ -777,7 +779,7 @@ export function BookingImportDialog({
                     disabled={loading || aiAnalyzing}
                     onClick={() => void analyzePaste()}
                   >
-                    Analysieren
+                    {t('analysieren')}
                   </Button>
                   <Button
                     type="button"
@@ -788,12 +790,12 @@ export function BookingImportDialog({
                     {aiAnalyzing ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                        KI analysiert…
+                        {t('kiAnalysiert')}
                       </>
                     ) : (
                       <>
                         <Sparkles className="h-4 w-4 mr-1" />
-                        Mit KI analysieren
+                        {t('mitKiAnalysieren')}
                       </>
                     )}
                   </Button>
@@ -802,7 +804,7 @@ export function BookingImportDialog({
                     disabled={loading || aiAnalyzing}
                     onClick={() => void createFromPaste()}
                   >
-                    Import anlegen
+                    {t('importAnlegen')}
                   </Button>
                 </div>
               </div>
@@ -827,7 +829,7 @@ export function BookingImportDialog({
                     <span className="block text-xs text-muted-foreground truncate">{p.absender}</span>
                   </button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => void dismiss(p.id)}>
-                    Verwerfen
+                    {t('verwerfen')}
                   </Button>
                 </li>
               ))}
@@ -838,7 +840,7 @@ export function BookingImportDialog({
         {(selectedId || parsed) && (
           <section className="rounded-xl border bg-card p-4 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="font-medium">Review</h2>
+              <h2 className="font-medium">{t('review')}</h2>
               <Button
                 type="button"
                 variant="secondary"
@@ -849,12 +851,12 @@ export function BookingImportDialog({
                 {aiAnalyzing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                    KI analysiert…
+                    {t('kiAnalysiert')}
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 mr-1" />
-                    Mit KI analysieren
+                    {t('mitKiAnalysieren')}
                   </>
                 )}
               </Button>
@@ -865,21 +867,21 @@ export function BookingImportDialog({
               <>
                 {aiMeta && (
                   <p className="text-xs text-muted-foreground rounded-md bg-muted/50 px-2 py-1.5">
-                    KI ({aiMeta.model}):{' '}
+                    {t('kiMeta', { model: aiMeta.model })}{' '}
                     {aiMeta.pdfs_used.length > 0
-                      ? `${aiMeta.pdfs_used.length} PDF(s): ${aiMeta.pdfs_used.join(', ')}`
-                      : 'keine PDFs ausgewertet'}
+                      ? t('pdfsUsed', { count: aiMeta.pdfs_used.length, files: aiMeta.pdfs_used.join(', ') })
+                      : t('keinePdfs')}
                     {aiMeta.pdfs_skipped.length > 0 &&
-                      ` · übersprungen: ${aiMeta.pdfs_skipped.map((s) => `${s.filename} (${s.reason})`).join('; ')}`}
+                      ` · ${t('pdfsSkipped', { files: aiMeta.pdfs_skipped.map((s) => `${s.filename} (${s.reason})`).join('; ') })}`}
                   </p>
                 )}
                 {suggestion && (
                   <p className="text-xs text-muted-foreground">
-                    Vorschlag: {suggestion.urlaub_titel} ({suggestion.confidence})
+                    {t('vorschlag', { titel: suggestion.urlaub_titel, confidence: suggestion.confidence })}
                   </p>
                 )}
                 <div>
-                  <Label>Urlaub</Label>
+                  <Label>{t('urlaub')}</Label>
                   <Select value={urlaubId} onValueChange={setUrlaubId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Urlaub wählen" />
@@ -894,13 +896,13 @@ export function BookingImportDialog({
                   </Select>
                 </div>
                 <div>
-                  <Label>Aufenthalt</Label>
+                  <Label>{t('aufenthalt')}</Label>
                   <Select value={stayId} onValueChange={handleStayChange}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="_new">Neuer Aufenthalt</SelectItem>
+                      <SelectItem value="_new">{t('neuerAufenthalt')}</SelectItem>
                       {stays.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
                           {s.campingplatz.name} ({s.start_datum ?? '—'})
@@ -911,7 +913,7 @@ export function BookingImportDialog({
                 </div>
                 {stayId === '_new' && (
                   <div>
-                    <Label>Campingplatz</Label>
+                    <Label>{t('campingplatz')}</Label>
                     <Select value={campingplatzId} onValueChange={setCampingplatzId}>
                       <SelectTrigger>
                         <SelectValue placeholder="Platz wählen" />
@@ -919,7 +921,7 @@ export function BookingImportDialog({
                       <SelectContent>
                         {campingplatzOptions.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
-                            {c.name}, {c.ort}
+                            {`${c.name}, ${c.ort}`}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -928,7 +930,7 @@ export function BookingImportDialog({
                 )}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 min-h-5">
-                    <Label>Zeitraum</Label>
+                    <Label>{t('zeitraum')}</Label>
                     {dateRangeChanged && selectedStay && (
                       <PreviousValuePopover
                         previousValue={`${selectedStay.start_datum ?? '—'} – ${selectedStay.end_datum ?? '—'}`}
@@ -950,26 +952,28 @@ export function BookingImportDialog({
                   />
                   {extraDayCase && dateRangeResolution === 'extra_day' && (
                     <p className="text-xs text-muted-foreground rounded-md bg-muted/50 px-2 py-1.5">
-                      Buchung endet einen Tag später ({extraDayLabels.importRangeLabel}) – Absicht.
-                      Aufenthalt bleibt {extraDayLabels.stayRangeLabel}.{' '}
+                      {t('extraDayHinweis', {
+                        importRange: extraDayLabels.importRangeLabel,
+                        stayRange: extraDayLabels.stayRangeLabel,
+                      })}{' '}
                       <button
                         type="button"
                         className="text-brand-heading underline underline-offset-2"
                         onClick={() => setExtraDayPromptOpen(true)}
                       >
-                        Erneut wählen
+                        {t('erneutWaehlen')}
                       </button>
                     </p>
                   )}
                   {extraDayCase && !dateRangeResolution && (
                     <p className="text-xs text-amber-800 dark:text-amber-200 rounded-md bg-amber-50/80 dark:bg-amber-950/30 px-2 py-1.5">
-                      Abweichung beim Abreisetag – bitte vor dem Speichern klären.
+                      {t('abweichungKlaeren')}
                     </p>
                   )}
                 </div>
                 {onlyEmailLink && (
                   <p className="text-xs text-muted-foreground">
-                    Keine Buchungsfelder ändern sich – diese E-Mail wird nur verknüpft.
+                    {t('nurVerknuepfen')}
                   </p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -1251,10 +1255,10 @@ export function BookingImportDialog({
                 {selectedId && (
                   <div className="flex gap-2">
                     <Button type="button" disabled={saving} onClick={() => void confirm()}>
-                      {saving ? 'Speichern…' : 'Speichern'}
+                      {saving ? tc('saving') : tc('save')}
                     </Button>
                     <Button type="button" variant="outline" onClick={() => void dismiss(selectedId)}>
-                      Verwerfen
+                      {t('verwerfen')}
                     </Button>
                   </div>
                 )}
