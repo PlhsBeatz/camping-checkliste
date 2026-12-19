@@ -253,6 +253,15 @@
       "title": "Platzplan",
       "open": "Platzplan öffnen",
       "none": "Noch kein Platzplan hinterlegt."
+    },
+    "ortssuche": {
+      "nichtVerfuegbar": "Google-Ortssuche nicht verfügbar",
+      "skriptFehler": "(Maps-Skript konnte nicht geladen werden – Seite neu laden oder API-Key prüfen).",
+      "apiKeyFehlt": "({variable} fehlt in .dev.vars).",
+      "ok": "OK",
+      "sucht": "Sucht…",
+      "ausgeweitet": "Suche auf alle Orte ausgeweitet",
+      "linkTipp": "Tipp: In Google Maps den Ort öffnen, auf „Teilen“ klicken und den Link hier einfügen."
     }
   },
   "validation": {
@@ -387,6 +396,28 @@
       "keineWeiteren": "Keine weiteren Mitreisenden vorhanden.",
       "keineAngelegt": "Noch keine Mitreisenden angelegt",
       "standardHinweis": "💡 Standard-Mitreisende sind automatisch ausgewählt"
+    },
+    "liste": {
+      "naechsteUrlaube": "Nächste Urlaube",
+      "urlaubsarchiv": "Urlaubsarchiv",
+      "buchungImportieren": "Buchung importieren",
+      "filterHinweis": "Urlaube mit <strong>{name}</strong>",
+      "diesemCampingplatz": "diesem Campingplatz",
+      "alleUrlaube": "Alle Urlaube",
+      "zuordnungenLaden": "Campingzuordnungen werden geladen…",
+      "reisebeginn": "🚗 Reisebeginn: {date}",
+      "zeitraum": "📅 {range}",
+      "keineCampingplaetzeKurz": "⛺ Noch keine Campingplätze zugeordnet",
+      "packlisteOeffnen": "Packliste öffnen",
+      "campingplaetze": "Campingplätze",
+      "keineCampingplaetze": "Noch keine Campingplätze zugeordnet."
+    },
+    "detail": {
+      "buchungImportieren": "Buchung importieren",
+      "reiseplan": "Reiseplan",
+      "keineCampingplaetze": "Noch keine Campingplätze zugeordnet.",
+      "bearbeitenHinweis": "Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.",
+      "station": "Station {index} von {total}"
     }
   },
   "optimierungen": {

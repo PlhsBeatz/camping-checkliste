@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Suspense, useState, useEffect, useRef, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { Vacation, Campingplatz } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import {
@@ -67,6 +68,8 @@ import { useBookingImportBadge } from '@/components/booking-import-badge-provide
 import { dateFnsLocale } from '@/lib/i18n/format'
 
 function UrlaubePageContent() {
+  const t = useTranslations('urlaube.liste')
+  const tc = useTranslations('common')
   const { canAccessConfig, user } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -452,7 +455,7 @@ function UrlaubePageContent() {
                   onSelect={() => setVacationsViewMode('aktuell')}
                 >
                   <CalendarIcon className="h-4 w-4 shrink-0" />
-                  Nächste Urlaube
+                  {t('naechsteUrlaube')}
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem
@@ -460,7 +463,7 @@ function UrlaubePageContent() {
                   onSelect={() => setVacationsViewMode('archiv')}
                 >
                   <Archive className="h-4 w-4 shrink-0" />
-                  Urlaubsarchiv
+                  {t('urlaubsarchiv')}
                 </DropdownMenuItem>
               )}
               {canAccessConfig && (
@@ -471,7 +474,7 @@ function UrlaubePageContent() {
                     onSelect={() => setBookingImportOpen(true)}
                   >
                     <MailPlus className="h-4 w-4 shrink-0" />
-                    Buchung importieren
+                    {t('buchungImportieren')}
                     {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
                   </DropdownMenuItem>
                 </>
@@ -519,10 +522,10 @@ function UrlaubePageContent() {
             {filterCampingplatzId && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
                 <span className="min-w-0 text-muted-foreground">
-                  Urlaube mit{' '}
-                  <span className="font-medium text-foreground">
-                    {filterCampingplatzName ?? 'diesem Campingplatz'}
-                  </span>
+                  {t.rich('filterHinweis', {
+                    name: filterCampingplatzName ?? t('diesemCampingplatz'),
+                    strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+                  })}
                 </span>
                 <Button
                   type="button"
@@ -531,7 +534,7 @@ function UrlaubePageContent() {
                   className="shrink-0 bg-card"
                   onClick={() => router.replace('/urlaube')}
                 >
-                  Alle Urlaube
+                  {t('alleUrlaube')}
                 </Button>
               </div>
             )}
@@ -539,7 +542,7 @@ function UrlaubePageContent() {
             {filterCampingplatzId && !campingAssignmentsReady ? (
               <Card>
                 <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                  Campingzuordnungen werden geladen…
+                  {t('zuordnungenLaden')}
                 </CardContent>
               </Card>
             ) : displayedVacations.length === 0 ? (
@@ -595,18 +598,21 @@ function UrlaubePageContent() {
                           <div className="space-y-1 mt-2">
                             {vacation.abfahrtdatum && (
                               <p>
-                                🚗 Reisebeginn:{' '}
-                                {format(new Date(vacation.abfahrtdatum), 'd. LLLL yyyy', {
-                                  locale: dateFnsLocale(),
+                                {t('reisebeginn', {
+                                  date: format(new Date(vacation.abfahrtdatum), 'd. LLLL yyyy', {
+                                    locale: dateFnsLocale(),
+                                  }),
                                 })}
                               </p>
                             )}
                             <p>
-                              📅 {formatVacationDateRange(vacation.startdatum, vacation.enddatum)}
+                              {t('zeitraum', {
+                                range: formatVacationDateRange(vacation.startdatum, vacation.enddatum),
+                              })}
                             </p>
                             {places.length === 0 && (
                               <p className="text-sm">
-                                ⛺ Noch keine Campingplätze zugeordnet
+                                {t('keineCampingplaetzeKurz')}
                               </p>
                             )}
                           </div>
@@ -633,7 +639,7 @@ function UrlaubePageContent() {
                             }}
                           >
                             <Pencil className="h-4 w-4 mr-2" />
-                            Bearbeiten
+                            {tc('edit')}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onSelect={() => {
@@ -644,7 +650,7 @@ function UrlaubePageContent() {
                             className="text-destructive focus:text-destructive"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
-                            Löschen
+                            {tc('delete')}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -660,16 +666,16 @@ function UrlaubePageContent() {
                         handleSelectVacation(vacation.id)
                       }}
                     >
-                      Packliste öffnen
+                      {t('packlisteOeffnen')}
                     </Button>
                     <div className="mt-3 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Campingplätze</span>
+                        <span className="text-sm font-medium">{t('campingplaetze')}</span>
                       </div>
                       <div className="space-y-1">
                         {places.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
-                            Noch keine Campingplätze zugeordnet.
+                            {t('keineCampingplaetze')}
                           </p>
                         ) : (
                           places.map((cp) => {
@@ -707,7 +713,7 @@ function UrlaubePageContent() {
                                       </span>
                                     </div>
                                     <div className="text-xs text-gray-600">
-                                      {cp.ort}, {cp.land}
+                                      {`${cp.ort}, ${cp.land}`}
                                       {cp.bundesland && ` (${cp.bundesland})`}
                                     </div>
                                     {r && (
@@ -763,15 +769,18 @@ function UrlaubePageGate() {
   return <UrlaubePageContent key={campingFilter} />
 }
 
+function UrlaubeLoadingFallback() {
+  const tc = useTranslations('common')
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+      {tc('loading')}
+    </div>
+  )
+}
+
 export default function UrlaubePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-          Laden…
-        </div>
-      }
-    >
+    <Suspense fallback={<UrlaubeLoadingFallback />}>
       <UrlaubePageGate />
     </Suspense>
   )
