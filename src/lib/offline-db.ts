@@ -615,6 +615,34 @@ export const offlineDb: OfflineDB = new Proxy({} as OfflineDB, {
   },
 })
 
+/** Längste Wartezeit auf IndexedDB-Schritte beim Team-/Nutzerwechsel, die ein anderer Tab blockieren kann */
+const DB_FRIST_MS = 2_000
+
+/** Ergebnis von `promise`, nach `ms` aber `ersatz` – das Promise läuft dann im Hintergrund weiter */
+export async function mitFrist<T>(promise: Promise<T>, ms: number, ersatz: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const frist = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(ersatz), ms)
+  })
+  try {
+    return await Promise.race([promise, frist])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Offline-Datenbank löschen, ohne daran hängen zu bleiben: Hält ein anderer Tab sie offen (Android-Chrome
+ * friert Hintergrund-Tabs ein, die geben ihre Verbindung nicht frei), bleibt `Dexie.delete` blockiert, bis
+ * der Tab geschlossen wird. Dann läuft das Löschen im Hintergrund weiter, die App wartet nicht darauf.
+ */
+async function loescheOfflineDbHoechstens(name: string): Promise<void> {
+  const loeschen = Dexie.delete(name).catch((err: unknown) => {
+    console.warn(`Offline-Datenbank ${name} konnte nicht gelöscht werden:`, err)
+  })
+  await mitFrist(loeschen, DB_FRIST_MS, undefined)
+}
+
 /** Laufzeit-Caches des Service Workers leeren (HTML/RSC/Bilder); Precache bleibt für offline */
 export async function clearServiceWorkerRuntimeCaches(): Promise<void> {
   if (typeof caches === 'undefined') return
@@ -713,19 +741,20 @@ export async function activateOfflineUser(
       alt.close()
       ziel.close()
     }
-    await Dexie.delete(besitzerDbName(vorher))
+    await loescheOfflineDbHoechstens(besitzerDbName(vorher))
     return 'aktiviert'
   }
 
   await closeCurrentOfflineDb()
   const altName = besitzerDbName(vorher)
   const behalten =
-    plan === 'teamwechsel' && !opts.ungesendetVerwerfen && (await outboxAnzahl(altName).catch(() => 1)) > 0
-  if (!behalten) await Dexie.delete(altName)
+    plan === 'teamwechsel' && !opts.ungesendetVerwerfen && (await mitFrist(outboxAnzahl(altName).catch(() => 1), DB_FRIST_MS, 1)) > 0
+  // Erst umschalten, dann aufräumen: Ein blockiertes Löschen (alter Tab offen) darf den Wechsel nicht
+  // aufhalten – sonst tragen alle Anfragen weiter das alte Team (409) und die Seiten laden endlos
+  writeActiveOffline(neu)
+  if (!behalten) await loescheOfflineDbHoechstens(altName)
   if (plan !== 'erstmals') await clearServiceWorkerRuntimeCaches()
 
-
-  writeActiveOffline(neu)
   const db = currentOfflineDb()
   if (plan === 'erstmals') await migrateLegacyOfflineDb(userId, db)
   return plan === 'erstmals' ? 'aktiviert' : 'gewechselt'
@@ -735,7 +764,7 @@ export async function activateOfflineUser(
 export async function resetOfflineDataForLogout(): Promise<void> {
   const name = (await closeCurrentOfflineDb()) ?? besitzerDbName(readActiveOffline())
   writeActiveOffline(null)
-  await Dexie.delete(name)
+  await loescheOfflineDbHoechstens(name)
   await clearServiceWorkerRuntimeCaches()
 }
 

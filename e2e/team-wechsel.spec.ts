@@ -30,7 +30,7 @@ test('Teamwechsel: zweites Team auswählen und zurück', async ({ page }) => {
   await gotoHydrated(page, '/urlaube')
   await expect(page.getByRole('button', { name: /^Team: / })).toHaveCount(0)
 
-  sql(`INSERT INTO mandanten (id, name) VALUES ('${TEAM_B}', 'Zweites Team');
+  sql(`INSERT INTO mandanten (id, name, onboarding_erledigt_am) VALUES ('${TEAM_B}', 'Zweites Team', datetime('now'));
        INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle)
          SELECT id, '${TEAM_B}', 'admin' FROM users WHERE email = '${ADMIN.email}'`)
 

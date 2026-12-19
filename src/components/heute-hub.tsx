@@ -35,7 +35,7 @@ import { formatCalendarDateDe } from '@/lib/booking-stay-dates'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
-import { getCachedAttentionFeed, cacheAttentionFeed } from '@/lib/offline-db'
+import { getCachedAttentionFeed, cacheAttentionFeed, mitFrist } from '@/lib/offline-db'
 import { notifyAttentionChanged } from '@/lib/attention-events'
 import { notifySmartSuggestionsChanged } from '@/lib/smart-suggestions-events'
 import { HeuteTravelNav } from '@/components/heute-travel-nav'
@@ -202,6 +202,9 @@ function SnoozedCountToggle({
   )
 }
 
+/** Längste Wartezeit auf Offline-Daten (Position, Feed-Kopie), bevor der Feed ohne sie weitermacht */
+const OFFLINE_FRIST_MS = 1_500
+
 function HeuteHubContent() {
   const router = useRouter()
   const t = useTranslations('heute')
@@ -265,7 +268,9 @@ function HeuteHubContent() {
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      const cached = await getCachedAttentionPosition()
+      // Höchstens kurz auf die gespeicherte Position warten: Hängt IndexedDB (z. B. während eines
+      // Teamwechsels, alter Tab hält die Datenbank), lädt der Feed sonst nie
+      const cached = await mitFrist(getCachedAttentionPosition(), OFFLINE_FRIST_MS, null)
       if (cancelled) return
       if (cached) positionRef.current = cached
       setPositionReady(true)
@@ -830,13 +835,14 @@ async function loadAttentionFeed(position: GeoPoint | null): Promise<AttentionFe
     })
     const json = (await res.json()) as ApiResponse<AttentionFeed>
     if (json.success && json.data) {
-      await cacheAttentionFeed(json.data)
+      // Offline-Kopie nicht abwarten – eine blockierte IndexedDB darf die Anzeige nicht aufhalten
+      void cacheAttentionFeed(json.data).catch(() => {})
       notifyAttentionChanged(json.data.badgeCount)
       return json.data
     }
     throw new Error(json.error || 'Laden fehlgeschlagen')
   } catch (e) {
-    const cached = await getCachedAttentionFeed()
+    const cached = await mitFrist(getCachedAttentionFeed().catch(() => null), OFFLINE_FRIST_MS, null)
     if (cached) {
       notifyAttentionChanged(cached.badgeCount)
       return cached

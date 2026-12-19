@@ -27,7 +27,7 @@ test('Team ohne Haushalt: keine Vorauswahl, Haushalt erstellen, dann Person anle
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
 
-  sql(`INSERT INTO mandanten (id, name) VALUES ('${TEAM}', 'Leeres Team');
+  sql(`INSERT INTO mandanten (id, name, onboarding_erledigt_am) VALUES ('${TEAM}', 'Leeres Team', datetime('now'));
        INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle)
          SELECT id, '${TEAM}', 'owner' FROM users WHERE email = '${ADMIN.email}'`)
   const wechsel = await page.request.post('/api/auth/team-wechseln', { data: { mandantId: TEAM } })

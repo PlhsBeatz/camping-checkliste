@@ -28,6 +28,8 @@ export interface MandantKontext {
   zuletztAktiv?: string | null
   /** Eingeschaltete, nicht gesperrte Module (#255) – ohne Prüfung der Plattform-Schlüssel */
   module?: Modul[]
+  /** Starter-Ausrüstung noch nicht angeboten bzw. weder übernommen noch übersprungen (#256) */
+  onboardingOffen?: boolean
 }
 
 export interface Mitgliedschaft {
@@ -64,6 +66,7 @@ interface Zeile {
   m_sprache: string | null
   m_zuletzt_aktiv?: string | null
   m_module?: string | null
+  m_onboarding_erledigt_am?: string | null
 }
 
 /**
@@ -82,6 +85,7 @@ export async function getBenutzerMitMitgliedschaft(
               mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
               m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
               m.waehrung AS m_waehrung, m.sprache AS m_sprache, m.zuletzt_aktiv AS m_zuletzt_aktiv,
+              m.onboarding_erledigt_am AS m_onboarding_erledigt_am,
               (SELECT group_concat(mo.modul) FROM mandant_module mo
                 WHERE mo.mandant_id = mm.mandant_id AND mo.aktiv = 1 AND mo.gesperrt = 0) AS m_module
        FROM users u
@@ -124,6 +128,7 @@ function zeileZuMitgliedschaft(row: Zeile): Mitgliedschaft | null {
       sprache: row.m_sprache ?? 'de',
       zuletztAktiv: row.m_zuletzt_aktiv ?? null,
       module: (row.m_module ?? '').split(',').filter(istModul),
+      onboardingOffen: row.m_onboarding_erledigt_am === null,
     },
   }
 }

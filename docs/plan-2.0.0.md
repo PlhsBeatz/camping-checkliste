@@ -374,7 +374,7 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 19. Buchungsimport-Adresse und Integrations-Tokens je Mandant
 20. Betriebsbereich `/betrieb` inkl. Cloudflare Access und Protokoll
 21. **#255** Module je Mandant + Kontingente ✓
-22. **#256** Onboarding: Katalog mit Detailgrad, ohne Stöbern (§12.1)
+22. **#256** Onboarding: Katalog mit Detailgrad, ohne Stöbern (§12.1) ✓
 23. Restliche Texte nach `messages/de.json`, ESLint-Regel auf `error`; Server-Texte über Übersetzungen
 24. Isolations-E2E-Suite (zwei Mandanten + Gast)
 25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250)
@@ -404,6 +404,13 @@ Zentraler, vom Betreiber gepflegter **Katalog von Gegenstandsarten** (keine Prod
 „Abspannmaterial“ → „FixClip-Klammern“, „Haken für Dachstange“, „Haken für Wigo-Welle“. Beim Onboarding wählt man
 Reiseart und **Detailgrad** (grob / mittel / fein). Importiert wird eine **Kopie** in den Mandanten, mit Verweis
 `katalog_artikel_id`. Der Mandant bleibt Eigentümer und kann frei ändern.
+
+**Umgesetzt (#256):** Katalog als `src/lib/katalog/starter-katalog.json` (Hauptkategorie → Kategorie → Gegenstandsart,
+Kinder verfeinern einen Sammelposten; je Eintrag Reisearten, Detailgrad, Mitreisende, Mengenregel). Noch keine
+Katalog-Tabelle – die IDs im JSON sind stabil und landen als `katalog_artikel_id` (bzw. `katalog_id` an Kategorien)
+in der Kopie; eine Tabelle folgt mit dem Stöbern (§12.5). Import in einem Batch über `json_each`, wiederholbar ohne
+Doppel, gleichnamige Kategorien werden mitgenutzt. Angebot einmal je Team (`mandanten.onboarding_erledigt_am`) beim
+ersten Start für Inhaber/Admins, überspringbar; Bestandsteams gelten als erledigt.
 
 Der Verweis ist die Grundlage für alle weiteren Ideen: Statistiken und Vorschläge lassen sich darüber anonym bilden,
 ohne Freitexte fremder Mandanten zu lesen. Weitere sinnvolle zentrale Vorlagen: Wartungsvorlagen (Gasprüfung, TÜV),

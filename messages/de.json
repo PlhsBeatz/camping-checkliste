@@ -3119,5 +3119,33 @@
       "ki_recherche": "Kategorievorschläge, Platzplan- und Wohnwagen-Recherche (KI)",
       "google_dienste": "Platzdaten, Fotos und Fahrzeiten aus Google"
     }
+  },
+  "onboarding": {
+    "titel": "Willkommen – womit seid ihr unterwegs?",
+    "beschreibung": "Wir legen euch eine Starter-Ausrüstung an, damit ihr nicht bei null beginnt.",
+    "reiseartFrage": "Reiseart",
+    "reiseart": {
+      "wohnwagen": "Wohnwagen",
+      "wohnmobil": "Wohnmobil",
+      "zelt": "Zelt"
+    },
+    "detailgradFrage": "Wie ausführlich?",
+    "detailgrad": {
+      "grob": "Grob",
+      "mittel": "Mittel",
+      "fein": "Fein"
+    },
+    "detailgradHinweis": {
+      "grob": "Das Wichtigste in groben Sammelposten, z. B. „Geschirr“ oder „Abspannmaterial“.",
+      "mittel": "Gängige Ausrüstung, Sammelposten in einzelne Gegenstände aufgeteilt.",
+      "fein": "Ausführlich bis ins Detail, z. B. FixClip-Klammern oder Gasadapter fürs Ausland."
+    },
+    "anzahl": "{anzahl, plural, one {# Gegenstand} other {# Gegenstände}}",
+    "kopieHinweis": "Ihr bekommt eine eigene Kopie samt Kategorien und könnt alles frei ändern, ergänzen oder löschen.",
+    "uebernehmen": "Ausrüstung übernehmen",
+    "wirdUebernommen": "Wird übernommen…",
+    "ueberspringen": "Ohne Vorlage starten",
+    "erfolg": "{anzahl} Gegenstände übernommen",
+    "fehler": "Die Starter-Ausrüstung konnte nicht übernommen werden."
   }
 }
