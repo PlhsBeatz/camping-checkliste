@@ -241,6 +241,47 @@
     "dialogTitle": "Weiterleitung per E-Mail",
     "dialogHint": "Die Import-Adresse deines Teams findest du unter Einstellungen → Integrationen. Dorthin weitergeleitete Buchungsbestätigungen erscheinen hier."
   },
+  "urlaube": {
+    "form": {
+      "titel": "Titel *",
+      "reisedatum": "Reisedatum *",
+      "startEndWaehlen": "Start- und Enddatum wählen",
+      "reisedatumWaehlen": "Reisedatum wählen",
+      "ok": "OK",
+      "reisezeitraumAuto": "Reisezeitraum (automatisch aus den Campingplatz-Dauern)",
+      "reisebeginn": "Reisebeginn (optional)",
+      "aendern": "Ändern",
+      "reisebeginnWaehlen": "Reisebeginn wählen",
+      "campingplaetzeDauer": "Campingplätze & Dauer",
+      "keineCampingplaetze": "Noch keine Campingplätze ausgewählt.",
+      "campingplatzHinzufuegen": "Campingplatz hinzufügen…",
+      "campingplatzAuswaehlen": "Campingplatz auswählen",
+      "keineGefunden": "Keine Campingplätze gefunden.",
+      "neuerCampingplatz": "Neuen Campingplatz anlegen",
+      "dauerausstattung": "Packliste: Dauerausstattung",
+      "ohneDauerausstattung": "Ohne Dauerausstattung",
+      "mitDauerausstattung": "Mit Dauerausstattung"
+    },
+    "transport": {
+      "titel": "Transportmittel",
+      "keineVorhanden": "Keine Transportmittel vorhanden. Bitte unter Konfiguration anlegen.",
+      "keineFuerHaushalte": "Keine Transportmittel für die geplanten Haushalte. Andere Haushalte auswählen oder Fahrzeuge zuordnen.",
+      "nurHaushalte": "Nur Fahrzeuge der geplanten Haushalte.",
+      "gruppeZug": "Zugfahrzeug / Wohnmobil",
+      "gruppeGezogen": "Wohnwagen / Anhänger",
+      "gruppeAnbau": "Aufbauten",
+      "werSitztWo": "Wer sitzt wo?",
+      "automatisch": "Automatisch",
+      "standardauswahl": "Standardauswahl übernehmen"
+    },
+    "mitreisende": {
+      "titel": "Mitreisende",
+      "weitereAuswaehlen": "Weitere auswählen",
+      "keineWeiteren": "Keine weiteren Mitreisenden vorhanden.",
+      "keineAngelegt": "Noch keine Mitreisenden angelegt",
+      "standardHinweis": "💡 Standard-Mitreisende sind automatisch ausgewählt"
+    }
+  },
   "optimierungen": {
     "title": "Optimierungen",
     "subtitle": "Ideen und geplante Anpassungen",

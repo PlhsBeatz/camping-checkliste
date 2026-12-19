@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { differenceInCalendarDays, format } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
 import { Calendar as CalendarIcon } from 'lucide-react'
@@ -46,6 +47,7 @@ export function StayDateRangePicker({
   buttonClassName,
   size = 'sm',
 }: StayDateRangePickerProps) {
+  const t = useTranslations('urlaube.form')
   const isSmallViewport = useIsSmallViewport()
   const [open, setOpen] = useState(false)
   const [draftRange, setDraftRange] = useState<DateRange | undefined>(undefined)
@@ -108,7 +110,7 @@ export function StayDateRangePicker({
       disabled={!draftRange?.from}
       onClick={confirmRange}
     >
-      OK
+      {t('ok')}
     </Button>
   )
 
