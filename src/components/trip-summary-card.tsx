@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { ListChecks, Map as MapIcon } from 'lucide-react'
@@ -45,6 +46,7 @@ export function TripSummaryCard({
   onToggleMap,
   mapAvailable,
 }: Props) {
+  const t = useTranslations('reiseplan.kopf')
   const [mitOpen, setMitOpen] = useState(false)
   const countdown = getVacationCountdown(vacation)
   const groups = useMemo(() => groupAllMitreisendeByGruppe(mitreisende), [mitreisende])
@@ -135,7 +137,7 @@ export function TripSummaryCard({
           className="flex flex-1 items-center justify-center gap-2 px-3 py-2.5 text-brand-heading transition-colors hover:bg-muted"
         >
           <ListChecks className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="text-sm font-semibold">Packliste</span>
+          <span className="text-sm font-semibold">{t('packliste')}</span>
         </button>
         {mapAvailable && (
           <button
