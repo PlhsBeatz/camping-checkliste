@@ -482,9 +482,14 @@ export async function getInvitationByToken(
        WHERE e.token = ? AND e.angenommen_am IS NULL`
     )
     .bind(token)
-    .first<Omit<Einladung, 'role'> & { role: string; mitreisender_name: string; team_name: string }>()
-  // einladungen.role speichert noch die Altwerte 'admin'/'standard' (CHECK in der Tabelle)
-  return row ? { ...row, role: invitableRoleFromLegacy(row.role) } : null
+    .first<
+      Omit<Einladung, 'role'> & { role: string; als_inhaber?: number | null; mitreisender_name: string; team_name: string }
+    >()
+  if (!row) return null
+  // einladungen.role speichert noch die Altwerte 'admin'/'standard' (CHECK in der Tabelle);
+  // Inhaber-Einladungen des Betreibers tragen `als_inhaber` (#410)
+  const { als_inhaber, ...rest } = row
+  return { ...rest, role: als_inhaber === 1 ? 'owner' : invitableRoleFromLegacy(row.role) }
 }
 
 export async function createInvitation(

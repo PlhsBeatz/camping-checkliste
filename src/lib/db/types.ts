@@ -516,7 +516,8 @@ export interface Einladung {
   /** Einladendes Team */
   mandant_id: string
   mitreisender_id: string
-  role: import('../user-roles').InvitableRole
+  /** Rolle beim Annehmen; 'owner' nur über Einladungen des Betreibers (#410) */
+  role: import('../user-roles').InvitableRole | 'owner'
   erstellt_von: string | null
   eingeladen_am: string
   angenommen_am: string | null

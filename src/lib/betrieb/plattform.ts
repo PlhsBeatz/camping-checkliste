@@ -1,0 +1,37 @@
+/**
+ * Plattformweite Einstellungen (#410): Fremd-API-Schlüssel und Mailversand sind Secrets/Variablen des
+ * Workers und gelten für alle Teams. Der Inhaber-Bereich zeigt sie nicht; der Betriebsbereich nennt
+ * nur, **ob** etwas eingerichtet ist – nie Werte.
+ */
+import { getMailTransport } from '@/lib/mail/mail-transport'
+import { R2_ALTSCHLUESSEL_ERLAUBT } from '@/lib/r2-team'
+
+/** Schlüssel, die Module mit Fremd-API brauchen (Name der Variable → Zweck in messages `betrieb.plattformSchluessel.*`) */
+export const PLATTFORM_SCHLUESSEL = [
+  'OPENROUTER_API_KEY',
+  'GOOGLE_MAPS_API_KEY',
+  'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY',
+  'GOOGLE_DISTANCE_MATRIX_API_KEY',
+  'VAPID_PRIVATE_KEY',
+  'GITHUB_TOKEN',
+] as const
+
+export type PlattformSchluessel = (typeof PLATTFORM_SCHLUESSEL)[number]
+
+export interface PlattformStatus {
+  schluessel: Array<{ name: PlattformSchluessel; gesetzt: boolean }>
+  mail: { transport: string; aktiv: boolean }
+  buchungsmailAdresse: string | null
+  r2AltschluesselErlaubt: boolean
+}
+
+export function plattformStatus(env: Record<string, unknown>): PlattformStatus {
+  const gesetzt = (name: string) => typeof env[name] === 'string' && (env[name] as string).trim() !== ''
+  const mail = getMailTransport({ MAIL_TRANSPORT: typeof env.MAIL_TRANSPORT === 'string' ? env.MAIL_TRANSPORT : undefined })
+  return {
+    schluessel: PLATTFORM_SCHLUESSEL.map((name) => ({ name, gesetzt: gesetzt(name) })),
+    mail: { transport: mail.name, aktiv: mail.aktiv },
+    buchungsmailAdresse: gesetzt('BUCHUNGSMAIL_ADRESSE') ? String(env.BUCHUNGSMAIL_ADRESSE).trim() : null,
+    r2AltschluesselErlaubt: R2_ALTSCHLUESSEL_ERLAUBT,
+  }
+}

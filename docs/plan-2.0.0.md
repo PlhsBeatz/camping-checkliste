@@ -300,6 +300,15 @@ Umgesetzt (#409): Token in `mandanten.buchungsmail_token` (beim ersten Öffnen d
 Inhalt von `/betrieb` in 2.0: Mandanten (anlegen, umbenennen, sperren, löschen), Inhaber einladen, Lizenz und Module
 zuordnen, Kontingente setzen, Nutzung je Mandant/Monat, Protokoll.
 
+Umgesetzt (#410): Teams anlegen (mit Standard-Haushalt), umbenennen, sperren; Lizenz und `lizenz_bis`; Inhaber per
+Einladungslink (Einladung mit `als_inhaber`, Annahme vergibt „Inhaber“); Löschen mit 30 Tagen Frist (Status
+`loeschung_angefordert`, sofort gesperrt, zurücknehmbar), das endgültige Löschen aller Team-Zeilen und der Dateien
+unter `m/<team>/` übernimmt der Plattform-Lauf um 05:00 UTC. Übersicht je Team: Mitglieder, letzte Aktivität
+(`mandanten.zuletzt_aktiv`, höchstens ein Schreibzugriff je Team und Tag in `requireAuth`), Speicher auf Knopfdruck.
+Seite „Plattform“: Fremd-API-Schlüssel und Mailversand bleiben Secrets/Variablen des Workers; angezeigt wird nur, ob
+sie eingerichtet sind. Ein Betreiber ohne Team meldet sich an (Sitzung ohne Team) und landet direkt in `/betrieb`.
+Module, Kontingente und Nutzung je Team folgen mit #255.
+
 ## 9. Mehrsprachigkeit
 
 1. `next-intl` ohne Sprachpräfix in der URL; Sprache aus Nutzer → Mandant → Cookie → `Accept-Language` → `de`;

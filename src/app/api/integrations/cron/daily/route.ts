@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
-import { getDB, type CloudflareEnv } from '@/lib/db/client'
+import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
+import { loescheFaelligeMandanten } from '@/lib/betrieb/loeschen'
+import { todayInAppTimezone } from '@/lib/app-timezone'
 import { markiereTageslauf, offeneTeamsFuerTageslauf, type TageslaufTeam } from '@/lib/tageslauf'
 import { getPackingItems } from '@/lib/db/packing'
 import { getVacations } from '@/lib/db/vacations'
@@ -100,7 +102,15 @@ async function tageslaufPlattform(db: D1Database, env: CloudflareEnv) {
   } catch (error) {
     logger.error('Cron iCal-Refresh', error, { route })
   }
+  // Teams mit abgelaufener Löschfrist endgültig entfernen (#410)
+  let geloeschteTeams: string[] = []
+  try {
+    geloeschteTeams = await loescheFaelligeMandanten(db, await getCampingPhotosR2(env), todayInAppTimezone())
+  } catch (error) {
+    logger.error('Cron Teams endgültig löschen', error, { route })
+  }
   return {
+    geloeschte_teams: geloeschteTeams,
     feedback_status_reminders: feedbackStatus,
     platzplan_jobs: platzplanJobs,
     place_update: placeUpdateJobs,
