@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
+import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,7 @@ import { PageHeader } from '@/components/page-header'
 import { Scale, Package, TrendingUp, AlertTriangle, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
 import { formatWeight, parseWeightInput } from '@/lib/utils'
+import { formatNumber } from '@/lib/i18n/format'
 import { Vacation } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
@@ -87,6 +89,8 @@ const findNextVacation = (vacations: Vacation[]): Vacation | null => {
 }
 
 function PackStatusContent() {
+  const t = useTranslations('packStatus')
+  const tc = useTranslations('common')
   const searchParams = useSearchParams()
   const urlVacationId = searchParams.get('vacation')
 
@@ -185,7 +189,7 @@ function PackStatusContent() {
             <Card>
               <CardContent className="pt-6">
                 <p className="text-muted-foreground text-center">
-                  Kein Urlaub für die Packliste. Öffnen Sie die Packliste und wählen Sie einen Urlaub, oder legen Sie einen neuen Urlaub an.
+                  {t('keinUrlaub')}
                 </p>
               </CardContent>
             </Card>
@@ -205,7 +209,7 @@ function PackStatusContent() {
           {selectedVacationId && isLoading && (
             <Card>
               <CardContent className="pt-6">
-                <p className="text-muted-foreground text-center">Laden…</p>
+                <p className="text-muted-foreground text-center">{tc('loading')}</p>
               </CardContent>
             </Card>
           )}
@@ -219,28 +223,27 @@ function PackStatusContent() {
                     <BrandIconWell>
                       <Scale className="h-4 w-4" />
                     </BrandIconWell>
-                    Gewichtsübersicht
+                    {t('gewichtTitel')}
                   </CardTitle>
                   <CardDescription>
-                    Kapazität (Zuladung/Traglast) inkl. Personen, Anbauten und Reserve
+                    {t('gewichtBeschreibung')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-6">
-                    {packStatus.transportOverview.map((t: PackStatusTransportOverview) => (
+                    {packStatus.transportOverview.map((ov: PackStatusTransportOverview) => (
                       <TransportWeightCard
-                        key={t.transportId}
-                        data={t}
+                        key={ov.transportId}
+                        data={ov}
                         missingWeightCount={
-                          packStatus.entriesOhneGewicht.filter((e) => e.transport_id === t.transportId)
+                          packStatus.entriesOhneGewicht.filter((e) => e.transport_id === ov.transportId)
                             .length
                         }
                       />
                     ))}
                     {packStatus.transportOverview.length === 0 && (
                       <p className="text-sm text-muted-foreground">
-                        Keine Transportmittel für diesen Urlaub ausgewählt. Bitte im Urlaub
-                        bearbeiten wählen.
+                        {t('keineTransportmittel')}
                       </p>
                     )}
                   </div>
@@ -254,10 +257,10 @@ function PackStatusContent() {
                     <BrandIconWell>
                       <Package className="h-4 w-4" />
                     </BrandIconWell>
-                    Einträge ohne Gewichtsangabe
+                    {t('ohneGewichtTitel')}
                   </CardTitle>
                   <CardDescription>
-                    Diese Gegenstände sind noch ohne Gewicht. Die Reserve sollte dafür ausreichen.
+                    {t('ohneGewichtBeschreibung')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -281,10 +284,10 @@ function PackStatusContent() {
                     <BrandIconWell>
                       <TrendingUp className="h-4 w-4" />
                     </BrandIconWell>
-                    Packfortschritt je Hauptkategorie
+                    {t('fortschrittTitel')}
                   </CardTitle>
                   <CardDescription>
-                    Gepackt vs. gesamt pro Kategorie
+                    {t('fortschrittBeschreibung')}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -306,6 +309,7 @@ function TransportWeightCard({
   data: PackStatusTransportOverview
   missingWeightCount?: number
 }) {
+  const t = useTranslations('packStatus.transport')
   const {
     transportName,
     zuladung,
@@ -336,7 +340,7 @@ function TransportWeightCard({
 
   const reserveColorClass = isNegative ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-emerald-600'
   const reserveDotClass = isNegative ? 'bg-red-400' : isLow ? 'bg-amber-400' : 'bg-emerald-400'
-  const capacityLabel = isAnbauCard ? 'Traglast' : 'Zuladung'
+  const capacityLabel = isAnbauCard ? t('traglast') : t('zuladung')
 
   const legendRows: Array<{
     key: string
@@ -348,13 +352,13 @@ function TransportWeightCard({
     {
       key: 'fest',
       dotClass: 'bg-amber-200',
-      label: 'Fest installiert',
+      label: t('festInstalliert'),
       value: formatWeight(festInstalliert, 0),
     },
     {
       key: 'beladung',
       dotClass: 'bg-primary/80',
-      label: 'Beladung',
+      label: t('beladung'),
       value: formatWeight(beladung, 0),
     },
   ]
@@ -362,7 +366,7 @@ function TransportWeightCard({
     legendRows.push({
       key: 'personen',
       dotClass: 'bg-accent-orange',
-      label: 'Personen',
+      label: t('personen'),
       value: formatWeight(personenGewicht, 0),
     })
   }
@@ -370,14 +374,14 @@ function TransportWeightCard({
     legendRows.push({
       key: 'anbauten',
       dotClass: 'bg-violet-400',
-      label: 'Anbauten',
+      label: t('anbauten'),
       value: formatWeight(anbautenGewicht, 0),
     })
   }
   legendRows.push({
     key: 'reserve',
     dotClass: reserveDotClass,
-    label: 'Reserve',
+    label: t('reserve'),
     value: formatWeight(reserve, 0),
     valueClass: cn('font-semibold', reserveColorClass),
   })
@@ -391,7 +395,7 @@ function TransportWeightCard({
             <p className="text-xs text-muted-foreground mt-0.5">{traegerHinweis}</p>
           )}
           {anbauOhneTraeger && (
-            <p className="text-xs text-amber-600 mt-0.5">Kein Träger im Urlaub gewählt</p>
+            <p className="text-xs text-amber-600 mt-0.5">{t('keinTraeger')}</p>
           )}
         </div>
         <div className="text-right shrink-0">
@@ -455,7 +459,7 @@ function TransportWeightCard({
           ))}
           {stuetzlastLimit != null && stuetzlastLimit > 0 && (
             <p className="text-xs text-muted-foreground pt-1">
-              Stützlast-Limit (Kapazität): {formatWeight(stuetzlastLimit, 0)}
+              {t('stuetzlastLimit', { weight: formatWeight(stuetzlastLimit, 0) })}
             </p>
           )}
         </div>
@@ -463,21 +467,20 @@ function TransportWeightCard({
 
       {missingWeightCount > 0 && (
         <p className="text-xs text-muted-foreground mb-2">
-          {missingWeightCount} {missingWeightCount === 1 ? 'Eintrag' : 'Einträge'} ohne Gewicht — Reserve
-          kann optimistisch sein.
+          {t('ohneGewichtHinweis', { count: missingWeightCount })}
         </p>
       )}
 
       {isNegative && (
         <p className="text-xs text-red-600 flex items-center gap-1">
           <AlertTriangle className="h-4 w-4" />
-          Überladung – Reserve ist negativ
+          {t('ueberladung')}
         </p>
       )}
       {isLow && !isNegative && (
         <p className="text-xs text-amber-600 flex items-center gap-1">
           <AlertTriangle className="h-4 w-4" />
-          Geringe Reserve ({reservePct.toFixed(0)}%)
+          {t('geringeReserve', { percent: formatNumber(reservePct, { maximumFractionDigits: 0 }) })}
         </p>
       )}
     </div>
@@ -493,6 +496,8 @@ function MissingWeightEntryRow({
   vacationId: string
   onSaved: (data: PackStatusData) => void
 }) {
+  const t = useTranslations('packStatus.entry')
+  const tc = useTranslations('common')
   const [expanded, setExpanded] = useState(false)
   const [weightStr, setWeightStr] = useState('')
   const [scope, setScope] = useState<PackEntryWeightScope>('packlist')
@@ -559,7 +564,7 @@ function MissingWeightEntryRow({
         <span className="font-medium">{entry.was}</span>
         <span className="flex items-center gap-2 shrink-0 ml-2">
           <span className="text-muted-foreground tabular-nums text-right whitespace-nowrap">
-            {effectiveQty}x
+            {t('menge', { count: effectiveQty })}
           </span>
           {expanded ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -573,7 +578,7 @@ function MissingWeightEntryRow({
         <div className="p-3 space-y-4 bg-card border-t border-border">
           <div>
             <Label htmlFor={`weight-${entry.id}`} className="text-xs text-muted-foreground mb-1.5 block">
-              Gewicht (Stück)
+              {t('gewichtStueck')}
             </Label>
             <WeightInput
               id={`weight-${entry.id}`}
@@ -596,13 +601,13 @@ function MissingWeightEntryRow({
               <div className="flex items-start gap-2">
                 <RadioGroupItem value="packlist" id={`scope-packlist-${entry.id}`} className="mt-0.5" />
                 <Label htmlFor={`scope-packlist-${entry.id}`} className="font-normal cursor-pointer">
-                  Nur für diesen Urlaub
+                  {t('nurUrlaub')}
                 </Label>
               </div>
               <div className="flex items-start gap-2">
                 <RadioGroupItem value="equipment" id={`scope-equipment-${entry.id}`} className="mt-0.5" />
                 <Label htmlFor={`scope-equipment-${entry.id}`} className="font-normal cursor-pointer">
-                  In Ausrüstung speichern
+                  {t('inAusruestung')}
                 </Label>
               </div>
             </RadioGroup>
@@ -610,19 +615,24 @@ function MissingWeightEntryRow({
 
           {entry.is_temporaer && (
             <p className="text-xs text-muted-foreground">
-              Temporärer Eintrag — Gewicht gilt nur für diese Packliste.
+              {t('temporaer')}
             </p>
           )}
 
           {totalWeight != null && (
             <p className="text-sm text-muted-foreground">
-              Gesamt: <span className="font-medium text-foreground">{formatWeight(totalWeight, 1)}</span>
+              {t.rich('gesamt', {
+                total: formatWeight(totalWeight, 1),
+                strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+              })}
               {' '}
-              ({effectiveQty} × {formatWeight(parsedWeight!, 1)}
               {isPersonBound && entry.personen_anzahl != null && entry.personen_anzahl > 0
-                ? ` · ${entry.personen_anzahl} ${entry.personen_anzahl === 1 ? 'Person' : 'Personen'}`
-                : ''}
-              )
+                ? t('rechnungPersonen', {
+                    qty: effectiveQty,
+                    weight: formatWeight(parsedWeight!, 1),
+                    persons: entry.personen_anzahl,
+                  })
+                : t('rechnung', { qty: effectiveQty, weight: formatWeight(parsedWeight!, 1) })}
             </p>
           )}
 
@@ -632,10 +642,10 @@ function MissingWeightEntryRow({
             {saving ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-                Speichern…
+                {tc('saving')}
               </>
             ) : (
-              'Speichern'
+              tc('save')
             )}
           </Button>
         </div>
@@ -653,9 +663,10 @@ function EntriesOhneGewichtList({
   vacationId: string
   onSaved: (data: PackStatusData) => void
 }) {
+  const t = useTranslations('packStatus.list')
   // Nach Transport gruppieren, dann nach Hauptkategorie
   const byTransport = entries.reduce<Record<string, PackStatusEntryOhneGewicht[]>>((acc, e) => {
-    const transportKey = e.transport_name?.trim() || 'Ohne Transport'
+    const transportKey = e.transport_name?.trim() || t('ohneTransport')
     if (!acc[transportKey]) acc[transportKey] = []
     acc[transportKey].push(e)
     return acc
@@ -664,7 +675,7 @@ function EntriesOhneGewichtList({
   if (entries.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Alle Packlisten-Einträge haben eine Gewichtsangabe.
+        {t('alleMitGewicht')}
       </p>
     )
   }
@@ -674,7 +685,7 @@ function EntriesOhneGewichtList({
       {Object.entries(byTransport).map(([transportName, transportItems]) => {
         const byHauptkategorie = transportItems.reduce<Record<string, PackStatusEntryOhneGewicht[]>>(
           (acc, e) => {
-            const k = e.hauptkategorie || 'Ohne Kategorie'
+            const k = e.hauptkategorie || t('ohneKategorie')
             if (!acc[k]) acc[k] = []
             acc[k].push(e)
             return acc
@@ -709,10 +720,11 @@ function EntriesOhneGewichtList({
 }
 
 function ProgressByMainCategory({ items }: { items: PackStatusProgressHauptkategorie[] }) {
+  const t = useTranslations('packStatus.progress')
   if (items.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Kein Packfortschritt verfügbar (leere Packliste?).
+        {t('leer')}
       </p>
     )
   }
@@ -724,7 +736,7 @@ function ProgressByMainCategory({ items }: { items: PackStatusProgressHauptkateg
           <div className="flex items-center justify-between text-sm mb-1.5">
             <span className="font-medium">{item.hauptkategorie}</span>
             <span className="text-muted-foreground tabular-nums">
-              {item.gepackt} / {item.gesamt} ({item.prozent}%)
+              {t('wert', { gepackt: item.gepackt, gesamt: item.gesamt, prozent: item.prozent })}
             </span>
           </div>
           <Progress
@@ -738,18 +750,21 @@ function ProgressByMainCategory({ items }: { items: PackStatusProgressHauptkateg
   )
 }
 
+function PackStatusLoadingFallback() {
+  const t = useTranslations('packStatus')
+  return (
+    <div className="min-h-screen bg-scroll-pattern flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
+        <p className="text-muted-foreground">{t('laedt')}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function PackStatusPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-scroll-pattern flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">Lädt…</p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<PackStatusLoadingFallback />}>
       <PackStatusContent />
     </Suspense>
   )

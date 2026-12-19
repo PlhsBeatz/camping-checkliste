@@ -2613,6 +2613,50 @@
       }
     }
   },
+  "packStatus": {
+    "keinUrlaub": "Kein Urlaub für die Packliste. Öffnen Sie die Packliste und wählen Sie einen Urlaub, oder legen Sie einen neuen Urlaub an.",
+    "gewichtTitel": "Gewichtsübersicht",
+    "gewichtBeschreibung": "Kapazität (Zuladung/Traglast) inkl. Personen, Anbauten und Reserve",
+    "keineTransportmittel": "Keine Transportmittel für diesen Urlaub ausgewählt. Bitte im Urlaub bearbeiten wählen.",
+    "ohneGewichtTitel": "Einträge ohne Gewichtsangabe",
+    "ohneGewichtBeschreibung": "Diese Gegenstände sind noch ohne Gewicht. Die Reserve sollte dafür ausreichen.",
+    "fortschrittTitel": "Packfortschritt je Hauptkategorie",
+    "fortschrittBeschreibung": "Gepackt vs. gesamt pro Kategorie",
+    "laedt": "Lädt…",
+    "transport": {
+      "traglast": "Traglast",
+      "zuladung": "Zuladung",
+      "festInstalliert": "Fest installiert",
+      "beladung": "Beladung",
+      "personen": "Personen",
+      "anbauten": "Anbauten",
+      "reserve": "Reserve",
+      "keinTraeger": "Kein Träger im Urlaub gewählt",
+      "stuetzlastLimit": "Stützlast-Limit (Kapazität): {weight}",
+      "ohneGewichtHinweis": "{count, plural, one {# Eintrag} other {# Einträge}} ohne Gewicht — Reserve kann optimistisch sein.",
+      "ueberladung": "Überladung – Reserve ist negativ",
+      "geringeReserve": "Geringe Reserve ({percent}%)"
+    },
+    "entry": {
+      "menge": "{count}x",
+      "gewichtStueck": "Gewicht (Stück)",
+      "nurUrlaub": "Nur für diesen Urlaub",
+      "inAusruestung": "In Ausrüstung speichern",
+      "temporaer": "Temporärer Eintrag — Gewicht gilt nur für diese Packliste.",
+      "gesamt": "Gesamt: <strong>{total}</strong>",
+      "rechnung": "({qty} × {weight})",
+      "rechnungPersonen": "({qty} × {weight} · {persons, plural, one {# Person} other {# Personen}})"
+    },
+    "list": {
+      "ohneTransport": "Ohne Transport",
+      "ohneKategorie": "Ohne Kategorie",
+      "alleMitGewicht": "Alle Packlisten-Einträge haben eine Gewichtsangabe."
+    },
+    "progress": {
+      "leer": "Kein Packfortschritt verfügbar (leere Packliste?).",
+      "wert": "{gepackt} / {gesamt} ({prozent}%)"
+    }
+  },
   "photoLightbox": {
     "title": "Foto Vollansicht",
     "previous": "Vorheriges Foto",
