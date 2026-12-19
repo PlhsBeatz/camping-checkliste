@@ -19,6 +19,7 @@ import { GET as checklisten } from '@/app/api/checklisten/route'
 import { GET as moduleLesen, PUT as moduleSchalten } from '@/app/api/module/route'
 import { PUT as betriebModule } from '@/app/api/betrieb/mandanten/[id]/module/route'
 import { GET as me } from '@/app/api/auth/me/route'
+import { GET as buchungsimporte } from '@/app/api/booking-import/route'
 
 let raw: DatabaseSync
 const B = 'team-b'
@@ -112,6 +113,13 @@ describe('Durchsetzung', () => {
     // Anderes Modul (Google) hat eigenes Kontingent
     expect(await fehler(() => pruefeFremdApiZugang(db, A, 'google_dienste', ENV_MIT_SCHLUESSEL))).toBeNull()
     expect(apiNutzungMonat()).toMatch(/^\d{4}-\d{2}$/)
+  })
+})
+
+describe('Routen ohne Plattform-Schlüssel', () => {
+  it('Buchungsimporte lassen sich ohne OpenRouter-Schlüssel auflisten, solange das Modul an ist', async () => {
+    const res = await buchungsimporte(await anfrage('/api/booking-import?count=1', 'u-a', A), ohne)
+    expect(res.status).toBe(200)
   })
 })
 

@@ -190,8 +190,10 @@ export interface WithAuthOptions<
    */
   permission?: (userContext: UserContext) => NextResponse | null
   /**
-   * Route gehört zu einem abschaltbaren Modul (#255): nur, wenn es im aktiven Team eingeschaltet, nicht
-   * gesperrt und plattformweit verfügbar ist – sonst 403 `module_disabled`.
+   * Route gehört zu einem abschaltbaren Modul (#255): nur, wenn es im aktiven Team eingeschaltet und nicht
+   * gesperrt ist – sonst 403 `module_disabled`. Ob der Plattform-Schlüssel eines Fremd-API-Moduls gesetzt
+   * ist, prüft `pruefeFremdApi` erst beim kostenpflichtigen Aufruf: Lesen und Aufräumen vorhandener Daten
+   * (z. B. Buchungsimporte) geht auch ohne Schlüssel.
    */
   modul?: Modul
   /**
@@ -312,7 +314,7 @@ export function withAuth<
         const err = options.permission(userContext)
         if (err) return err
       }
-      if (options.modul && !modulWirksam(userContext.mandant, options.modul)) {
+      if (options.modul && !(userContext.mandant.module ?? []).includes(options.modul)) {
         return apiErrorResponse(403, 'module_disabled')
       }
 
