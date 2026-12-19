@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { ExternalLink, LocateFixed, MapPin, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { ApiResponse } from '@/lib/api-types'
 import type { NearbyPlaceResult } from '@/app/api/places/nearby/route'
 import type { Rastplatz, RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
@@ -77,6 +78,8 @@ export function RastplatzEditModal({
   onSaved,
   prefilled,
 }: RastplatzEditModalProps) {
+  const t = useTranslations('rastplaetze.edit')
+  const tc = useTranslations('common')
   const [isSaving, setIsSaving] = useState(false)
   const [form, setForm] = useState<RastplatzFormState>(createEmptyForm)
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlaceResult[]>([])
@@ -261,7 +264,7 @@ export function RastplatzEditModal({
             onClick={() => setForm((f) => ({ ...f, bewertung: 'empfehlung' }))}
           >
             <ThumbsUp className="h-4 w-4 mr-1" />
-            Empfehlung
+            {t('empfehlung')}
           </Button>
           <Button
             type="button"
@@ -273,12 +276,12 @@ export function RastplatzEditModal({
             onClick={() => setForm((f) => ({ ...f, bewertung: 'no_go' }))}
           >
             <ThumbsDown className="h-4 w-4 mr-1" />
-            No-Go
+            {t('noGo')}
           </Button>
         </div>
 
         <div>
-          <Label>Adresse / Ort suchen</Label>
+          <Label>{t('adresseSuchen')}</Label>
           <RastplatzAddressAutocomplete
             value={form.adresse || form.name}
             onChange={(v) => setForm((f) => ({ ...f, adresse: v }))}
@@ -304,7 +307,7 @@ export function RastplatzEditModal({
 
         {!initialRastplatz && (
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">Oder anhand des aktuellen Standorts:</p>
+            <p className="text-xs text-muted-foreground">{t('oderStandort')}</p>
             <Button
               type="button"
               variant="outline"
@@ -313,7 +316,7 @@ export function RastplatzEditModal({
               onClick={() => void searchNearby()}
             >
               <LocateFixed className="h-4 w-4 mr-1" />
-              {nearbyLoading ? 'Suche in der Nähe…' : 'In der Nähe suchen'}
+              {nearbyLoading ? t('naeheSucht') : t('naeheSuchen')}
             </Button>
             {nearbyError && <p className="text-sm text-muted-foreground">{nearbyError}</p>}
             {nearbyPlaces.length > 0 && (
@@ -361,7 +364,7 @@ export function RastplatzEditModal({
         )}
 
         <div>
-          <Label htmlFor="rp-name">Name</Label>
+          <Label htmlFor="rp-name">{t('name')}</Label>
           <Input
             id="rp-name"
             value={form.name}
@@ -370,7 +373,7 @@ export function RastplatzEditModal({
         </div>
 
         <div>
-          <Label>Kategorie</Label>
+          <Label>{t('kategorie')}</Label>
           <Select
             value={form.kategorie}
             onValueChange={(v) =>
@@ -391,7 +394,7 @@ export function RastplatzEditModal({
         </div>
 
         <div>
-          <Label>Merkmale</Label>
+          <Label>{t('merkmale')}</Label>
           <div className="flex flex-wrap gap-2 mt-1">
             {RASTPLATZ_MERKMALE.map((m) => (
               <button
@@ -412,7 +415,7 @@ export function RastplatzEditModal({
         </div>
 
         <div>
-          <Label htmlFor="rp-bemerkungen">Bemerkungen</Label>
+          <Label htmlFor="rp-bemerkungen">{t('bemerkungen')}</Label>
           <Textarea
             id="rp-bemerkungen"
             value={form.bemerkungen}
@@ -430,7 +433,7 @@ export function RastplatzEditModal({
               onClick={() => openRastplatzInGoogleMaps(mapsPreview)}
             >
               <ExternalLink className="h-4 w-4 mr-1" />
-              Google Maps
+              {t('googleMaps')}
             </Button>
             <Button
               type="button"
@@ -439,17 +442,17 @@ export function RastplatzEditModal({
               onClick={() => void openRastplatzInAdac(mapsPreview)}
             >
               <MapPin className="h-4 w-4 mr-1" />
-              ADAC
+              {t('adac')}
             </Button>
           </div>
         )}
 
         <div className="flex gap-2 justify-end pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {tc('cancel')}
           </Button>
           <Button onClick={() => void handleSave()} disabled={isSaving}>
-            {isSaving ? 'Speichern…' : 'Speichern'}
+            {isSaving ? tc('saving') : tc('save')}
           </Button>
         </div>
       </div>

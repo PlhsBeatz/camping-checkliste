@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Suspense, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Rastplatz } from '@/lib/db/types'
 import { RastplaetzeTable } from '@/components/rastplaetze-table'
@@ -27,6 +28,7 @@ import { buildGpxWaypoints, downloadGpx } from '@/lib/maps-export'
 import { parseCoordParam } from '@/lib/share-target'
 
 function RastplaetzePageContent() {
+  const t = useTranslations('rastplaetze')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canAccessConfig } = useAuth()
@@ -142,7 +144,7 @@ function RastplaetzePageContent() {
                 onSelect={handleExportGpx}
               >
                 <Download className="h-4 w-4 shrink-0" />
-                GPX exportieren (Empfehlungen)
+                {t('gpxExport')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -199,15 +201,18 @@ function RastplaetzePageContent() {
   )
 }
 
+function RastplaetzeLoadingFallback() {
+  const tc = useTranslations('common')
+  return (
+    <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+      {tc('loading')}
+    </div>
+  )
+}
+
 export default function RastplaetzePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Laden…
-        </div>
-      }
-    >
+    <Suspense fallback={<RastplaetzeLoadingFallback />}>
       <RastplaetzePageContent />
     </Suspense>
   )

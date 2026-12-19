@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ThumbsDown, ThumbsUp, ChevronDown, MapPin, X } from 'lucide-react'
@@ -29,6 +30,7 @@ export function ReiseRastPanel({
   onDismiss,
   onSaved,
 }: ReiseRastPanelProps) {
+  const t = useTranslations('rastplaetze.reisePanel')
   const [places, setPlaces] = useState<NearbyPlaceResult[]>([])
   const [selectedIdx, setSelectedIdx] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -138,10 +140,10 @@ export function ReiseRastPanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-medium">
               <MapPin className="h-4 w-4 text-primary shrink-0" />
-              Rastplatz hinzufügen?
+              {t('title')}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Du bist an der Strecke angehalten.
+              {t('angehalten')}
             </p>
           </div>
           <Button aria-label="Hinweis schließen" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onDismiss}>
@@ -149,7 +151,7 @@ export function ReiseRastPanel({
           </Button>
         </div>
 
-        {loading && <p className="text-sm text-muted-foreground">Suche Ort in der Nähe…</p>}
+        {loading && <p className="text-sm text-muted-foreground">{t('suche')}</p>}
 
         {!loading && selected && (
           <div>
@@ -188,10 +190,10 @@ export function ReiseRastPanel({
         {!loading && !selected && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Kein passender Ort in der Nähe. Du kannst den Rastplatz auch selbst suchen.
+              {t('keinOrt')}
             </p>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/rastplaetze">In Rastplätzen suchen</Link>
+              <Link href="/rastplaetze">{t('inRastplaetzenSuchen')}</Link>
             </Button>
           </div>
         )}
@@ -203,7 +205,7 @@ export function ReiseRastPanel({
             onClick={() => void save('empfehlung')}
           >
             <ThumbsUp className="h-4 w-4 mr-1" />
-            Empfehlung
+            {t('empfehlung')}
           </Button>
           <Button
             variant="destructive"
@@ -212,7 +214,7 @@ export function ReiseRastPanel({
             onClick={() => void save('no_go')}
           >
             <ThumbsDown className="h-4 w-4 mr-1" />
-            No-Go
+            {t('noGo')}
           </Button>
         </div>
 
@@ -221,7 +223,7 @@ export function ReiseRastPanel({
           className="text-xs text-muted-foreground underline"
           onClick={() => setShowMerkmale(!showMerkmale)}
         >
-          Merkmale {showMerkmale ? 'ausblenden' : 'optional'}
+          {showMerkmale ? t('merkmaleAusblenden') : t('merkmaleOptional')}
         </button>
 
         {showMerkmale && (

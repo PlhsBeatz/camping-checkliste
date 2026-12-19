@@ -662,6 +662,61 @@
     "fabKatalogDisabled": "Alle Katalog-Medien sind bereits angelegt.",
     "loading": "Verbrauch-Medien werden geladen"
   },
+  "rastplaetze": {
+    "gpxExport": "GPX exportieren (Empfehlungen)",
+    "table": {
+      "archiviert": "Archiviert",
+      "googleMapsOeffnen": "Google Maps öffnen",
+      "adacOeffnen": "ADAC öffnen",
+      "alleLaender": "Alle Länder",
+      "filterkriterien": "Filterkriterien",
+      "bundesland": "Bundesland",
+      "bewertung": "Bewertung",
+      "typ": "Typ",
+      "archiv": "Archiv",
+      "alle": "Alle",
+      "empfehlung": "Empfehlung",
+      "noGo": "No-Go",
+      "alleTypen": "Alle Typen",
+      "nurAktive": "Nur aktive",
+      "nurArchivierte": "Nur archivierte",
+      "anzahl": "{shown} von {total} Rastplätzen",
+      "filterZuruecksetzen": "Filter zurücksetzen"
+    },
+    "edit": {
+      "empfehlung": "Empfehlung",
+      "noGo": "No-Go",
+      "adresseSuchen": "Adresse / Ort suchen",
+      "oderStandort": "Oder anhand des aktuellen Standorts:",
+      "naeheSucht": "Suche in der Nähe…",
+      "naeheSuchen": "In der Nähe suchen",
+      "name": "Name",
+      "kategorie": "Kategorie",
+      "merkmale": "Merkmale",
+      "bemerkungen": "Bemerkungen",
+      "googleMaps": "Google Maps",
+      "adac": "ADAC"
+    },
+    "reisePanel": {
+      "title": "Rastplatz hinzufügen?",
+      "angehalten": "Du bist an der Strecke angehalten.",
+      "suche": "Suche Ort in der Nähe…",
+      "keinOrt": "Kein passender Ort in der Nähe. Du kannst den Rastplatz auch selbst suchen.",
+      "inRastplaetzenSuchen": "In Rastplätzen suchen",
+      "empfehlung": "Empfehlung",
+      "noGo": "No-Go",
+      "merkmaleAusblenden": "Merkmale ausblenden",
+      "merkmaleOptional": "Merkmale optional"
+    },
+    "strecke": {
+      "title": "Rastplätze an der Strecke",
+      "noGoSr": "(No-Go)",
+      "googleMaps": "Google Maps",
+      "adac": "ADAC",
+      "zwischenzieleMax": "Empfehlungen werden als Zwischenziele übernommen (Google Maps mobil: max. {max}, die ersten entlang der Strecke).",
+      "zwischenziele": "Empfehlungen werden als Zwischenziele übernommen."
+    }
+  },
   "checklisten": {
     "hubAnlass": {
       "keine": "Nicht im Hub",
