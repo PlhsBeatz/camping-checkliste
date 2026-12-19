@@ -8,13 +8,14 @@ import { R2_ALTSCHLUESSEL_ERLAUBT } from '@/lib/r2-team'
 
 /** Schlüssel, die Module mit Fremd-API brauchen (Name der Variable → Zweck in messages `betrieb.plattformSchluessel.*`) */
 export const PLATTFORM_SCHLUESSEL = [
+  'INTEGRATION_CRON_SECRET',
   'OPENROUTER_API_KEY',
   'GOOGLE_MAPS_API_KEY',
   'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY',
-  'GOOGLE_DISTANCE_MATRIX_API_KEY',
   'VAPID_PRIVATE_KEY',
   'GITHUB_TOKEN',
 ] as const
+// GOOGLE_DISTANCE_MATRIX_API_KEY fehlt bewusst: nur Ersatz für GOOGLE_MAPS_API_KEY bei Routen
 
 export type PlattformSchluessel = (typeof PLATTFORM_SCHLUESSEL)[number]
 

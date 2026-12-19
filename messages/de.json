@@ -2544,10 +2544,10 @@
     "altschluesselErlaubt": "Dateien ohne Team-Präfix werden noch gelesen (Umzug läuft).",
     "altschluesselGesperrt": "Nur Dateien mit Team-Präfix.",
     "plattformSchluessel": {
+      "INTEGRATION_CRON_SECRET": "Tageslauf (Erinnerungen, endgültiges Löschen)",
       "OPENROUTER_API_KEY": "KI-Funktionen (OpenRouter)",
-      "GOOGLE_MAPS_API_KEY": "Google Maps (Server)",
-      "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": "Google Maps (Browser)",
-      "GOOGLE_DISTANCE_MATRIX_API_KEY": "Fahrzeiten (Distance Matrix)",
+      "GOOGLE_MAPS_API_KEY": "Google Maps (Server, Fahrzeiten)",
+      "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": "Google Maps (Browser, beim Build)",
       "VAPID_PRIVATE_KEY": "Push-Benachrichtigungen",
       "GITHUB_TOKEN": "Feedback als GitHub-Issue"
     }
