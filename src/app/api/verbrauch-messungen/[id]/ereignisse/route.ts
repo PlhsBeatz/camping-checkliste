@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getVerbrauchMessung, createVerbrauchEreignis } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -34,9 +34,8 @@ export const POST = withAuth<{ id: string }, typeof ereignisSchema>(
       datum: body.datum ?? null,
       notizen: body.notizen ?? null,
     })
-    if (!result) {
-      return NextResponse.json({ error: 'Ereignis konnte nicht gespeichert werden' }, { status: 400 })
-    }
+    // Menge ist oben geprüft – null heißt: Messung unbekannt oder aus einem anderen Team (#416)
+    if (!result) throw new ApiError(404, 'not_found', 'Messung nicht gefunden')
     return NextResponse.json({
       success: true,
       data: { ereignis: result.ereignis, messung: result.messung },

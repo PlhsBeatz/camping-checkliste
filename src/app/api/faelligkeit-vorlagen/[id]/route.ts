@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { updateFaelligkeitVorlage, deleteFaelligkeitVorlage } from '@/lib/db/wartung'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zWarnungTage } from '@/lib/api-schemas'
 
@@ -40,9 +40,8 @@ export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
       hinweis: body.hinweis,
       sort_order: body.sort_order,
     })
-    if (!updated) {
-      return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 400 })
-    }
+    // Unbekannt oder aus einem anderen Team (#416)
+    if (!updated) throw new ApiError(404, 'not_found', 'Vorlage nicht gefunden')
     return NextResponse.json({ success: true, data: updated })
   },
   { modul: 'wartung', route: 'PUT /api/faelligkeit-vorlagen/[id]', schema: vorlageSchema, role: 'admin' }
@@ -51,9 +50,7 @@ export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
 export const DELETE = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const ok = await deleteFaelligkeitVorlage(db, tenant.id, params.id)
-    if (!ok) {
-      return NextResponse.json({ error: 'Löschen fehlgeschlagen' }, { status: 400 })
-    }
+    if (!ok) throw new ApiError(404, 'not_found', 'Vorlage nicht gefunden')
     return NextResponse.json({ success: true })
   },
   { modul: 'wartung', route: 'DELETE /api/faelligkeit-vorlagen/[id]', role: 'admin' }

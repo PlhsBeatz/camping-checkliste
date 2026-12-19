@@ -21,6 +21,7 @@ import {
   createInvitation,
   getInvitationByToken,
   getMitreisendeBerechtigungen,
+  getMitreisendeBerechtigungenImTeam,
   setMitreisendeBerechtigungen,
 } from '@/lib/db/users'
 import { createVacation } from '@/lib/db/vacations'
@@ -116,6 +117,10 @@ describe('Rechte und Einladungen je Team', () => {
     expect(await getMitreisendeBerechtigungen(db, B, 'm1')).toEqual([])
     expect(await setMitreisendeBerechtigungen(db, B, 'm1', [])).toBeNull()
     expect(await getMitreisendeBerechtigungen(db, A, 'm1')).toEqual(['can_pack_for_all'])
+    // Fremde/unbekannte Mitreisende → null (Route antwortet 404, #416)
+    expect(await getMitreisendeBerechtigungenImTeam(db, B, 'm1')).toBeNull()
+    expect(await getMitreisendeBerechtigungenImTeam(db, A, 'gibt-es-nicht')).toBeNull()
+    expect(await getMitreisendeBerechtigungenImTeam(db, A, 'm1')).toEqual(['can_pack_for_all'])
     expect(await setMitreisendeBerechtigungen(db, A, 'm1', ['a', 'a', 'b'])).toBe(true)
     expect(raw.prepare(`SELECT berechtigung, mandant_id FROM mitreisende_berechtigungen ORDER BY 1`).all()).toEqual([
       { berechtigung: 'a', mandant_id: A },

@@ -549,6 +549,26 @@ export async function getMitreisendeBerechtigungen(
   return (rows.results || []).map(r => r.berechtigung)
 }
 
+/** Rechte eines Mitreisenden des Teams; `null`, wenn er nicht zum Team gehört (eine Abfrage, #416) */
+export async function getMitreisendeBerechtigungenImTeam(
+  db: D1Database,
+  mandantId: string,
+  mitreisenderId: string
+): Promise<string[] | null> {
+  const rows = await db
+    .prepare(
+      `SELECT b.berechtigung
+       FROM mitreisende m
+       LEFT JOIN mitreisende_berechtigungen b ON b.mitreisender_id = m.id AND b.mandant_id = m.mandant_id
+       WHERE m.id = ? AND m.mandant_id = ?`
+    )
+    .bind(mitreisenderId, mandantId)
+    .all<{ berechtigung: string | null }>()
+  const zeilen = rows.results || []
+  if (zeilen.length === 0) return null
+  return zeilen.map((r) => r.berechtigung).filter((b): b is string => b !== null)
+}
+
 /** Ersetzt die Rechte eines Mitreisenden des Teams; `null`, wenn er nicht zum Team gehört */
 export async function setMitreisendeBerechtigungen(
   db: D1Database,
