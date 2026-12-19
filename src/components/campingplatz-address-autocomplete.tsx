@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
-import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
