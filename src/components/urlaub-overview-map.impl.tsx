@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { cn } from '@/lib/utils'
 import {
@@ -342,6 +343,7 @@ function MapPreviewFrame({
   hidden?: boolean
   frameClassName?: string
 }) {
+  const tMap = useTranslations('reiseplan.karte')
   const pointsKey = points.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')
   const mapKey = `preview-${pointsKey}-${routesKey}-${highlightKey}`
 
@@ -382,7 +384,7 @@ function MapPreviewFrame({
             className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
             aria-hidden
           >
-            Antippen · interaktiv
+            {tMap('tapInteractive')}
           </span>
         </button>
       </div>
@@ -426,6 +428,7 @@ export function UrlaubOverviewMap({
   focusPoints,
   frameClassName,
 }: UrlaubOverviewMapProps) {
+  const tMap = useTranslations('reiseplan.karte')
   const [interactiveOpen, setInteractiveOpen] = useState(false)
   const isMobile = useIsMobile()
 
@@ -545,8 +548,7 @@ export function UrlaubOverviewMap({
       >
         <h2 className="shrink-0 pr-8 text-base font-semibold text-brand-heading">{modalTitle}</h2>
         <p className="sr-only">
-          Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse,
-          Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte.
+          {tMap('srDescription')}
         </p>
         {interactiveOpen ? (
           <div

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useMemo, useState, type ReactNode } from 'react'
 import { format, parseISO, differenceInCalendarDays } from 'date-fns'
@@ -27,7 +28,7 @@ import {
 } from '@/lib/maps-export'
 import { formatDurationMinutes, formatNights, formatStayDateRange, stayNights } from '@/lib/stay-format'
 import { cn } from '@/lib/utils'
-import { dateFnsLocale } from '@/lib/i18n/format'
+import { dateFnsLocale, formatNumber } from '@/lib/i18n/format'
 
 type PlanParts = Pick<
   VacationTravelPlan,
@@ -110,6 +111,7 @@ function LegRow({
   href?: string
   selected?: boolean
 }) {
+  const t = useTranslations('reiseplan.zeitleiste')
   const { segment, phase, legType } = item
   const past = phase === 'past'
   const routeMatch = plan.segmentRouteMatchBySegmentId.get(segment.id)
@@ -123,7 +125,7 @@ function LegRow({
   const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung').length
   const open = !href && rastCount > 0 && plan.isRastOpen(segment.id)
   const waypointHint =
-    empfehlungen > 0 ? ` (${empfehlungen} Empfehlung${empfehlungen === 1 ? '' : 'en'})` : ''
+    empfehlungen > 0 ? ` ${t('empfehlungenHinweis', { count: empfehlungen })}` : ''
   const Icon = past ? CheckCircle2 : Car
 
   return (
@@ -140,10 +142,13 @@ function LegRow({
             <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
             {route ? (
               <span className="whitespace-nowrap tabular-nums">
-                {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
+                {t('distanzDauer', {
+                  distance: formatNumber(Math.round(route.distanceKm)),
+                  duration: formatDurationMinutes(route.durationMinutes),
+                })}
               </span>
             ) : (
-              <span className="italic">Route wird berechnet…</span>
+              <span className="italic">{t('routeWirdBerechnet')}</span>
             )}
             {rastCount > 0 && (
               <span
@@ -152,8 +157,8 @@ function LegRow({
                   selected ? 'bg-card' : 'bg-brand-muted'
                 )}
               >
-                <span aria-hidden>P</span>
-                <span className="sr-only">Rastplätze:</span> {rastCount}
+                <span aria-hidden>{t('parkSymbol')}</span>
+                <span className="sr-only">{t('rastplaetzeSr')}</span> {rastCount}
               </span>
             )}
             <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -172,15 +177,18 @@ function LegRow({
             <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
             {route ? (
               <span className="whitespace-nowrap tabular-nums">
-                {Math.round(route.distanceKm)} km · {formatDurationMinutes(route.durationMinutes)}
+                {t('distanzDauer', {
+                  distance: formatNumber(Math.round(route.distanceKm)),
+                  duration: formatDurationMinutes(route.durationMinutes),
+                })}
               </span>
             ) : (
-              <span className="italic">Route wird berechnet…</span>
+              <span className="italic">{t('routeWirdBerechnet')}</span>
             )}
             {rastCount > 0 && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-muted px-1.5 py-0.5 text-[11px] font-medium text-brand-heading">
-                <span aria-hidden>P</span>
-                <span className="sr-only">Rastplätze:</span> {rastCount}
+                <span aria-hidden>{t('parkSymbol')}</span>
+                <span className="sr-only">{t('rastplaetzeSr')}</span> {rastCount}
                 <ChevronRight
                   className={cn('h-3 w-3 transition-transform', open && 'rotate-90')}
                   aria-hidden
@@ -214,7 +222,7 @@ function LegRow({
               }
             >
               <MapIcon className="h-4 w-4 mr-2" />
-              Google Maps{waypointHint}
+              {t('googleMaps')}{waypointHint}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -228,7 +236,7 @@ function LegRow({
               }
             >
               <Route className="h-4 w-4 mr-2" />
-              ADAC Routenplanung{waypointHint}
+              {t('adacRoutenplanung')}{waypointHint}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -263,6 +271,7 @@ function StayRow({
   /** Laufende bzw. nächste Station: volle Wetterleiste, sonst eine Zeile */
   focus?: boolean
 }) {
+  const t = useTranslations('reiseplan.zeitleiste')
   const { stay, state } = item
   const cp = stay.campingplatz
   const nights = stayNights(stay.start_datum, stay.end_datum)
@@ -328,17 +337,17 @@ function StayRow({
             <BookingStatusBadge status={stay.buchungsstatus} />
             {stay.platznummer && (
               <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-                Platz {stay.platznummer}
+                {t('platz', { nummer: stay.platznummer })}
               </span>
             )}
             {remaining != null && (
               <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-                {remaining === 0 ? 'Abreisetag' : `noch ${formatNights(remaining)}`}
+                {remaining === 0 ? t('abreisetag') : t('noch', { naechte: formatNights(remaining) })}
               </span>
             )}
             {Boolean(stay.buchung_abreise_extra_tag) && (
               <span className="inline-flex items-center rounded-full bg-brand-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium">
-                +1 Tag
+                {t('plusEinTag')}
               </span>
             )}
           </span>
@@ -364,7 +373,7 @@ function StayRow({
           rel="noopener noreferrer"
           className="absolute bottom-1 right-3 text-[10px] leading-none text-muted-foreground hover:underline"
         >
-          Wetter: Open-Meteo
+          {t('wetterQuelle')}
         </a>
       )}
     </ListTile>
@@ -391,6 +400,7 @@ export function TravelTimeline({
   selectedKey = null,
   linkScroll = true,
 }: Props) {
+  const t = useTranslations('reiseplan.zeitleiste')
   const focusStayId =
     items.find((i): i is Extract<TimelineItem, { kind: 'stay' }> => i.kind === 'stay' && i.state !== 'past')
       ?.stay.id ?? null
@@ -488,7 +498,7 @@ export function TravelTimeline({
                   }
                 >
                   <p className="flex items-center gap-2 pt-px text-[11px] font-bold uppercase tracking-wide text-accent-orange">
-                    Heute · {format(parseISO(item.date), 'EEE, d. MMM', { locale: dateFnsLocale() })}
+                    {t('heute', { date: format(parseISO(item.date), 'EEE, d. MMM', { locale: dateFnsLocale() }) })}
                     <span className="h-0.5 flex-1 rounded bg-brand-orange/40" aria-hidden />
                   </p>
                 </Row>
@@ -500,7 +510,7 @@ export function TravelTimeline({
                   date={null}
                   dot={<span className={cn(dotBase, 'mt-1 h-2 w-2 bg-border')} />}
                 >
-                  <p className="pt-0.5 text-xs italic text-muted-foreground">Aufenthalt am selben Platz</p>
+                  <p className="pt-0.5 text-xs italic text-muted-foreground">{t('selberPlatz')}</p>
                 </Row>
               )
             case 'leg':

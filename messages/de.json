@@ -738,6 +738,72 @@
       "back": "Zur Checkliste"
     }
   },
+  "reiseplan": {
+    "abschnitt": {
+      "zuhause": "Zuhause",
+      "vonNach": "{from} → {to}",
+      "googleMaps": "Google Maps",
+      "adac": "ADAC",
+      "strecke": "Strecke",
+      "fahrzeit": "Fahrzeit (ohne Pausen)",
+      "rastEmpfehlungen": "Rast-Empfehlungen",
+      "routeWirdBerechnet": "Route wird berechnet…",
+      "rastplaetzeStrecke": "Rastplätze an der Strecke",
+      "keineRastplaetze": "Keine gespeicherten Rastplätze entlang dieser Strecke.",
+      "noGoSr": "(No-Go)",
+      "zwischenziele": "Google Maps und ADAC übernehmen die Empfehlungen als Zwischenziele."
+    },
+    "zeitleiste": {
+      "empfehlungenHinweis": "({count, plural, one {# Empfehlung} other {# Empfehlungen}})",
+      "distanzDauer": "{distance} km · {duration}",
+      "routeWirdBerechnet": "Route wird berechnet…",
+      "parkSymbol": "P",
+      "rastplaetzeSr": "Rastplätze:",
+      "googleMaps": "Google Maps",
+      "adacRoutenplanung": "ADAC Routenplanung",
+      "platz": "Platz {nummer}",
+      "abreisetag": "Abreisetag",
+      "noch": "noch {naechte}",
+      "plusEinTag": "+1 Tag",
+      "wetterQuelle": "Wetter: Open-Meteo",
+      "heute": "Heute · {date}",
+      "selberPlatz": "Aufenthalt am selben Platz"
+    },
+    "kopf": {
+      "packliste": "Packliste"
+    },
+    "karte": {
+      "tapInteractive": "Antippen · interaktiv",
+      "srDescription": "Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse, Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte."
+    },
+    "wetter": {
+      "quelle": "Wetter: Open-Meteo",
+      "typischTitel": "Typisches Wetter in diesem Zeitraum",
+      "jahre": "Ø {from}–{to}",
+      "tagsNachts": "Tags / Nachts",
+      "regentage": "Regentage",
+      "regentageWert": "ca. {rain} von {total}",
+      "sonne": "Sonne",
+      "sonneWert": "Ø {hours} h/Tag",
+      "spanne": "Spanne",
+      "spanneWert": "{min} bis {max}",
+      "vorhersageAb": "Durchschnitt der Vorjahre – echte Vorhersage ab {date}.",
+      "kompaktTemp": "Ø {max} / {min}",
+      "kompaktRegen": "ca. {count} Regentage",
+      "kompaktSonne": "Ø {hours} h Sonne",
+      "typisch": "Typisch:",
+      "typischSr": "(Klimamittel der Vorjahre, Wetterdaten Open-Meteo)",
+      "zeileTags": "tags {range}",
+      "zeileNachts": "nachts {range}",
+      "zeileRegentage": "{count, plural, one {# Regentag} other {# Regentage}}",
+      "vorhersage": "Vorhersage:",
+      "vorhersageSr": "(Wetterdaten Open-Meteo)",
+      "nachtsSr": "Nachts",
+      "nichtVerfuegbar": "Wetterdaten gerade nicht verfügbar.",
+      "vorhersageTitel": "Wettervorhersage",
+      "regenProzent": "{percent} % Regen"
+    }
+  },
   "vorschlaege": {
     "card": {
       "kind": {

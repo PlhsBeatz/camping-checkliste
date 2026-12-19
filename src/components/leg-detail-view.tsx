@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { format, parseISO } from 'date-fns'
 import { ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,10 +39,11 @@ const LEG_ICON: Record<LegType, string> = {
 
 /** Fahrtabschnitt im Detail: Strecke, Fahrzeit, Rastplätze, Export nach Google Maps / ADAC. */
 export function LegDetailView({ segment, legType, date, route, rastplaetze, alongRoute, routeMatch }: Props) {
+  const t = useTranslations('reiseplan.abschnitt')
   const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung')
   const noGos = alongRoute.filter((r) => r.bewertung === 'no_go')
-  const fromLabel = segment.from.kind === 'home' ? 'Zuhause' : segment.from.label
-  const toLabel = segment.to.kind === 'home' ? 'Zuhause' : segment.to.label
+  const fromLabel = segment.from.kind === 'home' ? t('zuhause') : segment.from.label
+  const toLabel = segment.to.kind === 'home' ? t('zuhause') : segment.to.label
 
   return (
     <div className="space-y-4">
@@ -50,7 +52,7 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold text-brand-heading">{LEG_LABEL[legType]}</h2>
           <p className="text-sm text-muted-foreground">
-            {fromLabel} → {toLabel}
+            {t('vonNach', { from: fromLabel, to: toLabel })}
             {date && ` · ${format(parseISO(date), 'EEE, d. MMM yyyy', { locale: dateFnsLocale() })}`}
           </p>
         </div>
@@ -71,7 +73,7 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
             }
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            Google Maps
+            {t('googleMaps')}
           </Button>
           <Button
             type="button"
@@ -89,37 +91,37 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
             }
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            ADAC
+            {t('adac')}
           </Button>
         </div>
       </div>
 
       <dl className="grid grid-cols-3 gap-3">
         <div>
-          <dt className="text-xs text-muted-foreground">Strecke</dt>
+          <dt className="text-xs text-muted-foreground">{t('strecke')}</dt>
           <dd className="text-lg font-bold tabular-nums text-brand-heading">
             {route ? `${formatNumber(Math.round(route.distanceKm))} km` : '–'}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Fahrzeit (ohne Pausen)</dt>
+          <dt className="text-xs text-muted-foreground">{t('fahrzeit')}</dt>
           <dd className="text-lg font-bold tabular-nums text-brand-heading">
             {route ? formatDurationMinutes(route.durationMinutes) : '–'}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Rast-Empfehlungen</dt>
+          <dt className="text-xs text-muted-foreground">{t('rastEmpfehlungen')}</dt>
           <dd className="text-lg font-bold tabular-nums text-brand-heading">{empfehlungen.length}</dd>
         </div>
       </dl>
-      {!route && <p className="text-xs italic text-muted-foreground">Route wird berechnet…</p>}
+      {!route && <p className="text-xs italic text-muted-foreground">{t('routeWirdBerechnet')}</p>}
 
       <section className="space-y-2 border-t border-subtle pt-4" aria-labelledby={`rast-${segment.id}`}>
         <h3 id={`rast-${segment.id}`} className="text-sm font-semibold text-brand-heading">
-          Rastplätze an der Strecke
+          {t('rastplaetzeStrecke')}
         </h3>
         {alongRoute.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Keine gespeicherten Rastplätze entlang dieser Strecke.</p>
+          <p className="text-sm text-muted-foreground">{t('keineRastplaetze')}</p>
         ) : (
           <ul className="space-y-1.5">
             {empfehlungen.map((r) => (
@@ -137,14 +139,14 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
               <li key={r.id} className="flex items-start gap-2 text-sm text-destructive">
                 <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span className="line-through">{r.name}</span>
-                <span className="sr-only">(No-Go)</span>
+                <span className="sr-only">{t('noGoSr')}</span>
               </li>
             ))}
           </ul>
         )}
         {empfehlungen.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Google Maps und ADAC übernehmen die Empfehlungen als Zwischenziele.
+            {t('zwischenziele')}
           </p>
         )}
       </section>

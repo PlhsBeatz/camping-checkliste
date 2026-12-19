@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
   Cloud,
@@ -76,6 +77,7 @@ function HintChips({ hints }: { hints: string[] }) {
 }
 
 function Attribution() {
+  const t = useTranslations('reiseplan.wetter')
   return (
     <p className="text-right text-[10px] leading-none text-muted-foreground">
       <a
@@ -84,7 +86,7 @@ function Attribution() {
         rel="noopener noreferrer"
         className="hover:underline"
       >
-        Wetter: Open-Meteo
+        {t('quelle')}
       </a>
     </p>
   )
@@ -102,6 +104,7 @@ function ClimateSummary({
   availableFrom: string
   showHints: boolean
 }) {
+  const t = useTranslations('reiseplan.wetter')
   const rainDays =
     climate.rainDayShare != null ? Math.round(climate.rainDayShare * climate.tripDays) : null
   return (
@@ -109,47 +112,48 @@ function ClimateSummary({
       <div className="rounded-lg border border-subtle bg-card px-3 py-2 space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-xs font-medium text-brand-heading">
-            Typisches Wetter in diesem Zeitraum
+            {t('typischTitel')}
           </span>
           <span className="text-[11px] text-muted-foreground shrink-0">
-            Ø {climate.fromYear}–{climate.toYear}
+            {t('jahre', { from: climate.fromYear, to: climate.toYear })}
           </span>
         </div>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 text-xs">
           <div>
-            <dt className="text-muted-foreground">Tags / Nachts</dt>
+            <dt className="text-muted-foreground">{t('tagsNachts')}</dt>
             <dd className="font-medium tabular-nums">
               {fmtDeg(climate.avgTempMax)} / {fmtDeg(climate.avgTempMin)}
             </dd>
           </div>
           {rainDays != null && (
             <div>
-              <dt className="text-muted-foreground">Regentage</dt>
+              <dt className="text-muted-foreground">{t('regentage')}</dt>
               <dd className="font-medium tabular-nums">
-                ca. {rainDays} von {climate.tripDays}
+                {t('regentageWert', { rain: rainDays, total: climate.tripDays })}
               </dd>
             </div>
           )}
           {climate.avgSunshineHours != null && (
             <div>
-              <dt className="text-muted-foreground">Sonne</dt>
+              <dt className="text-muted-foreground">{t('sonne')}</dt>
               <dd className="font-medium tabular-nums">
-                Ø {Math.round(climate.avgSunshineHours)} h/Tag
+                {t('sonneWert', { hours: Math.round(climate.avgSunshineHours) })}
               </dd>
             </div>
           )}
           {climate.extremeMax != null && climate.extremeMin != null && (
             <div>
-              <dt className="text-muted-foreground">Spanne</dt>
+              <dt className="text-muted-foreground">{t('spanne')}</dt>
               <dd className="font-medium tabular-nums">
-                {fmtDeg(climate.extremeMin)} bis {fmtDeg(climate.extremeMax)}
+                {t('spanneWert', { min: fmtDeg(climate.extremeMin), max: fmtDeg(climate.extremeMax) })}
               </dd>
             </div>
           )}
         </dl>
         <p className="text-[11px] text-muted-foreground">
-          Durchschnitt der Vorjahre – echte Vorhersage ab{' '}
-          {format(parseISO(availableFrom), 'd. MMMM', { locale: dateFnsLocale() })}.
+          {t('vorhersageAb', {
+            date: format(parseISO(availableFrom), 'd. MMMM', { locale: dateFnsLocale() }),
+          })}
         </p>
       </div>
       {showHints && <HintChips hints={climatePackingHints(climate)} />}
@@ -159,17 +163,18 @@ function ClimateSummary({
 }
 
 function CompactClimate({ climate, className }: { climate: WeatherClimate; className?: string }) {
+  const t = useTranslations('reiseplan.wetter')
   const rainDays =
     climate.rainDayShare != null ? Math.round(climate.rainDayShare * climate.tripDays) : null
-  const parts = [`Ø ${fmtDeg(climate.avgTempMax)} / ${fmtDeg(climate.avgTempMin)}`]
-  if (rainDays != null) parts.push(`ca. ${rainDays} Regentage`)
-  if (climate.avgSunshineHours != null) parts.push(`Ø ${Math.round(climate.avgSunshineHours)} h Sonne`)
+  const parts = [t('kompaktTemp', { max: fmtDeg(climate.avgTempMax), min: fmtDeg(climate.avgTempMin) })]
+  if (rainDays != null) parts.push(t('kompaktRegen', { count: rainDays }))
+  if (climate.avgSunshineHours != null) parts.push(t('kompaktSonne', { hours: Math.round(climate.avgSunshineHours) }))
   return (
     <p className={cn('flex items-start gap-1.5 text-xs text-muted-foreground', className)}>
       <CloudSun className="mt-px h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
       <span>
-        <span className="font-medium text-foreground">Typisch:</span> {parts.join(' · ')}
-        <span className="sr-only"> (Klimamittel der Vorjahre, Wetterdaten Open-Meteo)</span>
+        <span className="font-medium text-foreground">{t('typisch')}</span> {parts.join(' · ')}
+        <span className="sr-only"> {t('typischSr')}</span>
       </span>
     </p>
   )
@@ -177,6 +182,7 @@ function CompactClimate({ climate, className }: { climate: WeatherClimate; class
 
 /** Vorhersage als eine Zeile: Spanne Tag/Nacht und Regentage (für weitere Stationen im Reiseplan). */
 function ForecastLine({ days, today, className }: { days: WeatherDay[]; today: string; className?: string }) {
+  const t = useTranslations('reiseplan.wetter')
   const upcoming = days.filter((d) => d.date >= today)
   if (upcoming.length === 0) return null
   const range = (vals: (number | null)[]) => {
@@ -184,17 +190,20 @@ function ForecastLine({ days, today, className }: { days: WeatherDay[]; today: s
     if (nums.length === 0) return '–'
     const lo = Math.min(...nums)
     const hi = Math.max(...nums)
-    return lo === hi ? `${lo}°` : `${lo}° bis ${hi}°`
+    return lo === hi ? `${lo}°` : t('spanneWert', { min: `${lo}°`, max: `${hi}°` })
   }
   const rainDays = upcoming.filter((d) => (d.precipitationProbability ?? 0) >= 50).length
-  const parts = [`tags ${range(upcoming.map((d) => d.tempMax))}`, `nachts ${range(upcoming.map((d) => d.tempMin))}`]
-  if (rainDays > 0) parts.push(`${rainDays} ${rainDays === 1 ? 'Regentag' : 'Regentage'}`)
+  const parts = [
+    t('zeileTags', { range: range(upcoming.map((d) => d.tempMax)) }),
+    t('zeileNachts', { range: range(upcoming.map((d) => d.tempMin)) }),
+  ]
+  if (rainDays > 0) parts.push(t('zeileRegentage', { count: rainDays }))
   return (
     <p className={cn('flex items-start gap-1.5 text-xs text-muted-foreground', className)}>
       <CloudSun className="mt-px h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
       <span>
-        <span className="font-medium text-foreground">Vorhersage:</span> {parts.join(' · ')}
-        <span className="sr-only"> (Wetterdaten Open-Meteo)</span>
+        <span className="font-medium text-foreground">{t('vorhersage')}</span> {parts.join(' · ')}
+        <span className="sr-only"> {t('vorhersageSr')}</span>
       </span>
     </p>
   )
@@ -210,6 +219,7 @@ function CompactForecast({
   today: string
   className?: string
 }) {
+  const t = useTranslations('reiseplan.wetter')
   const upcoming = days.filter((d) => d.date >= today).slice(0, 5)
   if (upcoming.length === 0) return null
   return (
@@ -231,7 +241,7 @@ function CompactForecast({
               {d.tempMax != null ? `${Math.round(d.tempMax)}°` : '–'}
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground tabular-nums">
-              <span className="sr-only">Nachts </span>
+              <span className="sr-only">{t('nachtsSr')} </span>
               {d.tempMin != null ? `${Math.round(d.tempMin)}°` : '–'}
             </div>
           </li>
@@ -246,6 +256,7 @@ function CompactForecast({
  * sonst Klimamittel der Vorjahre. Vergangene Aufenthalte ohne Anzeige.
  */
 export function StayWeather({ lat, lng, start, end, className, variant = 'full' }: Props) {
+  const t = useTranslations('reiseplan.wetter')
   const compact = variant !== 'full'
   const today = useAppCalendarDay()
   const [showHints] = useWeatherHintsPref()
@@ -297,7 +308,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
     if (compact) return null
     return (
       <p className={cn('text-xs text-muted-foreground', className)}>
-        Wetterdaten gerade nicht verfügbar.
+        {t('nichtVerfuegbar')}
       </p>
     )
   }
@@ -324,7 +335,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
 
   return (
     <section className={cn('space-y-2', className)} aria-label="Wettervorhersage">
-      <h3 className="text-xs font-medium text-brand-heading">Wettervorhersage</h3>
+      <h3 className="text-xs font-medium text-brand-heading">{t('vorhersageTitel')}</h3>
       {/* Umbrechen statt seitlich scrollen – keine geschachtelte Scrollleiste */}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1.5">
         {days.map((d) => {
@@ -349,7 +360,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
               </div>
               {d.precipitationProbability != null && d.precipitationProbability >= 20 && (
                 <div className="text-[11px] text-muted-foreground tabular-nums">
-                  {Math.round(d.precipitationProbability)} % Regen
+                  {t('regenProzent', { percent: Math.round(d.precipitationProbability) })}
                 </div>
               )}
             </li>
