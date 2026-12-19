@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CloudOff, RefreshCw, AlertCircle, AlertTriangle, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,6 +28,7 @@ import { formatDateTime } from '@/lib/i18n/format'
  *   einzeln erneut senden oder verwerfen – nichts geht still verloren.
  */
 export function OfflineBanner() {
+  const t = useTranslations('allgemein.offlineBanner')
   /** Immer mit `true` starten: Server und erster Client-Pass müssen übereinstimmen (Hydration). Echter Status folgt in `useEffect` via `subscribeToOnlineStatus`. */
   const [isOnline, setIsOnline] = useState(true)
   /** Ausstehende (noch zu sendende) Einträge */
@@ -275,13 +277,11 @@ export function OfflineBanner() {
             <span className="hidden sm:inline">
               {!isOnline ? (
                 <>
-                  Offline-Modus
+                  {t('offlineMode')}
                   {queueCount > 0 && (
                     <>
                       {' '}
-                      – {queueCount} ausstehende{' '}
-                      Änderung{queueCount === 1 ? ' wird' : 'en werden'} bei Wiederverbindung
-                      synchronisiert.
+                      {t('pendingSync', { count: queueCount })}
                     </>
                   )}
                 </>
@@ -320,7 +320,7 @@ export function OfflineBanner() {
                 className={cn('h-3.5 w-3.5 sm:mr-1', isProcessing && 'animate-spin')}
                 aria-hidden
               />
-              <span className="hidden sm:inline">Erneut versuchen</span>
+              <span className="hidden sm:inline">{t('retry')}</span>
             </Button>
             )}
             <Button
@@ -355,12 +355,14 @@ export function OfflineBanner() {
                 </div>
                 <div className="text-muted-foreground">
                   {formatDateTime(new Date(e.timestamp))}
-                  {!failed && e.attempts && e.attempts > 0 ? ` · ${e.attempts} Versuche` : ''}
+                  {!failed && e.attempts && e.attempts > 0 ? ` · ${t('attempts', { count: e.attempts })}` : ''}
                   {!failed && e.lastError ? ` · ${e.lastError}` : ''}
                 </div>
                 {failed && (
                   <div className="text-red-800 break-words">
-                    Abgelehnt{e.httpStatus ? ` (${e.httpStatus})` : ''}: {e.lastError ?? 'unbekannter Fehler'}
+                    {e.httpStatus
+                      ? t('rejectedWithStatus', { status: e.httpStatus, error: e.lastError ?? t('unknownError') })
+                      : t('rejected', { error: e.lastError ?? t('unknownError') })}
                   </div>
                 )}
               </div>
@@ -375,7 +377,7 @@ export function OfflineBanner() {
                   aria-label="Eintrag erneut senden"
                 >
                   <RotateCcw className="h-3 w-3 sm:mr-1" aria-hidden />
-                  <span className="hidden sm:inline">Erneut senden</span>
+                  <span className="hidden sm:inline">{t('resend')}</span>
                 </Button>
               )}
               <Button

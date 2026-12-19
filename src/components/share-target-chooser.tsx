@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import {
   CalendarPlus,
@@ -56,6 +57,7 @@ const OPTION_META: Record<
 }
 
 export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) {
+  const t = useTranslations('allgemein.shareTarget')
   const router = useRouter()
   const { loading, canAccessConfig, canWriteOptimierung } = useAuth()
   const [navigating, setNavigating] = useState<ShareTargetKind | null>(null)
@@ -125,7 +127,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
       {previewLines.length > 0 ? (
         <div className="rounded-xl border border-subtle bg-muted/40 px-4 py-3 text-sm space-y-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Geteilt
+            {t('geteilt')}
           </p>
           {previewLines.map((line) => (
             <p key={line} className="break-words text-foreground/90">
@@ -135,13 +137,13 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Kein Text oder Link erkannt – du kannst trotzdem ein Ziel wählen.
+          {t('keinInhalt')}
         </p>
       )}
 
       {visibleKinds.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Mit deinem Konto kannst du gerade keinen geteilten Inhalt anlegen.
+          {t('keineBerechtigung')}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -179,7 +181,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-brand-heading">{meta.title}</span>
                         {isHighlight ? (
-                          <span className="text-xs font-medium text-primary">Vorschlag</span>
+                          <span className="text-xs font-medium text-primary">{t('vorschlag')}</span>
                         ) : null}
                       </span>
                       <span className="mt-0.5 block text-sm text-muted-foreground">
@@ -192,7 +194,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
                       ) : null}
                       {busy ? (
                         <span className="mt-1 block text-xs text-muted-foreground">
-                          Öffne…
+                          {t('oeffne')}
                         </span>
                       ) : null}
                     </span>

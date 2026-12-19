@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RefreshCw } from 'lucide-react'
 
@@ -21,6 +22,7 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const t = useTranslations('allgemein.error')
   useEffect(() => {
     if (!isChunkLoadError(error)) return
     const key = 'chunk-load-recovery'
@@ -31,10 +33,9 @@ export default function Error({
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-4 text-center">
-      <h2 className="text-lg font-semibold">Etwas ist schiefgelaufen</h2>
+      <h2 className="text-lg font-semibold">{t('title')}</h2>
       <p className="max-w-md text-sm text-muted-foreground">
-        Die App konnte diesen Bereich nicht laden. Oft hilft ein Neuladen –
-        besonders nach einem Update.
+        {t('description')}
       </p>
       <div className="flex gap-2">
         <Button
@@ -42,10 +43,10 @@ export default function Error({
           className="gap-2"
         >
           <RefreshCw className="h-4 w-4" />
-          Neu laden
+          {t('reload')}
         </Button>
         <Button variant="outline" onClick={reset}>
-          Erneut versuchen
+          {t('retry')}
         </Button>
       </div>
     </div>

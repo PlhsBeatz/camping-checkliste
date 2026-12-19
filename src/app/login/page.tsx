@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth-provider'
 import Link from 'next/link'
@@ -29,6 +30,7 @@ function resolveLoginCallback(candidate: string | null): string {
 }
 
 function LoginForm() {
+  const ta = useTranslations('allgemein.auth')
   const router = useRouter()
   const { refetch } = useAuth()
   const searchParams = useSearchParams()
@@ -74,7 +76,7 @@ function LoginForm() {
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="email">E-Mail</Label>
+            <Label htmlFor="email">{ta('email')}</Label>
             <Input
               id="email"
               type="email"
@@ -87,7 +89,7 @@ function LoginForm() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Passwort</Label>
+            <Label htmlFor="password">{ta('password')}</Label>
             <Input
               id="password"
               type="password"
@@ -99,7 +101,7 @@ function LoginForm() {
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Wird angemeldet…' : 'Anmelden'}
+            {isSubmitting ? ta('loggingIn') : ta('login')}
           </Button>
         </form>
 
@@ -108,7 +110,7 @@ function LoginForm() {
             href="/passwort-vergessen"
             className="text-brand-heading hover:underline"
           >
-            Passwort vergessen?
+            {ta('forgotPassword')}
           </Link>
         </p>
       </div>
@@ -116,13 +118,18 @@ function LoginForm() {
   )
 }
 
+function LoginLoadingFallback() {
+  const tc = useTranslations('common')
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-scroll-pattern">
+      <p className="text-gray-600">{tc('pageLoading')}</p>
+    </div>
+  )
+}
+
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-scroll-pattern">
-        <p className="text-gray-600">Wird geladen…</p>
-      </div>
-    }>
+    <Suspense fallback={<LoginLoadingFallback />}>
       <LoginForm />
     </Suspense>
   )
