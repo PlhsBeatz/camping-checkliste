@@ -34,5 +34,5 @@ export const GET = withAuth(
     res.headers.set('Cache-Control', 'private, max-age=120, stale-while-revalidate=300')
     return res
   },
-  { route: 'GET /api/faelligkeiten/equipment-ampel', query: idsQuery, permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeiten/equipment-ampel', query: idsQuery, permission: requireReadWartung }
 )

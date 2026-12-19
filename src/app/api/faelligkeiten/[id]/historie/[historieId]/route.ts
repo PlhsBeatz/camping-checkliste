@@ -38,6 +38,7 @@ export const PUT = withAuth<Params, typeof historieUpdateSchema>(
     return NextResponse.json({ success: true, data: entry })
   },
   {
+    modul: 'wartung',
     route: 'PUT /api/faelligkeiten/[id]/historie/[historieId]',
     schema: historieUpdateSchema,
     permission: requireWriteWartung,
@@ -63,5 +64,5 @@ export const DELETE = withAuth<Params>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/faelligkeiten/[id]/historie/[historieId]', permission: requireWriteWartung }
+  { modul: 'wartung', route: 'DELETE /api/faelligkeiten/[id]/historie/[historieId]', permission: requireWriteWartung }
 )

@@ -29,7 +29,7 @@ export const GET = withAuth(
     const data = await getOptimierungen(db, tenant.id, statusFilter)
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/optimierungen', query: listQuery, permission: requireReadOptimierung }
+  { modul: 'optimierungen', route: 'GET /api/optimierungen', query: listQuery, permission: requireReadOptimierung }
 )
 
 export const POST = withAuth(
@@ -57,7 +57,7 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, id }, { status: 201 })
   },
-  { route: 'POST /api/optimierungen', schema: createSchema, permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'POST /api/optimierungen', schema: createSchema, permission: requireWriteOptimierung }
 )
 
 /** Reihenfolge der Optimierungen */
@@ -73,5 +73,5 @@ export const PUT = withAuth(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/optimierungen', schema: reorderSchema, permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'PUT /api/optimierungen', schema: reorderSchema, permission: requireWriteOptimierung }
 )

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Building2, LogOut, ScrollText, Server } from 'lucide-react'
+import { ArrowLeft, BarChart3, Building2, LogOut, ScrollText, Server } from 'lucide-react'
 import { AppLogo } from '@/components/app-logo'
 import { BrandSpinner } from '@/components/brand-spinner'
 import { PageShell } from '@/components/page-shell'
@@ -20,6 +20,7 @@ function BetriebSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const { betreiberOhneTeam, logout } = useAuth()
   const items = [
     { href: '/betrieb', label: t('navTeams'), icon: Building2, active: pathname === '/betrieb' },
+    { href: '/betrieb/nutzung', label: t('navNutzung'), icon: BarChart3, active: pathname.startsWith('/betrieb/nutzung') },
     { href: '/betrieb/plattform', label: t('navPlattform'), icon: Server, active: pathname.startsWith('/betrieb/plattform') },
     { href: '/betrieb/protokoll', label: t('navProtokoll'), icon: ScrollText, active: pathname.startsWith('/betrieb/protokoll') },
   ]

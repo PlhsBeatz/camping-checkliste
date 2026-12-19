@@ -43,7 +43,7 @@ export const GET = withAuth(
     res.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=120')
     return res
   },
-  { route: 'GET /api/faelligkeiten', query: listQuery, permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeiten', query: listQuery, permission: requireReadWartung }
 )
 
 export const POST = withAuth(
@@ -79,5 +79,5 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'POST /api/faelligkeiten', schema: createSchema, permission: requireWriteWartung }
+  { modul: 'wartung', route: 'POST /api/faelligkeiten', schema: createSchema, permission: requireWriteWartung }
 )

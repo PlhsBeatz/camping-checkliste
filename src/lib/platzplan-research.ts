@@ -1024,6 +1024,11 @@ export async function listCampingplaetzeForPlatzplanResearchAlleTeams(
            AND c.webseite IS NOT NULL AND TRIM(c.webseite) != ''
            AND (c.platzplan_url IS NULL OR TRIM(c.platzplan_url) = '')
            AND (c.platzplan_url_vorlage IS NULL OR TRIM(c.platzplan_url_vorlage) = '')
+           -- nur Teams mit eingeschalteter KI-Recherche (#255)
+           AND EXISTS (
+             SELECT 1 FROM mandant_module mo WHERE mo.mandant_id = c.mandant_id
+               AND mo.modul = 'ki_recherche' AND mo.aktiv = 1 AND mo.gesperrt = 0
+           )
            AND NOT EXISTS (
              SELECT 1 FROM smart_vorschlaege s
              WHERE s.kontext_id = c.id AND s.mandant_id = c.mandant_id

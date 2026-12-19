@@ -130,7 +130,7 @@ export const GET = withAuth(
     await attachVacationTitles(db, tenant.id, visible)
     return NextResponse.json({ success: true, data: visible })
   },
-  { route: 'GET /api/suggestions', query: listQuery }
+  { modul: 'vorschlaege', route: 'GET /api/suggestions', query: listQuery }
 )
 
 export const POST = withAuth(
@@ -186,5 +186,5 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: false, error: 'Unbekannte action' }, { status: 400 })
   },
-  { route: 'POST /api/suggestions', schema: actionSchema }
+  { modul: 'vorschlaege', route: 'POST /api/suggestions', schema: actionSchema }
 )

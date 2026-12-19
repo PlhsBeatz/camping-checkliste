@@ -19,7 +19,8 @@ interface ConfigSubnavProps {
 }
 
 function useVisibleSettingsGroups() {
-  const { canAccessConfig, canAccessSystemAdmin } = useAuth()
+  const { canAccessConfig, canAccessSystemAdmin, user } = useAuth()
+  const aktiveModule = user?.module
 
   return useMemo(
     () =>
@@ -33,11 +34,12 @@ function useVisibleSettingsGroups() {
           items: group.items.filter((item) => {
             if (item.systemAdminOnly && !canAccessSystemAdmin) return false
             if (item.configOnly && !canAccessConfig) return false
+            if (item.modul && aktiveModule && !aktiveModule.includes(item.modul)) return false
             return true
           }),
         }
       }).filter((group) => group.items.length > 0),
-    [canAccessConfig, canAccessSystemAdmin]
+    [canAccessConfig, canAccessSystemAdmin, aktiveModule]
   )
 }
 

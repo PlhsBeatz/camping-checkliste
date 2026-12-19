@@ -1,5 +1,6 @@
 'use client'
 
+import type { Modul } from '@/lib/module'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -23,6 +24,8 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
   const pathname = usePathname()
   const t = useTranslations('nav')
   const { user, canReadWartung, canReadOptimierung, canAccessConfig } = useAuth()
+  // Abschaltbare Module (#255); ohne Angabe (älterer Cache) alles an
+  const modulAn = (m: Modul) => !user?.module || user.module.includes(m)
   const tb = useTranslations('betrieb')
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const attentionCount = useAttentionBadge()
@@ -76,25 +79,28 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
       icon: 'local_parking',
       label: t('rastplaetze'),
       href: '/rastplaetze',
-      active: pathname.startsWith('/rastplaetze')
+      active: pathname.startsWith('/rastplaetze'),
+      modul: 'rastplaetze' as Modul,
     }
-  ]
+  ].filter((item) => !('modul' in item) || !item.modul || modulAn(item.modul))
 
   const toolsItems: {
     label: string
     href: string
     requiresRead?: 'wartung' | 'optimierung'
     badge?: number
+    modul: Modul
   }[] = [
-    { label: t('sonnenAusrichtung'), href: '/tools/sonnen-ausrichtung' },
-    { label: t('checklisten'), href: '/tools/checklisten' },
-    { label: t('wartung'), href: '/tools/wartung', requiresRead: 'wartung' },
-    { label: t('verbrauch'), href: '/tools/verbrauch', requiresRead: 'wartung' },
-    { label: t('optimierungen'), href: '/tools/optimierungen', requiresRead: 'optimierung' },
-    { label: t('vorschlaege'), href: '/tools/vorschlaege', badge: suggestionsCount },
+    { label: t('sonnenAusrichtung'), href: '/tools/sonnen-ausrichtung', modul: 'sonnen_ausrichtung' },
+    { label: t('checklisten'), href: '/tools/checklisten', modul: 'checklisten' },
+    { label: t('wartung'), href: '/tools/wartung', requiresRead: 'wartung', modul: 'wartung' },
+    { label: t('verbrauch'), href: '/tools/verbrauch', requiresRead: 'wartung', modul: 'verbrauch' },
+    { label: t('optimierungen'), href: '/tools/optimierungen', requiresRead: 'optimierung', modul: 'optimierungen' },
+    { label: t('vorschlaege'), href: '/tools/vorschlaege', badge: suggestionsCount, modul: 'vorschlaege' },
   ]
 
   const visibleToolsItems = toolsItems.filter((item) => {
+    if (!modulAn(item.modul)) return false
     if (item.requiresRead === 'wartung') return canReadWartung
     if (item.requiresRead === 'optimierung') return canReadOptimierung
     return true
@@ -169,7 +175,8 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
             ))}
           </div>
 
-          {/* Tools Dropdown – für alle Nutzer */}
+          {/* Tools Dropdown – nur, wenn mindestens ein Tool-Modul an ist (#255) */}
+          {visibleToolsItems.length > 0 && (
           <div className="mt-4 px-3">
             <button
               onClick={() => setToolsExpanded(!toolsExpanded)}
@@ -216,6 +223,7 @@ export function NavigationSidebar({ isOpen, onClose }: NavigationSidebarProps) {
               </div>
             )}
           </div>
+          )}
         </nav>
 
         <div className="shrink-0 border-t border-subtle px-3 py-2">

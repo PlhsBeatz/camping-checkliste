@@ -11,6 +11,7 @@ import {
 } from './booking-email-extract'
 import { logger } from './logger'
 import { teamR2Key } from './r2-team'
+import { wirksameModule } from './db/module'
 import { absenderDomain, ordneBuchungsmailZu, zaehleVerworfeneBuchungsmail } from './booking-email-absender'
 
 const MAX_TEXT_LEN = 8000
@@ -52,6 +53,11 @@ export async function ingestBookingEmail(
       return 'abgelehnt'
     }
     const mandantId = zuordnung.mandantId
+    // Modul „Buchungsimport“ im Team aus oder gesperrt (#255): still verwerfen, keine Speicher-/KI-Kosten
+    if (!(await wirksameModule(env.DB, mandantId)).has('buchungsimport')) {
+      logger.warn('Buchungsmail verworfen – Modul Buchungsimport im Team aus', undefined, { handler: 'email', mandantId })
+      return 'abgelehnt'
+    }
 
     const rawBuffer = await new Response(message.raw).arrayBuffer()
     const headerSubject = decodeMimeHeaderValue(message.headers.get('subject'))

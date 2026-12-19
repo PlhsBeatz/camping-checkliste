@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true, data: messung.ereignisse ?? [] })
   },
-  { route: 'GET /api/verbrauch-messungen/[id]/ereignisse', permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-messungen/[id]/ereignisse', permission: requireReadWartung }
 )
 
 export const POST = withAuth<{ id: string }, typeof ereignisSchema>(
@@ -43,6 +43,7 @@ export const POST = withAuth<{ id: string }, typeof ereignisSchema>(
     })
   },
   {
+    modul: 'verbrauch',
     route: 'POST /api/verbrauch-messungen/[id]/ereignisse',
     schema: ereignisSchema,
     permission: requireWriteWartung,

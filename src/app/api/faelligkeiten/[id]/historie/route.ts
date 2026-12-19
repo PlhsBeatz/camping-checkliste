@@ -33,7 +33,7 @@ export const GET = withAuth<{ id: string }, undefined, typeof historieQuery>(
     }
     return NextResponse.json({ success: true, data: view })
   },
-  { route: 'GET /api/faelligkeiten/[id]/historie', query: historieQuery, permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeiten/[id]/historie', query: historieQuery, permission: requireReadWartung }
 )
 
 export const POST = withAuth<{ id: string }, typeof historieSchema>(
@@ -64,5 +64,5 @@ export const POST = withAuth<{ id: string }, typeof historieSchema>(
     }
     return NextResponse.json({ success: true, data: entry })
   },
-  { route: 'POST /api/faelligkeiten/[id]/historie', schema: historieSchema, permission: requireWriteWartung }
+  { modul: 'wartung', route: 'POST /api/faelligkeiten/[id]/historie', schema: historieSchema, permission: requireWriteWartung }
 )

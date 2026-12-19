@@ -26,7 +26,7 @@ export const GET = withAuth(
     const data = await getFaelligkeitVorlagen(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/faelligkeit-vorlagen', permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeit-vorlagen', permission: requireReadWartung }
 )
 
 export const POST = withAuth(
@@ -57,5 +57,5 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, data: created }, { status: 201 })
   },
-  { route: 'POST /api/faelligkeit-vorlagen', schema: vorlageSchema, role: 'admin' }
+  { modul: 'wartung', route: 'POST /api/faelligkeit-vorlagen', schema: vorlageSchema, role: 'admin' }
 )

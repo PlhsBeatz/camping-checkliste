@@ -1,5 +1,6 @@
 'use client'
 
+import type { Modul } from '@/lib/module'
 import {
   createContext,
   useContext,
@@ -65,6 +66,8 @@ export interface AuthUser {
   is_system_admin?: boolean
   /** Betreiber der Installation (#410) – zeigt den Betriebsbereich */
   ist_betreiber?: boolean
+  /** Wirksame Module des aktiven Teams (#255); fehlt bei älterem Cache → alle an */
+  module?: Modul[]
   is_admin?: boolean
 }
 
@@ -299,6 +302,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
+}
+
+/** Ist das Modul im aktiven Team wirksam? (#255) – ohne Angabe (alter Cache) gilt „an“, der Server prüft ohnehin */
+export function useModulAktiv(modul: Modul): boolean {
+  const { user } = useAuth()
+  return !user?.module || user.module.includes(modul)
 }
 
 export function useAuth() {

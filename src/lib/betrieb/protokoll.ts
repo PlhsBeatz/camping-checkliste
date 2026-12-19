@@ -13,6 +13,7 @@ export const BETRIEB_AKTIONEN = [
   'loeschung_angefordert',
   'loeschung_zurueckgenommen',
   'mandant_geloescht',
+  'module_geaendert',
 ] as const
 export type BetriebAktion = (typeof BETRIEB_AKTIONEN)[number]
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useModulAktiv } from '@/components/auth-provider'
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { SMART_SUGGESTIONS_CHANGED_EVENT } from '@/lib/smart-suggestions-events'
@@ -40,8 +41,14 @@ function clearCache() {
 export function useSmartSuggestionsBadge() {
   const [count, setCount] = useState(0)
   const pathname = usePathname()
+  // Modul Vorschläge aus (#255): kein Aufruf, kein Badge
+  const modulAn = useModulAktiv('vorschlaege')
 
   const load = useCallback(async (opts?: { bypassCache?: boolean }) => {
+    if (!modulAn) {
+      setCount(0)
+      return
+    }
     if (!opts?.bypassCache) {
       const cached = readCache()
       if (cached != null) {
@@ -59,7 +66,7 @@ export function useSmartSuggestionsBadge() {
     } catch {
       /* Offline: Badge bleibt beim letzten Wert */
     }
-  }, [])
+  }, [modulAn])
 
   useEffect(() => {
     const cached = readCache()

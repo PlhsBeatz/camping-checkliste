@@ -26,5 +26,5 @@ export const DELETE = withAuth<{ id: string; fotoId: string }>(
 
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/optimierungen/[id]/fotos/[fotoId]', permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'DELETE /api/optimierungen/[id]/fotos/[fotoId]', permission: requireWriteOptimierung }
 )

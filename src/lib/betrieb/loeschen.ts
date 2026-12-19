@@ -27,6 +27,8 @@ const WEITERE_TEAM_TABELLEN = [
   'app_einstellungen',
   'ausruestung_importe',
   'tageslauf_stand',
+  'mandant_module',
+  'api_kontingente',
 ] as const
 
 /** Reihenfolge: zuerst abhängige Tabellen (Team-Sicherung rückwärts = Kinder vor Eltern) */

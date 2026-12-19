@@ -26,7 +26,7 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/checklisten/[id]', schema: updateSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'PUT /api/checklisten/[id]', schema: updateSchema, role: 'admin' }
 )
 
 export const DELETE = withAuth<{ id: string }>(
@@ -35,5 +35,5 @@ export const DELETE = withAuth<{ id: string }>(
     if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/checklisten/[id]', role: 'admin' }
+  { modul: 'checklisten', route: 'DELETE /api/checklisten/[id]', role: 'admin' }
 )

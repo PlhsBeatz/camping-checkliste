@@ -32,5 +32,5 @@ export const GET = withAuth<{ fotoId: string }>(
       },
     })
   },
-  { route: 'GET /api/optimierungen/fotos/[fotoId]/image', permission: requireReadOptimierung }
+  { modul: 'optimierungen', route: 'GET /api/optimierungen/fotos/[fotoId]/image', permission: requireReadOptimierung }
 )

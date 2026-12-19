@@ -13,7 +13,7 @@ import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { findRelevantVacation, getTripPhase } from '@/lib/trip-readiness'
 import { isGpsTravelDay, isTravelDayToday } from '@/lib/travel-segment'
 import { getCachedVacations } from '@/lib/offline-sync'
-import { useAuth } from '@/components/auth-provider'
+import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { ReiseRastPanel } from '@/components/reise-rast-panel'
 import { useReiseModus, type ReiseModusState } from '@/hooks/use-reise-modus'
 import { useReiseRoutePolylines } from '@/hooks/use-reise-route-polylines'
@@ -42,6 +42,7 @@ export function useReiseModusContext(): ReiseModusState {
  */
 export function ReiseModusProvider({ children }: { children: ReactNode }) {
   const { user, canAccessConfig } = useAuth()
+  const rastplaetzeAn = useModulAktiv('rastplaetze')
   const [vacations, setVacations] = useState<Vacation[]>([])
   const [stays, setStays] = useState<VacationCampingStay[]>([])
   const [homeCoords, setHomeCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -173,7 +174,7 @@ export function ReiseModusProvider({ children }: { children: ReactNode }) {
   return (
     <ReiseModusContext.Provider value={reiseModus}>
       {children}
-      {reiseModus.position && (
+      {reiseModus.position && rastplaetzeAn && (
         <ReiseRastPanel
           visible={showRastPanel}
           position={reiseModus.position}

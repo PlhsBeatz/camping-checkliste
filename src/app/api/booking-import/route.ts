@@ -83,7 +83,7 @@ export const GET = withAuth(
     const list = await listPendingBookingImports(db, tenant.id)
     return NextResponse.json({ success: true, data: { count, list } })
   },
-  { route: 'GET /api/booking-import', query: getQuery, permission: requireManageBookingImports }
+  { modul: 'buchungsimport', route: 'GET /api/booking-import', query: getQuery, permission: requireManageBookingImports }
 )
 
 export const POST = withAuth(
@@ -234,5 +234,5 @@ export const POST = withAuth(
       { status: 400 }
     )
   },
-  { route: 'POST /api/booking-import', schema: actionSchema, permission: requireManageBookingImports }
+  { modul: 'buchungsimport', route: 'POST /api/booking-import', schema: actionSchema, permission: requireManageBookingImports }
 )
