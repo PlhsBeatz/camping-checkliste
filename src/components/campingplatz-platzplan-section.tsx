@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Map } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
@@ -26,6 +27,7 @@ export function CampingplatzPlatzplanSection({
   canManage: boolean
   onRefresh: () => Promise<void>
 }) {
+  const tPlan = useTranslations('campingplaetze.platzplan')
   const highlightId = useSuggestionFocusId()
   const [fromPlatzplanHash, setFromPlatzplanHash] = useState(false)
   const queryClient = useQueryClient()
@@ -85,7 +87,7 @@ export function CampingplatzPlatzplanSection({
 
   return (
     <section id={PLATZPLAN_SECTION_ID} className="space-y-2 scroll-mt-28">
-      <h2 className="text-sm font-semibold text-brand-heading">Platzplan</h2>
+      <h2 className="text-sm font-semibold text-brand-heading">{tPlan('title')}</h2>
       {platzplanUrl ? (
         <div className="space-y-2">
           <Button
@@ -96,7 +98,7 @@ export function CampingplatzPlatzplanSection({
           >
             <a href={platzplanUrl} target="_blank" rel="noopener noreferrer">
               <Map className="h-3.5 w-3.5 shrink-0" />
-              Platzplan öffnen
+              {tPlan('open')}
               <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           </Button>
@@ -113,7 +115,7 @@ export function CampingplatzPlatzplanSection({
         />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Noch kein Platzplan hinterlegt.
+          {tPlan('none')}
           {hint ? ` ${hint}` : ''}
         </p>
       )}

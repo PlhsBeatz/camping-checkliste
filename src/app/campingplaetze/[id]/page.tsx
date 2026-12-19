@@ -51,6 +51,8 @@ import {
   cacheHomeLocation,
 } from '@/lib/offline-db'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 import {
   cacheEntryToRouteInfo,
@@ -128,6 +130,8 @@ function CampingplatzDetailEditModalGate({
 }
 
 export default function CampingplatzDetailPage() {
+  const t = useTranslations('campingplaetze.detail')
+  const tc = useTranslations('common')
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
@@ -454,7 +458,7 @@ export default function CampingplatzDetailPage() {
                   }
                 >
                   <Pencil className="h-4 w-4" />
-                  Bearbeiten
+                  {tc('edit')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer gap-2"
@@ -462,7 +466,7 @@ export default function CampingplatzDetailPage() {
                   onClick={() => void runDataCheck()}
                 >
                   <RefreshCw className={cn('h-4 w-4', checkBusy && 'animate-spin')} />
-                  {checkBusy ? 'Prüfe Daten…' : 'Daten prüfen'}
+                  {checkBusy ? t('dataChecking') : t('dataCheck')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -470,7 +474,7 @@ export default function CampingplatzDetailPage() {
                   onClick={() => setDeleteTarget(campingplatz)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Löschen
+                  {tc('delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -485,7 +489,7 @@ export default function CampingplatzDetailPage() {
           )}
 
           {!campingplatz && !loadError && (
-            <div className="flex justify-center py-16 text-muted-foreground">Laden…</div>
+            <div className="flex justify-center py-16 text-muted-foreground">{tc('loading')}</div>
           )}
 
           {campingplatz && (
@@ -503,7 +507,7 @@ export default function CampingplatzDetailPage() {
                 <CardContent className="p-6 space-y-6">
                   {campingplatz.is_archived && (
                     <span className="inline-flex text-xs rounded-full bg-gray-200 text-gray-700 px-2 py-0.5">
-                      Archiviert
+                      {t('archived')}
                     </span>
                   )}
 
@@ -514,16 +518,17 @@ export default function CampingplatzDetailPage() {
                           <>
                             <Route className="h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
                             <span>
-                              {Math.round(routeInfo.distanceKm)} km
-                              {(() => {
-                                const hours = Math.floor(routeInfo.durationMinutes / 60)
-                                const minutes = Math.round(routeInfo.durationMinutes % 60)
-                                const parts: string[] = []
-                                if (hours > 0) parts.push(`${hours} h`)
-                                if (minutes > 0 || hours === 0) parts.push(`${minutes} min`)
-                                return ` · ${parts.join(' ')}`
-                              })()}{' '}
-                              von der Heimatadresse
+                              {t('routeFromHome', {
+                                distance: formatNumber(Math.round(routeInfo.distanceKm)),
+                                duration: (() => {
+                                  const hours = Math.floor(routeInfo.durationMinutes / 60)
+                                  const minutes = Math.round(routeInfo.durationMinutes % 60)
+                                  const parts: string[] = []
+                                  if (hours > 0) parts.push(`${hours} h`)
+                                  if (minutes > 0 || hours === 0) parts.push(`${minutes} min`)
+                                  return parts.join(' ')
+                                })(),
+                              })}
                             </span>
                           </>
                         )}
@@ -541,9 +546,9 @@ export default function CampingplatzDetailPage() {
                   )}
 
                   <section className="space-y-2">
-                    <h2 className="text-sm font-semibold text-brand-heading">Fotos</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{t('photos')}</h2>
                     {fotos.length === 0 && !campingplatz.video_link ? (
-                      <p className="text-sm text-muted-foreground">Keine Fotos gespeichert.</p>
+                      <p className="text-sm text-muted-foreground">{t('noPhotos')}</p>
                     ) : (
                       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                         {fotos.map((f) => (
@@ -576,7 +581,7 @@ export default function CampingplatzDetailPage() {
                               strokeWidth={1.5}
                               aria-hidden
                             />
-                            <span className="text-xs font-medium text-brand-heading">Video</span>
+                            <span className="text-xs font-medium text-brand-heading">{t('video')}</span>
                           </a>
                         ) : null}
                       </div>
@@ -589,7 +594,7 @@ export default function CampingplatzDetailPage() {
                   </section>
 
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">Adresse</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{t('address')}</h2>
                     {webseiteLink && (
                       <div className="flex flex-wrap items-start gap-2 text-sm">
                         <Globe2
@@ -616,7 +621,7 @@ export default function CampingplatzDetailPage() {
                         onClick={() => void openInAdacMaps(campingplatz)}
                       >
                         <Route className="h-3.5 w-3.5 shrink-0" />
-                        Navigation (ADAC)
+                        {t('navigationAdac')}
                       </Button>
                     </div>
                     {campingplatz.lat != null && campingplatz.lng != null && (
@@ -632,8 +637,8 @@ export default function CampingplatzDetailPage() {
 
                   <Suspense fallback={
                     <section className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">Platzplan</h2>
-                      <p className="text-sm text-muted-foreground">Laden…</p>
+                      <h2 className="text-sm font-semibold text-brand-heading">{t('platzplan')}</h2>
+                      <p className="text-sm text-muted-foreground">{tc('loading')}</p>
                     </section>
                   }>
                     <CampingplatzPlatzplanSection
@@ -646,13 +651,13 @@ export default function CampingplatzDetailPage() {
                   </Suspense>
 
                   <section className="space-y-2">
-                    <h2 className="text-sm font-semibold text-brand-heading">Platz-Typ</h2>
+                    <h2 className="text-sm font-semibold text-brand-heading">{t('platzTyp')}</h2>
                     <p className="text-sm">{campingplatz.platz_typ}</p>
                   </section>
 
                   <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">Pros</h2>
+                      <h2 className="text-sm font-semibold text-brand-heading">{t('pros')}</h2>
                       {campingplatz.pros.filter((p) => p.trim()).length === 0 ? (
                         <p className="text-sm text-muted-foreground">—</p>
                       ) : (
@@ -664,7 +669,7 @@ export default function CampingplatzDetailPage() {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">Cons</h2>
+                      <h2 className="text-sm font-semibold text-brand-heading">{t('cons')}</h2>
                       {campingplatz.cons.filter((c) => c.trim()).length === 0 ? (
                         <p className="text-sm text-muted-foreground">—</p>
                       ) : (

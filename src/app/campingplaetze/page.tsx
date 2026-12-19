@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header'
 import { BrandFab } from '@/components/brand-fab'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ApiResponse } from '@/lib/api-types'
 import { Campingplatz, type CampingplatzFoto } from '@/lib/db/types'
@@ -256,15 +257,18 @@ function CampingplaetzePageContent() {
   )
 }
 
+function CampingplaetzeLoadingFallback() {
+  const tc = useTranslations('common')
+  return (
+    <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+      {tc('loading')}
+    </div>
+  )
+}
+
 export default function CampingplaetzePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Laden…
-        </div>
-      }
-    >
+    <Suspense fallback={<CampingplaetzeLoadingFallback />}>
       <CampingplaetzePageContent />
     </Suspense>
   )

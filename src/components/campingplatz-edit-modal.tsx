@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight, RefreshCw, Star, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { prepareCampingplatzUploadFile } from '@/lib/compress-upload-image'
 import type { ApiResponse } from '@/lib/api-types'
@@ -155,6 +156,8 @@ export function CampingplatzEditModal({
   pendingSuggestionId = null,
   createPrefill = null,
 }: CampingplatzEditModalProps) {
+  const t = useTranslations('campingplaetze.edit')
+  const tc = useTranslations('common')
   const [isSaving, setIsSaving] = useState(false)
   const [form, setForm] = useState<CampingplatzFormState>(createEmptyForm)
   const [editId, setEditId] = useState<string | null>(null)
@@ -696,12 +699,11 @@ export function CampingplatzEditModal({
                 onClick={() => void runDataCheck()}
               >
                 <RefreshCw className={cn('mr-2 h-4 w-4', checkBusy && 'animate-spin')} />
-                {checkBusy ? 'Prüfe Daten…' : 'Daten prüfen'}
+                {checkBusy ? t('dataChecking') : t('dataCheck')}
               </Button>
               <p className="text-xs text-muted-foreground">
-                Vergleicht die gespeicherten Daten mit Google und der Website. Änderungen werden
-                nicht automatisch übernommen.
-                {zuletztGeprueft ? ` Zuletzt geprüft: ${zuletztGeprueft}.` : ''}
+                {t('dataCheckHint')}
+                {zuletztGeprueft ? ` ${t('lastChecked', { date: zuletztGeprueft })}` : ''}
               </p>
             </div>
           )}
@@ -764,7 +766,7 @@ export function CampingplatzEditModal({
             />
           </ChangedField>
           <p className="text-xs text-muted-foreground">
-            Name suchen – Adresse wird übernommen.
+            {t('nameSearchHint')}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChangedField
@@ -813,7 +815,7 @@ export function CampingplatzEditModal({
               />
             </ChangedField>
             <div>
-              <Label htmlFor="cp-video">Video-Link</Label>
+              <Label htmlFor="cp-video">{t('videoLink')}</Label>
               <Input
                 id="cp-video"
                 value={form.video_link}
@@ -858,7 +860,7 @@ export function CampingplatzEditModal({
             </ChangedField>
           </div>
           <div className="space-y-3 rounded-lg border border-dashed p-3">
-            <p className="text-sm font-medium">Platzplan</p>
+            <p className="text-sm font-medium">{t('platzplan')}</p>
             <ChangedField
               label="Platzplan-URL"
               previousValue={reviewFor('platzplan_url')?.previous}
@@ -877,7 +879,7 @@ export function CampingplatzEditModal({
               />
             </ChangedField>
             <div>
-              <Label htmlFor="cp-platzplan-vorlage">URL-Vorlage (optional)</Label>
+              <Label htmlFor="cp-platzplan-vorlage">{t('platzplanVorlage')}</Label>
               <Input
                 id="cp-platzplan-vorlage"
                 value={form.platzplan_url_vorlage}
@@ -887,11 +889,14 @@ export function CampingplatzEditModal({
                 placeholder="https://…?platz={platznummer}"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                <code>{'{platznummer}'}</code> = Buchungsplatz.
+                {t.rich('platzplanVorlageHint', {
+                  placeholder: '{platznummer}',
+                  code: (chunks) => <code>{chunks}</code>,
+                })}
               </p>
             </div>
             <div>
-              <Label htmlFor="cp-platzplan-hinweis">Hinweis</Label>
+              <Label htmlFor="cp-platzplan-hinweis">{t('platzplanHinweis')}</Label>
               <Textarea
                 id="cp-platzplan-hinweis"
                 value={form.platzplan_hinweis}
@@ -921,17 +926,17 @@ export function CampingplatzEditModal({
                   })
                 }}
               >
-                {researchBusy ? 'Suche…' : 'Platzplan auf der Website suchen'}
+                {researchBusy ? t('researchBusy') : t('researchPlatzplan')}
               </Button>
             )}
             {researchBusy && (
               <p className="text-xs text-muted-foreground">
-                Ergänze fehlende Daten (Platzplan, ggf. Webseite und Öffnungszeiten)…
+                {t('researchProgress')}
               </p>
             )}
           </div>
           <div>
-            <Label htmlFor="cp-typ">Platz-Typ *</Label>
+            <Label htmlFor="cp-typ">{t('platzTyp')}</Label>
             <Select
               value={form.platz_typ}
               onValueChange={(v: 'Durchreise' | 'Urlaubsplatz' | 'Stellplatz') =>
@@ -942,9 +947,9 @@ export function CampingplatzEditModal({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Durchreise">Durchreise</SelectItem>
-                <SelectItem value="Urlaubsplatz">Urlaubsplatz</SelectItem>
-                <SelectItem value="Stellplatz">Stellplatz</SelectItem>
+                <SelectItem value="Durchreise">{t('platzTypen.Durchreise')}</SelectItem>
+                <SelectItem value="Urlaubsplatz">{t('platzTypen.Urlaubsplatz')}</SelectItem>
+                <SelectItem value="Stellplatz">{t('platzTypen.Stellplatz')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -960,7 +965,7 @@ export function CampingplatzEditModal({
               />
               <div className="space-y-0.5">
                 <Label htmlFor="cp-wunsch" className="cursor-pointer font-medium">
-                  Auf Wunschliste
+                  {t('aufWunschliste')}
                 </Label>
               </div>
             </div>
@@ -975,7 +980,7 @@ export function CampingplatzEditModal({
               <div className="space-y-0.5">
                 <Label htmlFor="cp-top" className="cursor-pointer font-medium inline-flex items-center gap-1">
                   <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                  Top-Favorit
+                  {t('topFavorit')}
                 </Label>
               </div>
             </div>
@@ -983,7 +988,7 @@ export function CampingplatzEditModal({
 
           <div className="space-y-4">
             <div>
-              <Label className="block mb-2">Gespeicherte Fotos</Label>
+              <Label className="block mb-2">{t('gespeicherteFotos')}</Label>
               {editId && savedFotos.length > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {savedFotos.map((f) => (
@@ -1038,8 +1043,7 @@ export function CampingplatzEditModal({
               ) : !editId && (pendingGoogle.length > 0 || pendingFiles.length > 0) ? (
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <p>
-                    Nach dem Speichern des Campingplatzes werden {pendingGoogle.length} Google-Foto(s){' '}
-                    und {pendingFiles.length} Upload(s) übernommen.
+                    {t('pendingPhotos', { google: pendingGoogle.length, uploads: pendingFiles.length })}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {pendingGoogle.map((p) => (
@@ -1047,7 +1051,7 @@ export function CampingplatzEditModal({
                         key={p.name}
                         className="flex items-center gap-1 rounded border px-2 py-1 bg-muted text-xs"
                       >
-                        <span className="truncate max-w-[140px]">Google</span>
+                        <span className="truncate max-w-[140px]">{t('google')}</span>
                         <Button type="button" variant="ghost" size="sm" className="h-6 px-1" onClick={() => removePendingGoogle(p.name!)}>
                           ×
                         </Button>
@@ -1067,16 +1071,16 @@ export function CampingplatzEditModal({
                   </div>
                 </div>
               ) : editId ? (
-                <p className="text-sm text-muted-foreground">Noch keine Fotos gespeichert.</p>
+                <p className="text-sm text-muted-foreground">{t('keineFotos')}</p>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Speichern Sie zuerst den Campingplatz oder fügen Sie unten Google-Fotos / Uploads zur Warteliste hinzu.
+                  {t('erstSpeichern')}
                 </p>
               )}
             </div>
 
             <div>
-              <Label className="block mb-2">Eigenes Foto hochladen</Label>
+              <Label className="block mb-2">{t('fotoHochladen')}</Label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1093,12 +1097,12 @@ export function CampingplatzEditModal({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="h-4 w-4 mr-2" />
-                Datei wählen…
+                {t('dateiWaehlen')}
               </Button>
             </div>
 
             <div>
-              <Label className="block mb-2">Aus Google Maps hinzufügen</Label>
+              <Label className="block mb-2">{t('ausGoogleMaps')}</Label>
               {placePhotos.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
@@ -1116,9 +1120,11 @@ export function CampingplatzEditModal({
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <p className="min-w-0 flex-1 text-center text-xs text-muted-foreground">
-                      {googlePickerPageStart + 1}–
-                      {Math.min(googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE, placePhotos.length)} von{' '}
-                      {placePhotos.length}
+                      {t('googlePage', {
+                        from: googlePickerPageStart + 1,
+                        to: Math.min(googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE, placePhotos.length),
+                        total: placePhotos.length,
+                      })}
                     </p>
                     <Button
                       type="button"
@@ -1157,7 +1163,7 @@ export function CampingplatzEditModal({
                                 />
                               ) : (
                                 <span className="flex h-full items-center justify-center text-[10px] text-muted-foreground">
-                                  Foto
+                                  {t('foto')}
                                 </span>
                               )}
                             </div>
@@ -1169,7 +1175,7 @@ export function CampingplatzEditModal({
                               className="h-7 w-full px-1 text-[10px] leading-tight sm:h-8 sm:text-xs"
                               onClick={() => void addGoogleFromPicker(photo)}
                             >
-                              {added ? 'Bereits hinzugefügt' : 'Hinzufügen'}
+                              {added ? t('bereitsHinzugefuegt') : t('hinzufuegen')}
                             </Button>
                           </div>
                         )
@@ -1178,8 +1184,7 @@ export function CampingplatzEditModal({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Wählen Sie einen Platz aus der Namenssuche oder per Google-Maps-Link – dann können Sie alle von
-                  Google gelieferten Bilder durchblättern und übernehmen.
+                  {t('googleHint')}
                 </p>
               )}
             </div>
@@ -1205,7 +1210,7 @@ export function CampingplatzEditModal({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label>Pros</Label>
+              <Label>{t('pros')}</Label>
               <div className="space-y-2 mt-1">
                 {form.pros.map((p, idx) => (
                   <div key={idx} className="flex gap-2">
@@ -1232,12 +1237,12 @@ export function CampingplatzEditModal({
                   size="sm"
                   onClick={() => handleAddProsConsRow('pros')}
                 >
-                  Punkt hinzufügen
+                  {t('punktHinzufuegen')}
                 </Button>
               </div>
             </div>
             <div>
-              <Label>Cons</Label>
+              <Label>{t('cons')}</Label>
               <div className="space-y-2 mt-1">
                 {form.cons.map((c, idx) => (
                   <div key={idx} className="flex gap-2">
@@ -1264,7 +1269,7 @@ export function CampingplatzEditModal({
                   size="sm"
                   onClick={() => handleAddProsConsRow('cons')}
                 >
-                  Punkt hinzufügen
+                  {t('punktHinzufuegen')}
                 </Button>
               </div>
             </div>
@@ -1277,7 +1282,7 @@ export function CampingplatzEditModal({
               disabled={isSaving}
               className="flex-1"
             >
-              {isSaving ? 'Speichert…' : editId ? 'Campingplatz aktualisieren' : 'Campingplatz anlegen'}
+              {isSaving ? t('speichert') : editId ? t('aktualisieren') : t('anlegen')}
             </Button>
             <Button
               type="button"
@@ -1285,7 +1290,7 @@ export function CampingplatzEditModal({
               disabled={isSaving}
               onClick={() => closeAndReset()}
             >
-              Abbrechen
+              {tc('cancel')}
             </Button>
           </div>
         </div>
