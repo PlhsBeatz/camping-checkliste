@@ -1,0 +1,1129 @@
+{
+  "version": 1,
+  "hauptkategorien": [
+    {
+      "id": "schlafen",
+      "titel": "Schlafen",
+      "kategorien": [
+        {
+          "id": "bettzeug",
+          "titel": "Bettzeug",
+          "artikel": [
+            {
+              "id": "schlafsack",
+              "titel": "Schlafsack",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "kopfkissen",
+              "titel": "Kopfkissen",
+              "detailgrad": "mittel",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "bettwaesche",
+              "titel": "Bettwäsche",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ],
+              "mitreisende": "alle"
+            },
+            {
+              "id": "decke",
+              "titel": "Zudecke",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ],
+              "mitreisende": "alle"
+            },
+            {
+              "id": "spannbettlaken",
+              "titel": "Spannbettlaken",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unterlage",
+          "titel": "Unterlage",
+          "artikel": [
+            {
+              "id": "isomatte",
+              "titel": "Isomatte oder Luftmatratze",
+              "detailgrad": "grob",
+              "reisearten": [
+                "zelt"
+              ],
+              "mitreisende": "alle"
+            },
+            {
+              "id": "luftpumpe",
+              "titel": "Luftpumpe",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "matratzenauflage",
+              "titel": "Matratzenauflage",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kueche",
+      "titel": "Küche",
+      "kategorien": [
+        {
+          "id": "kochen",
+          "titel": "Kochen",
+          "artikel": [
+            {
+              "id": "kocher",
+              "titel": "Campingkocher",
+              "detailgrad": "grob",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "gaskartusche",
+              "titel": "Gaskartuschen",
+              "detailgrad": "grob",
+              "reisearten": [
+                "zelt"
+              ],
+              "mengenregel": {
+                "typ": "pro_woche",
+                "proWoche": 2,
+                "reserve": 1
+              }
+            },
+            {
+              "id": "kochtopf",
+              "titel": "Kochtopf",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "pfanne",
+              "titel": "Pfanne",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "wasserkessel",
+              "titel": "Wasserkessel",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "kochbesteck",
+              "titel": "Kochlöffel und Pfannenwender",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "schneidebrett",
+              "titel": "Schneidebrett",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "kuechenmesser",
+              "titel": "Küchenmesser",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "dosenoeffner",
+              "titel": "Dosen- und Flaschenöffner",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "feuerzeug",
+              "titel": "Feuerzeug oder Stabfeuerzeug",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "kaffeezubereitung",
+              "titel": "Kaffeezubereitung",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "grill",
+              "titel": "Grill",
+              "detailgrad": "fein"
+            }
+          ]
+        },
+        {
+          "id": "geschirr",
+          "titel": "Geschirr",
+          "artikel": [
+            {
+              "id": "geschirr",
+              "titel": "Geschirr",
+              "detailgrad": "grob",
+              "kinder": [
+                {
+                  "id": "teller",
+                  "titel": "Teller",
+                  "detailgrad": "mittel",
+                  "mitreisende": "alle"
+                },
+                {
+                  "id": "schuessel",
+                  "titel": "Schüsseln",
+                  "detailgrad": "mittel",
+                  "mitreisende": "alle"
+                },
+                {
+                  "id": "tassen",
+                  "titel": "Tassen und Becher",
+                  "detailgrad": "mittel",
+                  "mitreisende": "alle"
+                },
+                {
+                  "id": "glaeser",
+                  "titel": "Gläser",
+                  "detailgrad": "fein",
+                  "mitreisende": "alle"
+                }
+              ]
+            },
+            {
+              "id": "besteck",
+              "titel": "Besteck",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            }
+          ]
+        },
+        {
+          "id": "spuelen",
+          "titel": "Spülen",
+          "artikel": [
+            {
+              "id": "spuelschuessel",
+              "titel": "Spülschüssel",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "spuelmittel",
+              "titel": "Spülmittel",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "spuelschwamm",
+              "titel": "Spülschwamm und Bürste",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "geschirrtuch",
+              "titel": "Geschirrtücher",
+              "detailgrad": "mittel",
+              "mengenregel": {
+                "typ": "pro_woche",
+                "proWoche": 2,
+                "reserve": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "vorraete",
+          "titel": "Vorräte",
+          "artikel": [
+            {
+              "id": "kuehlbox",
+              "titel": "Kühlbox",
+              "detailgrad": "grob",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "kuehlakkus",
+              "titel": "Kühlakkus",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "gewuerze",
+              "titel": "Gewürze, Salz und Öl",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "vorratsdosen",
+              "titel": "Vorratsdosen",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "muellbeutel",
+              "titel": "Müllbeutel",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "alufolie",
+              "titel": "Alu- oder Frischhaltefolie",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "kuechenrolle",
+              "titel": "Küchenrolle",
+              "detailgrad": "mittel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wohnen",
+      "titel": "Wohnen und Draußen",
+      "kategorien": [
+        {
+          "id": "unterkunft",
+          "titel": "Unterkunft",
+          "artikel": [
+            {
+              "id": "zelt",
+              "titel": "Zelt",
+              "detailgrad": "grob",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "zeltunterlage",
+              "titel": "Zeltunterlage (Footprint)",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "vorzelt",
+              "titel": "Vorzelt oder Markise",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "vorzeltteppich",
+              "titel": "Vorzeltteppich",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "abspannmaterial",
+          "titel": "Abspannmaterial",
+          "artikel": [
+            {
+              "id": "abspannmaterial",
+              "titel": "Abspannmaterial",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "zelt"
+              ],
+              "kinder": [
+                {
+                  "id": "heringe",
+                  "titel": "Heringe",
+                  "detailgrad": "mittel",
+                  "reisearten": [
+                    "wohnwagen",
+                    "zelt"
+                  ]
+                },
+                {
+                  "id": "abspannleinen",
+                  "titel": "Abspannleinen",
+                  "detailgrad": "mittel",
+                  "reisearten": [
+                    "wohnwagen",
+                    "zelt"
+                  ]
+                },
+                {
+                  "id": "hammer",
+                  "titel": "Hammer oder Heringszieher",
+                  "detailgrad": "mittel",
+                  "reisearten": [
+                    "wohnwagen",
+                    "zelt"
+                  ]
+                },
+                {
+                  "id": "fixclip",
+                  "titel": "FixClip-Klammern",
+                  "detailgrad": "fein",
+                  "reisearten": [
+                    "wohnwagen"
+                  ]
+                },
+                {
+                  "id": "haken-dachstange",
+                  "titel": "Haken für Dachstange",
+                  "detailgrad": "fein",
+                  "reisearten": [
+                    "wohnwagen"
+                  ]
+                },
+                {
+                  "id": "haken-wigo",
+                  "titel": "Haken für Wigo-Welle",
+                  "detailgrad": "fein",
+                  "reisearten": [
+                    "wohnwagen"
+                  ]
+                },
+                {
+                  "id": "sturmband",
+                  "titel": "Sturmbänder",
+                  "detailgrad": "fein",
+                  "reisearten": [
+                    "wohnwagen",
+                    "zelt"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "moebel",
+          "titel": "Möbel",
+          "artikel": [
+            {
+              "id": "campingtisch",
+              "titel": "Campingtisch",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "campingstuhl",
+              "titel": "Campingstühle",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "beistelltisch",
+              "titel": "Beistelltisch",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "kuechenbox",
+              "titel": "Küchenbox oder Faltregal",
+              "detailgrad": "fein",
+              "reisearten": [
+                "zelt"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "licht",
+          "titel": "Licht",
+          "artikel": [
+            {
+              "id": "stirnlampe",
+              "titel": "Stirn- oder Taschenlampe",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "laterne",
+              "titel": "Laterne",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "lichterkette",
+              "titel": "Lichterkette",
+              "detailgrad": "fein"
+            }
+          ]
+        },
+        {
+          "id": "draussen",
+          "titel": "Draußen",
+          "artikel": [
+            {
+              "id": "waescheleine",
+              "titel": "Wäscheleine und Klammern",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "handfeger",
+              "titel": "Handfeger und Kehrschaufel",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "fussmatte",
+              "titel": "Fußmatte",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "insektenschutz",
+              "titel": "Insektenschutz",
+              "detailgrad": "mittel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "technik",
+      "titel": "Technik und Strom",
+      "kategorien": [
+        {
+          "id": "strom",
+          "titel": "Strom",
+          "artikel": [
+            {
+              "id": "stromkabel",
+              "titel": "CEE-Verlängerungskabel",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "adapter-cee",
+              "titel": "Adapter CEE auf Schuko",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "kabeltrommel",
+              "titel": "Kabeltrommel",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "mehrfachsteckdose",
+              "titel": "Mehrfachsteckdose",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "powerbank",
+              "titel": "Powerbank",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "zelt"
+              ]
+            },
+            {
+              "id": "ladekabel",
+              "titel": "Ladekabel",
+              "detailgrad": "grob"
+            }
+          ]
+        },
+        {
+          "id": "gas",
+          "titel": "Gas",
+          "artikel": [
+            {
+              "id": "gasflasche",
+              "titel": "Gasflaschen",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ],
+              "anzahl": 2
+            },
+            {
+              "id": "gasdruckregler",
+              "titel": "Gasdruckregler",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "gasschluessel",
+              "titel": "Gasschlüssel",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "gasadapter-ausland",
+              "titel": "Gasadapter fürs Ausland",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "werkzeug",
+          "titel": "Werkzeug",
+          "artikel": [
+            {
+              "id": "werkzeugset",
+              "titel": "Werkzeugset",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "taschenmesser",
+              "titel": "Taschenmesser",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "panzertape",
+              "titel": "Panzertape",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "kabelbinder",
+              "titel": "Kabelbinder",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "reparaturset",
+              "titel": "Reparaturset für Zelt und Matte",
+              "detailgrad": "fein",
+              "reisearten": [
+                "zelt"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wasser",
+      "titel": "Wasser und Sanitär",
+      "kategorien": [
+        {
+          "id": "frischwasser",
+          "titel": "Frischwasser",
+          "artikel": [
+            {
+              "id": "wasserkanister",
+              "titel": "Wasserkanister",
+              "detailgrad": "grob"
+            },
+            {
+              "id": "wasserschlauch",
+              "titel": "Trinkwasserschlauch",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "wasserhahnadapter",
+              "titel": "Wasserhahn-Adapter",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "frischwassertank",
+              "titel": "Frischwassertank (Rolltank)",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "abwasser",
+          "titel": "Abwasser und Toilette",
+          "artikel": [
+            {
+              "id": "abwassertank",
+              "titel": "Abwassertank (Rolltank)",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen"
+              ]
+            },
+            {
+              "id": "sanitaerfluessigkeit",
+              "titel": "Sanitärflüssigkeit",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "toilettenpapier",
+              "titel": "Toilettenpapier",
+              "detailgrad": "grob",
+              "mengenregel": {
+                "typ": "pro_woche",
+                "proWoche": 2,
+                "reserve": 1
+              }
+            },
+            {
+              "id": "handschuhe-sanitaer",
+              "titel": "Einweghandschuhe",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fahrzeug",
+      "titel": "Fahrzeug und Stellplatz",
+      "kategorien": [
+        {
+          "id": "stellplatz",
+          "titel": "Stellplatz",
+          "artikel": [
+            {
+              "id": "auffahrkeile",
+              "titel": "Auffahrkeile",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "wasserwaage",
+              "titel": "Wasserwaage",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "kurbel",
+              "titel": "Kurbel für Stützen",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen"
+              ]
+            },
+            {
+              "id": "stuetzenteller",
+              "titel": "Stützenteller",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fahrt",
+          "titel": "Unterwegs",
+          "artikel": [
+            {
+              "id": "warnweste",
+              "titel": "Warnwesten",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ],
+              "mitreisende": "alle"
+            },
+            {
+              "id": "warndreieck",
+              "titel": "Warndreieck",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "verbandkasten-fahrzeug",
+              "titel": "Verbandkasten (Fahrzeug)",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "spiegel",
+              "titel": "Zusatzspiegel",
+              "detailgrad": "mittel",
+              "reisearten": [
+                "wohnwagen"
+              ]
+            },
+            {
+              "id": "vignette",
+              "titel": "Vignette oder Mautbox",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "ersatzlampen",
+              "titel": "Ersatzlampen",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kleidung",
+      "titel": "Kleidung",
+      "kategorien": [
+        {
+          "id": "tageskleidung",
+          "titel": "Tageskleidung",
+          "artikel": [
+            {
+              "id": "unterwaesche",
+              "titel": "Unterwäsche",
+              "detailgrad": "grob",
+              "mitreisende": "alle",
+              "mengenregel": {
+                "typ": "pro_tag",
+                "proTag": 1,
+                "reserve": 1,
+                "max": 8
+              }
+            },
+            {
+              "id": "socken",
+              "titel": "Socken",
+              "detailgrad": "grob",
+              "mitreisende": "alle",
+              "mengenregel": {
+                "typ": "pro_tag",
+                "proTag": 1,
+                "reserve": 1,
+                "max": 8
+              }
+            },
+            {
+              "id": "tshirts",
+              "titel": "T-Shirts",
+              "detailgrad": "grob",
+              "mitreisende": "alle",
+              "mengenregel": {
+                "typ": "pro_tag",
+                "proTag": 1,
+                "reserve": 0,
+                "max": 7,
+                "kind": {
+                  "reserve": 2
+                }
+              }
+            },
+            {
+              "id": "hosen",
+              "titel": "Hosen",
+              "detailgrad": "grob",
+              "mitreisende": "alle",
+              "mengenregel": {
+                "typ": "pro_n_tage",
+                "n": 3,
+                "reserve": 1,
+                "max": 4
+              }
+            },
+            {
+              "id": "pullover",
+              "titel": "Pullover oder Fleecejacke",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "schlafanzug",
+              "titel": "Schlafanzug",
+              "detailgrad": "mittel",
+              "mitreisende": "alle"
+            }
+          ]
+        },
+        {
+          "id": "wetter",
+          "titel": "Wetter",
+          "artikel": [
+            {
+              "id": "regenjacke",
+              "titel": "Regenjacke",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "muetze",
+              "titel": "Mütze und Sonnenhut",
+              "detailgrad": "mittel",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "badesachen",
+              "titel": "Badesachen",
+              "detailgrad": "mittel",
+              "mitreisende": "alle"
+            }
+          ]
+        },
+        {
+          "id": "schuhe",
+          "titel": "Schuhe",
+          "artikel": [
+            {
+              "id": "schuhe",
+              "titel": "Feste Schuhe",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "badelatschen",
+              "titel": "Badelatschen",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "gummistiefel",
+              "titel": "Gummistiefel",
+              "detailgrad": "fein",
+              "mitreisende": "alle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hygiene",
+      "titel": "Hygiene und Gesundheit",
+      "kategorien": [
+        {
+          "id": "koerperpflege",
+          "titel": "Körperpflege",
+          "artikel": [
+            {
+              "id": "kulturbeutel",
+              "titel": "Kulturbeutel",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "handtuch",
+              "titel": "Handtücher",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "duschtuch",
+              "titel": "Duschtuch",
+              "detailgrad": "mittel",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "sonnencreme",
+              "titel": "Sonnencreme",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "muenzen-dusche",
+              "titel": "Münzen oder Chip für die Dusche",
+              "detailgrad": "fein"
+            }
+          ]
+        },
+        {
+          "id": "gesundheit",
+          "titel": "Gesundheit",
+          "artikel": [
+            {
+              "id": "reiseapotheke",
+              "titel": "Reiseapotheke",
+              "detailgrad": "grob",
+              "kinder": [
+                {
+                  "id": "pflaster",
+                  "titel": "Pflaster und Verband",
+                  "detailgrad": "mittel"
+                },
+                {
+                  "id": "schmerzmittel",
+                  "titel": "Schmerz- und Fiebermittel",
+                  "detailgrad": "mittel"
+                },
+                {
+                  "id": "zeckenzange",
+                  "titel": "Zeckenzange",
+                  "detailgrad": "fein"
+                },
+                {
+                  "id": "mueckenschutz",
+                  "titel": "Mückenschutz",
+                  "detailgrad": "mittel"
+                },
+                {
+                  "id": "desinfektion",
+                  "titel": "Desinfektionsmittel",
+                  "detailgrad": "fein"
+                }
+              ]
+            },
+            {
+              "id": "medikamente",
+              "titel": "Persönliche Medikamente",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "freizeit",
+      "titel": "Freizeit",
+      "kategorien": [
+        {
+          "id": "spiel",
+          "titel": "Spiel und Sport",
+          "artikel": [
+            {
+              "id": "spiele",
+              "titel": "Gesellschaftsspiele oder Karten",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "ball",
+              "titel": "Ball",
+              "detailgrad": "fein"
+            },
+            {
+              "id": "buch",
+              "titel": "Buch oder E-Reader",
+              "detailgrad": "fein",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "fahrraeder",
+              "titel": "Fahrräder",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "fahrradtraeger",
+              "titel": "Fahrradträger",
+              "detailgrad": "fein",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dokumente",
+      "titel": "Dokumente",
+      "kategorien": [
+        {
+          "id": "papiere",
+          "titel": "Papiere",
+          "artikel": [
+            {
+              "id": "ausweis",
+              "titel": "Personalausweis oder Reisepass",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "fuehrerschein",
+              "titel": "Führerschein",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "fahrzeugschein",
+              "titel": "Fahrzeugschein",
+              "detailgrad": "grob",
+              "reisearten": [
+                "wohnwagen",
+                "wohnmobil"
+              ]
+            },
+            {
+              "id": "campingausweis",
+              "titel": "Campingausweis (z. B. CKE/ACSI)",
+              "detailgrad": "mittel"
+            },
+            {
+              "id": "krankenkarte",
+              "titel": "Krankenversicherungskarte",
+              "detailgrad": "grob",
+              "mitreisende": "alle"
+            },
+            {
+              "id": "buchungsbestaetigung",
+              "titel": "Buchungsbestätigung",
+              "detailgrad": "mittel"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

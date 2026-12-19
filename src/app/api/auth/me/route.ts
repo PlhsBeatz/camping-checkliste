@@ -72,6 +72,8 @@ export async function GET(request: NextRequest) {
         module: (mitglied.mandant.module ?? []).filter((m) =>
           modulPlattformVerfuegbar(m, process.env as Record<string, unknown>)
         ),
+        // Starter-Ausrüstung anbieten (#256) – nur wer Stammdaten pflegen darf
+        onboarding_offen: !!mitglied.mandant.onboardingOffen && canManageStammdaten(akteur),
         // Alt-Felder für ältere Clients – neue Clients prüfen Fähigkeiten selbst
         is_system_admin: canAccessSystemSettings(akteur),
         is_admin: canManageStammdaten(akteur),
