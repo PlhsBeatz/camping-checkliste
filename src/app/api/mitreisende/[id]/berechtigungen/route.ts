@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getMitreisendeBerechtigungen, setMitreisendeBerechtigungen } from '@/lib/db/users'
+import { getMitreisendeBerechtigungenImTeam, setMitreisendeBerechtigungen } from '@/lib/db/users'
 import { ApiError, legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zTextList } from '@/lib/api-schemas'
@@ -13,7 +13,8 @@ export const GET = withAuth<{ id: string }>(
       return NextResponse.json({ error: 'id erforderlich' }, { status: 400 })
     }
 
-    const berechtigungen = await getMitreisendeBerechtigungen(db, tenant.id, id)
+    const berechtigungen = await getMitreisendeBerechtigungenImTeam(db, tenant.id, id)
+    if (berechtigungen === null) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
     return NextResponse.json({ success: true, data: berechtigungen })
   },
   { route: 'GET /api/mitreisende/[id]/berechtigungen', role: 'admin' }
