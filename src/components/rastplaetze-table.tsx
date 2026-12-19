@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Rastplatz } from '@/lib/db/types'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,8 @@ interface RastplaetzeTableProps {
 }
 
 export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTableProps) {
+  const t = useTranslations('rastplaetze.table')
+  const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -271,7 +274,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
       <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
         {r.is_archived && (
           <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs">
-            Archiviert
+            {t('archiviert')}
           </span>
         )}
         <DropdownMenu
@@ -291,7 +294,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               }}
             >
               <ExternalLink className="h-4 w-4 mr-2" />
-              Google Maps öffnen
+              {t('googleMapsOeffnen')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -300,7 +303,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               }}
             >
               <MapPin className="h-4 w-4 mr-2" />
-              ADAC öffnen
+              {t('adacOeffnen')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -309,7 +312,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               }}
             >
               <Pencil className="h-4 w-4 mr-2" />
-              Bearbeiten
+              {tc('edit')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -319,7 +322,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               className="text-destructive"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Löschen
+              {tc('delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -350,9 +353,9 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               )}
             >
               <span className="text-[1em] leading-none select-none" aria-hidden>
-                🌍
+                {'🌍'}
               </span>
-              Alle Länder
+              {t('alleLaender')}
             </button>
             {lands.map((land) => (
               <button
@@ -397,17 +400,17 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
         {showFilters && (
           <div className="space-y-3 pt-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Filterkriterien
+              {t('filterkriterien')}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <Label>Bundesland</Label>
+                <Label>{t('bundesland')}</Label>
                 <Select value={filterBundesland} onValueChange={setFilterBundesland}>
                   <SelectTrigger>
                     <SelectValue placeholder="Alle" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Alle</SelectItem>
+                    <SelectItem value="all">{t('alle')}</SelectItem>
                     {bundeslaender.map((b) => (
                       <SelectItem key={b} value={b}>
                         {b}
@@ -417,26 +420,26 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 </Select>
               </div>
               <div>
-                <Label>Bewertung</Label>
+                <Label>{t('bewertung')}</Label>
                 <Select value={filterBewertung} onValueChange={setFilterBewertung}>
                   <SelectTrigger>
                     <SelectValue placeholder="Bewertung" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Alle</SelectItem>
-                    <SelectItem value="empfehlung">Empfehlung</SelectItem>
-                    <SelectItem value="no_go">No-Go</SelectItem>
+                    <SelectItem value="all">{t('alle')}</SelectItem>
+                    <SelectItem value="empfehlung">{t('empfehlung')}</SelectItem>
+                    <SelectItem value="no_go">{t('noGo')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Typ</Label>
+                <Label>{t('typ')}</Label>
                 <Select value={filterKategorie} onValueChange={setFilterKategorie}>
                   <SelectTrigger>
                     <SelectValue placeholder="Typ" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Alle Typen</SelectItem>
+                    <SelectItem value="all">{t('alleTypen')}</SelectItem>
                     {RASTPLATZ_KATEGORIEN.map((k) => (
                       <SelectItem key={k.value} value={k.value}>
                         {k.label}
@@ -446,15 +449,15 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 </Select>
               </div>
               <div>
-                <Label>Archiv</Label>
+                <Label>{t('archiv')}</Label>
                 <Select value={filterArchiv} onValueChange={setFilterArchiv}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Nur aktive</SelectItem>
-                    <SelectItem value="archived">Nur archivierte</SelectItem>
-                    <SelectItem value="all">Alle</SelectItem>
+                    <SelectItem value="active">{t('nurAktive')}</SelectItem>
+                    <SelectItem value="archived">{t('nurArchivierte')}</SelectItem>
+                    <SelectItem value="all">{t('alle')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -464,10 +467,10 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
 
         <div className="text-sm text-muted-foreground flex items-center justify-between">
           <div>
-            {filtered.length} von {items.length} Rastplätzen
+            {t('anzahl', { shown: filtered.length, total: items.length })}
             {hasNonDefaultFilters && (
               <Button variant="link" size="sm" className="ml-2 h-auto p-0" onClick={resetFilters}>
-                Filter zurücksetzen
+                {t('filterZuruecksetzen')}
               </Button>
             )}
           </div>

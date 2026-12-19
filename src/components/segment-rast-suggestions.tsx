@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import type { Rastplatz } from '@/lib/db/types'
 import { type TravelLegPhase, type TravelSegment } from '@/lib/travel-segment'
 import {
@@ -94,6 +95,7 @@ export function SegmentRastSuggestions({
   routeMatch,
   rastplaetzeAlongRoute,
 }: SegmentRastSuggestionsProps) {
+  const t = useTranslations('rastplaetze.strecke')
   const alongRoute = useMemo(
     () =>
       rastplaetzeAlongRoute ??
@@ -132,7 +134,7 @@ export function SegmentRastSuggestions({
     <div className="mt-1 space-y-2 rounded-xl border border-dashed border-muted-foreground/40 bg-muted/50 px-3 py-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-heading">
         <Route className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        Rastplätze an der Strecke
+        {t('title')}
       </p>
       <ul className="space-y-1.5">
         {empfehlungen.map((r) => (
@@ -155,7 +157,7 @@ export function SegmentRastSuggestions({
           <li key={r.id} className="flex items-start gap-2 text-sm text-destructive">
             <ThumbsDown className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span className="min-w-0 line-through">{r.name}</span>
-            <span className="sr-only">(No-Go)</span>
+            <span className="sr-only">{t('noGoSr')}</span>
           </li>
         ))}
       </ul>
@@ -170,7 +172,7 @@ export function SegmentRastSuggestions({
               onClick={openGoogleWithWaypoints}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              Google Maps
+              {t('googleMaps')}
             </Button>
             <Button
               type="button"
@@ -180,13 +182,13 @@ export function SegmentRastSuggestions({
               onClick={openAdacWithWaypoints}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              ADAC
+              {t('adac')}
             </Button>
           </div>
           <p className="text-[11px] text-muted-foreground">
             {empfehlungen.length > GOOGLE_MAPS_MAX_WAYPOINTS_MOBILE
-              ? `Empfehlungen werden als Zwischenziele übernommen (Google Maps mobil: max. ${GOOGLE_MAPS_MAX_WAYPOINTS_MOBILE}, die ersten entlang der Strecke).`
-              : 'Empfehlungen werden als Zwischenziele übernommen.'}
+              ? t('zwischenzieleMax', { max: GOOGLE_MAPS_MAX_WAYPOINTS_MOBILE })
+              : t('zwischenziele')}
           </p>
         </div>
       )}
