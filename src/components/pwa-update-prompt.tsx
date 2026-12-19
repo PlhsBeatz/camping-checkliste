@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 const FALLBACK_RELOAD_MS = 4000
 
 export function PwaUpdatePrompt() {
+  const t = useTranslations('allgemein.pwaUpdate')
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null)
   const [isVisible, setIsVisible] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
@@ -144,20 +146,20 @@ export function PwaUpdatePrompt() {
     <div className="fixed bottom-4 left-4 right-4 z-50 md:left-auto md:right-4 md:max-w-sm">
       <div className="rounded-lg border bg-card p-4 shadow-lg">
         <p className="text-sm font-medium">
-          {isUpdating ? 'Aktualisiere...' : 'Neue Version verfügbar'}
+          {isUpdating ? t('updating') : t('title')}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {showFallback
-            ? 'Die Aktualisierung wurde angewendet. Die Seite wird gleich neu geladen.'
+            ? t('fallback')
             : isUpdating
-              ? 'Bitte warten Sie – die Seite wird automatisch neu geladen.'
-              : 'Es gibt ein Update. Aktualisieren Sie die App, um die neueste Version zu nutzen.'}
+              ? t('pleaseWait')
+              : t('description')}
         </p>
         <div className="mt-3 flex gap-2">
           {showFallback ? (
             <Button size="sm" onClick={doReload} className="gap-2">
               <RefreshCw className="h-4 w-4" />
-              Jetzt neu laden
+              {t('reloadNow')}
             </Button>
           ) : (
             <>
@@ -170,10 +172,10 @@ export function PwaUpdatePrompt() {
                 {isUpdating ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Aktualisiere...
+                    {t('updating')}
                   </>
                 ) : (
-                  'Jetzt aktualisieren'
+                  t('updateNow')
                 )}
               </Button>
               <Button
@@ -182,7 +184,7 @@ export function PwaUpdatePrompt() {
                 onClick={() => setIsVisible(false)}
                 disabled={isUpdating}
               >
-                Später
+                {t('later')}
               </Button>
             </>
           )}

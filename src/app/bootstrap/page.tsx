@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +24,8 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 export default function BootstrapPage() {
+  const t = useTranslations('allgemein.bootstrap')
+  const ta = useTranslations('allgemein.auth')
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
 
@@ -56,9 +59,9 @@ export default function BootstrapPage() {
         <div className="flex flex-col items-center gap-3">
           <AppLogo size="default" variant="centered" />
           <div className="text-center">
-            <h2 className="text-xl font-semibold text-brand-heading">Ersteinrichtung</h2>
+            <h2 className="text-xl font-semibold text-brand-heading">{t('title')}</h2>
             <p className="text-sm text-gray-600 mt-1">
-              Erstellen Sie den ersten Administrator-Account.
+              {t('description')}
             </p>
           </div>
         </div>
@@ -71,7 +74,7 @@ export default function BootstrapPage() {
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="email">E-Mail</Label>
+            <Label htmlFor="email">{ta('email')}</Label>
             <Input
               id="email"
               type="email"
@@ -84,7 +87,7 @@ export default function BootstrapPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Passwort</Label>
+            <Label htmlFor="password">{ta('password')}</Label>
             <Input
               id="password"
               type="password"
@@ -96,7 +99,7 @@ export default function BootstrapPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="passwordConfirm">Passwort bestätigen</Label>
+            <Label htmlFor="passwordConfirm">{ta('passwordConfirm')}</Label>
             <Input
               id="passwordConfirm"
               type="password"
@@ -108,13 +111,13 @@ export default function BootstrapPage() {
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Wird erstellt…' : 'Admin-Account erstellen'}
+            {isSubmitting ? ta('creating') : t('submit')}
           </Button>
         </form>
 
         <p className="text-center text-sm text-gray-600">
           <a href="/login" className="text-brand-heading hover:underline">
-            Zur Anmeldung
+            {ta('toLogin')}
           </a>
         </p>
       </div>

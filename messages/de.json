@@ -1240,6 +1240,66 @@
     "current": "Aktuelles Passwort",
     "save": "Passwort speichern"
   },
+  "allgemein": {
+    "auth": {
+      "email": "E-Mail",
+      "password": "Passwort",
+      "passwordConfirm": "Passwort bestätigen",
+      "login": "Anmelden",
+      "loggingIn": "Wird angemeldet…",
+      "forgotPassword": "Passwort vergessen?",
+      "toLogin": "Zur Anmeldung",
+      "creating": "Wird erstellt…"
+    },
+    "bootstrap": {
+      "title": "Ersteinrichtung",
+      "description": "Erstellen Sie den ersten Administrator-Account.",
+      "submit": "Admin-Account erstellen"
+    },
+    "passwortVergessen": {
+      "title": "Passwort vergessen",
+      "description": "Es ist keine Selbst-Service-Funktion für das Zurücksetzen des Passworts aktiv. Bitte wenden Sie sich an einen Administrator, damit dieser Ihr Passwort zurücksetzen kann.",
+      "backToLogin": "Zurück zur Anmeldung"
+    },
+    "offline": {
+      "title": "Sie sind offline",
+      "description": "Diese Seite ist nicht im Offline-Cache verfügbar. Wenn Sie die App bereits genutzt haben, können Sie zur Startseite wechseln – dort sind Ihre zuletzt besuchten Packlisten und Daten offline verfügbar.",
+      "home": "Zur Startseite"
+    },
+    "error": {
+      "title": "Etwas ist schiefgelaufen",
+      "description": "Die App konnte diesen Bereich nicht laden. Oft hilft ein Neuladen – besonders nach einem Update.",
+      "reload": "Neu laden",
+      "retry": "Erneut versuchen"
+    },
+    "offlineBanner": {
+      "offlineMode": "Offline-Modus",
+      "pendingSync": "– {count, plural, one {# ausstehende Änderung wird} other {# ausstehende Änderungen werden}} bei Wiederverbindung synchronisiert.",
+      "retry": "Erneut versuchen",
+      "attempts": "{count} Versuche",
+      "rejected": "Abgelehnt: {error}",
+      "rejectedWithStatus": "Abgelehnt ({status}): {error}",
+      "unknownError": "unbekannter Fehler",
+      "resend": "Erneut senden"
+    },
+    "pwaUpdate": {
+      "title": "Neue Version verfügbar",
+      "updating": "Aktualisiere...",
+      "fallback": "Die Aktualisierung wurde angewendet. Die Seite wird gleich neu geladen.",
+      "pleaseWait": "Bitte warten Sie – die Seite wird automatisch neu geladen.",
+      "description": "Es gibt ein Update. Aktualisieren Sie die App, um die neueste Version zu nutzen.",
+      "reloadNow": "Jetzt neu laden",
+      "updateNow": "Jetzt aktualisieren",
+      "later": "Später"
+    },
+    "shareTarget": {
+      "geteilt": "Geteilt",
+      "keinInhalt": "Kein Text oder Link erkannt – du kannst trotzdem ein Ziel wählen.",
+      "keineBerechtigung": "Mit deinem Konto kannst du gerade keinen geteilten Inhalt anlegen.",
+      "vorschlag": "Vorschlag",
+      "oeffne": "Öffne…"
+    }
+  },
   "standort": {
     "reiseGps": {
       "title": "Standort / Unterwegs",
@@ -2447,6 +2507,10 @@
     "fehlerAllgemein": "Team konnte nicht gewechselt werden."
   },
   "einladung": {
+    "titel": "Einladung annehmen",
+    "laedt": "Lade Einladung…",
+    "kontoErstellenFuer": "Konto erstellen für: <strong>{name}</strong>",
+    "kontoErstellenSubmit": "Konto erstellen und anmelden",
     "teamHinweis": "Einladung ins Team „{team}“",
     "angemeldetAls": "Sie sind angemeldet als {email}.",
     "mitKontoAnnehmen": "Einladung mit diesem Konto annehmen",

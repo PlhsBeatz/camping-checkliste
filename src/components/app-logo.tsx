@@ -50,7 +50,8 @@ export function AppLogo({
       <h1
         className={`${isCompact ? 'text-xl' : 'text-2xl'} font-bold ${titleColor} leading-tight`}
       >
-        CampCheck
+        {/* Markenname – wird nicht übersetzt */}
+        {'CampCheck'}
       </h1>
       {bottomText && (
         <p className="text-xs text-white/70">{bottomText}</p>

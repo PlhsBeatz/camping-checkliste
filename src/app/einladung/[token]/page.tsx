@@ -29,6 +29,7 @@ export default function EinladungPage() {
   const params = useParams()
   const token = params.token as string
   const t = useTranslations('einladung')
+  const ta = useTranslations('allgemein.auth')
   const [invitation, setInvitation] = useState<{
     mitreisender_name: string
     team_name: string
@@ -125,7 +126,7 @@ export default function EinladungPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-scroll-pattern">
-        <p className="text-gray-600">Lade Einladung…</p>
+        <p className="text-gray-600">{t('laedt')}</p>
       </div>
     )
   }
@@ -135,7 +136,7 @@ export default function EinladungPage() {
       <div className="min-h-screen flex flex-col items-center justify-center bg-scroll-pattern p-4 gap-4">
         <p className="text-red-600 text-center">{error}</p>
         <Button asChild variant="outline">
-          <a href="/login">Zur Anmeldung</a>
+          <a href="/login">{ta('toLogin')}</a>
         </Button>
       </div>
     )
@@ -147,13 +148,16 @@ export default function EinladungPage() {
         <div className="flex flex-col items-center gap-3">
           <AppLogo size="default" variant="centered" />
           <div className="text-center">
-            <h2 className="text-xl font-semibold text-brand-heading">Einladung annehmen</h2>
+            <h2 className="text-xl font-semibold text-brand-heading">{t('titel')}</h2>
             {invitation?.team_name && (
               <p className="text-muted-foreground mt-1">{t('teamHinweis', { team: invitation.team_name })}</p>
             )}
             {!invitation?.angemeldet_als && (
               <p className="text-gray-600 mt-1">
-                Konto erstellen für: <strong>{invitation?.mitreisender_name}</strong>
+                {t.rich('kontoErstellenFuer', {
+                  name: invitation?.mitreisender_name ?? '',
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
             )}
           </div>
@@ -190,7 +194,7 @@ export default function EinladungPage() {
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="email">E-Mail</Label>
+            <Label htmlFor="email">{ta('email')}</Label>
             <Input
               id="email"
               type="email"
@@ -203,7 +207,7 @@ export default function EinladungPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Passwort</Label>
+            <Label htmlFor="password">{ta('password')}</Label>
             <Input
               id="password"
               type="password"
@@ -215,7 +219,7 @@ export default function EinladungPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="passwordConfirm">Passwort bestätigen</Label>
+            <Label htmlFor="passwordConfirm">{ta('passwordConfirm')}</Label>
             <Input
               id="passwordConfirm"
               type="password"
@@ -227,7 +231,7 @@ export default function EinladungPage() {
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Wird erstellt…' : 'Konto erstellen und anmelden'}
+            {isSubmitting ? ta('creating') : t('kontoErstellenSubmit')}
           </Button>
         </form>
         <p className="text-center text-sm text-muted-foreground">
