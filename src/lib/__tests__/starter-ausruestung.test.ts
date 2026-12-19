@@ -51,9 +51,9 @@ describe('Katalog', () => {
 
   it('feinerer Detailgrad ersetzt Sammelposten durch Kinder und liefert mehr', () => {
     for (const r of REISEARTEN) {
-      const [grob, mittel, fein] = DETAILGRADE.map((g) => waehleStarterAusruestung(r, g).length)
-      expect(grob).toBeLessThan(mittel)
-      expect(mittel).toBeLessThan(fein)
+      const anzahl = (g: (typeof DETAILGRADE)[number]) => waehleStarterAusruestung(r, g).length
+      expect(anzahl('grob')).toBeLessThan(anzahl('mittel'))
+      expect(anzahl('mittel')).toBeLessThan(anzahl('fein'))
     }
     const titel = (g: 'grob' | 'fein') => waehleStarterAusruestung('wohnwagen', g).map((x) => x.artikel.id)
     expect(titel('grob')).toContain('abspannmaterial')
