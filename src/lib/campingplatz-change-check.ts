@@ -2,6 +2,7 @@
  * Prüft gespeicherte Campingplatz-Daten gegen Google Places und die Website.
  * Schreibt nichts direkt – legt nur Vorschläge (place_update) an.
  */
+import { moduleAllerTeams } from '@/lib/db/module'
 import type { D1Database } from '@cloudflare/workers-types'
 import { fetchGooglePlaceSnapshot } from '@/lib/google-place-details'
 import {
@@ -198,15 +199,23 @@ export async function processCampingplatzDataChecks(
   let withChanges = 0
   let recrawlUsed = 0
   const recrawlBudget = opts.allowRecrawl === false ? 0 : RECRAWL_LIMIT
+  // Fremd-APIs nur für Teams, die das jeweilige Modul eingeschaltet haben (#255)
+  const aktiveModule = ids.length > 0 ? await moduleAllerTeams(db, ['google_dienste', 'ki_recherche']) : new Map()
   for (const { id, mandantId } of ids) {
-    const allowRecrawl = recrawlUsed < recrawlBudget
-    const result = await checkCampingplatzForUpdates(db, mandantId, id, {
-      googleApiKey: opts.googleApiKey ?? null,
-      openRouterKey: allowRecrawl ? (opts.openRouterKey ?? null) : null,
-      allowRecrawl,
-    })
-    if (result.recrawled) recrawlUsed += 1
-    if (result.changes.length > 0) withChanges += 1
+    const teamModule = aktiveModule.get(mandantId)
+    const allowRecrawl = recrawlUsed < recrawlBudget && !!teamModule?.has('ki_recherche')
+    try {
+      const result = await checkCampingplatzForUpdates(db, mandantId, id, {
+        googleApiKey: teamModule?.has('google_dienste') ? (opts.googleApiKey ?? null) : null,
+        openRouterKey: allowRecrawl ? (opts.openRouterKey ?? null) : null,
+        allowRecrawl,
+      })
+      if (result.recrawled) recrawlUsed += 1
+      if (result.changes.length > 0) withChanges += 1
+    } catch (error) {
+      // z. B. Kontingent mitten im Lauf erschöpft – übrige Plätze weiter prüfen
+      console.warn('Campingplatz-Datenprüfung übersprungen:', id, error)
+    }
   }
   return { checked: ids.length, withChanges }
 }

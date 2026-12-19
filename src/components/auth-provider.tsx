@@ -1,5 +1,6 @@
 'use client'
 
+import type { Modul } from '@/lib/module'
 import {
   createContext,
   useContext,
@@ -65,6 +66,8 @@ export interface AuthUser {
   is_system_admin?: boolean
   /** Betreiber der Installation (#410) – zeigt den Betriebsbereich */
   ist_betreiber?: boolean
+  /** Wirksame Module des aktiven Teams (#255); fehlt bei älterem Cache → alle an */
+  module?: Modul[]
   is_admin?: boolean
 }
 
@@ -158,8 +161,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(data.user)
         setFromCache(false)
-        scheduleChecklistenPrefetch()
+        // Offline-Vorwärmen nur für eingeschaltete Module (#255) – sonst nur 403-Antworten
+        const teamModule = data.user.module
+        if (!teamModule || teamModule.includes('checklisten')) scheduleChecklistenPrefetch()
         if (
+          (!teamModule || teamModule.includes('optimierungen')) &&
           faehigkeitReadOptimierung(authUserAkteur(data.user))
         ) {
           scheduleOptimierungenPrefetch()
@@ -226,10 +232,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       if (online && !lastOnline) {
-        scheduleChecklistenPrefetch()
         void getCachedAuthUser().then((cached) => {
+          const aktiv = (m: Modul) => !cached?.module || cached.module.includes(m)
+          if (aktiv('checklisten')) scheduleChecklistenPrefetch()
           if (
             cached &&
+            aktiv('optimierungen') &&
             faehigkeitReadOptimierung(authUserAkteur(cached))
           ) {
             scheduleOptimierungenPrefetch()
@@ -299,6 +307,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
+}
+
+/** Ist das Modul im aktiven Team wirksam? (#255) – ohne Angabe (alter Cache) gilt „an“, der Server prüft ohnehin */
+export function useModulAktiv(modul: Modul): boolean {
+  const { user } = useAuth()
+  return !user?.module || user.module.includes(modul)
 }
 
 export function useAuth() {

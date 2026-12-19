@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import type { TravelSegment } from '@/lib/travel-segment'
 import { hasArrivedHomeForEndstand } from '@/lib/verbrauch-endstand'
 import { toast } from 'sonner'
+import { useModulAktiv } from '@/components/auth-provider'
 
 /**
  * Bei GPS-Ankunft zuhause auf der Rückfahrt: Endstand-Push (einmal pro Urlaub).
@@ -16,7 +17,10 @@ export function useVerbrauchEndstandHomeAlert(params: {
   vacationId: string | null
   isStationary: boolean
 }) {
-  const { enabled, position, homeCoords, activeSegment, vacationId, isStationary } = params
+  const { position, homeCoords, activeSegment, vacationId, isStationary } = params
+  // Modul Verbrauch aus (#255): kein Hinweis, kein Aufruf
+  const verbrauchAn = useModulAktiv('verbrauch')
+  const enabled = params.enabled && verbrauchAn
   const attemptedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {

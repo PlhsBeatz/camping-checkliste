@@ -9,5 +9,5 @@ export const GET = withAuth(
     const links = await getVerbrauchMedienAusruestungLinks(db, tenant.id)
     return NextResponse.json({ success: true, data: links })
   },
-  { route: 'GET /api/verbrauch-medien/ausruestung', permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-medien/ausruestung', permission: requireReadWartung }
 )

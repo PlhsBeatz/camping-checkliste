@@ -92,10 +92,15 @@ export const queryKeys = {
   apiNutzung: {
     list: ['api-nutzung', 'list'] as const,
   },
+  module: {
+    list: ['module'] as const,
+  },
   betrieb: {
     mandanten: ['betrieb', 'mandanten'] as const,
     protokoll: ['betrieb', 'protokoll'] as const,
     plattform: ['betrieb', 'plattform'] as const,
+    nutzung: ['betrieb', 'nutzung'] as const,
+    module: (id: string) => ['betrieb', 'module', id] as const,
   },
   rastplaetze: {
     all: ['rastplaetze'] as const,

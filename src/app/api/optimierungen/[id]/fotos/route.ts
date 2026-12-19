@@ -25,7 +25,7 @@ export const GET = withAuth<{ id: string }>(
     const fotos = await getOptimierungFotos(db, tenant.id, id)
     return NextResponse.json({ success: true, data: fotos })
   },
-  { route: 'GET /api/optimierungen/[id]/fotos', permission: requireReadOptimierung }
+  { modul: 'optimierungen', route: 'GET /api/optimierungen/[id]/fotos', permission: requireReadOptimierung }
 )
 
 /** Upload als multipart/form-data – daher ohne Body-Schema */
@@ -93,5 +93,5 @@ export const POST = withAuth<{ id: string }>(
     const updated = await updateOptimierungFotoR2(db, tenant.id, created.id, objectKey, outMime)
     return NextResponse.json({ success: true, data: updated }, { status: 201 })
   },
-  { route: 'POST /api/optimierungen/[id]/fotos', permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'POST /api/optimierungen/[id]/fotos', permission: requireWriteOptimierung }
 )

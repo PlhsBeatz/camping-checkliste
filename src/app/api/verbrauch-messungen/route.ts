@@ -49,7 +49,7 @@ export const GET = withAuth(
     })
     return NextResponse.json({ success: true, data: items })
   },
-  { route: 'GET /api/verbrauch-messungen', query: listQuery, permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-messungen', query: listQuery, permission: requireReadWartung }
 )
 
 export const POST = withAuth(
@@ -72,5 +72,5 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'POST /api/verbrauch-messungen', schema: createSchema, permission: requireWriteWartung }
+  { modul: 'verbrauch', route: 'POST /api/verbrauch-messungen', schema: createSchema, permission: requireWriteWartung }
 )

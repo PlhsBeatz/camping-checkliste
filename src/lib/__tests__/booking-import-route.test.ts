@@ -26,11 +26,14 @@ vi.mock('@/lib/api-auth', async (importOriginal) => {
         mitreisenderId: null,
         permissions: [],
         mandantId: 'mandant_bestand',
-        mandant: { id: 'mandant_bestand' },
+        // Modul Buchungsimport an (#255); braucht den OpenRouter-Schlüssel (unten gesetzt)
+        mandant: { id: 'mandant_bestand', module: ['buchungsimport'] },
       },
     })),
   }
 })
+process.env.OPENROUTER_API_KEY = 'test-schluessel'
+
 vi.mock('@/lib/db/client', () => ({
   getDB: vi.fn(async () => ({})),
   getCampingPhotosR2: vi.fn(async () => null),

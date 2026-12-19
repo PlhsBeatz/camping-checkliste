@@ -17,6 +17,9 @@ import { describe, expect, it } from 'vitest'
 const UMGESTELLTE_TABELLEN = new Set([
   // Tageslauf (#408)
   'tageslauf_stand',
+  // Module und Kontingente (#255)
+  'mandant_module',
+  'api_kontingente',
   // Checklisten (#403, erstes Modul)
   'checklisten',
   'checklisten_kategorien',

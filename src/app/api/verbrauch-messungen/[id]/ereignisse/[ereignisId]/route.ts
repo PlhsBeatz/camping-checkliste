@@ -26,6 +26,7 @@ export const PUT = withAuth<Params, typeof ereignisSchema>(
     })
   },
   {
+    modul: 'verbrauch',
     route: 'PUT /api/verbrauch-messungen/[id]/ereignisse/[ereignisId]',
     schema: ereignisSchema,
     permission: requireWriteWartung,
@@ -40,5 +41,5 @@ export const DELETE = withAuth<Params>(
     }
     return NextResponse.json({ success: true, data: { messung: result.messung } })
   },
-  { route: 'DELETE /api/verbrauch-messungen/[id]/ereignisse/[ereignisId]', permission: requireWriteWartung }
+  { modul: 'verbrauch', route: 'DELETE /api/verbrauch-messungen/[id]/ereignisse/[ereignisId]', permission: requireWriteWartung }
 )

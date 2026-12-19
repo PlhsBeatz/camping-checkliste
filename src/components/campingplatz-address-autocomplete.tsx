@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { useModulAktiv } from '@/components/auth-provider'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -196,6 +197,8 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
   const inputRef = useRef<HTMLInputElement>(null)
   const [placesAvailable, setPlacesAvailable] = useState(false)
   const [mapsLoadFailed, setMapsLoadFailed] = useState(false)
+  // Modul Google-Dienste aus (#255): schlichtes Adressfeld, kein Maps-Skript, keine Warnung
+  const googleAn = useModulAktiv('google_dienste')
   const [suggestions, setSuggestions] = useState<Array<{ placePrediction?: PlacePrediction }>>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -209,7 +212,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
   const placesLibRef = useRef<PlacesLib | null>(null)
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || !googleAn) return
     let cancelled = false
 
     void (async () => {
@@ -242,7 +245,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [googleAn])
 
   const resetSessionToken = useCallback(() => {
     if (!placesLibRef.current?.AutocompleteSessionToken) return

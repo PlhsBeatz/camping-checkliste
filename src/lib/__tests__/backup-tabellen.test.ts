@@ -21,6 +21,10 @@ const NICHT_IM_BACKUP = new Set([
   'app_einstellungen',
   // Cursor des Tageslaufs (#408) – nach einem Restore läuft der Tag einfach erneut
   'tageslauf_stand',
+  // Module und Kontingente (#255): Sperren und Grenzen setzt der Betreiber – ein Team-Restore darf sie
+  // nicht überschreiben; die Plattform-Sicherung (D1-Export) enthält sie
+  'mandant_module',
+  'api_kontingente',
   // Rückgängig-Journal von Ausrüstungs-Importen – verweist auf den Stand vor dem Restore
   'ausruestung_importe',
   // Integrationen (Zugangstoken, Webhooks, Kalender-Token und deren Caches): bisher nicht gesichert;

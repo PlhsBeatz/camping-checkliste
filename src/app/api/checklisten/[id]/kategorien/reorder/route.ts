@@ -15,5 +15,5 @@ export const PUT = withAuth<{ id: string }, typeof reorderSchema>(
     if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/checklisten/[id]/kategorien/reorder', schema: reorderSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'PUT /api/checklisten/[id]/kategorien/reorder', schema: reorderSchema, role: 'admin' }
 )

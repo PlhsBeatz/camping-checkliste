@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { suggestCategoryForName } from '@/lib/packing-category-suggest'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, modulWirksam, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const categorySchema = z.object({ name: zText(300).nullish().transform(legacyNull) })
@@ -13,7 +13,8 @@ export const POST = withAuth(
     }
     const match = await suggestCategoryForName(db, tenant.id, name, {
       apiKey: env.OPENROUTER_API_KEY?.trim() ?? null,
-      allowAi: true,
+      // KI nur mit eingeschaltetem Modul KI-Recherche (#255); Regeln aus eigenen Daten gibt es immer
+      allowAi: modulWirksam(tenant, 'ki_recherche'),
     })
     return NextResponse.json({ success: true, data: match })
   },

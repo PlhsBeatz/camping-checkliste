@@ -31,7 +31,7 @@ export const GET = withAuth(
     const items = await getVerbrauchMedien(db, tenant.id, { onlyActive })
     return NextResponse.json({ success: true, data: items })
   },
-  { route: 'GET /api/verbrauch-medien', query: listQuery, permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-medien', query: listQuery, permission: requireReadWartung }
 )
 
 export const POST = withAuth(
@@ -69,5 +69,5 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'POST /api/verbrauch-medien', schema: createSchema, permission: requireWriteWartung }
+  { modul: 'verbrauch', route: 'POST /api/verbrauch-medien', schema: createSchema, permission: requireWriteWartung }
 )

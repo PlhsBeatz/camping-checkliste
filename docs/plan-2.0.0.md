@@ -307,7 +307,15 @@ unter `m/<team>/` übernimmt der Plattform-Lauf um 05:00 UTC. Übersicht je Team
 (`mandanten.zuletzt_aktiv`, höchstens ein Schreibzugriff je Team und Tag in `requireAuth`), Speicher auf Knopfdruck.
 Seite „Plattform“: Fremd-API-Schlüssel und Mailversand bleiben Secrets/Variablen des Workers; angezeigt wird nur, ob
 sie eingerichtet sind. Ein Betreiber ohne Team meldet sich an (Sitzung ohne Team) und landet direkt in `/betrieb`.
-Module, Kontingente und Nutzung je Team folgen mit #255.
+**Module (#255, umgesetzt):** Kern (Packliste, Urlaube, Ausrüstung, Campingplätze) immer an; zuschaltbar sind
+Rastplätze, Sonnen-Ausrichtung, Checklisten, Wartung, Verbrauch, Optimierungen, Smart-Vorschläge, Buchungsimport,
+KI-Recherche und Google-Dienste (Katalog `src/lib/module.ts`). Der Inhaber schaltet unter `/einstellungen/module`,
+der Betreiber sperrt je Team und setzt Monatskontingente (Aufrufe bzw. Kosten) für die Module mit Fremd-API.
+Durchsetzung: Routen über `withAuth({ modul })` (403 `module_disabled`), Fremd-API-Aufrufe in `googleFetch`/`chatJson`
+über `pruefeFremdApi` (zusätzlich 429 `quota_exceeded`), Tageslauf und Plattform-Crons nur für Teams mit Modul,
+Client blendet Menü, Heute-Kacheln und Einstiege aus (`useModulAktiv`, `ModulGate`). Ein Modul mit Fremd-API wirkt nur,
+wenn der Plattform-Schlüssel gesetzt ist. Bestehende Teams behalten per Migration 0096 alle Module, neue Teams starten
+ohne. Nutzung aller Teams im Monat: `/betrieb/nutzung`; Änderungen landen als `module_geaendert` im Protokoll.
 
 ## 9. Mehrsprachigkeit
 
@@ -365,7 +373,7 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 18. Crons je Mandant, Zeitzone je Mandant
 19. Buchungsimport-Adresse und Integrations-Tokens je Mandant
 20. Betriebsbereich `/betrieb` inkl. Cloudflare Access und Protokoll
-21. **#255** Module je Mandant + Kontingente
+21. **#255** Module je Mandant + Kontingente ✓
 22. **#256** Onboarding: Katalog mit Detailgrad, ohne Stöbern (§12.1)
 23. Restliche Texte nach `messages/de.json`, ESLint-Regel auf `error`; Server-Texte über Übersetzungen
 24. Isolations-E2E-Suite (zwei Mandanten + Gast)

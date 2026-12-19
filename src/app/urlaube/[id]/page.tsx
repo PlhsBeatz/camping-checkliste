@@ -1,6 +1,6 @@
 'use client'
 
-import { useAuth } from '@/components/auth-provider'
+import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -108,6 +108,7 @@ export default function UrlaubDetailPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading, canAccessConfig } = useAuth()
+  const buchungsimportAn = useModulAktiv('buchungsimport')
   const queryClient = useQueryClient()
   const today = useAppCalendarDay()
   const isDesktop = useIsLgUp()
@@ -459,11 +460,13 @@ export default function UrlaubDetailPage() {
                 <Pencil className="h-4 w-4" />
                 {tc('edit')}
               </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
-                <MailPlus className="h-4 w-4" />
-                {t('buchungImportieren')}
-                {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
-              </DropdownMenuItem>
+              {buchungsimportAn && (
+                <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
+                  <MailPlus className="h-4 w-4" />
+                  {t('buchungImportieren')}
+                  {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="cursor-pointer gap-2 text-destructive focus:text-destructive"

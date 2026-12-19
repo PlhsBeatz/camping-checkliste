@@ -17,7 +17,7 @@ export const GET = withAuth(
     const data = await getChecklistenFullTree(db, tenant.id)
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/checklisten' }
+  { modul: 'checklisten', route: 'GET /api/checklisten' }
 )
 
 export const POST = withAuth(
@@ -32,7 +32,7 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, id }, { status: 201 })
   },
-  { route: 'POST /api/checklisten', schema: createSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'POST /api/checklisten', schema: createSchema, role: 'admin' }
 )
 
 /** Reihenfolge der Checklisten (Übersicht) */
@@ -45,5 +45,5 @@ export const PUT = withAuth(
     await reorderChecklisten(db, tenant.id, orderedIds)
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/checklisten', schema: reorderSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'PUT /api/checklisten', schema: reorderSchema, role: 'admin' }
 )

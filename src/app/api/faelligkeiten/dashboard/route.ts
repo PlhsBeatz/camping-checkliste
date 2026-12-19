@@ -10,5 +10,5 @@ export const GET = withAuth(
     res.headers.set('Cache-Control', 'private, max-age=60, stale-while-revalidate=120')
     return res
   },
-  { route: 'GET /api/faelligkeiten/dashboard', permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeiten/dashboard', permission: requireReadWartung }
 )

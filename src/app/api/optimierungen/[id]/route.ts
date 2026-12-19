@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true, data })
   },
-  { route: 'GET /api/optimierungen/[id]', permission: requireReadOptimierung }
+  { modul: 'optimierungen', route: 'GET /api/optimierungen/[id]', permission: requireReadOptimierung }
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
@@ -38,7 +38,7 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/optimierungen/[id]', schema: updateSchema, permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'PUT /api/optimierungen/[id]', schema: updateSchema, permission: requireWriteOptimierung }
 )
 
 export const DELETE = withAuth<{ id: string }>(
@@ -54,5 +54,5 @@ export const DELETE = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/optimierungen/[id]', permission: requireWriteOptimierung }
+  { modul: 'optimierungen', route: 'DELETE /api/optimierungen/[id]', permission: requireWriteOptimierung }
 )

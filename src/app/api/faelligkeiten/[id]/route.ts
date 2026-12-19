@@ -32,7 +32,7 @@ export const GET = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'GET /api/faelligkeiten/[id]', permission: requireReadWartung }
+  { modul: 'wartung', route: 'GET /api/faelligkeiten/[id]', permission: requireReadWartung }
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
@@ -43,7 +43,7 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'PUT /api/faelligkeiten/[id]', schema: updateSchema, permission: requireWriteWartung }
+  { modul: 'wartung', route: 'PUT /api/faelligkeiten/[id]', schema: updateSchema, permission: requireWriteWartung }
 )
 
 export const DELETE = withAuth<{ id: string }>(
@@ -54,5 +54,5 @@ export const DELETE = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/faelligkeiten/[id]', permission: requireWriteWartung }
+  { modul: 'wartung', route: 'DELETE /api/faelligkeiten/[id]', permission: requireWriteWartung }
 )

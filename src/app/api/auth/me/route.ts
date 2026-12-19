@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { modulPlattformVerfuegbar } from '@/lib/module'
 import { getSession, clearAuthCookie, createToken, COOKIE_NAME, getAuthCookieOptions } from '@/lib/auth'
 import { userTokenVersion } from '@/lib/db/token-version'
 import { canAccessSystemSettings, canManageStammdaten } from '@/lib/faehigkeiten'
@@ -67,6 +68,10 @@ export async function GET(request: NextRequest) {
         permissions,
         must_change_password: !!(user as { must_change_password?: number }).must_change_password,
         ist_betreiber: !!user.ist_betreiber,
+        // Wirksame Module des aktiven Teams (#255): eingeschaltet, nicht gesperrt, plattformweit verfügbar
+        module: (mitglied.mandant.module ?? []).filter((m) =>
+          modulPlattformVerfuegbar(m, process.env as Record<string, unknown>)
+        ),
         // Alt-Felder für ältere Clients – neue Clients prüfen Fähigkeiten selbst
         is_system_admin: canAccessSystemSettings(akteur),
         is_admin: canManageStammdaten(akteur),

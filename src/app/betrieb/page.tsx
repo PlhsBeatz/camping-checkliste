@@ -21,7 +21,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { BadgeCheck, HardDrive, Lock, LockOpen, MoreVertical, Pencil, Trash2, Undo2, UserPlus } from 'lucide-react'
+import { BadgeCheck, HardDrive, Lock, LockOpen, MoreVertical, Pencil, Puzzle, Trash2, Undo2, UserPlus } from 'lucide-react'
+import { TeamModuleDialog } from '@/components/betrieb/team-module-dialog'
 import { ApiQueryError, fetchApiData } from '@/lib/api-query'
 import { LOESCHFRIST_TAGE, type BetriebMandant } from '@/lib/betrieb/mandanten'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
@@ -49,6 +50,7 @@ function TeamsInhalt() {
   const [inhaberName, setInhaberName] = useState('')
   const [einladungsLink, setEinladungsLink] = useState<string | null>(null)
   const [linkKopiert, setLinkKopiert] = useState(false)
+  const [modulTeam, setModulTeam] = useState<{ id: string; name: string } | null>(null)
   const [bestaetigen, setBestaetigen] = useState<{ art: 'sperren' | 'loeschen'; team: BetriebMandant } | null>(null)
   const [altschluessel, setAltschluessel] = useState<Record<string, number>>({})
 
@@ -262,6 +264,10 @@ function TeamsInhalt() {
                     <BadgeCheck className="h-4 w-4 mr-2" />
                     {t('lizenzBearbeiten')}
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setModulTeam({ id: m.id, name: m.name })}>
+                    <Puzzle className="h-4 w-4 mr-2" />
+                    {t('moduleBearbeiten')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void speicherErmitteln(m)}>
                     <HardDrive className="h-4 w-4 mr-2" />
                     {t('speicherErmitteln')}
@@ -301,6 +307,8 @@ function TeamsInhalt() {
           ))}
         </div>
       )}
+
+      <TeamModuleDialog team={modulTeam} onClose={() => setModulTeam(null)} />
 
       <ConfirmDialog
         open={!!bestaetigen}

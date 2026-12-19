@@ -43,6 +43,7 @@ import {
   type ApiFieldError,
 } from '@/lib/api-error-codes'
 import { installZodErrorMap } from '@/lib/i18n/zod-errors'
+import { modulPlattformVerfuegbar, type Modul } from '@/lib/module'
 import { apiErrorResponse } from '@/lib/api-error-response'
 
 // Deutsche Standardtexte für zod-Fehler ohne eigene Meldung (#350)
@@ -160,6 +161,11 @@ export async function parseJsonBody<T extends z.ZodType>(
   return { data: parsed.data }
 }
 
+/** Modul im Team eingeschaltet und plattformweit verfügbar (#255) */
+export function modulWirksam(mandant: Pick<MandantKontext, 'module'>, modul: Modul): boolean {
+  return (mandant.module ?? []).includes(modul) && modulPlattformVerfuegbar(modul, process.env as Record<string, unknown>)
+}
+
 /**
  * Mindestrolle „Admin“ für ganze Routen. Alles Feinere (Inhaber-Bereiche wie Integrationen oder
  * Datensicherung, Wartung, Optimierung …) über `permission` mit einer Fähigkeit (#348).
@@ -183,6 +189,13 @@ export interface WithAuthOptions<
    * Gibt eine Fehlerantwort (403) oder `null` zurück.
    */
   permission?: (userContext: UserContext) => NextResponse | null
+  /**
+   * Route gehört zu einem abschaltbaren Modul (#255): nur, wenn es im aktiven Team eingeschaltet und nicht
+   * gesperrt ist – sonst 403 `module_disabled`. Ob der Plattform-Schlüssel eines Fremd-API-Moduls gesetzt
+   * ist, prüft `pruefeFremdApi` erst beim kostenpflichtigen Aufruf: Lesen und Aufräumen vorhandener Daten
+   * (z. B. Buchungsimporte) geht auch ohne Schlüssel.
+   */
+  modul?: Modul
   /**
    * Betreiber-Route unter `/api/betrieb/**` (#410): nur mit `users.ist_betreiber`, ohne aktives Team.
    * Der Handler bekommt `betreiber` statt `tenant`/`userContext` – Inhalte eines Teams sind dort tabu.
@@ -228,7 +241,7 @@ export function withAuth<
   TQuery extends z.ZodType | undefined = undefined,
 >(
   handler: (ctx: BetriebContext<Infer<TBody>, Infer<TQuery>, TParams>) => Promise<Response>,
-  options: Omit<WithAuthOptions<TBody, TQuery>, 'role' | 'permission' | 'operator'> & { operator: true }
+  options: Omit<WithAuthOptions<TBody, TQuery>, 'role' | 'permission' | 'operator' | 'modul'> & { operator: true }
 ): (request: NextRequest, context: RouteContext<TParams>) => Promise<Response>
 export function withAuth<
   TParams extends Record<string, string | string[]> = Record<string, never>,
@@ -300,6 +313,9 @@ export function withAuth<
       if (options.permission) {
         const err = options.permission(userContext)
         if (err) return err
+      }
+      if (options.modul && !(userContext.mandant.module ?? []).includes(options.modul)) {
+        return apiErrorResponse(403, 'module_disabled')
       }
 
       const e = await eingaben(request)

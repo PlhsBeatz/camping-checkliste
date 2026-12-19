@@ -53,5 +53,5 @@ export const POST = withAuth(
       },
     })
   },
-  { route: 'POST /api/verbrauch/endstand-reminder', schema: reminderSchema }
+  { modul: 'verbrauch', route: 'POST /api/verbrauch/endstand-reminder', schema: reminderSchema }
 )

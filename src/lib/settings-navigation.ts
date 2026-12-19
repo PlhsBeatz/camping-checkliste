@@ -1,3 +1,4 @@
+import type { Modul } from '@/lib/module'
 import type messages from '../../messages/de.json'
 
 /** Anzeigename: messages/de.json → einstellungen.items.<labelKey> (#350) */
@@ -12,6 +13,8 @@ export type SettingsNavItem = {
   configOnly?: boolean
   /** Nur für System-Admin sichtbar */
   systemAdminOnly?: boolean
+  /** Nur bei eingeschaltetem Modul (#255) */
+  modul?: Modul
 }
 
 export type SettingsNavGroup = {
@@ -55,14 +58,15 @@ export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
       { labelKey: 'tags', href: '/einstellungen/tags', configOnly: true },
       { labelKey: 'mitreisende', href: '/einstellungen/mitreisende', configOnly: true },
       { labelKey: 'transportmittel', href: '/einstellungen/transportmittel', configOnly: true },
-      { labelKey: 'wartungVorlagen', href: '/einstellungen/wartung-vorlagen', configOnly: true },
-      { labelKey: 'verbrauchMedien', href: '/einstellungen/verbrauch-medien', configOnly: true },
+      { labelKey: 'wartungVorlagen', href: '/einstellungen/wartung-vorlagen', configOnly: true, modul: 'wartung' },
+      { labelKey: 'verbrauchMedien', href: '/einstellungen/verbrauch-medien', configOnly: true, modul: 'verbrauch' },
     ],
   },
   {
     labelKey: 'system',
     systemAdminOnly: true,
     items: [
+      { labelKey: 'module', href: '/einstellungen/module', systemAdminOnly: true },
       { labelKey: 'datensicherung', href: '/einstellungen/datensicherung', systemAdminOnly: true },
       { labelKey: 'integrationen', href: '/einstellungen/integrationen', systemAdminOnly: true },
       { labelKey: 'apiNutzung', href: '/einstellungen/api-nutzung', systemAdminOnly: true },

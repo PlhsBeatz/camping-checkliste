@@ -29,6 +29,8 @@ export const API_ERROR_CODES = [
   'unsupported_media_type',
   'unprocessable',
   'quota_exceeded',
+  /** Modul im aktiven Team aus, vom Betreiber gesperrt oder plattformweit nicht eingerichtet (#255) */
+  'module_disabled',
   'internal',
   'upstream',
   'unavailable',
@@ -84,6 +86,7 @@ export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   unsupported_media_type: 'Format nicht unterstützt',
   unprocessable: 'Inhalt konnte nicht verarbeitet werden',
   quota_exceeded: 'Kontingent erschöpft',
+  module_disabled: 'Diese Funktion ist in deinem Team nicht eingeschaltet',
   internal: 'Interner Serverfehler',
   upstream: 'Externer Dienst nicht erreichbar',
   unavailable: 'Dienst nicht verfügbar',

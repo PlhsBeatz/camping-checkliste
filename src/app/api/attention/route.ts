@@ -4,7 +4,8 @@ import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
-import { withAuth, zText } from '@/lib/api-handler'
+import { modulWirksam, withAuth, zText } from '@/lib/api-handler'
+import type { Modul } from '@/lib/module'
 import { z } from 'zod'
 
 const feedQuery = z.object({
@@ -16,8 +17,10 @@ const feedQuery = z.object({
 export const GET = withAuth(
   async ({ db, query, userContext }) => {
     const includeAdminItems = canAccessConfig(userContext)
-    const includeWartungItems = canReadWartung(userContext)
-    const includeOptimierungItems = canReadOptimierung(userContext)
+    // Abgeschaltete Module (#255) liefern keine Einträge und lösen keine Abfragen aus
+    const modulAn = (modul: Modul) => modulWirksam(userContext.mandant, modul)
+    const includeWartungItems = canReadWartung(userContext) && modulAn('wartung')
+    const includeOptimierungItems = canReadOptimierung(userContext) && modulAn('optimierungen')
 
     const mitreisenderFilter =
       !canSeeAllVacations(userContext) && userContext.mitreisenderId
@@ -36,7 +39,7 @@ export const GET = withAuth(
       userPosition,
       mode: query.count === '1' ? 'count' : 'full',
     })
-    const feed = buildAttentionFeed(input)
+    const feed = buildAttentionFeed({ ...input, modulAn })
 
     const payload = {
       ...feed,
