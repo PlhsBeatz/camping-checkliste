@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ export function PreviousValuePopover({
   previousValue: string
   onKeepPrevious?: () => void
 }) {
+  const t = useTranslations('changedField')
   const [open, setOpen] = useState(false)
 
   return (
@@ -36,7 +38,10 @@ export function PreviousValuePopover({
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="w-auto p-2.5">
         <p className="text-xs text-muted-foreground">
-          Vorher: <span className="font-medium text-foreground">{previousValue}</span>
+          {t.rich('vorher', {
+            value: previousValue,
+            strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          })}
         </p>
         {onKeepPrevious && (
           <Button
@@ -49,7 +54,7 @@ export function PreviousValuePopover({
               setOpen(false)
             }}
           >
-            Alten Wert behalten
+            {t('behalten')}
           </Button>
         )}
       </PopoverContent>

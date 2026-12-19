@@ -2,11 +2,13 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { buildGmailBrowserSearchUrl } from '@/lib/gmail-links'
 
 function GmailSucheContent() {
+  const tg = useTranslations('buchung.gmailSuche')
   const searchParams = useSearchParams()
   const query = (searchParams.get('q') ?? '').trim()
   const gmailUrl = useMemo(
@@ -36,10 +38,9 @@ function GmailSucheContent() {
   if (!query || !gmailUrl) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6 text-center">
-        <h1 className="text-lg font-semibold text-foreground">Gmail-Suche</h1>
+        <h1 className="text-lg font-semibold text-foreground">{tg('title')}</h1>
         <p className="text-sm text-muted-foreground">
-          Kein Suchbegriff übergeben. Bitte den Link erneut aus den
-          Buchungsdetails öffnen.
+          {tg('keinSuchbegriff')}
         </p>
       </main>
     )
@@ -47,18 +48,18 @@ function GmailSucheContent() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">
-      <h1 className="text-lg font-semibold text-foreground">Weiter zu Gmail…</h1>
+      <h1 className="text-lg font-semibold text-foreground">{tg('weiter')}</h1>
       <p className="text-sm text-muted-foreground">
         {status === 'redirect'
-          ? 'Die Suche wird im Browser geöffnet.'
-          : 'Weiterleitung hat nicht geklappt – bitte manuell öffnen.'}
+          ? tg('wirdGeoeffnet')
+          : tg('manuell')}
       </p>
       <p className="rounded-md border bg-muted/40 p-3 text-left font-mono text-xs text-foreground break-all">
         {query}
       </p>
       <Button asChild className="gap-2">
         <a href={gmailUrl} rel="noopener noreferrer">
-          In Gmail öffnen
+          {tg('oeffnen')}
           <ExternalLink className="h-4 w-4" />
         </a>
       </Button>
@@ -66,15 +67,18 @@ function GmailSucheContent() {
   )
 }
 
+function GmailSucheLoadingFallback() {
+  const tg = useTranslations('buchung.gmailSuche')
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center p-6 text-sm text-muted-foreground">
+      {tg('laedt')}
+    </main>
+  )
+}
+
 export default function GmailSuchePage() {
   return (
-    <Suspense
-      fallback={
-        <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center p-6 text-sm text-muted-foreground">
-          Lade…
-        </main>
-      }
-    >
+    <Suspense fallback={<GmailSucheLoadingFallback />}>
       <GmailSucheContent />
     </Suspense>
   )

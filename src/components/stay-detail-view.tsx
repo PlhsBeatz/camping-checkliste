@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ExternalLink, Map as MapIcon, Pencil, Sunrise, Tent } from 'lucide-react'
@@ -54,6 +55,7 @@ type Props = {
 
 /** Station eines Urlaubs: Eckdaten, Links und Tabs Wetter · Buchung · E-Mails. */
 export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange, onSaved }: Props) {
+  const t = useTranslations('buchung.station')
   const [editOpen, setEditOpen] = useState(false)
   const { showBottomToast, bottomToast } = useBottomToast()
   const cp = stay.campingplatz
@@ -84,14 +86,14 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
         <Button variant="outline" size="sm" className="gap-1.5 bg-card hover:bg-muted" asChild>
           <Link href={`/campingplaetze/${cp.id}`}>
             <Tent className="h-4 w-4" aria-hidden />
-            Campingplatz
+            {t('campingplatz')}
           </Link>
         </Button>
         {platzplanUrl && (
           <Button variant="outline" size="sm" className="gap-1.5 bg-card hover:bg-muted" asChild>
             <a href={platzplanUrl} target="_blank" rel="noopener noreferrer">
               <MapIcon className="h-4 w-4" aria-hidden />
-              Platzplan
+              {t('platzplan')}
               <ExternalLink className="h-3 w-3 opacity-70" aria-hidden />
             </a>
           </Button>
@@ -99,16 +101,16 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
         <Button variant="outline" size="sm" className="gap-1.5 bg-card hover:bg-muted" asChild>
           <Link href={`/tools/sonnen-ausrichtung?mode=planung&stayId=${encodeURIComponent(stay.id)}`}>
             <Sunrise className="h-4 w-4" aria-hidden />
-            Sonnen-Vorschau
+            {t('sonnenVorschau')}
           </Link>
         </Button>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => onTabChange(v as StayTab)}>
         <TabsList className="grid h-auto w-full grid-flow-col auto-cols-fr">
-          {hasWeather && <TabsTrigger value="wetter">Wetter</TabsTrigger>}
-          <TabsTrigger value="buchung">Buchung</TabsTrigger>
-          <TabsTrigger value="emails">E-Mails ({emails.length})</TabsTrigger>
+          {hasWeather && <TabsTrigger value="wetter">{t('tabWetter')}</TabsTrigger>}
+          <TabsTrigger value="buchung">{t('tabBuchung')}</TabsTrigger>
+          <TabsTrigger value="emails">{t('tabEmails', { count: emails.length })}</TabsTrigger>
         </TabsList>
 
         {hasWeather && (
@@ -122,7 +124,7 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
           {canEdit && (
             <Button variant="outline" className="w-full gap-1.5 bg-card hover:bg-muted" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" aria-hidden />
-              Buchung bearbeiten
+              {t('buchungBearbeiten')}
             </Button>
           )}
         </TabsContent>
@@ -131,7 +133,7 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
           <StayEmailList emails={emails} />
           {canEdit && (
             <p className="text-center text-xs text-muted-foreground">
-              Neue E-Mails kommen über „Buchung importieren“ (Menü oben auf dem Reiseplan).
+              {t('neueEmailsHinweis')}
             </p>
           )}
         </TabsContent>

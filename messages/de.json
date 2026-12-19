@@ -1073,6 +1073,102 @@
       "polarNight": "Sonne nicht sichtbar (Polarnacht)"
     }
   },
+  "buchung": {
+    "keineBuchung": "Keine Buchung",
+    "weiterleitung": "Weiterleitung…",
+    "gmailSuche": {
+      "title": "Gmail-Suche",
+      "keinSuchbegriff": "Kein Suchbegriff übergeben. Bitte den Link erneut aus den Buchungsdetails öffnen.",
+      "weiter": "Weiter zu Gmail…",
+      "wirdGeoeffnet": "Die Suche wird im Browser geöffnet.",
+      "manuell": "Weiterleitung hat nicht geklappt – bitte manuell öffnen.",
+      "oeffnen": "In Gmail öffnen",
+      "laedt": "Lade…"
+    },
+    "import": {
+      "betreff": "Betreff (optional)",
+      "emailText": "E-Mail-Text",
+      "analysieren": "Analysieren",
+      "kiAnalysiert": "KI analysiert…",
+      "mitKiAnalysieren": "Mit KI analysieren",
+      "importAnlegen": "Import anlegen",
+      "verwerfen": "Verwerfen",
+      "review": "Review",
+      "kiMeta": "KI ({model}):",
+      "pdfsUsed": "{count} PDF(s): {files}",
+      "keinePdfs": "keine PDFs ausgewertet",
+      "pdfsSkipped": "übersprungen: {files}",
+      "vorschlag": "Vorschlag: {titel} ({confidence})",
+      "urlaub": "Urlaub",
+      "aufenthalt": "Aufenthalt",
+      "neuerAufenthalt": "Neuer Aufenthalt",
+      "campingplatz": "Campingplatz",
+      "zeitraum": "Zeitraum",
+      "extraDayHinweis": "Buchung endet einen Tag später ({importRange}) – Absicht. Aufenthalt bleibt {stayRange}.",
+      "erneutWaehlen": "Erneut wählen",
+      "abweichungKlaeren": "Abweichung beim Abreisetag – bitte vor dem Speichern klären.",
+      "nurVerknuepfen": "Keine Buchungsfelder ändern sich – diese E-Mail wird nur verknüpft."
+    },
+    "extraDay": {
+      "geplant": "Aufenthalt geplant:",
+      "lautBuchung": "Laut Buchung:",
+      "erklaerung": "Anreisetag ist identisch – Abreise in der Buchung ist einen Tag später. Das ist oft Absicht, um am Abreisetag weniger Zeitdruck zu haben.",
+      "laengerGebucht": "Ein Tag länger gebucht (Absicht)",
+      "anpassen": "Aufenthaltsdaten anpassen"
+    },
+    "form": {
+      "status": "Status",
+      "platznummer": "Platznummer",
+      "buchungsnummer": "Buchungsnummer",
+      "preisGesamt": "Preis gesamt",
+      "checkin": "Check-in",
+      "checkinPlaceholder": "z. B. ab 14:00",
+      "checkout": "Check-out",
+      "checkoutPlaceholder": "z. B. bis 11:00",
+      "weitereFelder": "Weitere Felder",
+      "ausgefuellt": "{count} ausgefüllt",
+      "weitereFelderHinweis": "Zugangscode, Fristen, Notizen …",
+      "zugangscode": "Zugangscode",
+      "unterkunftstyp": "Unterkunftstyp",
+      "unterkunftstypPlaceholder": "z. B. Stellplatz",
+      "kontaktPlatz": "Kontakt Platz",
+      "kontaktPlatzPlaceholder": "Telefon, E-Mail am Platz",
+      "anzahlung": "Anzahlung",
+      "restzahlungFaellig": "Restzahlung fällig am",
+      "gebuchtAm": "Gebucht am",
+      "stornierungsfrist": "Stornierungsfrist",
+      "notizen": "Notizen Buchung",
+      "speichern": "Buchung speichern"
+    },
+    "panel": {
+      "platz": "Platz <strong>{nummer}</strong>",
+      "buchungsnummer": "Buchung: {nummer}",
+      "kontakt": "Kontakt: {kontakt}",
+      "platzplan": "Platzplan",
+      "sonnenVorschau": "Sonnen-Vorschau",
+      "platznrKopieren": "Platznr.",
+      "buchung": "Buchung"
+    },
+    "details": {
+      "extraTag": "+1 Tag länger gebucht",
+      "gebuchtBis": "Gebucht bis {date}",
+      "keineDaten": "Noch keine Buchungsdaten hinterlegt."
+    },
+    "station": {
+      "campingplatz": "Campingplatz",
+      "platzplan": "Platzplan",
+      "sonnenVorschau": "Sonnen-Vorschau",
+      "tabWetter": "Wetter",
+      "tabBuchung": "Buchung",
+      "tabEmails": "E-Mails ({count})",
+      "buchungBearbeiten": "Buchung bearbeiten",
+      "neueEmailsHinweis": "Neue E-Mails kommen über „Buchung importieren“ (Menü oben auf dem Reiseplan)."
+    },
+    "emails": {
+      "keine": "Noch keine E-Mails mit diesem Aufenthalt verknüpft.",
+      "inGmailOeffnen": "In Gmail öffnen"
+    }
+  },
   "einstellungen": {
     "title": "Einstellungen",
     "switchSection": "Bereich wechseln",
@@ -1269,6 +1365,10 @@
     "loading": "Darstellung wird geladen",
     "choose": "Darstellung wählen",
     "button": "DARSTELLUNG"
+  },
+  "changedField": {
+    "vorher": "Vorher: <strong>{value}</strong>",
+    "behalten": "Alten Wert behalten"
   },
   "feedback": {
     "type": {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Mail } from 'lucide-react'
 import { GmailOpenLink } from '@/components/gmail-open-link'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
@@ -18,10 +19,11 @@ function formatEmailDate(iso: string | null): string {
 
 /** Mit einem Aufenthalt verknüpfte Buchungs-E-Mails (Typ, Datum, Betreff, Vorschau, Gmail-Link). */
 export function StayEmailList({ emails }: { emails: UrlaubCampingplatzEmail[] }) {
+  const t = useTranslations('buchung.emails')
   if (emails.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Noch keine E-Mails mit diesem Aufenthalt verknüpft.
+        {t('keine')}
       </p>
     )
   }
@@ -53,7 +55,7 @@ export function StayEmailList({ emails }: { emails: UrlaubCampingplatzEmail[] })
               webHref={em.gmail_suchlink}
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-heading hover:underline"
             >
-              In Gmail öffnen
+              {t('inGmailOeffnen')}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             </GmailOpenLink>
           )}

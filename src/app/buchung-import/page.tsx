@@ -2,8 +2,10 @@
 
 import { Suspense, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 function BuchungImportRedirectInner() {
+  const t = useTranslations('buchung')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -15,20 +17,23 @@ function BuchungImportRedirectInner() {
 
   return (
     <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
-      Weiterleitung…
+      {t('weiterleitung')}
+    </div>
+  )
+}
+
+function BuchungImportLoadingFallback() {
+  const tc = useTranslations('common')
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
+      {tc('loading')}
     </div>
   )
 }
 
 export default function BuchungImportRedirectPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
-          Laden…
-        </div>
-      }
-    >
+    <Suspense fallback={<BuchungImportLoadingFallback />}>
       <BuchungImportRedirectInner />
     </Suspense>
   )
