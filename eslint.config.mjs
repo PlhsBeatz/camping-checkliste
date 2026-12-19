@@ -46,13 +46,13 @@ const eslintConfig = [
     },
   },
   // Mehrsprachigkeit (#350): neue Texte über messages/de.json (useTranslations), nicht als
-  // JSX-Literal. Zunächst nur Warnung – Bestand wird bereichsweise migriert (siehe docs/i18n.md).
+  // JSX-Literal. Seit der Migration des Bestands ein Fehler (siehe docs/i18n.md).
   {
     files: ["src/**/*.tsx"],
     ignores: ["src/**/__tests__/**", "src/components/ui/**"],
     rules: {
       "react/jsx-no-literals": [
-        "warn",
+        "error",
         {
           noStrings: false,
           ignoreProps: true,

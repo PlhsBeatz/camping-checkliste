@@ -4,6 +4,7 @@ import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -100,6 +101,8 @@ function StationPager({
 }
 
 export default function UrlaubDetailPage() {
+  const t = useTranslations('urlaube.detail')
+  const tc = useTranslations('common')
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
@@ -455,12 +458,12 @@ export default function UrlaubDetailPage() {
             <DropdownMenuContent align="end" className="z-30 min-w-[10rem]">
               <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setEditOpen(true)}>
                 <Pencil className="h-4 w-4" />
-                Bearbeiten
+                {tc('edit')}
               </DropdownMenuItem>
               {buchungsimportAn && (
                 <DropdownMenuItem className="cursor-pointer gap-2" onClick={() => setBookingImportOpen(true)}>
                   <MailPlus className="h-4 w-4" />
-                  Buchung importieren
+                  {t('buchungImportieren')}
                   {bookingImportCount > 0 ? ` (${bookingImportCount})` : ''}
                 </DropdownMenuItem>
               )}
@@ -470,7 +473,7 @@ export default function UrlaubDetailPage() {
                 onClick={() => setShowDeleteConfirm(true)}
               >
                 <Trash2 className="h-4 w-4" />
-                Löschen
+                {tc('delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -504,12 +507,12 @@ export default function UrlaubDetailPage() {
 
       <section aria-labelledby="reiseplan-heading" className="space-y-3">
         <h2 id="reiseplan-heading" className="text-sm font-semibold text-brand-heading">
-          Reiseplan
+          {t('reiseplan')}
         </h2>
         {timeline.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Noch keine Campingplätze zugeordnet.
-            {canAccessConfig && ' Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.'}
+            {t('keineCampingplaetze')}
+            {canAccessConfig && ` ${t('bearbeitenHinweis')}`}
           </p>
         ) : (
           <TravelTimeline
@@ -550,7 +553,7 @@ export default function UrlaubDetailPage() {
                       {selectedStay.campingplatz.name}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      Station {selectedIndex + 1} von {sortedStays.length}
+                      {t('station', { index: selectedIndex + 1, total: sortedStays.length })}
                     </p>
                   </div>
                   {sortedStays.length > 1 && (

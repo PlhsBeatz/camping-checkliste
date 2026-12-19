@@ -5,6 +5,7 @@ import { useModulAktiv } from '@/components/auth-provider'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
 import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
@@ -173,6 +174,7 @@ async function loadPlacesLibrary(): Promise<PlacesLib | null> {
 }
 
 export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutocompleteProps) {
+  const t = useTranslations('campingplaetze.ortssuche')
   const {
     value,
     onChange,
@@ -556,10 +558,10 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         />
         {mapsLoadFailed && (
           <p className="text-xs text-amber-700">
-            Google-Ortssuche nicht verfügbar
+            {t('nichtVerfuegbar')}{' '}
             {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-              ? ' (Maps-Skript konnte nicht geladen werden – Seite neu laden oder API-Key prüfen).'
-              : ' (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY fehlt in .dev.vars).'}
+              ? t('skriptFehler')
+              : t('apiKeyFehlt', { variable: 'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY' })}
           </p>
         )}
         {mapsLoadFailed && enableGoogleLinkImport && (
@@ -592,7 +594,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
                   className="h-8 px-3 text-xs"
                   onClick={() => void handleImportFromGoogleMapsLink()}
                 >
-                  OK
+                  {t('ok')}
                 </Button>
               </div>
             )}
@@ -631,7 +633,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
           {isLoading && (
             <div className="px-3 py-2 text-sm text-muted-foreground flex items-center gap-2">
               <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              Sucht…
+              {t('sucht')}
             </div>
           )}
           {error && !isLoading && (
@@ -646,7 +648,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
               )}
               {searchTier === 'all' && (
                 <div className="px-3 pt-3 pb-0 text-xs text-muted-foreground">
-                  Suche auf alle Orte ausgeweitet
+                  {t('ausgeweitet')}
                 </div>
               )}
               {suggestions.map((s, idx) => {
@@ -739,11 +741,11 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
                             handleImportFromGoogleMapsLink()
                           }}
                         >
-                          OK
+                          {t('ok')}
                         </Button>
                       </div>
                       <p className="text-[11px] leading-snug text-muted-foreground">
-                        Tipp: In Google Maps den Ort öffnen, auf „Teilen“ klicken und den Link hier einfügen.
+                        {t('linkTipp')}
                       </p>
                     </div>
                   )}
