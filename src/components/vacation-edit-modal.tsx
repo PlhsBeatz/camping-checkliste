@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Input } from '@/components/ui/input'
@@ -209,7 +210,7 @@ function StayRow({
           </div>
           {campingplatz && (
             <div className="text-xs text-muted-foreground truncate">
-              {campingplatz.ort}, {campingplatz.land}
+              {`${campingplatz.ort}, ${campingplatz.land}`}
               {campingplatz.bundesland && ` (${campingplatz.bundesland})`}
             </div>
           )}
@@ -243,6 +244,8 @@ export function VacationEditModal({
   vacationId = null,
   onSaved,
 }: VacationEditModalProps) {
+  const t = useTranslations('urlaube.form')
+  const tc = useTranslations('common')
   const isSmallViewport = useIsSmallViewport()
   const [isLoading, setIsLoading] = useState(false)
   const [allCampingplaetze, setAllCampingplaetze] = useState<Campingplatz[]>([])
@@ -605,7 +608,7 @@ export function VacationEditModal({
             </Button>
           </div>
           <div>
-            <Label htmlFor="titel">Titel *</Label>
+            <Label htmlFor="titel">{t('titel')}</Label>
             <Input
               id="titel"
               placeholder="z.B. Sommerurlaub 2024"
@@ -618,7 +621,7 @@ export function VacationEditModal({
           <div className="space-y-4">
             {!isEditing ? (
               <div>
-              <Label>Reisedatum *</Label>
+              <Label>{t('reisedatum')}</Label>
               {isSmallViewport ? (
                 <>
                   <Button
@@ -653,7 +656,7 @@ export function VacationEditModal({
                         })}
                       </>
                     ) : (
-                      <span>Start- und Enddatum wählen</span>
+                      <span>{t('startEndWaehlen')}</span>
                     )}
                   </Button>
                   <Dialog
@@ -665,7 +668,7 @@ export function VacationEditModal({
                   >
                     <DialogContent className="p-0 gap-0 w-[calc(100vw-2rem)] max-w-[420px] max-h-[90vh] overflow-y-auto">
                       <DialogHeader className="px-3 pt-2 pb-0">
-                        <DialogTitle>Reisedatum wählen</DialogTitle>
+                        <DialogTitle>{t('reisedatumWaehlen')}</DialogTitle>
                       </DialogHeader>
                       <div className="flex justify-center w-full px-2">
                         <Calendar
@@ -724,7 +727,7 @@ export function VacationEditModal({
                             setDraftRange(undefined)
                           }}
                         >
-                          OK
+                          {t('ok')}
                         </Button>
                       </div>
                     </DialogContent>
@@ -770,7 +773,7 @@ export function VacationEditModal({
                           })}
                         </>
                       ) : (
-                        <span>Start- und Enddatum wählen</span>
+                        <span>{t('startEndWaehlen')}</span>
                       )}
                     </Button>
                   </PopoverTrigger>
@@ -824,7 +827,7 @@ export function VacationEditModal({
                           setDraftRange(undefined)
                         }}
                       >
-                        OK
+                        {t('ok')}
                       </Button>
                     </div>
                   </PopoverContent>
@@ -834,7 +837,7 @@ export function VacationEditModal({
             ) : (
               <div className="rounded-md border border-muted-foreground/10 bg-muted/40 px-3 py-2">
                 <span className="text-xs text-muted-foreground">
-                  Reisezeitraum (automatisch aus den Campingplatz-Dauern)
+                  {t('reisezeitraumAuto')}
                 </span>
                 <div className="text-sm font-medium">{derivedRangeLabel}</div>
               </div>
@@ -842,7 +845,7 @@ export function VacationEditModal({
 
             <div className="text-sm text-muted-foreground">
               <Label className="text-xs font-normal text-muted-foreground">
-                Reisebeginn (optional)
+                {t('reisebeginn')}
               </Label>
               {newVacationForm.abfahrtdatum ? (
                 <div className="flex items-center gap-2 mt-1">
@@ -854,7 +857,7 @@ export function VacationEditModal({
                   <Popover open={abfahrtPopoverOpen} onOpenChange={setAbfahrtPopoverOpen}>
                     <PopoverTrigger asChild>
                       <Button variant="outline" size="sm" className="h-7 text-xs">
-                        Ändern
+                        {t('aendern')}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0 bg-card" align="start">
@@ -880,7 +883,7 @@ export function VacationEditModal({
                           className="flex-1 bg-primary text-white hover:bg-primary/90 hover:text-white border-primary"
                           onClick={() => setAbfahrtPopoverOpen(false)}
                         >
-                          OK
+                          {t('ok')}
                         </Button>
                         <Button
                           type="button"
@@ -892,7 +895,7 @@ export function VacationEditModal({
                             setAbfahrtPopoverOpen(false)
                           }}
                         >
-                          Löschen
+                          {tc('delete')}
                         </Button>
                       </div>
                     </PopoverContent>
@@ -905,7 +908,7 @@ export function VacationEditModal({
                       type="button"
                       className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 mt-1"
                     >
-                      Reisebeginn wählen
+                      {t('reisebeginnWaehlen')}
                     </button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0 bg-card" align="start">
@@ -944,7 +947,7 @@ export function VacationEditModal({
                           setAbfahrtPopoverOpen(false)
                         }}
                       >
-                        OK
+                        {t('ok')}
                       </Button>
                       <Button
                         type="button"
@@ -956,7 +959,7 @@ export function VacationEditModal({
                           setAbfahrtPopoverOpen(false)
                         }}
                       >
-                        Löschen
+                        {tc('delete')}
                       </Button>
                     </div>
                   </PopoverContent>
@@ -966,12 +969,12 @@ export function VacationEditModal({
           </div>
 
           <div className="space-y-2">
-            <Label>Campingplätze &amp; Dauer</Label>
+            <Label>{t('campingplaetzeDauer')}</Label>
             <div className="space-y-2">
               <div className="space-y-1.5">
                 {sortedStays.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    Noch keine Campingplätze ausgewählt.
+                    {t('keineCampingplaetze')}
                   </p>
                 ) : (
                   sortedStays.map((stay) => (
@@ -1021,17 +1024,17 @@ export function VacationEditModal({
                   onClick={() => setCampingSearchOpen(true)}
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Campingplatz hinzufügen…</span>
+                  <span>{t('campingplatzHinzufuegen')}</span>
                 </Button>
                 <Dialog open={campingSearchOpen} onOpenChange={setCampingSearchOpen}>
                   <DialogContent className="p-0 max-w-lg">
                     <DialogHeader className="px-4 pt-4 pb-2">
-                      <DialogTitle>Campingplatz auswählen</DialogTitle>
+                      <DialogTitle>{t('campingplatzAuswaehlen')}</DialogTitle>
                     </DialogHeader>
                     <Command>
                       <CommandInput placeholder="Name, Ort, Bundesland oder Land eingeben…" />
                       <CommandList>
-                        <CommandEmpty>Keine Campingplätze gefunden.</CommandEmpty>
+                        <CommandEmpty>{t('keineGefunden')}</CommandEmpty>
                         <CommandGroup heading="Campingplätze">
                           {allCampingplaetze
                             .filter((c) => !c.is_archived)
@@ -1048,7 +1051,7 @@ export function VacationEditModal({
                                 <div className="flex flex-col">
                                   <span className="font-medium text-sm">{c.name}</span>
                                   <span className="text-xs text-muted-foreground">
-                                    {c.ort}, {c.land}
+                                    {`${c.ort}, ${c.land}`}
                                     {c.bundesland && ` (${c.bundesland})`}
                                   </span>
                                 </div>
@@ -1068,7 +1071,7 @@ export function VacationEditModal({
                         }}
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Neuen Campingplatz anlegen</span>
+                        <span>{t('neuerCampingplatz')}</span>
                       </Button>
                     </div>
                   </DialogContent>
@@ -1125,7 +1128,7 @@ export function VacationEditModal({
         <div className="space-y-4">
           <div>
             <Label className="text-sm text-muted-foreground mb-2 block">
-              Packliste: Dauerausstattung
+              {t('dauerausstattung')}
             </Label>
             <div className="segment-toggle-track">
               <button
@@ -1143,7 +1146,7 @@ export function VacationEditModal({
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                Ohne Dauerausstattung
+                {t('ohneDauerausstattung')}
               </button>
               <button
                 type="button"
@@ -1160,7 +1163,7 @@ export function VacationEditModal({
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                Mit Dauerausstattung
+                {t('mitDauerausstattung')}
               </button>
             </div>
           </div>
@@ -1169,7 +1172,7 @@ export function VacationEditModal({
             className="w-full"
             onClick={() => setShowVacationSettingsModal(false)}
           >
-            Schließen
+            {tc('close')}
           </Button>
         </div>
       </ResponsiveModal>

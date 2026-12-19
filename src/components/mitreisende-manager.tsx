@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -24,6 +25,7 @@ interface MitreisendeManagerProps {
 }
 
 export function MitreisendeManager({ vacationId, onMitreisendeChange }: MitreisendeManagerProps) {
+  const t = useTranslations('urlaube.mitreisende')
   const [allMitreisende, setAllMitreisende] = useState<Mitreisender[]>([])
   const [vacationMitreisende, setVacationMitreisende] = useState<string[]>([])
   const [showAdditionalPicker, setShowAdditionalPicker] = useState(false)
@@ -148,7 +150,7 @@ export function MitreisendeManager({ vacationId, onMitreisendeChange }: Mitreise
       <div className="flex items-center justify-between">
         <Label className="text-base font-semibold flex items-center gap-2">
           <Users className="h-4 w-4" />
-          Mitreisende
+          {t('titel')}
         </Label>
         <DropdownMenu open={showAdditionalPicker} onOpenChange={setShowAdditionalPicker}>
           <DropdownMenuTrigger asChild>
@@ -158,14 +160,14 @@ export function MitreisendeManager({ vacationId, onMitreisendeChange }: Mitreise
               size="sm"
               disabled={weiterOhneStd.length === 0}
             >
-              Weitere auswählen
+              {t('weitereAuswaehlen')}
               <ChevronDown className="h-3 w-3 ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 max-h-72 overflow-y-auto">
             {weiterOhneStd.length === 0 ? (
               <div className="px-2 py-1 text-xs text-muted-foreground">
-                Keine weiteren Mitreisenden vorhanden.
+                {t('keineWeiteren')}
               </div>
             ) : (
               weitereByGruppe.map((group) => (
@@ -205,7 +207,7 @@ export function MitreisendeManager({ vacationId, onMitreisendeChange }: Mitreise
       <div className="space-y-2 max-h-60 overflow-y-auto border rounded-lg p-3">
         {allMitreisende.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">
-            Noch keine Mitreisenden angelegt
+            {t('keineAngelegt')}
           </p>
         ) : (
           standardMitreisendeSortiert.map((mitreisender) => (
@@ -233,7 +235,7 @@ export function MitreisendeManager({ vacationId, onMitreisendeChange }: Mitreise
 
       {!vacationId && allMitreisende.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          💡 Standard-Mitreisende sind automatisch ausgewählt
+          {t('standardHinweis')}
         </p>
       )}
     </div>

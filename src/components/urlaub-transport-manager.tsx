@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -88,6 +89,8 @@ export function UrlaubTransportManager({
   mitreisende,
   onSelectionChange,
 }: Props) {
+  const t = useTranslations('urlaube.transport')
+  const tc = useTranslations('common')
   const [catalogVehicles, setCatalogVehicles] = useState<TransportVehicle[]>([])
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [sitz, setSitz] = useState<Record<string, string | null>>({})
@@ -388,9 +391,9 @@ export function UrlaubTransportManager({
       <div className="space-y-2">
         <Label className="text-base font-semibold flex items-center gap-2">
           <Car className="h-4 w-4" />
-          Transportmittel
+          {t('titel')}
         </Label>
-        <p className="text-sm text-muted-foreground">Wird geladen…</p>
+        <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
       </div>
     )
   }
@@ -403,28 +406,28 @@ export function UrlaubTransportManager({
       <div className="flex items-center justify-between">
         <Label className="text-base font-semibold flex items-center gap-2">
           <Car className="h-4 w-4" />
-          Transportmittel
+          {t('titel')}
         </Label>
-        {saving && <span className="text-xs text-muted-foreground">Speichern…</span>}
+        {saving && <span className="text-xs text-muted-foreground">{tc('saving')}</span>}
       </div>
 
       {visibleVehicles.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {catalogVehicles.length === 0
-            ? 'Keine Transportmittel vorhanden. Bitte unter Konfiguration anlegen.'
-            : 'Keine Transportmittel für die geplanten Haushalte. Andere Haushalte auswählen oder Fahrzeuge zuordnen.'}
+            ? t('keineVorhanden')
+            : t('keineFuerHaushalte')}
         </p>
       ) : (
         <div className="space-y-3">
           {catalogLargerThanEligible ? (
             <p className="text-xs text-muted-foreground">
-              Nur Fahrzeuge der geplanten Haushalte.
+              {t('nurHaushalte')}
             </p>
           ) : null}
           {groups.zug.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Zugfahrzeug / Wohnmobil
+                {t('gruppeZug')}
               </p>
               <div className="flex flex-col gap-2">
                 {groups.zug.map((v) => (
@@ -441,7 +444,7 @@ export function UrlaubTransportManager({
           {groups.gezogen.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Wohnwagen / Anhänger
+                {t('gruppeGezogen')}
               </p>
               <div className="flex flex-col gap-2">
                 {groups.gezogen.map((v) => (
@@ -458,7 +461,7 @@ export function UrlaubTransportManager({
           {groups.anbau.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Aufbauten
+                {t('gruppeAnbau')}
               </p>
               <div className="flex flex-col gap-2">
                 {groups.anbau.map((v) => (
@@ -477,7 +480,7 @@ export function UrlaubTransportManager({
 
       {selectedZug.length > 1 && mitreisende.length > 0 && (
         <div className="space-y-2 pt-2 border-t">
-          <p className="text-sm font-medium">Wer sitzt wo?</p>
+          <p className="text-sm font-medium">{t('werSitztWo')}</p>
           {mitreisende.map((m) => (
             <div key={m.id} className="flex items-center gap-2">
               <span className="text-sm flex-1">{m.name}</span>
@@ -489,7 +492,7 @@ export function UrlaubTransportManager({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__auto__">Automatisch</SelectItem>
+                  <SelectItem value="__auto__">{t('automatisch')}</SelectItem>
                   {selectedZug.map((id) => {
                     const v = allVehicles.find((x) => x.id === id)
                     return (
@@ -516,7 +519,7 @@ export function UrlaubTransportManager({
             onSelectionChange?.(ids, sitz)
           }}
         >
-          Standardauswahl übernehmen
+          {t('standardauswahl')}
         </Button>
       )}
     </div>
