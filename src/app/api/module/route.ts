@@ -21,11 +21,13 @@ const putSchema = z.object({ modul: z.enum(MODULE), aktiv: z.boolean() })
 
 /** Modul ein-/ausschalten – gesperrte Module (Betreiber) bleiben aus */
 export const PUT = withAuth(
-  async ({ db, body, tenant }) => {
+  async ({ db, env, body, tenant }) => {
     if (!(await setzeModulAktiv(db, tenant.id, body.modul, body.aktiv))) {
       throw new ApiError(409, 'conflict', 'Dieses Modul ist vom Betreiber gesperrt')
     }
-    return NextResponse.json({ success: true })
+    // Neuer Stand zurück – der Client übernimmt ihn direkt (fetchApiData erwartet `data`)
+    const data = await ladeModulStand(db, tenant.id, { ...process.env, ...(env as unknown as Record<string, unknown>) })
+    return NextResponse.json({ success: true, data })
   },
   { route: 'PUT /api/module', schema: putSchema, permission: requireManageModule }
 )

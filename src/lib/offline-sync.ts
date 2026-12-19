@@ -4,6 +4,7 @@
  * Reconnect über `processSyncQueue` an die jeweilige API geschickt.
  */
 
+import { istModul, type Modul } from '@/lib/module'
 import { istTeamGewechselt } from '@/lib/team-guard'
 import {
   offlineDb,
@@ -438,6 +439,7 @@ export async function getCachedAuthUser(): Promise<{
   gruppe_id?: string | null
   permissions: string[]
   must_change_password?: boolean
+  module?: Modul[]
 } | null> {
   const row = await offlineDb.authUser.get('me')
   if (!row) return null
@@ -451,6 +453,7 @@ export async function getCachedAuthUser(): Promise<{
     gruppe_id: row.gruppe_id ?? null,
     permissions: row.permissions,
     must_change_password: row.must_change_password,
+    module: row.module?.filter(istModul),
   }
 }
 

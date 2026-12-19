@@ -227,6 +227,8 @@ export interface CachedAuthUser {
   gruppe_id?: string | null
   permissions: string[]
   must_change_password?: boolean
+  /** Wirksame Module des Teams (#255); fehlt in älteren Caches → alle als „an“ behandeln */
+  module?: string[]
   _cachedAt: number
 }
 
@@ -1108,6 +1110,7 @@ export async function cacheAuthUser(user: {
   gruppe_id?: string | null
   permissions: string[]
   must_change_password?: boolean
+  module?: string[]
 }): Promise<void> {
   await offlineDb.authUser.put({
     id: 'me',
@@ -1119,6 +1122,7 @@ export async function cacheAuthUser(user: {
     gruppe_id: user.gruppe_id ?? null,
     permissions: user.permissions,
     must_change_password: user.must_change_password,
+    module: user.module,
     _cachedAt: now(),
   })
 }

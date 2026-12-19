@@ -161,8 +161,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(data.user)
         setFromCache(false)
-        scheduleChecklistenPrefetch()
+        // Offline-Vorwärmen nur für eingeschaltete Module (#255) – sonst nur 403-Antworten
+        const teamModule = data.user.module
+        if (!teamModule || teamModule.includes('checklisten')) scheduleChecklistenPrefetch()
         if (
+          (!teamModule || teamModule.includes('optimierungen')) &&
           faehigkeitReadOptimierung(authUserAkteur(data.user))
         ) {
           scheduleOptimierungenPrefetch()
@@ -229,10 +232,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       if (online && !lastOnline) {
-        scheduleChecklistenPrefetch()
         void getCachedAuthUser().then((cached) => {
+          const aktiv = (m: Modul) => !cached?.module || cached.module.includes(m)
+          if (aktiv('checklisten')) scheduleChecklistenPrefetch()
           if (
             cached &&
+            aktiv('optimierungen') &&
             faehigkeitReadOptimierung(authUserAkteur(cached))
           ) {
             scheduleOptimierungenPrefetch()

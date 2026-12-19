@@ -35,14 +35,12 @@ export default function ModulePage() {
     setBusy(m.modul)
     setFehler(null)
     try {
-      await fetchApiData('/api/module', {
+      const neu = await fetchApiData<ModulStand[]>('/api/module', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ modul: m.modul, aktiv }),
       })
-      queryClient.setQueryData<ModulStand[]>(queryKeys.module.list, (alt) =>
-        alt?.map((x) => (x.modul === m.modul ? { ...x, aktiv, wirksam: aktiv && !x.gesperrt && x.verfuegbar } : x))
-      )
+      queryClient.setQueryData<ModulStand[]>(queryKeys.module.list, neu)
       // Menü und Heute-Seite kennen die Module aus /api/auth/me
       await refetch()
     } catch (e) {

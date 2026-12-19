@@ -127,6 +127,9 @@ describe('Inhaber und Betreiber', () => {
   it('Inhaber schaltet Module, Mitglied darf nicht', async () => {
     const res = await moduleSchalten(await anfrage('/api/module', 'u-b', B, 'PUT', { modul: 'wartung', aktiv: true }), ohne)
     expect(res.status).toBe(200)
+    // Antwort trägt den neuen Stand (fetchApiData erwartet `data`)
+    const antwort = (await res.json()) as { success: boolean; data: Array<{ modul: string; aktiv: boolean }> }
+    expect(antwort.data.find((m) => m.modul === 'wartung')?.aktiv).toBe(true)
     const stand = (await (await moduleLesen(await anfrage('/api/module', 'u-b', B), ohne)).json()) as {
       data: Array<{ modul: string; aktiv: boolean }>
     }
