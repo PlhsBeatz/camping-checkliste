@@ -1301,7 +1301,8 @@
       "verbrauchMedien": "Verbrauch-Medien",
       "datensicherung": "Datensicherung",
       "integrationen": "Integrationen",
-      "apiNutzung": "API-Nutzung"
+      "apiNutzung": "API-Nutzung",
+      "module": "Module"
     },
     "darstellung": {
       "weatherHints": "Packhinweise zum Wetter",
@@ -2971,7 +2972,8 @@
       "inhaber_eingeladen": "Inhaber eingeladen",
       "loeschung_angefordert": "Löschung vorgemerkt",
       "loeschung_zurueckgenommen": "Löschung zurückgenommen",
-      "mandant_geloescht": "Team endgültig gelöscht"
+      "mandant_geloescht": "Team endgültig gelöscht",
+      "module_geaendert": "Module/Kontingente geändert"
     },
     "umbenanntDetail": "„{alt}“ → „{neu}“",
     "geloeschtesTeam": "gelöschtes Team",
@@ -2997,6 +2999,24 @@
     "geloeschtDetail": "{tabellen} Tabellen, {dateien} Dateien entfernt",
     "logout": "Abmelden",
     "aktionenFuer": "Weitere Aktionen für {name}",
+    "moduleBearbeiten": "Module und Kontingente",
+    "moduleHint": "Gesperrte Module kann der Inhaber nicht einschalten. Kontingente gelten je Kalendermonat; leer = ohne Grenze.",
+    "modulFreigegeben": "freigegeben",
+    "modulInhaberAn": "vom Inhaber eingeschaltet",
+    "modulInhaberAus": "vom Inhaber ausgeschaltet",
+    "modulNichtVerfuegbar": "Schlüssel fehlt – auf dieser Installation nicht verfügbar",
+    "kontingentAufrufe": "Aufrufe/Monat",
+    "kontingentKostenUsd": "Kosten/Monat (USD)",
+    "nutzungMonat": "diesen Monat: {aufrufe} Aufrufe, {kosten}",
+    "navNutzung": "Nutzung",
+    "nutzungSubtitle": "Fremd-API-Module aller Teams im laufenden Monat",
+    "nutzungLeer": "In diesem Monat gab es noch keine Aufrufe kostenpflichtiger Dienste.",
+    "nutzungTeam": "Team",
+    "nutzungModul": "Modul",
+    "nutzungAufrufe": "Aufrufe",
+    "nutzungKosten": "Kosten",
+    "nutzungGrenze": "Kontingent",
+    "ohneGrenze": "ohne Grenze",
     "sperrenTitel": "Team sperren",
     "loeschenTitel": "Team löschen",
     "zuletztAktiv": "zuletzt aktiv {datum}",
@@ -3021,12 +3041,52 @@
     "altschluesselErlaubt": "Dateien ohne Team-Präfix werden noch gelesen (Umzug läuft).",
     "altschluesselGesperrt": "Nur Dateien mit Team-Präfix.",
     "plattformSchluessel": {
+      "INTEGRATION_CRON_SECRET": "Tageslauf (Erinnerungen, endgültiges Löschen)",
       "OPENROUTER_API_KEY": "KI-Funktionen (OpenRouter)",
-      "GOOGLE_MAPS_API_KEY": "Google Maps (Server)",
-      "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": "Google Maps (Browser)",
-      "GOOGLE_DISTANCE_MATRIX_API_KEY": "Fahrzeiten (Distance Matrix)",
+      "GOOGLE_MAPS_API_KEY": "Google Maps (Server, Fahrzeiten)",
+      "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": "Google Maps (Browser, beim Build)",
       "VAPID_PRIVATE_KEY": "Push-Benachrichtigungen",
       "GITHUB_TOKEN": "Feedback als GitHub-Issue"
+    }
+  },
+  "module": {
+    "title": "Module",
+    "subtitle": "Funktionen für dieses Team ein- und ausschalten",
+    "intro": "Packliste, Urlaube, Ausrüstung und Campingplätze sind immer dabei. Alles andere schaltest du hier nach Bedarf zu – ausgeschaltete Module verschwinden aus Menü und Heute-Seite, die Daten bleiben erhalten.",
+    "fremdApiHinweis": "Nutzt einen kostenpflichtigen Dienst",
+    "gesperrt": "vom Betreiber gesperrt",
+    "nichtVerfuegbar": "auf dieser Installation nicht eingerichtet",
+    "kontingent": "Diesen Monat: {aufrufe} Aufrufe{kosten}",
+    "kontingentKosten": ", {betrag}",
+    "kontingentGrenze": " (Grenze: {grenze})",
+    "ausTitel": "Dieses Modul ist ausgeschaltet",
+    "ausHinweis": "Die Funktion ist in deinem Team nicht eingeschaltet. Der Inhaber kann sie unter Einstellungen → Module zuschalten.",
+    "ausHinweisInhaber": "Die Funktion ist in deinem Team nicht eingeschaltet. Du kannst sie unter Einstellungen → Module zuschalten.",
+    "zuDenModulen": "Zu den Modulen",
+    "gespeichert": "Gespeichert.",
+    "name": {
+      "rastplaetze": "Rastplätze",
+      "sonnen_ausrichtung": "Sonnen-Ausrichtung",
+      "checklisten": "Checklisten",
+      "wartung": "Wartung",
+      "verbrauch": "Verbrauch",
+      "optimierungen": "Optimierungen",
+      "vorschlaege": "Smart-Vorschläge",
+      "buchungsimport": "Buchungsimport",
+      "ki_recherche": "KI-Recherche",
+      "google_dienste": "Google-Dienste"
+    },
+    "beschreibung": {
+      "rastplaetze": "Rastplätze sammeln und in der Reiseplanung vorschlagen",
+      "sonnen_ausrichtung": "Stellplatz nach Sonnenstand ausrichten",
+      "checklisten": "Eigene Checklisten für Abfahrt, Ankunft und mehr",
+      "wartung": "Fälligkeiten für Ausrüstung und Fahrzeuge mit Erinnerungen",
+      "verbrauch": "Gas, Wasser, Strom messen und Reichweite abschätzen",
+      "optimierungen": "Ideen und Verbesserungen für die Ausrüstung festhalten",
+      "vorschlaege": "Vorschläge aus euren Packmustern und Platzdaten",
+      "buchungsimport": "Buchungsbestätigungen per Mail oder PDF einlesen (KI)",
+      "ki_recherche": "Kategorievorschläge, Platzplan- und Wohnwagen-Recherche (KI)",
+      "google_dienste": "Platzdaten, Fotos und Fahrzeiten aus Google"
     }
   }
 }

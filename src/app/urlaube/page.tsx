@@ -62,12 +62,13 @@ import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { format, isSameMonth, isSameYear } from 'date-fns'
 import Image from 'next/image'
-import { useAuth } from '@/components/auth-provider'
+import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
 import { dateFnsLocale } from '@/lib/i18n/format'
 
 function UrlaubePageContent() {
   const { canAccessConfig, user } = useAuth()
+  const buchungsimportAn = useModulAktiv('buchungsimport')
   const router = useRouter()
   const searchParams = useSearchParams()
   const filterCampingplatzId = searchParams.get('campingplatz')
@@ -98,10 +99,10 @@ function UrlaubePageContent() {
   const calendarDay = useAppCalendarDay()
 
   useEffect(() => {
-    if (searchParams.get('bookingImport') === '1' && canAccessConfig) {
+    if (searchParams.get('bookingImport') === '1' && canAccessConfig && buchungsimportAn) {
       setBookingImportOpen(true)
     }
-  }, [searchParams, canAccessConfig])
+  }, [searchParams, canAccessConfig, buchungsimportAn])
 
   // Altes share_target zeigte auf /urlaube – ohne bookingImport zum Chooser umleiten.
   useEffect(() => {
@@ -463,7 +464,7 @@ function UrlaubePageContent() {
                   Urlaubsarchiv
                 </DropdownMenuItem>
               )}
-              {canAccessConfig && (
+              {canAccessConfig && buchungsimportAn && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

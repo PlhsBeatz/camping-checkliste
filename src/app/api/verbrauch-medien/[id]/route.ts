@@ -29,7 +29,7 @@ export const GET = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'GET /api/verbrauch-medien/[id]', permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-medien/[id]', permission: requireReadWartung }
 )
 
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
@@ -40,7 +40,7 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     }
     return NextResponse.json({ success: true, data: item })
   },
-  { route: 'PUT /api/verbrauch-medien/[id]', schema: updateSchema, permission: requireWriteWartung }
+  { modul: 'verbrauch', route: 'PUT /api/verbrauch-medien/[id]', schema: updateSchema, permission: requireWriteWartung }
 )
 
 export const DELETE = withAuth<{ id: string }>(
@@ -51,5 +51,5 @@ export const DELETE = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/verbrauch-medien/[id]', permission: requireWriteWartung }
+  { modul: 'verbrauch', route: 'DELETE /api/verbrauch-medien/[id]', permission: requireWriteWartung }
 )

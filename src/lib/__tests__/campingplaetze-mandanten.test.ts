@@ -251,6 +251,11 @@ describe('Cron über alle Teams', () => {
         { id: cpB, mandantId: B },
       ])
     )
+    // Platzplan-Suche nutzt KI – nur Teams mit eingeschalteter KI-Recherche (#255)
+    expect(await listCampingplaetzeForPlatzplanResearchAlleTeams(db, 8)).toEqual(
+      expect.not.arrayContaining([{ id: cpB, mandantId: B }])
+    )
+    raw.exec(`INSERT INTO mandant_module (mandant_id, modul, aktiv) VALUES ('${B}', 'ki_recherche', 1)`)
     const platzplan = await listCampingplaetzeForPlatzplanResearchAlleTeams(db, 8)
     expect(platzplan).toEqual(
       expect.arrayContaining([

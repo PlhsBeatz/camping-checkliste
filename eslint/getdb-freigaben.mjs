@@ -15,6 +15,7 @@ export const GETDB_FREIGABEN = {
   'src/lib/integration-auth.ts': 'Integrations-Token: Team kommt aus dem Token',
   'src/lib/integration-events.ts': 'notifyIntegrationChange aus Durable Object/Routen mit Team-Parameter',
   'src/lib/db/api-nutzung.ts': 'trackApiNutzung im Hintergrund (waitUntil), Team steht im Eintrag',
+  'src/lib/fremd-api-zugang.ts': 'Modul-/Kontingentprüfung vor Fremd-API-Aufrufen, Team kommt als Parameter (#255)',
   // Routen ohne withAuth (Begründung in src/lib/api-routes-ohne-withauth.ts)
   'src/app/api/auth/accept-invite/route.ts': 'ohne withAuth',
   'src/app/api/auth/bootstrap/route.ts': 'ohne withAuth',

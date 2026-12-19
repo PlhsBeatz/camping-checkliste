@@ -8,5 +8,5 @@ export const POST = withAuth<{ id: string }>(
     if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'POST /api/checklisten/[id]/reset' }
+  { modul: 'checklisten', route: 'POST /api/checklisten/[id]/reset' }
 )

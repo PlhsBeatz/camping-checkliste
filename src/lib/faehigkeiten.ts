@@ -76,6 +76,11 @@ export function canViewApiNutzung(a: MitRolle): boolean {
 }
 
 /** System-Bereich der Einstellungen sichtbar (Integrationen, Datensicherung) */
+/** Module des Teams ein-/ausschalten (#255) – nur der Inhaber */
+export function canManageModule(a: MitRolle): boolean {
+  return isOwnerRole(a.role)
+}
+
 export function canAccessSystemSettings(a: MitRolle): boolean {
   return canManageIntegrations(a) || canManageBackups(a)
 }

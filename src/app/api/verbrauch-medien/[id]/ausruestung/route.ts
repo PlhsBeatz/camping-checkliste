@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(
     const links = await getVerbrauchMedienAusruestungLinks(db, tenant.id, params.id)
     return NextResponse.json({ success: true, data: links })
   },
-  { route: 'GET /api/verbrauch-medien/[id]/ausruestung', permission: requireReadWartung }
+  { modul: 'verbrauch', route: 'GET /api/verbrauch-medien/[id]/ausruestung', permission: requireReadWartung }
 )
 
 export const PUT = withAuth<{ id: string }, typeof ausruestungSchema>(
@@ -37,6 +37,7 @@ export const PUT = withAuth<{ id: string }, typeof ausruestungSchema>(
     return NextResponse.json({ success: true, data: links })
   },
   {
+    modul: 'verbrauch',
     route: 'PUT /api/verbrauch-medien/[id]/ausruestung',
     schema: ausruestungSchema,
     permission: requireWriteWartung,

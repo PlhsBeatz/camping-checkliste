@@ -45,7 +45,7 @@ export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
     }
     return NextResponse.json({ success: true, data: updated })
   },
-  { route: 'PUT /api/faelligkeit-vorlagen/[id]', schema: vorlageSchema, role: 'admin' }
+  { modul: 'wartung', route: 'PUT /api/faelligkeit-vorlagen/[id]', schema: vorlageSchema, role: 'admin' }
 )
 
 export const DELETE = withAuth<{ id: string }>(
@@ -56,5 +56,5 @@ export const DELETE = withAuth<{ id: string }>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/faelligkeit-vorlagen/[id]', role: 'admin' }
+  { modul: 'wartung', route: 'DELETE /api/faelligkeit-vorlagen/[id]', role: 'admin' }
 )

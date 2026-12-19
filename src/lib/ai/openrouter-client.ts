@@ -4,6 +4,7 @@
  */
 
 import { trackApiNutzung, usdZuMikro, type OpenRouterModul } from '@/lib/db/api-nutzung'
+import { pruefeFremdApi } from '@/lib/fremd-api-zugang'
 
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 /** Nachfolger von gpt-4o-mini (API-Abschaltung 14.01.2027). */
@@ -102,6 +103,9 @@ export async function chatJson(input: ChatJsonInput): Promise<ChatJsonResult> {
     if (input.plugins) plugins.push(...input.plugins)
     body.plugins = plugins
   }
+
+  // Modul im Team an und Kontingent nicht erschöpft (#255) – sonst ApiError, kein Aufruf
+  await pruefeFremdApi(input.mandantId, input.modul)
 
   const res = await fetch(OPENROUTER_URL, {
     method: 'POST',

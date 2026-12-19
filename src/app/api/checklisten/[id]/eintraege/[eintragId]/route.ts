@@ -36,7 +36,7 @@ export const PUT = withAuth<Params, typeof updateSchema>(
     if (!ok) throw new ApiError(404, 'not_found', 'Eintrag nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'PUT /api/checklisten/[id]/eintraege/[eintragId]', schema: updateSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'PUT /api/checklisten/[id]/eintraege/[eintragId]', schema: updateSchema, role: 'admin' }
 )
 
 /** Abhaken – dürfen alle Angemeldeten */
@@ -51,7 +51,7 @@ export const PATCH = withAuth<Params, typeof erledigtSchema>(
     }
     return NextResponse.json({ success: true })
   },
-  { route: 'PATCH /api/checklisten/[id]/eintraege/[eintragId]', schema: erledigtSchema }
+  { modul: 'checklisten', route: 'PATCH /api/checklisten/[id]/eintraege/[eintragId]', schema: erledigtSchema }
 )
 
 export const DELETE = withAuth<Params>(
@@ -60,5 +60,5 @@ export const DELETE = withAuth<Params>(
     if (!ok) throw new ApiError(404, 'not_found', 'Eintrag nicht gefunden')
     return NextResponse.json({ success: true })
   },
-  { route: 'DELETE /api/checklisten/[id]/eintraege/[eintragId]', role: 'admin' }
+  { modul: 'checklisten', route: 'DELETE /api/checklisten/[id]/eintraege/[eintragId]', role: 'admin' }
 )

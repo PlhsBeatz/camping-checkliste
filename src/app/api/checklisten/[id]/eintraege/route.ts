@@ -19,5 +19,5 @@ export const POST = withAuth<{ id: string }, typeof createSchema>(
     if (!eid) throw new ApiError(404, 'not_found', 'Kategorie nicht gefunden')
     return NextResponse.json({ success: true, id: eid }, { status: 201 })
   },
-  { route: 'POST /api/checklisten/[id]/eintraege', schema: createSchema, role: 'admin' }
+  { modul: 'checklisten', route: 'POST /api/checklisten/[id]/eintraege', schema: createSchema, role: 'admin' }
 )

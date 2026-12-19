@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { wirksameModule } from '@/lib/db/module'
+import type { Modul } from '@/lib/module'
 import type { D1Database } from '@cloudflare/workers-types'
 import { getCampingPhotosR2, getDB, type CloudflareEnv } from '@/lib/db/client'
 import { loescheFaelligeMandanten } from '@/lib/betrieb/loeschen'
@@ -45,20 +47,29 @@ async function tageslaufTeam(db: D1Database, env: CloudflareEnv, team: Tageslauf
       return null
     }
   }
+  // Abgeschaltete Module erzeugen keine Erinnerungen und keine Hintergrundarbeit (#255)
+  const aktiveModule = await wirksameModule(db, team.id)
+  const wennModul = <T,>(modul: Modul, name: string, fn: () => Promise<T>) =>
+    aktiveModule.has(modul) ? schritt(name, fn) : Promise.resolve(null)
   return {
     mandant_id: team.id,
     datum: team.heute,
     processed_vacations: await schritt('Integrationen', () => processIntegrationCron(db, team.id, team.heute)),
-    optimierung_reminders: await schritt('Optimierungen', () =>
+    optimierung_reminders: await wennModul('optimierungen', 'Optimierungen', () =>
       processOptimierungFaelligkeitPush(db, team.id, team.heute)
     ),
-    wartung_reminders: await schritt('Wartung', () => processWartungFaelligkeitPush(db, team.id, team.heute)),
+    wartung_reminders: await wennModul('wartung', 'Wartung', () =>
+      processWartungFaelligkeitPush(db, team.id, team.heute)
+    ),
     restzahlung_reminders: await schritt('Restzahlung', () => processRestzahlungPush(db, team.id, team.heute)),
-    verbrauch_endstand_reminders: await schritt('Verbrauch-Endstand', () =>
+    verbrauch_endstand_reminders: await wennModul('verbrauch', 'Verbrauch-Endstand', () =>
       processVerbrauchEndstandPush(db, team.id, team.heute)
     ),
-    packing_patterns: await schritt('Packmuster', () =>
-      refreshPackingPatternsFuerTeam(db, team.id, { apiKey: env.OPENROUTER_API_KEY?.trim() ?? null })
+    packing_patterns: await wennModul('vorschlaege', 'Packmuster', () =>
+      refreshPackingPatternsFuerTeam(db, team.id, {
+        // KI-Bestätigung nur mit eingeschalteter KI-Recherche
+        apiKey: aktiveModule.has('ki_recherche') ? (env.OPENROUTER_API_KEY?.trim() ?? null) : null,
+      })
     ),
   }
 }

@@ -96,7 +96,7 @@ export const POST = withAuth(
     }
     return NextResponse.json({ success: true, data: rastplatz }, { status: 201 })
   },
-  { route: 'POST /api/rastplaetze', schema: createSchema, role: 'admin' }
+  { modul: 'rastplaetze', route: 'POST /api/rastplaetze', schema: createSchema, role: 'admin' }
 )
 
 export const PUT = withAuth(
@@ -132,7 +132,7 @@ export const PUT = withAuth(
     if (!updated) throw new ApiError(404, 'not_found', 'Rastplatz nicht gefunden')
     return NextResponse.json({ success: true, data: updated })
   },
-  { route: 'PUT /api/rastplaetze', schema: updateSchema, role: 'admin' }
+  { modul: 'rastplaetze', route: 'PUT /api/rastplaetze', schema: updateSchema, role: 'admin' }
 )
 
 export const DELETE = withAuth(
@@ -159,5 +159,5 @@ export const DELETE = withAuth(
     if (!success) throw new ApiError(404, 'not_found', 'Rastplatz nicht gefunden')
     return NextResponse.json({ success: true, archived: false })
   },
-  { route: 'DELETE /api/rastplaetze', query: deleteQuery, role: 'admin' }
+  { modul: 'rastplaetze', route: 'DELETE /api/rastplaetze', query: deleteQuery, role: 'admin' }
 )

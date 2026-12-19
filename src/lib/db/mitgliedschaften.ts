@@ -11,6 +11,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
+import { istModul, type Modul } from '@/lib/module'
 import type { UserRole } from '@/lib/user-roles'
 
 export type MandantStatus = 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
@@ -25,6 +26,8 @@ export interface MandantKontext {
   sprache: string
   /** Letzter Tag mit Aktivität (UTC, YYYY-MM-DD) – für die Betriebsübersicht (#410) */
   zuletztAktiv?: string | null
+  /** Eingeschaltete, nicht gesperrte Module (#255) – ohne Prüfung der Plattform-Schlüssel */
+  module?: Modul[]
 }
 
 export interface Mitgliedschaft {
@@ -60,6 +63,7 @@ interface Zeile {
   m_waehrung: string | null
   m_sprache: string | null
   m_zuletzt_aktiv?: string | null
+  m_module?: string | null
 }
 
 /**
@@ -77,7 +81,9 @@ export async function getBenutzerMitMitgliedschaft(
       `SELECT u.id, u.email, u.token_version, u.must_change_password, u.ist_betreiber,
               mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
               m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
-              m.waehrung AS m_waehrung, m.sprache AS m_sprache, m.zuletzt_aktiv AS m_zuletzt_aktiv
+              m.waehrung AS m_waehrung, m.sprache AS m_sprache, m.zuletzt_aktiv AS m_zuletzt_aktiv,
+              (SELECT group_concat(mo.modul) FROM mandant_module mo
+                WHERE mo.mandant_id = mm.mandant_id AND mo.aktiv = 1 AND mo.gesperrt = 0) AS m_module
        FROM users u
        LEFT JOIN mandant_mitglieder mm ON mm.user_id = u.id
        LEFT JOIN mandanten m ON m.id = mm.mandant_id
@@ -117,6 +123,7 @@ function zeileZuMitgliedschaft(row: Zeile): Mitgliedschaft | null {
       waehrung: row.m_waehrung ?? 'EUR',
       sprache: row.m_sprache ?? 'de',
       zuletztAktiv: row.m_zuletzt_aktiv ?? null,
+      module: (row.m_module ?? '').split(',').filter(istModul),
     },
   }
 }

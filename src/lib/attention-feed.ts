@@ -3,6 +3,7 @@ import {
   normalizeCalendarDate,
   todayInAppTimezone,
 } from '@/lib/app-timezone'
+import type { Modul } from '@/lib/module'
 import type { ChecklisteHubAnlass } from '@/lib/checkliste-hub-anlass'
 import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
@@ -170,7 +171,21 @@ export type AttentionCheckliste = {
   total: number
 }
 
+/** Modul, ohne das ein Eintrag nicht erscheint (#255); Kern-Einträge fehlen hier */
+const MODUL_JE_ART: Partial<Record<AttentionKind, Modul>> = {
+  wartung_sicherheit: 'wartung',
+  wartung: 'wartung',
+  optimierung: 'optimierungen',
+  checkliste: 'checklisten',
+  sonnen_ausrichtung: 'sonnen_ausrichtung',
+  vorschlag: 'vorschlaege',
+  verbrauch_reichweite: 'verbrauch',
+  verbrauch_endstand: 'verbrauch',
+}
+
 export type AttentionFeedInput = {
+  /** Abschaltbare Module des Teams (#255); ohne Angabe alle an */
+  modulAn?: (modul: Modul) => boolean
   now?: Date
   vacations: Vacation[]
   packingItems: PackingItem[]
@@ -502,7 +517,7 @@ function contextCopy(
 
 function buildQuickLinks(
   frame: HubFrame,
-  opts: { includeWartung: boolean; includeOptimierung: boolean }
+  opts: { includeWartung: boolean; includeOptimierung: boolean; modulAn: (modul: Modul) => boolean }
 ): {
   label: string
   href: string
@@ -511,8 +526,8 @@ function buildQuickLinks(
   if (opts.includeWartung) {
     links.push({ label: 'Wartung', href: '/tools/wartung' })
   }
-  links.push({ label: 'Checklisten', href: '/tools/checklisten' })
-  if (frame === 'on_trip') {
+  if (opts.modulAn('checklisten')) links.push({ label: 'Checklisten', href: '/tools/checklisten' })
+  if (frame === 'on_trip' && opts.modulAn('rastplaetze')) {
     links.unshift({ label: 'Rastplätze', href: '/rastplaetze' })
   }
   if ((frame === 'winterpause' || frame === 'planning_gap') && opts.includeOptimierung) {
@@ -1014,7 +1029,11 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     })
   }
 
-  const withSnoozeFlags = raw.map((item) => {
+  const modulAn = input.modulAn ?? (() => true)
+  const withSnoozeFlags = raw.filter((item) => {
+    const modul = MODUL_JE_ART[item.kind]
+    return !modul || modulAn(modul)
+  }).map((item) => {
     if (!item.snoozeAllowed) return item
     const allowed = isSnoozeAllowedForItem({
       todayYmd,
@@ -1086,6 +1105,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     badgeCount: visible.length,
     snoozedCount,
     quickLinks: buildQuickLinks(frame, {
+      modulAn,
       includeWartung: input.includeWartungItems,
       includeOptimierung: input.includeOptimierungItems,
     }),
