@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Campingplatz } from '@/lib/db/types'
 import { Button } from '@/components/ui/button'
@@ -109,6 +110,8 @@ export function CampingplaetzeTable({
   onRowClick,
   showArchived = false,
 }: CampingplaetzeTableProps) {
+  const t = useTranslations('campingplaetze.table')
+  const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -503,7 +506,7 @@ export function CampingplaetzeTable({
               <span className="min-w-0 truncate font-semibold text-sm">{item.name}</span>
               {!aufWunsch && !item.is_archived && (
                 <span className="inline-flex rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-medium">
-                  Kein Wunschziel
+                  {t('keinWunschziel')}
                 </span>
               )}
               {(item.urlaube_zuordnungen ?? 0) > 0 && (
@@ -548,7 +551,7 @@ export function CampingplaetzeTable({
               )}
             </div>
             <div className="text-xs text-muted-foreground">
-              {item.ort}, {item.land}
+              {`${item.ort}, ${item.land}`}
               {item.bundesland && ` (${item.bundesland})`}
             </div>
             {route && (
@@ -573,7 +576,7 @@ export function CampingplaetzeTable({
         <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
           {item.is_archived && (
             <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs">
-              Archiviert
+              {t('archiviert')}
             </span>
           )}
           <DropdownMenu
@@ -594,7 +597,7 @@ export function CampingplaetzeTable({
                   }}
                 >
                   <Globe2 className="h-4 w-4 mr-2" />
-                  Webseite öffnen
+                  {t('webseiteOeffnen')}
                 </DropdownMenuItem>
               )}
               {item.video_link && (
@@ -605,7 +608,7 @@ export function CampingplaetzeTable({
                   }}
                 >
                   <PlayCircle className="h-4 w-4 mr-2" />
-                  Video öffnen
+                  {t('videoOeffnen')}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
@@ -615,7 +618,7 @@ export function CampingplaetzeTable({
                 }}
               >
                 <Pencil className="h-4 w-4 mr-2" />
-                Bearbeiten
+                {tc('edit')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
@@ -625,7 +628,7 @@ export function CampingplaetzeTable({
                 className="text-destructive"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Löschen / Archivieren
+                {t('loeschenArchivieren')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -657,9 +660,9 @@ export function CampingplaetzeTable({
               )}
             >
               <span className="text-[1em] leading-none select-none" aria-hidden>
-                🌍
+                {'🌍'}
               </span>
-              Alle Länder
+              {t('alleLaender')}
             </button>
             {lands.map((land) => (
                 <button
@@ -707,7 +710,7 @@ export function CampingplaetzeTable({
                 htmlFor="cp-sort-mode"
                 className="text-xs font-semibold text-brand-heading"
               >
-                Sortierung
+                {t('sortierung')}
               </Label>
               <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
                 <SelectTrigger
@@ -717,26 +720,26 @@ export function CampingplaetzeTable({
                   <SelectValue placeholder="Sortierung wählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="region">Region (Land/Bundesland)</SelectItem>
-                  <SelectItem value="distance">Entfernung (von Zuhause)</SelectItem>
-                  <SelectItem value="name">Name A–Z</SelectItem>
+                  <SelectItem value="region">{t('sortRegion')}</SelectItem>
+                  <SelectItem value="distance">{t('sortDistance')}</SelectItem>
+                  <SelectItem value="name">{t('sortName')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-3 pt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Filterkriterien
+                {t('filterkriterien')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <Label>Bundesland</Label>
+              <Label>{t('bundesland')}</Label>
               <Select value={filterBundesland} onValueChange={setFilterBundesland}>
                 <SelectTrigger>
                   <SelectValue placeholder="Alle" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
                   {bundeslaender.map((b) => (
                     <SelectItem key={b} value={b}>
                       {b}
@@ -746,34 +749,34 @@ export function CampingplaetzeTable({
               </Select>
             </div>
             <div>
-              <Label>Platz-Typ</Label>
+              <Label>{t('platzTyp')}</Label>
               <Select value={filterTyp} onValueChange={setFilterTyp}>
                 <SelectTrigger>
                   <SelectValue placeholder="Alle" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
-                  <SelectItem value="Durchreise">Durchreise</SelectItem>
-                  <SelectItem value="Urlaubsplatz">Urlaubsplatz</SelectItem>
-                  <SelectItem value="Stellplatz">Stellplatz</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
+                  <SelectItem value="Durchreise">{t('platzTypen.Durchreise')}</SelectItem>
+                  <SelectItem value="Urlaubsplatz">{t('platzTypen.Urlaubsplatz')}</SelectItem>
+                  <SelectItem value="Stellplatz">{t('platzTypen.Stellplatz')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Archiv</Label>
+              <Label>{t('archiv')}</Label>
               <Select value={filterArchiv} onValueChange={setFilterArchiv}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">Nur aktive</SelectItem>
-                  <SelectItem value="archived">Nur archivierte</SelectItem>
-                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="active">{t('nurAktive')}</SelectItem>
+                  <SelectItem value="archived">{t('nurArchivierte')}</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Wunschliste</Label>
+              <Label>{t('wunschliste')}</Label>
               <Select
                 value={filterWunsch}
                 onValueChange={(v) => setFilterWunsch(v as FilterWunsch)}
@@ -782,14 +785,14 @@ export function CampingplaetzeTable({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle aktiven</SelectItem>
-                  <SelectItem value="wish">Nur auf Wunschliste</SelectItem>
-                  <SelectItem value="nowish">Ohne Wunschliste</SelectItem>
+                  <SelectItem value="all">{t('alleAktiven')}</SelectItem>
+                  <SelectItem value="wish">{t('nurWunschliste')}</SelectItem>
+                  <SelectItem value="nowish">{t('ohneWunschliste')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Besuche</Label>
+              <Label>{t('besuche')}</Label>
               <Select
                 value={filterBesucht}
                 onValueChange={(v) => setFilterBesucht(v as FilterBesucht)}
@@ -798,14 +801,14 @@ export function CampingplaetzeTable({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
-                  <SelectItem value="visited">Schon besucht</SelectItem>
-                  <SelectItem value="never">Noch nie besucht</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
+                  <SelectItem value="visited">{t('schonBesucht')}</SelectItem>
+                  <SelectItem value="never">{t('nieBesucht')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Koordinaten</Label>
+              <Label>{t('koordinaten')}</Label>
               <Select
                 value={filterCoords}
                 onValueChange={(v) => setFilterCoords(v as FilterCoords)}
@@ -814,13 +817,13 @@ export function CampingplaetzeTable({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle</SelectItem>
-                  <SelectItem value="with">Nur mit Koordinaten</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
+                  <SelectItem value="with">{t('nurMitKoordinaten')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Max. Fahrzeit (ab Zuhause)</Label>
+              <Label>{t('maxFahrzeit')}</Label>
               <Select
                 value={maxFahrzeitMin == null ? 'all' : String(maxFahrzeitMin)}
                 onValueChange={(v) => {
@@ -832,12 +835,12 @@ export function CampingplaetzeTable({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Kein Limit</SelectItem>
-                  <SelectItem value="60">Bis ca. 1 h</SelectItem>
-                  <SelectItem value="90">Bis ca. 1:30 h</SelectItem>
-                  <SelectItem value="120">Bis ca. 2 h</SelectItem>
-                  <SelectItem value="150">Bis ca. 2:30 h</SelectItem>
-                  <SelectItem value="180">Bis ca. 3 h</SelectItem>
+                  <SelectItem value="all">{t('keinLimit')}</SelectItem>
+                  <SelectItem value="60">{t('bisCa', { dauer: '1 h' })}</SelectItem>
+                  <SelectItem value="90">{t('bisCa', { dauer: '1:30 h' })}</SelectItem>
+                  <SelectItem value="120">{t('bisCa', { dauer: '2 h' })}</SelectItem>
+                  <SelectItem value="150">{t('bisCa', { dauer: '2:30 h' })}</SelectItem>
+                  <SelectItem value="180">{t('bisCa', { dauer: '3 h' })}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -848,10 +851,10 @@ export function CampingplaetzeTable({
 
         <div className="text-sm text-muted-foreground flex items-center justify-between">
           <div>
-            {filtered.length} von {items.length} Campingplätzen
+            {t('anzahl', { shown: filtered.length, total: items.length })}
             {hasNonDefaultFilters && (
               <Button variant="link" size="sm" className="ml-2 h-auto p-0" onClick={resetFilters}>
-                Filter zurücksetzen
+                {t('filterZuruecksetzen')}
               </Button>
             )}
           </div>
@@ -881,7 +884,7 @@ export function CampingplaetzeTable({
             {groupedByRegion.map((group) => (
               <div key={`${group.land}-${group.bundesland}`} className="space-y-2">
                 <div className="text-xs font-semibold tracking-wide text-brand-heading px-1 mt-2">
-                  {group.bundesland || 'Ohne Bundesland'}
+                  {group.bundesland || t('ohneBundesland')}
                   <span className="text-muted-foreground"> · {group.land}</span>
                 </div>
                 <div className="space-y-2">{group.items.map((item) => renderCard(item))}</div>

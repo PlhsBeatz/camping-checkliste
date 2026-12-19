@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { cn } from '@/lib/utils'
 import { createMapPinIcon } from '@/lib/map-pin-icon'
@@ -166,6 +167,7 @@ export type CampingplatzOverviewMapProps = {
 }
 
 export function CampingplatzOverviewMap({ lat, lng, title }: CampingplatzOverviewMapProps) {
+  const t = useTranslations('campingplaetze.map')
   const [interactiveOpen, setInteractiveOpen] = useState(false)
 
   const previewLabel = title ? `Interaktive Karte zu „${title}“ öffnen` : 'Interaktive Karte öffnen'
@@ -205,7 +207,7 @@ export function CampingplatzOverviewMap({ lat, lng, title }: CampingplatzOvervie
               className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
               aria-hidden
             >
-              Antippen · interaktiv
+              {t('tapInteractive')}
             </span>
           </button>
         </div>
@@ -222,8 +224,7 @@ export function CampingplatzOverviewMap({ lat, lng, title }: CampingplatzOvervie
       >
         <h2 className="shrink-0 pr-8 text-base font-semibold text-brand-heading">{modalTitle}</h2>
         <p className="sr-only">
-          Verschiebbare OpenStreetMap-Karte mit Zoom und Markierung für den Campingplatz. Schließen
-          über die Schaltfläche oben rechts oder per Zurück / Wischen.
+          {t('srDescription')}
         </p>
         {interactiveOpen ? (
           <div
