@@ -215,7 +215,7 @@ Fotos liegen nur in R2 und sind in den JSON-Backups nicht enthalten. Befehle und
 
 ## Betrieb und Mitarbeit
 
-- [Betrieb mit mehreren Teams](docs/betrieb.md) · [Architektur der Team-Trennung](docs/architektur-mandanten.md)
+- [Betrieb mit mehreren Teams](docs/betrieb.md) · [Architektur der Team-Trennung](docs/architektur-mandanten.md) · [Release 2.0.0: Generalprobe und Rückfallplan](docs/release-2.0.0.md)
 - [Logging und Monitoring](docs/monitoring.md)
 - [Backups und Wiederherstellung](docs/backup.md)
 - [Staging](docs/staging.md)
