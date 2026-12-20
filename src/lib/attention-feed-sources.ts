@@ -1,3 +1,6 @@
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { nachrichten } from '@/lib/i18n/messages'
 import type { D1Database } from '@cloudflare/workers-types'
 import { getCampingStaysForVacation, getRestzahlungAttentionStays } from '@/lib/db/campingplaetze'
 import { getChecklistenHubSummaries } from '@/lib/db/checklisten'
@@ -89,6 +92,7 @@ async function buildVerbrauchReichweiteItems(
     homeLat: number | null
     /** full = Kartentexte; light = nur Badge-Keys (weniger CPU, Lat aus Climate-Hints). */
     detail: 'full' | 'light'
+    locale?: Locale
   }
 ): Promise<AttentionFeedInput['verbrauchReichweiteItems']> {
   const [medien, links] = await Promise.all([
@@ -201,7 +205,7 @@ async function buildVerbrauchReichweiteItems(
       continue
     }
 
-    const bewertung = evaluateReichweite({ medium, verfuegbar, days, stats })
+    const bewertung = evaluateReichweite({ medium, verfuegbar, days, stats, locale: opts.locale })
     if (!bewertung || bewertung.ampel === 'ok') continue
 
     items.push({
@@ -221,8 +225,10 @@ async function buildVerbrauchReichweiteItems(
 async function buildVerbrauchEndstandItems(
   db: D1Database,
   vacations: Vacation[],
-  opts: { detail: 'full' | 'light' }
+  opts: { detail: 'full' | 'light'; locale?: Locale }
 ): Promise<NonNullable<AttentionFeedInput['verbrauchEndstandItems']>> {
+  const sprache = opts.locale ?? DEFAULT_LOCALE
+  const t = createTranslator({ locale: sprache, messages: nachrichten(sprache), namespace: 'heute.feed' })
   const today = todayInAppTimezone()
   const candidates = findVacationsForEndstandReminder(vacations, today)
   if (candidates.length === 0) return []
@@ -246,19 +252,19 @@ async function buildVerbrauchEndstandItems(
     const messungen = byUrlaub.get(vacation.id)
     if (!messungen || messungen.length === 0) continue
     const mediaNames = [...new Set(messungen.map((m) => m.medium_name))]
-    const mediaLabel = formatEndstandMediaList(mediaNames)
+    const mediaLabel = formatEndstandMediaList(mediaNames, opts.locale)
     const end = normalizeCalendarDate(vacation.enddatum)
     const isLastDay = end === today
     items.push({
       key: `verbrauch-endstand:${vacation.id}`,
-      title: 'Endstände erfassen',
+      title: t('endstaendeTitel'),
       reason: opts.detail === 'light' ? mediaLabel : `${mediaLabel} · ${vacation.titel}`,
       risk:
         opts.detail === 'light'
           ? null
           : isLastDay
-            ? 'Am letzten Tag die Endstände für die Verbrauchsstatistik eintragen.'
-            : 'Nach der Rückkehr die Endstände für die Verbrauchsstatistik eintragen.',
+            ? t('endstaendeLetzterTag')
+            : t('endstaendeNachRueckkehr'),
       href: '/tools/verbrauch',
       score: isLastDay ? 430 : 450,
       urlaubId: vacation.id,
@@ -284,6 +290,8 @@ export async function loadAttentionFeedInput(
      * Verbrauch-Reichweite zählt mit, aber über einen schlanken Pfad (IDs + Climate-Hints).
      */
     mode?: 'full' | 'count'
+    /** Sprache der Texte (#414) */
+    locale?: Locale
   }
 ): Promise<AttentionFeedInput> {
   const countMode = opts.mode === 'count'
@@ -386,15 +394,18 @@ export async function loadAttentionFeedInput(
         campingStays: reichweiteStays,
         homeLat: homeCoords?.lat ?? null,
         detail: full ? 'full' : 'light',
+        locale: opts.locale,
       })
     }
   }
 
   const verbrauchEndstandItems = await buildVerbrauchEndstandItems(db, vacations, {
     detail: full ? 'full' : 'light',
+    locale: opts.locale,
   })
 
   return {
+    locale: opts.locale,
     vacations,
     packingItems,
     packStatus,

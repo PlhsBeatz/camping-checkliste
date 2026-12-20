@@ -47,6 +47,8 @@ export interface BenutzerMitMitgliedschaft {
   must_change_password?: number | null
   /** Betreiber der Installation (#410) – unabhängig von jedem Team */
   ist_betreiber?: boolean
+  /** Eigene Sprache (`users.sprache`, #414) – `null` = Sprache des Teams */
+  sprache?: string | null
   mitgliedschaft: Mitgliedschaft | null
 }
 
@@ -56,6 +58,7 @@ interface Zeile {
   token_version: number | null
   must_change_password: number | null
   ist_betreiber: number | null
+  sprache?: string | null
   mm_mandant_id: string | null
   mm_rolle: string | null
   mm_mitreisender_id: string | null
@@ -81,7 +84,7 @@ export async function getBenutzerMitMitgliedschaft(
 ): Promise<BenutzerMitMitgliedschaft | null> {
   const row = await db
     .prepare(
-      `SELECT u.id, u.email, u.token_version, u.must_change_password, u.ist_betreiber,
+      `SELECT u.id, u.email, u.token_version, u.must_change_password, u.ist_betreiber, u.sprache,
               mm.mandant_id AS mm_mandant_id, mm.rolle AS mm_rolle, mm.mitreisender_id AS mm_mitreisender_id,
               m.name AS m_name, m.status AS m_status, m.zeitzone AS m_zeitzone,
               m.waehrung AS m_waehrung, m.sprache AS m_sprache, m.zuletzt_aktiv AS m_zuletzt_aktiv,
@@ -108,6 +111,7 @@ export async function getBenutzerMitMitgliedschaft(
     token_version: row.token_version,
     must_change_password: row.must_change_password,
     ist_betreiber: row.ist_betreiber === 1,
+    sprache: row.sprache ?? null,
     mitgliedschaft: zeileZuMitgliedschaft(row),
   }
 }

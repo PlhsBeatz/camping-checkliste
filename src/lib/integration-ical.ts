@@ -1,8 +1,11 @@
+import { resolveLocale, type Locale } from '@/i18n/config'
+import { teamSprache } from '@/lib/db/sprache'
 import type { D1Database } from '@cloudflare/workers-types'
 import { getCampingStaysForVacations } from '@/lib/db/campingplaetze'
 import { getVacations } from '@/lib/db/vacations'
 import {
   ICAL_FEED_META,
+  icalFeedTexte,
   buildVacationsIcs,
   icalFeedKey,
   type IcalFeedKey,
@@ -54,11 +57,13 @@ async function upsertIcalBody(
 /** Baut alle vier Feeds; ersetzt je Key nur bei Erfolg den last-good Stand. */
 export async function refreshAllIcalCaches(
   db: D1Database,
-  mandantId: string
+  mandantId: string,
+  locale?: Locale
 ): Promise<{ ok: number; failed: number }> {
   let ok = 0
   let failed = 0
   try {
+    const sprache = locale ?? (await teamSprache(db, mandantId))
     const vacations = await getVacations(db, mandantId)
     const staysByVacationId = await getCampingStaysForVacations(
       db, mandantId,
@@ -72,7 +77,8 @@ export async function refreshAllIcalCaches(
           staysByVacationId,
           view: meta.view,
           includeDeparture: meta.includeDeparture,
-          calendarName: meta.calendarName,
+          calendarName: icalFeedTexte(meta.feedKey, sprache).calendarName,
+          locale: sprache,
         })
         await upsertIcalBody(db, mandantId, meta.feedKey, body)
         ok++
@@ -92,11 +98,13 @@ export async function refreshAllIcalCaches(
 export async function refreshAllIcalCachesAlleTeams(
   db: D1Database
 ): Promise<{ ok: number; failed: number }> {
-  const teams = await db.prepare('SELECT id FROM mandanten ORDER BY id').all<{ id: string }>()
+  const teams = await db
+    .prepare('SELECT id, sprache FROM mandanten ORDER BY id')
+    .all<{ id: string; sprache: string | null }>()
   let ok = 0
   let failed = 0
   for (const t of teams.results ?? []) {
-    const r = await refreshAllIcalCaches(db, t.id)
+    const r = await refreshAllIcalCaches(db, t.id, resolveLocale({ tenantLocale: t.sprache }))
     ok += r.ok
     failed += r.failed
   }
@@ -130,18 +138,19 @@ export async function getOrBuildIcalBody(
   const cached = await getCachedIcalBody(db, mandantId, feedKey)
   if (cached) return cached
 
+  const sprache = await teamSprache(db, mandantId)
   const vacations = await getVacations(db, mandantId)
   const staysByVacationId = await getCampingStaysForVacations(
     db, mandantId,
     vacations.map((v) => v.id)
   )
-  const meta = ICAL_FEED_META.find((m) => m.feedKey === feedKey)
   const body = buildVacationsIcs({
     vacations,
     staysByVacationId,
     view,
     includeDeparture,
-    calendarName: meta?.calendarName,
+    calendarName: icalFeedTexte(feedKey, sprache).calendarName,
+    locale: sprache,
   })
   try {
     await upsertIcalBody(db, mandantId, feedKey, body)

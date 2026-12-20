@@ -9,7 +9,7 @@ import { getVacations } from '@/lib/db/vacations'
 import { empfaengerMitUrlaubszugriff } from '@/lib/push-urlaub-empfaenger'
 import { getOpenVerbrauchEndstandMessungen } from '@/lib/db/verbrauch'
 import { buildVerbrauchEndstandPush } from '@/lib/push-notifications'
-import { sendPushToUser } from '@/lib/web-push'
+import { sendePushJeSprache } from '@/lib/push-je-sprache'
 import {
   findVacationsForEndstandReminder,
   formatEndstandMediaList,
@@ -68,12 +68,6 @@ export async function notifyVerbrauchEndstandForVacation(
   }
 
   const mediaNames = [...new Set(open.map((m) => m.medium_name))]
-  const payload = buildVerbrauchEndstandPush({
-    urlaubId: opts.urlaubId,
-    urlaubTitel: opts.urlaubTitel,
-    mediaNames,
-  })
-
   // Cron: nur Mitglieder mit Zugriff auf den Urlaub (#408)
   const recipients = opts.userId
     ? [opts.userId]
@@ -84,11 +78,14 @@ export async function notifyVerbrauchEndstandForVacation(
         await listUsersWithVerbrauchEndstandPush(db, opts.urlaubId)
       )
 
-  let pushes = 0
-  for (const userId of recipients) {
-    const result = await sendPushToUser(db, userId, payload)
-    pushes += result.sent
-  }
+  const { sent: pushes } = await sendePushJeSprache(db, opts.mandantId, recipients, (locale) =>
+    buildVerbrauchEndstandPush({
+      urlaubId: opts.urlaubId,
+      urlaubTitel: opts.urlaubTitel,
+      mediaNames,
+      locale,
+    })
+  )
 
   await markVerbrauchEndstandPushSent(db, opts.mandantId, opts.urlaubId)
   return {

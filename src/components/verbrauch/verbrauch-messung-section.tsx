@@ -1,5 +1,6 @@
 'use client'
 
+import { currentLocale } from '@/lib/i18n/format'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -254,6 +255,7 @@ export function VerbrauchMessungSection({
       verfuegbar,
       days: reichweiteReiseTage(selectedVacation),
       stats,
+      locale: currentLocale(),
     })
   }, [dialog?.kind, selectedVacation, wert, medium, messungen])
 

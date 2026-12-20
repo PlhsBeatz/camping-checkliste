@@ -11,6 +11,7 @@ import {
   sendClientPushNotification,
 } from '@/lib/push-notifications'
 import { toast } from 'sonner'
+import { currentLocale } from '@/lib/i18n/format'
 
 const ALERT_COOLDOWN_MS = 20 * 60 * 1000
 
@@ -84,6 +85,7 @@ export function useRastNearbyAlert(params: {
         rastplatzId: closest.r.id,
         name: closest.r.name,
         distanceKm: closest.dist,
+        locale: currentLocale(),
       })
       void sendClientPushNotification(payload)
     }

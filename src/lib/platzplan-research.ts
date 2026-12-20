@@ -1,6 +1,7 @@
 /**
  * Mehrstufige Platzplan-Suche auf der Campingplatz-Website.
  */
+import { mitAntwortsprache } from '@/lib/ai/antwortsprache'
 import type { D1Database } from '@cloudflare/workers-types'
 import { chatJson } from '@/lib/ai/openrouter-client'
 import { todayInAppTimezone } from '@/lib/app-timezone'
@@ -598,7 +599,7 @@ export async function crawlPlatzplanCandidates(
 }
 
 const PICK_SYSTEM = `Du wählst die direkteste URL zum aktuellen Camping-Platzplan (Lageplan/Stellplatzplan der Parzellen).
-JSON: {"url":"<eine URL aus der Liste oder null>","begruendung":"<kurz auf Deutsch>"}.
+JSON: {"url":"<eine URL aus der Liste oder null>","begruendung":"<kurz>"}.
 Nur eine URL aus der Liste. Wenn kein Platzplan erkennbar: url null.
 Niemals wählen: XML-Dateien, sitemap.xml, WordPress-Sitemaps (wp-sitemap-…xml) oder HTML-Seiten wie /site-map und /sitemap. Das ist die Navigationsübersicht der Website („plan du site“), kein Camping-Lageplan – trotz ähnlicher englischer Wörter (site map vs. site plan / map).
 Typische richtige Treffer: Bild, PDF oder Webseite mit dem Plan. Menüworte dafür sind oft „Karte“, „Lageplan“, „Platzplan“ – nicht „Sitemap“ und nicht Treue-/Rabattkarten („Karten und Vorteile“).
@@ -612,7 +613,7 @@ HTML-Übersichtsseiten sind Alternativen, nicht die beste Wahl, wenn ein PDF exi
 Sprach-Reihenfolge: Deutsch vor Englisch vor der Landessprache.`
 
 const DISCOVER_SYSTEM = `Du findest den Camping-Platzplan (Lageplan/Stellplatzplan) für einen Campingplatz.
-JSON: {"urls":["https://..."],"begruendung":"<kurz auf Deutsch>"}.
+JSON: {"urls":["https://..."],"begruendung":"<kurz>"}.
 Liefere 1–5 konkrete http(s)-URLs. Typische Treffer: PDF, Bild oder HTML-Seite mit Karte/Lageplan/Platzplan.
 Interaktive Pläne (markierter Stellplatz, Route dorthin) sind erwünscht.
 Niemals: XML, sitemap.xml, wp-sitemap, HTML-Sitemaps (/site-map, /sitemap, plan du site).
@@ -630,7 +631,7 @@ async function discoverPlatzplanWithAi(
       modul: 'platzplan',
       mandantId,
       apiKey,
-      system: DISCOVER_SYSTEM,
+      system: mitAntwortsprache(DISCOVER_SYSTEM),
       user: `Campingplatz: ${campingplatzName}\nWebsite: ${website}\n\nWelche URLs führen zum aktuellen Platzplan?`,
       temperature: 0.2,
       trigger: 'auto',
@@ -693,7 +694,7 @@ async function pickWithAi(
     modul: 'platzplan',
     mandantId,
     apiKey,
-    system: PICK_SYSTEM,
+    system: mitAntwortsprache(PICK_SYSTEM),
     user: `Campingplatz: ${campingplatzName}\n\nKandidaten:\n${candText}\n\nWeitere Navigationslinks:\n${navText || '(keine)'}`,
     temperature: 0.1,
     trigger: 'auto',

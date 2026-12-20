@@ -10,6 +10,7 @@ import { getMitreisenderStammdaten } from '@/lib/db/mitreisende'
 import { getMitreisendeBerechtigungen } from '@/lib/db/users'
 import type { Personentyp } from '@/lib/db/types'
 import { canManageStammdaten } from './faehigkeiten'
+import { resolveLocale, type Locale } from '@/i18n/config'
 
 /** Fähigkeits-Funktionen (#348) – Rollen nur dort prüfen */
 export * from './faehigkeiten'
@@ -20,6 +21,8 @@ export interface UserContext {
   /** Aktives Team (Mandant) der Anfrage */
   mandantId: string
   mandant: MandantKontext
+  /** Sprache für Texte an diesen Nutzer (#414): Nutzer → Team → Standard */
+  sprache: Locale
   /** Rolle im aktiven Team (`mandant_mitglieder.rolle`) */
   role: UserRole
   /** Verknüpfter Mitreisender im aktiven Team */
@@ -46,7 +49,7 @@ export function hasPermission(ctx: UserContext, key: string): boolean {
 
 export async function buildUserContext(
   db: D1Database,
-  user: { id: string; email: string },
+  user: { id: string; email: string; sprache?: string | null },
   mitgliedschaft: Mitgliedschaft
 ): Promise<UserContext> {
   let permissions: string[] = []
@@ -68,6 +71,7 @@ export async function buildUserContext(
     email: user.email,
     mandantId: mitgliedschaft.mandantId,
     mandant: mitgliedschaft.mandant,
+    sprache: resolveLocale({ userLocale: user.sprache, tenantLocale: mitgliedschaft.mandant.sprache }),
     role: mitgliedschaft.rolle,
     mitreisenderId,
     personentyp,

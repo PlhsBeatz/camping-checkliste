@@ -5,13 +5,13 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import {
   fetchIssuesByNumbers,
-  feedbackStatusLabel,
   isFeedbackStatus,
   type FeedbackStatus,
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { buildFeedbackStatusPush } from '@/lib/push-notifications'
 import { sendPushToUser } from '@/lib/web-push'
+import { nutzerSprache } from '@/lib/db/sprache'
 
 type SubmissionRow = {
   id: string
@@ -213,7 +213,7 @@ export async function processFeedbackStatusPush(
         // GitHub-Label hat Vorrang, sonst der beim Einreichen gespeicherte Typ
         type: live.type ?? (row.type === 'bug' || row.type === 'enhancement' ? row.type : null),
         status: live.status,
-        statusLabel: feedbackStatusLabel(live.status),
+        locale: await nutzerSprache(db, row.user_id),
       })
       const sent = await sendPushToUser(db, row.user_id, payload)
       if (sent.sent > 0) result.notified++

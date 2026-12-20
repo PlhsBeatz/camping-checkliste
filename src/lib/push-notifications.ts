@@ -5,7 +5,10 @@
 
 import { formatEndstandMediaList } from '@/lib/verbrauch-endstand'
 import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
-import { formatDate } from '@/lib/i18n/format'
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { formatDate, formatNumber } from '@/lib/i18n/format'
+import { nachrichten } from '@/lib/i18n/messages'
 
 export const PUSH_SCHEMA_VERSION = 1 as const
 
@@ -106,6 +109,14 @@ export function toServiceWorkerNotification(
 }
 
 // --- Builder pro Typ ---
+// Texte in der Sprache des Empfängers (#414): `locale` aus `empfaengerNachSprache`, im Client die Seitensprache.
+
+function pushT(locale?: Locale) {
+  const l = locale ?? DEFAULT_LOCALE
+  return createTranslator({ locale: l, messages: nachrichten(l), namespace: 'push.nachricht' })
+}
+
+type PushT = ReturnType<typeof pushT>
 
 export const RASTPLATZ_NEARBY_ALERT_KM = 30
 
@@ -113,17 +124,17 @@ export function buildRastplatzNearbyPush(params: {
   rastplatzId: string
   name: string
   distanceKm: number
+  locale?: Locale
 }): PushNotificationPayload {
-  const distLabel =
-    params.distanceKm >= 10
-      ? `${Math.round(params.distanceKm)} km`
-      : `${Math.round(params.distanceKm * 10) / 10} km`
+  const t = pushT(params.locale)
+  const km = params.distanceKm >= 10 ? Math.round(params.distanceKm) : Math.round(params.distanceKm * 10) / 10
+  const distLabel = formatNumber(km, { style: 'unit', unit: 'kilometer', maximumFractionDigits: 1 }, params.locale)
 
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'rastplatz_nearby',
-    title: 'Rastplatz-Empfehlung voraus',
-    body: `In ca. ${distLabel}: ${params.name}`,
+    title: t('rastplatzTitel'),
+    body: t('rastplatzText', { entfernung: distLabel, name: params.name }),
     tag: `rastplatz_nearby:${params.rastplatzId}`,
     url: '/rastplaetze',
     data: {
@@ -133,14 +144,18 @@ export function buildRastplatzNearbyPush(params: {
   }
 }
 
-function formatFaelligAmDe(ymd: string): string {
+function formatFaelligAm(ymd: string, locale?: Locale): string {
   const [y, m, d] = ymd.split('-').map(Number)
   if (!y || !m || !d) return ymd
-  return formatDate(new Date(y, m - 1, d), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  return formatDate(
+    new Date(y, m - 1, d),
+    {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    },
+    locale
+  )
 }
 
 function truncateTitel(titel: string, max = 40): string {
@@ -148,35 +163,34 @@ function truncateTitel(titel: string, max = 40): string {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t
 }
 
+/** Bis zu drei Titel aufzählen, sonst zwei und „und N weitere“ */
+function titelListe(t: PushT, titles: string[]): string {
+  if (titles.length <= 3) return titles.join(', ')
+  return t('listeMitWeiteren', { titel: titles.slice(0, 2).join(', '), weitere: titles.length - 2 })
+}
+
 /** Eine Sammel-Push für alle am gleichen Reminder-Tag fälligen Optimierungen. */
 export function buildOptimierungDuePush(params: {
   items: Array<{ id: string; titel: string }>
   faelligAm: string
   weeksBefore: 2 | 4
+  locale?: Locale
 }): PushNotificationPayload {
+  const t = pushT(params.locale)
   const weeks = params.weeksBefore
-  const dateLabel = formatFaelligAmDe(params.faelligAm)
+  const dateLabel = formatFaelligAm(params.faelligAm, params.locale)
   const count = params.items.length
   const titles = params.items.map((i) => truncateTitel(i.titel))
 
-  let body: string
-  if (count === 1) {
-    body = `In ${weeks} Wochen: ${titles[0]} (fällig am ${dateLabel})`
-  } else if (count <= 3) {
-    body = `Fällig am ${dateLabel}: ${titles.join(', ')}`
-  } else {
-    body = `Fällig am ${dateLabel}: ${titles.slice(0, 2).join(', ')} und ${count - 2} weitere`
-  }
+  const body =
+    count === 1
+      ? t('optimierungEinzeln', { wochen: weeks, titel: titles[0] ?? '', datum: dateLabel })
+      : t('faelligAmListe', { datum: dateLabel, titel: titelListe(t, titles) })
 
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'optimierung_due',
-    title:
-      count === 1
-        ? weeks === 4
-          ? 'Optimierung in 4 Wochen fällig'
-          : 'Optimierung in 2 Wochen fällig'
-        : `${count} Optimierungen in ${weeks} Wochen fällig`,
+    title: t('optimierungTitel', { anzahl: count, wochen: weeks }),
     body,
     tag: `optimierung_due:${weeks}w:${params.faelligAm}`,
     url: '/tools/optimierungen',
@@ -197,7 +211,9 @@ export function buildWartungDuePush(params: {
     naechste_faelligkeit: string | null
   }>
   today: string
+  locale?: Locale
 }): PushNotificationPayload {
+  const t = pushT(params.locale)
   const count = params.items.length
   const overdue = params.items.filter((i) => i.ampel_status === 'ueberfaellig').length
   const titles = params.items.map((i) => truncateTitel(i.name))
@@ -205,13 +221,11 @@ export function buildWartungDuePush(params: {
   let body: string
   if (count === 1) {
     const first = params.items[0]
-    const title = first ? truncateTitel(first.name) : 'Eintrag'
+    const title = first ? truncateTitel(first.name) : t('wartungEintrag')
     const due = first?.naechste_faelligkeit
-    body = due ? `${title} (fällig ${formatFaelligAmDe(due)})` : title
-  } else if (count <= 3) {
-    body = titles.join(', ')
+    body = due ? t('faelligKurz', { titel: title, datum: formatFaelligAm(due, params.locale) }) : title
   } else {
-    body = `${titles.slice(0, 2).join(', ')} und ${count - 2} weitere`
+    body = titelListe(t, titles)
   }
 
   return {
@@ -220,11 +234,9 @@ export function buildWartungDuePush(params: {
     title:
       overdue > 0
         ? count === 1
-          ? 'Wartung überfällig'
-          : `${overdue} Wartung${overdue > 1 ? 'en' : ''} überfällig`
-        : count === 1
-          ? 'Wartung fällig'
-          : `${count} Wartungen fällig`,
+          ? t('wartungUeberfaelligEinzeln')
+          : t('wartungUeberfaellig', { anzahl: overdue })
+        : t('wartungFaellig', { anzahl: count }),
     body,
     tag: `wartung_due:${params.today}`,
     url: '/tools/wartung',
@@ -238,14 +250,16 @@ export function buildRestzahlungDuePush(params: {
   urlaubId: string
   campingplatzName: string
   faelligAm: string
+  locale?: Locale
 }): PushNotificationPayload {
-  const dateLabel = formatFaelligAmDe(params.faelligAm)
+  const t = pushT(params.locale)
+  const dateLabel = formatFaelligAm(params.faelligAm, params.locale)
   const name = truncateTitel(params.campingplatzName, 36)
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'restzahlung_due',
-    title: 'Restzahlung in 30 Tagen fällig',
-    body: `${name} · fällig am ${dateLabel}`,
+    title: t('restzahlungTitel'),
+    body: t('restzahlungText', { name, datum: dateLabel }),
     tag: `restzahlung_due:${params.stayId}:${params.faelligAm}`,
     url: `/urlaube/${encodeURIComponent(params.urlaubId)}`,
     data: {
@@ -261,14 +275,16 @@ export function buildVerbrauchEndstandPush(params: {
   urlaubId: string
   urlaubTitel: string
   mediaNames: string[]
+  locale?: Locale
 }): PushNotificationPayload {
-  const media = formatEndstandMediaList(params.mediaNames)
+  const t = pushT(params.locale)
+  const media = formatEndstandMediaList(params.mediaNames, params.locale)
   const titel = truncateTitel(params.urlaubTitel, 36)
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'verbrauch_endstand',
-    title: 'Endstände erfassen',
-    body: `${media} von ${titel} noch ohne Endstand`,
+    title: t('endstandTitel'),
+    body: t('endstandText', { medien: media, urlaub: titel }),
     tag: `verbrauch_endstand:${params.urlaubId}`,
     url: '/tools/verbrauch',
     data: {
@@ -285,21 +301,22 @@ export function feedbackDetailHref(submissionId: string | null | undefined): str
   return id ? `/einstellungen/feedback?meldung=${encodeURIComponent(id)}` : '/einstellungen/feedback'
 }
 
+function feedbackArt(type: FeedbackType | null): 'bug' | 'enhancement' | 'sonst' {
+  return type === 'bug' || type === 'enhancement' ? type : 'sonst'
+}
+
 /** Push-Titel je nach Meldungstyp und neuem Status (z. B. „Fehler behoben“). */
-export function feedbackStatusPushTitle(type: FeedbackType | null, status: FeedbackStatus): string {
-  const bug = type === 'bug'
-  const enhancement = type === 'enhancement'
+export function feedbackStatusPushTitle(type: FeedbackType | null, status: FeedbackStatus, locale?: Locale): string {
+  const t = pushT(locale)
+  const art = feedbackArt(type)
   switch (status) {
     case 'erledigt':
-      return bug ? 'Fehler behoben' : enhancement ? 'Verbesserung umgesetzt' : 'Meldung erledigt'
     case 'in_test':
-      return bug ? 'Fehlerbehebung im Test' : enhancement ? 'Verbesserung im Test' : 'Meldung im Test'
     case 'in_progress':
-      return bug ? 'Fehler wird behoben' : enhancement ? 'Verbesserung in Arbeit' : 'Meldung in Arbeit'
     case 'todo':
-      return bug ? 'Fehler eingeplant' : enhancement ? 'Verbesserung eingeplant' : 'Meldung eingeplant'
+      return t(`feedbackTitel.${status}.${art}`)
     default:
-      return 'Status deiner Meldung'
+      return t('feedbackTitel.standard')
   }
 }
 
@@ -309,24 +326,26 @@ export function buildFeedbackStatusPush(params: {
   title: string
   type: FeedbackType | null
   status: FeedbackStatus
-  statusLabel: string
+  locale?: Locale
 }): PushNotificationPayload {
+  const t = pushT(params.locale)
+  const statusLabel = t(`feedbackStatusName.${params.status}`)
   const titleShort = truncateTitel(params.title, 42)
   const completed = params.status === 'erledigt'
-  const subject = params.type === 'bug' ? 'Deine Fehlermeldung' : params.type === 'enhancement' ? 'Dein Vorschlag' : 'Deine Meldung'
+  const subjekt = t(`feedbackSubjekt.${feedbackArt(params.type)}`)
   return {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'feedback_status',
-    title: feedbackStatusPushTitle(params.type, params.status),
+    title: feedbackStatusPushTitle(params.type, params.status, params.locale),
     body: completed
-      ? `${subject} „${titleShort}“ ist erledigt (#${params.issueNumber}).`
-      : `${subject} „${titleShort}“: ${params.statusLabel} (#${params.issueNumber}).`,
-    tag: `feedback_status:${params.submissionId}:${params.statusLabel}`,
+      ? t('feedbackErledigt', { subjekt, titel: titleShort, nummer: params.issueNumber })
+      : t('feedbackStatus', { subjekt, titel: titleShort, status: statusLabel, nummer: params.issueNumber }),
+    tag: `feedback_status:${params.submissionId}:${params.status}`,
     url: feedbackDetailHref(params.submissionId),
     data: {
       submission_id: params.submissionId,
       issue_number: params.issueNumber,
-      status_label: params.statusLabel,
+      status_label: statusLabel,
       completed,
     },
   }

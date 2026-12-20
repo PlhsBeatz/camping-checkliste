@@ -9,12 +9,11 @@
 
 import { z } from 'zod'
 import { createTranslator } from 'next-intl'
-import de from '../../../messages/de.json'
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { nachrichten } from '@/lib/i18n/messages'
 
 type ZodIssue = Parameters<NonNullable<z.core.$ZodConfig['localeError']>>[0]
 
-const MESSAGES: Record<Locale, typeof de> = { de }
 const ZOD_FALLBACK: Record<Locale, () => { localeError: z.core.$ZodErrorMap }> = { de: z.locales.de }
 
 const SIZE_KEYS = {
@@ -28,7 +27,7 @@ const SIZE_KEYS = {
 
 /** Fehler-Map für eine Sprache (ohne Seiteneffekt – für Tests und `installZodErrorMap`) */
 export function createZodErrorMap(locale: Locale = DEFAULT_LOCALE): z.core.$ZodErrorMap {
-  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: 'validation' })
+  const t = createTranslator({ locale, messages: nachrichten(locale), namespace: 'validation' })
   const fallback = ZOD_FALLBACK[locale]().localeError
 
   return (issue: ZodIssue) => {

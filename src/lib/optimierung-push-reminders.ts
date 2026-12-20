@@ -5,7 +5,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { differenceCalendarDays } from '@/lib/app-timezone'
 import { buildOptimierungDuePush } from '@/lib/push-notifications'
-import { sendPushToUser } from '@/lib/web-push'
+import { sendePushJeSprache } from '@/lib/push-je-sprache'
 import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
 import { USER_ROLES } from '@/lib/user-roles'
 import { canReceiveOptimierungPush } from '@/lib/faehigkeiten'
@@ -140,18 +140,16 @@ async function processTeam(
     const bucket = buckets.get(weeks)
     if (!bucket || bucket.items.length === 0) continue
 
-    const payload = buildOptimierungDuePush({
-      items: bucket.items,
-      faelligAm: bucket.faelligAm,
-      weeksBefore: weeks,
-    })
-
-    let anySent = false
-    for (const userId of recipients) {
-      const result = await sendPushToUser(db, userId, payload)
-      pushes += result.sent
-      if (result.sent > 0) anySent = true
-    }
+    const result = await sendePushJeSprache(db, mandantId, recipients, (locale) =>
+      buildOptimierungDuePush({
+        items: bucket.items,
+        faelligAm: bucket.faelligAm,
+        weeksBefore: weeks,
+        locale,
+      })
+    )
+    pushes += result.sent
+    const anySent = result.sent > 0
     // Flags setzen, auch ohne erfolgreichen Versand – vermeidet Spam bei erneutem Cron
     await markReminderSent(
       db,

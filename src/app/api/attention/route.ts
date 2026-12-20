@@ -36,6 +36,7 @@ export const GET = withAuth(
       includeOptimierungItems,
       mitreisenderFilter,
       userId: userContext.userId,
+      locale: userContext.sprache,
       userPosition,
       mode: query.count === '1' ? 'count' : 'full',
     })
