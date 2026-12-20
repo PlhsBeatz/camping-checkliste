@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
@@ -662,7 +663,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
       toast({
-        title: j.error || t('sortSaveFailed'),
+        title: apiFehlertext(j) || t('sortSaveFailed'),
         variant: 'destructive',
       })
       await load()
@@ -690,7 +691,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
       toast({
-        title: j.error || t('orderSaveFailed'),
+        title: apiFehlertext(j) || t('orderSaveFailed'),
         variant: 'destructive',
       })
     }
@@ -725,7 +726,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success)
-        toast({ title: j.error || t('error'), variant: 'destructive' })
+        toast({ title: apiFehlertext(j) || t('error'), variant: 'destructive' })
       await load()
       return
     }
@@ -831,7 +832,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     })
     const j = (await res.json()) as { success?: boolean; id?: string; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
+      toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
       return
     }
     setNewListOpen(false)
@@ -849,7 +850,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
+      toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
       return
     }
     setData((prev) =>
@@ -862,7 +863,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const res = await fetch(`/api/checklisten/${deleteListId}`, { method: 'DELETE' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || tCommon('deleteFailed'), variant: 'destructive' })
+      toast({ title: apiFehlertext(j) || tCommon('deleteFailed'), variant: 'destructive' })
       return
     }
     if (detailId === deleteListId) {
@@ -879,7 +880,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     const res = await fetch(`/api/checklisten/${resetListId}/reset`, { method: 'POST' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || t('resetFailed'), variant: 'destructive' })
+      toast({ title: apiFehlertext(j) || t('resetFailed'), variant: 'destructive' })
       return
     }
     setResetListId(null)
@@ -905,7 +906,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
+        toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
         return
       }
     } else {
@@ -916,7 +917,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
+        toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -943,7 +944,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || tCommon('saveFailed'), variant: 'destructive' })
+        toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
         return
       }
     } else {
@@ -954,7 +955,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: j.error || tc('createFailed'), variant: 'destructive' })
+        toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
         return
       }
     }
@@ -971,7 +972,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     )
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: j.error || tCommon('deleteFailed'), variant: 'destructive' })
+      toast({ title: apiFehlertext(j) || tCommon('deleteFailed'), variant: 'destructive' })
       return
     }
     setDeleteKat(null)
@@ -1164,7 +1165,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                               const j = (await res.json()) as { success?: boolean; error?: string }
                               if (!res.ok || !j.success)
                                 toast({
-                                  title: j.error || tCommon('deleteFailed'),
+                                  title: apiFehlertext(j) || tCommon('deleteFailed'),
                                   variant: 'destructive',
                                 })
                               else await load()

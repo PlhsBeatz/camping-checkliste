@@ -6,7 +6,7 @@ import {
 } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { isKnownKatalogSchluessel } from '@/lib/verbrauch-medien-katalog'
-import { legacyNull, withAuth, zText, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zVerbrauchMessmodus } from '@/lib/api-schemas'
 
@@ -38,20 +38,17 @@ export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (body.schluessel) {
       if (!isKnownKatalogSchluessel(body.schluessel)) {
-        return NextResponse.json({ error: 'Unbekannter Katalog-Schlüssel' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Unbekannter Katalog-Schlüssel')
       }
       const item = await activateVerbrauchMediumFromKatalog(db, tenant.id, body.schluessel)
       if (!item) {
-        return NextResponse.json({ error: 'Medium konnte nicht aktiviert werden' }, { status: 500 })
+        return apiErrorResponse(500, 'internal', 'Medium konnte nicht aktiviert werden')
       }
       return NextResponse.json({ success: true, data: item })
     }
 
     if (!body.name?.trim()) {
-      return NextResponse.json(
-        { error: 'Name oder Katalog-Schlüssel erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Name oder Katalog-Schlüssel erforderlich')
     }
 
     const item = await createCustomVerbrauchMedium(db, tenant.id, {
@@ -65,7 +62,7 @@ export const POST = withAuth(
       leergewicht_kg: body.leergewicht_kg,
     })
     if (!item) {
-      return NextResponse.json({ error: 'Medium konnte nicht angelegt werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Medium konnte nicht angelegt werden')
     }
     return NextResponse.json({ success: true, data: item })
   },

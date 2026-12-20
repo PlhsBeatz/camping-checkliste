@@ -5,7 +5,7 @@ import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { removeMitreisenderFromPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { withAuth, zOptId } from '@/lib/api-handler'
+import { withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
 
@@ -21,10 +21,7 @@ export const DELETE = withAuth(
     const { packingItemId, mitreisenderId } = query
 
     if (!packingItemId || !mitreisenderId) {
-      return NextResponse.json(
-        { success: false, error: 'packingItemId and mitreisenderId are required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'packingItemId and mitreisenderId are required')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
@@ -39,10 +36,7 @@ export const DELETE = withAuth(
     const success = await removeMitreisenderFromPackingItem(db, tenant.id, packingItemId, mitreisenderId)
 
     if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to remove mitreisender' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Failed to remove mitreisender')
     }
     if (vacationId) {
       const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv

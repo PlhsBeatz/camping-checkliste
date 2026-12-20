@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getFaelligkeiten, createFaelligkeit, faelligkeitReferenzenImTeam } from '@/lib/db/wartung'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zNullableDate, zWarnungTage } from '@/lib/api-schemas'
 
@@ -49,7 +49,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.name?.trim() || !body.typ) {
-      return NextResponse.json({ error: 'Name und Typ erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Name und Typ erforderlich')
     }
 
     // Ausrüstung/Fahrzeug eines anderen Teams verhält sich wie eine unbekannte ID (#403)
@@ -75,7 +75,7 @@ export const POST = withAuth(
       notizen: body.notizen,
     })
     if (!item) {
-      return NextResponse.json({ error: 'Fälligkeit konnte nicht angelegt werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Fälligkeit konnte nicht angelegt werden')
     }
     return NextResponse.json({ success: true, data: item })
   },

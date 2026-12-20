@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,7 +32,7 @@ export function ReiseGpsSettings() {
       if (json.success && json.data?.mode) {
         setMode(json.data.mode)
       } else {
-        setError(json.error ?? t('loadFailed'))
+        setError(apiFehlertext(json) ?? t('loadFailed'))
       }
     } catch {
       setError(t('loadFailed'))
@@ -60,7 +61,7 @@ export function ReiseGpsSettings() {
       const json = (await res.json()) as ApiResponse<{ mode: ReiseGpsMode }>
       if (!json.success) {
         setMode(prev)
-        setError(json.error ?? tc('saveFailed'))
+        setError(apiFehlertext(json) ?? tc('saveFailed'))
         return
       }
       setSuccess(true)

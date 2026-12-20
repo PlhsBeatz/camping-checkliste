@@ -3,7 +3,7 @@ import {
   getTransportVehicleFestgewichtManuell,
   getEquipmentItemsFestInstalliertByTransport,
 } from '@/lib/db/transport'
-import { withAuth, zOptId } from '@/lib/api-handler'
+import { withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const festgewichtQuery = z.object({ transportId: zOptId.optional() })
@@ -17,7 +17,7 @@ export const GET = withAuth(
     const transportId = query.transportId
 
     if (!transportId) {
-      return NextResponse.json({ success: false, error: 'transportId erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'transportId erforderlich')
     }
 
     const [manuell, equipment] = await Promise.all([

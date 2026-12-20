@@ -5,7 +5,7 @@ import {
   getFaelligkeit,
 } from '@/lib/db/wartung'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zDate, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zDate, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitEreignisTyp, zNullableDate } from '@/lib/api-schemas'
 
@@ -29,7 +29,7 @@ export const GET = withAuth<{ id: string }, undefined, typeof historieQuery>(
     const { limit, offset } = query
     const view = await getFaelligkeitHistorieView(db, tenant.id, params.id, limit, offset)
     if (!view) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     return NextResponse.json({ success: true, data: view })
   },
@@ -41,12 +41,12 @@ export const POST = withAuth<{ id: string }, typeof historieSchema>(
     const { id } = params
 
     if (!body.ereignis_typ) {
-      return NextResponse.json({ error: 'ereignis_typ erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ereignis_typ erforderlich')
     }
 
     const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const entry = await addFaelligkeitHistorie(db, tenant.id, {
@@ -60,7 +60,7 @@ export const POST = withAuth<{ id: string }, typeof historieSchema>(
       gueltig_bis: body.gueltig_bis,
     })
     if (!entry) {
-      return NextResponse.json({ error: 'Historie konnte nicht gespeichert werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Historie konnte nicht gespeichert werden')
     }
     return NextResponse.json({ success: true, data: entry })
   },

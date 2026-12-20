@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { deleteOwnPushSubscription, upsertPushSubscription } from '@/lib/db/push-subscriptions'
 import { getVapidConfigStatus } from '@/lib/web-push'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const subscribeSchema = z.object({
@@ -34,10 +34,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, userContext }) => {
     if (!body.endpoint || !body.keys?.p256dh || !body.keys?.auth) {
-      return NextResponse.json(
-        { success: false, error: 'Ungültige Push-Subscription' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Ungültige Push-Subscription')
     }
 
     const ok = await upsertPushSubscription(db, userContext.userId, {
@@ -46,7 +43,7 @@ export const POST = withAuth(
     })
 
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Speichern fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
     return NextResponse.json({ success: true })
   },
@@ -56,7 +53,7 @@ export const POST = withAuth(
 export const DELETE = withAuth(
   async ({ db, body, userContext }) => {
     if (!body.endpoint) {
-      return NextResponse.json({ success: false, error: 'endpoint required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'endpoint required')
     }
 
     // Nur das eigene Abo – fremde Endpoints bleiben unberührt (Antwort trotzdem success, wie bisher idempotent)

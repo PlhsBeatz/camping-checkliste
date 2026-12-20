@@ -5,7 +5,7 @@ import { getVacationIdsFromPackingItems } from '@/lib/db/packing'
 import { setMitreisenderAnzahl } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zCount, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zId, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -31,16 +31,10 @@ export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const { vacationId, updates } = body
     if (!vacationId || !Array.isArray(updates) || updates.length === 0) {
-      return NextResponse.json(
-        { error: 'vacationId and updates required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId and updates required')
     }
     if (updates.length > MAX_BATCH_SIZE) {
-      return NextResponse.json(
-        { error: `Maximal ${MAX_BATCH_SIZE} Aktualisierungen pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH_SIZE} Aktualisierungen pro Anfrage`)
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)

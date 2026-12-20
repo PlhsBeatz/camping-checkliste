@@ -5,7 +5,7 @@ import {
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
 import { normalizePlaceLabels } from '@/lib/place-value-normalize'
-import { legacyNull, withAuth } from '@/lib/api-handler'
+import { legacyNull, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
 import { googleFetch } from '@/lib/google-api-fetch'
@@ -100,29 +100,20 @@ function mapPlace(p: NearbyPlace): NearbyPlaceResult | null {
 export const POST = withAuth(
   async ({ body, userContext, tenant }) => {
     if (body.lat == null || body.lng == null) {
-      return NextResponse.json(
-        { success: false, error: 'lat und lng sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'lat und lng sind erforderlich')
     }
 
     const userId = userContext.userId
     const now = Date.now()
     const last = lastCallByUser.get(userId) ?? 0
     if (now - last < RATE_LIMIT_MS) {
-      return NextResponse.json(
-        { success: false, error: 'Bitte kurz warten (Rate-Limit).' },
-        { status: 429 }
-      )
+      return apiErrorResponse(429, 'quota_exceeded', 'Bitte kurz warten (Rate-Limit).')
     }
     lastCallByUser.set(userId, now)
 
     const apiKey = process.env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: 'GOOGLE_MAPS_API_KEY is not configured' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'not_configured', 'GOOGLE_MAPS_API_KEY is not configured')
     }
 
     const radius = Math.min(Math.max(body.radius ?? 150, 50), 500)
@@ -151,10 +142,7 @@ export const POST = withAuth(
 
     if (!res.ok) {
       const errText = await res.text()
-      return NextResponse.json(
-        { success: false, error: `Places API: ${res.status} ${errText.slice(0, 200)}` },
-        { status: 502 }
-      )
+      return apiErrorResponse(502, 'upstream', `Places API: ${res.status} ${errText.slice(0, 200)}`)
     }
 
     const json = (await res.json()) as SearchNearbyResponse

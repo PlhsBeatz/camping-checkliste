@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState } from 'react'
 import Link from 'next/link'
 import { KeyRound, LogOut, MonitorSmartphone } from 'lucide-react'
@@ -50,7 +51,7 @@ export default function MeinKontoPage() {
       const res = await fetch('/api/auth/logout-all', { method: 'POST' })
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string }
-        setLogoutAllError(data.error ?? t('logoutAllFailed'))
+        setLogoutAllError(apiFehlertext(data) ?? t('logoutAllFailed'))
         return
       }
     } catch {

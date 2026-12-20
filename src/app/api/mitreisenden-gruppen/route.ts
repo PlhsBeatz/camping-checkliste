@@ -6,7 +6,7 @@ import {
   deleteMitreisendenGruppe,
   countMitreisendeInGruppe,
 } from '@/lib/db/mitreisende'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const gruppeFields = {
@@ -35,7 +35,7 @@ export const POST = withAuth(
   async ({ db, body, tenant }) => {
     const name = body.name?.trim()
     if (!name) {
-      return NextResponse.json({ success: false, error: 'Name ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Name ist erforderlich')
     }
 
     const id = await createMitreisendenGruppe(db, tenant.id, name, {
@@ -43,7 +43,7 @@ export const POST = withAuth(
       sortOrder: body.sortOrder ?? body.sort_order,
     })
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Haushalt konnte nicht erstellt werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Haushalt konnte nicht erstellt werden')
     }
     return NextResponse.json({ success: true, data: { id } })
   },
@@ -53,7 +53,7 @@ export const POST = withAuth(
 export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID ist erforderlich')
     }
 
     const urlaubFlag = body.urlaubStandardMitnehmen ?? body.urlaub_standard_mitnehmen
@@ -64,7 +64,7 @@ export const PUT = withAuth(
       sortOrder,
     })
     if (!success) {
-      return NextResponse.json({ success: false, error: 'Haushalt konnte nicht aktualisiert werden' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Haushalt konnte nicht aktualisiert werden')
     }
     return NextResponse.json({ success: true })
   },
@@ -75,23 +75,17 @@ export const DELETE = withAuth(
   async ({ db, query, tenant }) => {
     const id = query.id
     if (!id) {
-      return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID ist erforderlich')
     }
 
     const memberCount = await countMitreisendeInGruppe(db, tenant.id, id)
     if (memberCount > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Der Haushalt enthält noch ${memberCount} Person(en). Bitte zuerst verschieben oder löschen.`,
-        },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Der Haushalt enthält noch ${memberCount} Person(en). Bitte zuerst verschieben oder löschen.`)
     }
 
     const success = await deleteMitreisendenGruppe(db, tenant.id, id)
     if (!success) {
-      return NextResponse.json({ success: false, error: 'Haushalt konnte nicht gelöscht werden' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Haushalt konnte nicht gelöscht werden')
     }
     return NextResponse.json({ success: true })
   },

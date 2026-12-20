@@ -21,7 +21,7 @@ import {
   type SmartSuggestionKind,
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const actionSchema = z.object({
@@ -136,7 +136,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!body.id || !body.action) {
-      return NextResponse.json({ success: false, error: 'id und action erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id und action erforderlich')
     }
     const suggestion = await getSmartSuggestionById(db, tenant.id, body.id)
     if (!suggestion) throw new ApiError(404, 'not_found', 'Vorschlag nicht gefunden')
@@ -150,7 +150,7 @@ export const POST = withAuth(
     if (urlaubId && !canPackForAll(userContext)) {
       const zugriff = await requireUrlaubZugriff(db, userContext, urlaubId)
       if (!zugriff.packen) {
-        return NextResponse.json({ success: false, error: 'Keine Berechtigung' }, { status: 403 })
+        return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
       }
     }
 
@@ -161,7 +161,7 @@ export const POST = withAuth(
     if (body.action === 'snooze') {
       const days = body.days ?? 7
       if (!isSnoozePresetDays(days) && days !== 7 && days !== 14 && days !== 30) {
-        return NextResponse.json({ success: false, error: 'Ungültige Snooze-Dauer' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Ungültige Snooze-Dauer')
       }
       const updated = await snoozeSmartSuggestion(db, tenant.id, suggestion.id, days)
       return NextResponse.json({ success: true, data: updated })
@@ -171,7 +171,7 @@ export const POST = withAuth(
         url: body.url?.trim() || null,
       })
       if (!result.ok) {
-        return NextResponse.json({ success: false, error: result.error }, { status: 400 })
+        return apiErrorResponse(400, 'validation', result.error)
       }
       if (suggestion.kind === 'packing_add' || suggestion.kind === 'packing_copack') {
         const vacationId = String(suggestion.payload.vacation_id ?? suggestion.kontext_id ?? '')
@@ -184,7 +184,7 @@ export const POST = withAuth(
       const updated = await getSmartSuggestionById(db, tenant.id, suggestion.id)
       return NextResponse.json({ success: true, data: updated })
     }
-    return NextResponse.json({ success: false, error: 'Unbekannte action' }, { status: 400 })
+    return apiErrorResponse(400, 'validation', 'Unbekannte action')
   },
   { modul: 'vorschlaege', route: 'POST /api/suggestions', schema: actionSchema }
 )

@@ -9,7 +9,7 @@ import {
 import { notifyPackingSyncChange, type PackingSyncPatchOp } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { gepacktRequiresParentApproval } from '@/lib/permissions'
-import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
@@ -40,16 +40,10 @@ export const PUT = withAuth(
     const { packingItemId, updates } = body
 
     if (!packingItemId || !Array.isArray(updates) || updates.length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'packingItemId and updates required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'packingItemId and updates required')
     }
     if (updates.length > MAX_BATCH) {
-      return NextResponse.json(
-        { success: false, error: `Maximal ${MAX_BATCH} Updates pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH} Updates pro Anfrage`)
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)

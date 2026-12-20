@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -87,7 +88,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        toast.error(data.error ?? 'Speichern fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? 'Speichern fehlgeschlagen')
         return
       }
       onSaved?.()

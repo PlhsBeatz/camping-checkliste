@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -132,7 +133,7 @@ export function FeedbackPage() {
       })
       const json = (await res.json()) as ApiResponse<DetailItem>
       if (!json.success || !json.data) {
-        setDetailError(json.error ?? t('detailLoadFailed'))
+        setDetailError(apiFehlertext(json) ?? t('detailLoadFailed'))
         return
       }
       setDetail(json.data)
@@ -179,7 +180,7 @@ export function FeedbackPage() {
       })
       const json = (await res.json()) as ApiResponse<{ issueNumber: number }>
       if (!res.ok || !json.success) {
-        setFormError(json.error ?? t('sendFailed'))
+        setFormError(apiFehlertext(json) ?? t('sendFailed'))
         return
       }
       setPageSuccess(

@@ -1,4 +1,5 @@
 'use client'
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
@@ -592,7 +593,7 @@ function AusruestungPageContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!json.success) {
-        alert(json.error ?? tAlt('groupDeleteFailed'))
+        alert(apiFehlertext(json) ?? tAlt('groupDeleteFailed'))
         return
       }
       setAlternativeGroups((prev) => {

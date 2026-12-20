@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   enqueueSync,
@@ -30,7 +31,7 @@ interface MutationOptions {
    * `offline-sync.ts` und wird auch online ausgeführt. Muss bei Erfolg `true` und bei
    * temporären Fehlern (5xx, Netzwerk) `false` zurückgeben.
    */
-  send?: () => Promise<{ ok: boolean; status?: number }>
+  send?: () => Promise<{ ok: boolean; status?: number; error?: string }>
 }
 
 export interface MutationResult {
@@ -132,7 +133,7 @@ export function useOptimisticMutation() {
         }
         // Online aber Server-Fehler → bei 5xx queue, bei 4xx aufgeben.
         if (result.status && result.status >= 400 && result.status < 500) {
-          return { ok: false, queued: false, error: `HTTP ${result.status}` }
+          return { ok: false, queued: false, error: result.error ?? `HTTP ${result.status}` }
         }
         await enqueueSync(opts.table, opts.action, opts.key, opts.payload, opts.context)
         await refreshCount()
@@ -154,7 +155,7 @@ export function useOptimisticMutation() {
   return { mutate, pending, syncQueueCount, refreshCount }
 }
 
-async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status?: number }> {
+async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status?: number; error?: string }> {
   // Spiegel der Routen-Logik in offline-sync.ts/resolveRoute → bewusst dupliziert,
   // damit der Online-Pfad NICHT erst über den syncQueue gehen muss.
   const ctx = opts.context ?? {}
@@ -283,7 +284,10 @@ async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
-  return { ok: res.ok, status: res.status }
+  if (res.ok) return { ok: true, status: res.status }
+  // Anzeigetext über den Code (#414) – ohne JSON-Antwort bleibt es beim Status
+  const antwort: unknown = await res.json().catch(() => null)
+  return { ok: false, status: res.status, error: apiFehlertext(antwort) }
 }
 
 async function registerBackgroundSync(): Promise<void> {

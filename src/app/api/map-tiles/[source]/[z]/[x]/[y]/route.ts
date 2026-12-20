@@ -1,3 +1,4 @@
+import { apiErrorResponse } from '@/lib/api-error-response'
 import { NextRequest, NextResponse } from 'next/server'
 import { getEdgeCache } from '@/lib/edge-cache'
 import {
@@ -49,21 +50,21 @@ export async function GET(
     const params = await context.params
     const sourceRaw = params.source
     if (sourceRaw !== 'satellite' && sourceRaw !== 'osm') {
-      return NextResponse.json({ error: 'Ungültige Quelle' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Ungültige Quelle')
     }
     const source = sourceRaw as TileSource
     const z = parseIntParam(params.z)
     const x = parseIntParam(params.x)
     const y = parseIntParam(params.y)
     if (z == null || x == null || y == null) {
-      return NextResponse.json({ error: 'Ungültige Kachelkoordinaten' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Ungültige Kachelkoordinaten')
     }
     if (z < 14 || z > SATELLITE_MAX_NATIVE_ZOOM) {
-      return NextResponse.json({ error: 'Zoom außerhalb 14–19' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Zoom außerhalb 14–19')
     }
     const maxIndex = 2 ** z - 1
     if (x < 0 || y < 0 || x > maxIndex || y > maxIndex) {
-      return NextResponse.json({ error: 'Kachel außerhalb des Rasters' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Kachel außerhalb des Rasters')
     }
 
     const cacheKey = tileCacheKey(source, z, x, y)
@@ -90,10 +91,7 @@ export async function GET(
     })
 
     if (!res.ok) {
-      return NextResponse.json(
-        { error: `Kachel nicht ladbar (HTTP ${res.status})` },
-        { status: 502 }
-      )
+      return apiErrorResponse(502, 'upstream', `Kachel nicht ladbar (HTTP ${res.status})`)
     }
 
     // Body streamen statt voll zu puffern – weniger Memory/CPU
@@ -118,6 +116,6 @@ export async function GET(
     return out
   } catch (err) {
     logger.error('map-tiles proxy', err, { route: '/api/map-tiles/[source]/[z]/[x]/[y]' })
-    return NextResponse.json({ error: 'Kachel-Proxy fehlgeschlagen' }, { status: 500 })
+    return apiErrorResponse(500, 'internal', 'Kachel-Proxy fehlgeschlagen')
   }
 }

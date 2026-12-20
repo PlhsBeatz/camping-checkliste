@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { D1Database } from '@cloudflare/workers-types'
 import { getTeamR2 } from '@/lib/db/client'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { googleFetch } from '@/lib/google-api-fetch'
 
@@ -32,12 +32,12 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
   async ({ db, env, params, query, tenant }) => {
     const { fotoId } = params
     if (!fotoId) {
-      return NextResponse.json({ error: 'Fehlende Foto-ID' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende Foto-ID')
     }
 
     const row = await getFotoRow(db, tenant.id, fotoId)
     if (!row) {
-      return NextResponse.json({ error: 'Foto nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Foto nicht gefunden')
     }
 
     const { maxWidthPx } = query
@@ -46,7 +46,7 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
     if (row.r2_object_key && bucket) {
       const obj = await bucket.get(row.r2_object_key)
       if (!obj) {
-        return NextResponse.json({ error: 'Datei fehlt' }, { status: 404 })
+        return apiErrorResponse(404, 'not_found', 'Datei fehlt')
       }
       const contentType = obj.httpMetadata?.contentType || row.content_type || 'image/jpeg'
       const arr = await obj.arrayBuffer()
@@ -61,18 +61,18 @@ export const GET = withAuth<{ fotoId: string }, undefined, typeof imageQuery>(
 
     const googleName = row.google_photo_name
     if (!googleName || !googleName.startsWith('places/')) {
-      return NextResponse.json({ error: 'Keine Bilddaten' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Keine Bilddaten')
     }
 
     const apiKey = env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
-      return NextResponse.json({ error: 'Google API nicht konfiguriert' }, { status: 503 })
+      return apiErrorResponse(503, 'not_configured', 'Google API nicht konfiguriert')
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(googleName, maxWidthPx, apiKey)
     const upstream = await googleFetch('places_photo', tenant.id, googleUrl, { redirect: 'follow', headers: { Accept: 'image/*' } })
     if (!upstream.ok) {
-      return NextResponse.json({ error: `Upstream ${upstream.status}` }, { status: 502 })
+      return apiErrorResponse(502, 'upstream', `Upstream ${upstream.status}`)
     }
     const contentType = upstream.headers.get('content-type') || 'image/jpeg'
     const buf = await upstream.arrayBuffer()

@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
@@ -347,7 +348,7 @@ function UrlaubePageContent() {
       if (data.success) {
         setVacations(vacations.filter(v => v.id !== vacationId))
       } else {
-        alert('Fehler beim Löschen des Urlaubs: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Löschen des Urlaubs: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       }
     } catch (error) {
       console.error('Failed to delete vacation:', error)

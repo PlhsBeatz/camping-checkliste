@@ -11,7 +11,7 @@ import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canEditPauschalEntries, gepacktRequiresParentApproval } from '@/lib/permissions'
 import { canPackForAll } from '@/lib/faehigkeiten'
 import { canToggleGruppeCheckbox } from '@/lib/pauschal-gruppen'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -24,12 +24,12 @@ const toggleGruppeSchema = z.object({
 export const PUT = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
     }
 
     const { packingItemId, gruppeId, gepackt } = body
     if (!packingItemId || !gruppeId || gepackt === undefined) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Missing required fields')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
@@ -38,7 +38,7 @@ export const PUT = withAuth(
     }
 
     if (!canToggleGruppeCheckbox(gruppeId, userContext.gruppeId, canPackForAll(userContext))) {
-      return NextResponse.json({ error: 'Keine Berechtigung für diesen Haushalt' }, { status: 403 })
+      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung für diesen Haushalt')
     }
 
     const useVorgemerkt = gepacktRequiresParentApproval(userContext)
@@ -54,7 +54,7 @@ export const PUT = withAuth(
       : await togglePackingItemForGruppe(db, tenant.id, packingItemId, gruppeId, gepackt)
 
     if (!success) {
-      return NextResponse.json({ error: 'Failed to update status' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Failed to update status')
     }
 
     if (vacationId) {

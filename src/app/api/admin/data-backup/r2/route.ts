@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getTeamR2 } from '@/lib/db/client'
 import { isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
 import { r2SchluesselDesTeams } from '@/lib/data-backup/team-import'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
 
@@ -33,17 +33,17 @@ function plausibleKey(raw: string | undefined): string | null {
 export const GET = withAuth(
   async ({ db, env, query, tenant }) => {
     const key = plausibleKey(query.key)
-    if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
+    if (!key) return apiErrorResponse(400, 'validation', 'Ungültiger key')
     // Fremde und unbekannte Dateien einheitlich 404
     if (!(await r2SchluesselDesTeams(db, tenant.id, [key])).has(key)) {
-      return NextResponse.json({ error: 'Datei fehlt in R2' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Datei fehlt in R2')
     }
 
     const bucket = await getTeamR2(env, tenant.id)
-    if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
+    if (!bucket) return apiErrorResponse(503, 'unavailable', 'CAMPING_PHOTOS ist nicht gebunden')
 
     const obj = await bucket.get(key)
-    if (!obj) return NextResponse.json({ error: 'Datei fehlt in R2' }, { status: 404 })
+    if (!obj) return apiErrorResponse(404, 'not_found', 'Datei fehlt in R2')
     return new NextResponse(obj.body as unknown as ReadableStream, {
       status: 200,
       headers: {
@@ -60,28 +60,25 @@ export const GET = withAuth(
 export const PUT = withAuth(
   async ({ request, db, env, query, tenant }) => {
     const key = plausibleKey(query.key)
-    if (!key) return NextResponse.json({ error: 'Ungültiger key' }, { status: 400 })
+    if (!key) return apiErrorResponse(400, 'validation', 'Ungültiger key')
 
     const declared = Number(request.headers.get('content-length') ?? '0')
     if (declared > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: 'Datei zu groß' }, { status: 413 })
+      return apiErrorResponse(413, 'payload_too_large', 'Datei zu groß')
     }
 
     const bucket = await getTeamR2(env, tenant.id)
-    if (!bucket) return NextResponse.json({ error: 'CAMPING_PHOTOS ist nicht gebunden' }, { status: 503 })
+    if (!bucket) return apiErrorResponse(503, 'unavailable', 'CAMPING_PHOTOS ist nicht gebunden')
 
     /* Nur Dateien annehmen, auf die importierte Daten des Teams verweisen – kein beliebiges Schreiben in den Bucket */
     if (!(await r2SchluesselDesTeams(db, tenant.id, [key])).has(key)) {
-      return NextResponse.json(
-        { error: 'Kein Datensatz verweist auf diese Datei – zuerst die Daten importieren.' },
-        { status: 409 }
-      )
+      return apiErrorResponse(409, 'conflict', 'Kein Datensatz verweist auf diese Datei – zuerst die Daten importieren.')
     }
 
     const data = new Uint8Array(await request.arrayBuffer())
-    if (data.byteLength === 0) return NextResponse.json({ error: 'Leere Datei' }, { status: 400 })
+    if (data.byteLength === 0) return apiErrorResponse(400, 'validation', 'Leere Datei')
     if (data.byteLength > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: 'Datei zu groß' }, { status: 413 })
+      return apiErrorResponse(413, 'payload_too_large', 'Datei zu groß')
     }
     const contentType = request.headers.get('content-type')?.trim() || 'application/octet-stream'
     await bucket.put(key, data, { httpMetadata: { contentType } })

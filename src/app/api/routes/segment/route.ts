@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCampingplatzById } from '@/lib/db/campingplaetze'
 import { calculateSegmentRouteWithCaching } from '@/lib/routes'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const segmentSchema = z.object({
@@ -12,10 +12,7 @@ const segmentSchema = z.object({
 export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.fromId || !body.toId) {
-      return NextResponse.json(
-        { success: false, error: 'fromId und toId sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'fromId und toId sind erforderlich')
     }
 
     if (body.fromId === body.toId) {
@@ -30,18 +27,12 @@ export const POST = withAuth(
       getCampingplatzById(db, tenant.id, body.toId),
     ])
     if (!from || !to) {
-      return NextResponse.json(
-        { success: false, error: 'Campingplatz nicht gefunden' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Campingplatz nicht gefunden')
     }
 
     const entry = await calculateSegmentRouteWithCaching({ db, mandantId: tenant.id, from, to })
     if (!entry) {
-      return NextResponse.json(
-        { success: false, error: 'Routenberechnung nicht möglich' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Routenberechnung nicht möglich')
     }
 
     return NextResponse.json({

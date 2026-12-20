@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight, RefreshCw, Star, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -358,7 +359,7 @@ export function CampingplatzEditModal({
         suggestionId: string | null
       }>
       if (!data.success) {
-        toast.error(data.error ?? 'Prüfung fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? 'Prüfung fehlgeschlagen')
         return
       }
       const changes = data.data?.changes ?? []
@@ -412,7 +413,7 @@ export function CampingplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<CampingplatzFoto>
       if (!data.success) {
-        alert(data.error ?? 'Foto konnte nicht hinzugefügt werden')
+        alert(apiFehlertext(data) ?? 'Foto konnte nicht hinzugefügt werden')
         return
       }
       await loadFotos(editId)
@@ -441,7 +442,7 @@ export function CampingplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert(data.error ?? 'Standardbild konnte nicht gesetzt werden')
+        alert(apiFehlertext(data) ?? 'Standardbild konnte nicht gesetzt werden')
         return
       }
       await loadFotos(editId)
@@ -460,7 +461,7 @@ export function CampingplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert(data.error ?? 'Foto konnte nicht gelöscht werden')
+        alert(apiFehlertext(data) ?? 'Foto konnte nicht gelöscht werden')
         return
       }
       await loadFotos(editId)
@@ -505,7 +506,7 @@ export function CampingplatzEditModal({
         })
         const data = (await res.json()) as ApiResponse<CampingplatzFoto>
         if (!data.success) {
-          alert(data.error ?? 'Upload fehlgeschlagen')
+          alert(apiFehlertext(data) ?? 'Upload fehlgeschlagen')
           break
         }
       }
@@ -608,7 +609,7 @@ export function CampingplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<Campingplatz>
       if (!data.success || !data.data) {
-        alert('Fehler beim Speichern des Campingplatzes: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Speichern des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
         return
       }
       let saved = data.data
@@ -630,7 +631,7 @@ export function CampingplatzEditModal({
           })
           const fd = (await fr.json()) as ApiResponse<CampingplatzFoto>
           if (!fd.success) {
-            alert(fd.error ?? 'Google-Foto konnte nicht gespeichert werden')
+            alert(apiFehlertext(fd) ?? 'Google-Foto konnte nicht gespeichert werden')
             break
           }
           isFirst = false
@@ -646,7 +647,7 @@ export function CampingplatzEditModal({
           })
           const fd = (await fr.json()) as ApiResponse<CampingplatzFoto>
           if (!fd.success) {
-            alert(fd.error ?? 'Upload fehlgeschlagen')
+            alert(apiFehlertext(fd) ?? 'Upload fehlgeschlagen')
             break
           }
         }

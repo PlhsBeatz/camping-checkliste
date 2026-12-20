@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { updateOptimierung, deleteOptimierung, getOptimierungById } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
-import { ApiError, withAuth } from '@/lib/api-handler'
+import { ApiError, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { optimierungFields } from '@/lib/optimierung-schemas'
 import { z } from 'zod'
 
@@ -15,7 +15,7 @@ export const GET = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const data = await getOptimierungById(db, tenant.id, params.id)
     if (!data) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     return NextResponse.json({ success: true, data })
   },
@@ -25,16 +25,16 @@ export const GET = withAuth<{ id: string }>(
 export const PUT = withAuth<{ id: string }, typeof updateSchema>(
   async ({ db, body, params, tenant }) => {
     if (Object.values(body).every((v) => v === undefined)) {
-      return NextResponse.json({ error: 'Keine Felder zum Aktualisieren' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Keine Felder zum Aktualisieren')
     }
     if (body.titel !== undefined && !body.titel) {
-      return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel darf nicht leer sein')
     }
 
     const ok = await updateOptimierung(db, tenant.id, params.id, body)
     if (ok === null) throw new ApiError(404, 'not_found')
     if (!ok) {
-      return NextResponse.json({ error: 'Aktualisierung fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Aktualisierung fehlgeschlagen')
     }
     return NextResponse.json({ success: true })
   },

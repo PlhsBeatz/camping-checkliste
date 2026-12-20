@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -268,7 +269,7 @@ export function AddSingleItemDialog({
         })
         const dataEq = (await resEq.json()) as ApiResponse<EquipmentItem>
         if (!dataEq.success || !dataEq.data?.id) {
-          alert(t('equipmentCreateFailed', { error: dataEq.error ?? tc('unknown') }))
+          alert(t('equipmentCreateFailed', { error: apiFehlertext(dataEq) ?? tc('unknown') }))
           return
         }
         const gegenstandId = dataEq.data.id
@@ -304,7 +305,7 @@ export function AddSingleItemDialog({
         })
         const dataPack = (await resPack.json()) as ApiResponse<unknown>
         if (!dataPack.success) {
-          alert(t('packAddFailed', { error: dataPack.error ?? tc('unknown') }))
+          alert(t('packAddFailed', { error: apiFehlertext(dataPack) ?? tc('unknown') }))
           return
         }
       } else {
@@ -339,7 +340,7 @@ export function AddSingleItemDialog({
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(t('addFailed', { error: data.error ?? tc('unknown') }))
+          alert(t('addFailed', { error: apiFehlertext(data) ?? tc('unknown') }))
           return
         }
       }

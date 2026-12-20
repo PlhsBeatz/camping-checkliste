@@ -9,7 +9,7 @@ import {
   pruneXorIgnoresForPackliste,
   replacementAfterRemoving,
 } from '@/lib/packing-alternatives'
-import { legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -69,10 +69,7 @@ export const POST = withAuth(
     const input = body.options && body.options.length >= 2 ? body.options : (body.gegenstandIds ?? [])
     const group = await createAlternativeGroup(db, tenant.id, input, body.titel ?? null)
     if (!group) {
-      return NextResponse.json(
-        { success: false, error: 'Mindestens zwei Gegenstände auf zwei Seiten' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Mindestens zwei Gegenstände auf zwei Seiten')
     }
     return NextResponse.json({ success: true, data: group })
   },
@@ -82,11 +79,11 @@ export const POST = withAuth(
 export const DELETE = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'id erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id erforderlich')
     }
     const ok = await deleteAlternativeGroup(db, tenant.id, body.id)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Gruppe nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Gruppe nicht gefunden')
     }
     return NextResponse.json({ success: true })
   },

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { normalizeImportBundle, importBackupBundle } from '@/lib/data-backup'
 import { isZipMagic, parseBackupZip } from '@/lib/data-backup/backup-zip'
-import { legacyNull, parseJsonBody, withAuth } from '@/lib/api-handler'
+import { legacyNull, parseJsonBody, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
 
@@ -27,7 +27,7 @@ export const POST = withAuth(
       dryRun = form.get('dryRun') === 'true'
       const file = form.get('file')
       if (!file || !(file instanceof File)) {
-        return NextResponse.json({ error: 'Datei fehlt' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Datei fehlt')
       }
       const buf = new Uint8Array(await file.arrayBuffer())
       if (isZipMagic(buf)) {
@@ -39,30 +39,21 @@ export const POST = withAuth(
           normWarnings.push(...n.warnings)
           if (parsed.r2Files.size > 0) r2FilesFromZip = parsed.r2Files
         } catch (e) {
-          return NextResponse.json(
-            { error: e instanceof Error ? e.message : String(e) },
-            { status: 400 }
-          )
+          return apiErrorResponse(400, 'validation', e instanceof Error ? e.message : String(e))
         }
       } else {
         let raw: unknown
         try {
           raw = JSON.parse(new TextDecoder('utf-8', { fatal: false }).decode(buf))
         } catch (e) {
-          return NextResponse.json(
-            { error: `Kein ZIP und kein gültiges JSON: ${e instanceof Error ? e.message : String(e)}` },
-            { status: 400 }
-          )
+          return apiErrorResponse(400, 'validation', `Kein ZIP und kein gültiges JSON: ${e instanceof Error ? e.message : String(e)}`)
         }
         try {
           const n = normalizeImportBundle(raw)
           bundle = n.bundle
           normWarnings = n.warnings
         } catch (e) {
-          return NextResponse.json(
-            { error: e instanceof Error ? e.message : String(e) },
-            { status: 400 }
-          )
+          return apiErrorResponse(400, 'validation', e instanceof Error ? e.message : String(e))
         }
       }
     } else {
@@ -77,10 +68,7 @@ export const POST = withAuth(
         bundle = n.bundle
         normWarnings = n.warnings
       } catch (e) {
-        return NextResponse.json(
-          { error: e instanceof Error ? e.message : String(e) },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', e instanceof Error ? e.message : String(e))
       }
     }
 

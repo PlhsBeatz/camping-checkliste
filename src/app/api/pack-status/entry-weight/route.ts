@@ -11,7 +11,7 @@ import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { logger } from '@/lib/logger'
-import { legacyNull, withAuth, zOptId, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -44,12 +44,12 @@ export const PATCH = withAuth(
     const { packEntryId, weight, scope, reset, mitreisenderId } = body
 
     if (!packEntryId) {
-      return NextResponse.json({ error: 'packEntryId ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'packEntryId ist erforderlich')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packEntryId)
     if (!vacationId) {
-      return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Packlisteneintrag nicht gefunden')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
@@ -57,7 +57,7 @@ export const PATCH = withAuth(
     if (reset) {
       const ok = await clearPackEntryWeightOverride(db, tenant.id, packEntryId, mitreisenderId)
       if (!ok) {
-        return NextResponse.json({ error: 'Gewicht konnte nicht zurückgesetzt werden' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Gewicht konnte nicht zurückgesetzt werden')
       }
       const data = await getPackStatus(db, tenant.id, vacationId)
       await broadcastWeightChange(tenant.id, vacationId)
@@ -66,11 +66,11 @@ export const PATCH = withAuth(
 
     if (mitreisenderId) {
       if (weight == null || weight <= 0) {
-        return NextResponse.json({ error: 'weight (> 0) ist erforderlich' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'weight (> 0) ist erforderlich')
       }
       const ok = await setPackEntryPersonWeight(db, tenant.id, packEntryId, mitreisenderId, weight)
       if (!ok) {
-        return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Gewicht konnte nicht gespeichert werden')
       }
       const data = await getPackStatus(db, tenant.id, vacationId)
       await broadcastWeightChange(tenant.id, vacationId)
@@ -78,20 +78,20 @@ export const PATCH = withAuth(
     }
 
     if (weight == null || weight <= 0) {
-      return NextResponse.json({ error: 'weight (> 0) ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'weight (> 0) ist erforderlich')
     }
     if (scope !== 'equipment' && scope !== 'packlist') {
-      return NextResponse.json({ error: 'scope muss equipment oder packlist sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'scope muss equipment oder packlist sein')
     }
 
     const ok = await setPackEntryWeight(db, tenant.id, packEntryId, weight, scope)
     if (!ok) {
-      return NextResponse.json({ error: 'Gewicht konnte nicht gespeichert werden' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Gewicht konnte nicht gespeichert werden')
     }
 
     const data = await getPackStatus(db, tenant.id, vacationId)
     if (!data) {
-      return NextResponse.json({ error: 'Pack-Status nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Pack-Status nicht gefunden')
     }
 
     await broadcastWeightChange(tenant.id, vacationId, { equipmentChanged: scope === 'equipment' })

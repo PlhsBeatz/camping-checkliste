@@ -8,7 +8,7 @@ import {
   listAlternativeGroups,
   pruneXorIgnoresForPackliste,
 } from '@/lib/packing-alternatives'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -39,7 +39,7 @@ export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
-      return NextResponse.json({ error: 'vacationId ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId ist erforderlich')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
@@ -54,22 +54,19 @@ export const POST = withAuth(
   async ({ db, env, body, userContext, tenant }) => {
     const { vacationId, gruppeId } = body
     if (!vacationId || !gruppeId) {
-      return NextResponse.json(
-        { error: 'vacationId und gruppeId sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId und gruppeId sind erforderlich')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
-      return NextResponse.json({ error: 'Keine Packliste für diesen Urlaub' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Keine Packliste für diesen Urlaub')
     }
 
     const ok = await ignoreXorGroupForPackliste(db, tenant.id, packlisteId, gruppeId)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Ignorieren fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Ignorieren fehlgeschlagen')
     }
 
     await notifyPackingSyncChange(env, tenant.id, vacationId)
@@ -82,22 +79,19 @@ export const DELETE = withAuth(
   async ({ db, env, body, userContext, tenant }) => {
     const { vacationId, gruppeId } = body
     if (!vacationId || !gruppeId) {
-      return NextResponse.json(
-        { error: 'vacationId und gruppeId sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId und gruppeId sind erforderlich')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
-      return NextResponse.json({ error: 'Keine Packliste für diesen Urlaub' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Keine Packliste für diesen Urlaub')
     }
 
     const ok = await clearXorIgnoreForPackliste(db, tenant.id, packlisteId, gruppeId)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Löschen fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Löschen fehlgeschlagen')
     }
 
     await notifyPackingSyncChange(env, tenant.id, vacationId)

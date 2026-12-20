@@ -1,3 +1,4 @@
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -342,7 +343,7 @@ export function TravelersManager({
         setForm(emptyTravelerForm(defaultGruppeId))
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create traveler:', error)
@@ -377,7 +378,7 @@ export function TravelersManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         return
       }
       if (editingTraveler.user_id && formUserRole && formUserRole !== editingTraveler.user_role) {
@@ -449,7 +450,7 @@ export function TravelersManager({
         const res = await fetch(`/api/users/${encodeURIComponent(kontoId)}`, { method: 'DELETE' })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
           return
         }
       }
@@ -459,7 +460,7 @@ export function TravelersManager({
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         }
       }
     } catch (error) {
@@ -540,7 +541,7 @@ export function TravelersManager({
         setEditingGroup(null)
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch {
       alert(tr('householdSaveFailed'))
@@ -561,7 +562,7 @@ export function TravelersManager({
         setDeleteGroupId(null)
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch {
       alert(tr('householdDeleteFailed'))
@@ -612,7 +613,7 @@ export function TravelersManager({
         setEditingTraveler(null)
         setAssignMeConfirmOpen(false)
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to assign me:', error)
@@ -652,7 +653,7 @@ export function TravelersManager({
       if (data.success && data.link) {
         setInviteLink(data.link)
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create invite:', error)
@@ -691,7 +692,7 @@ export function TravelersManager({
           temporaryPassword: data.temporaryPassword
         })
       } else {
-        alert(data.error ?? tr('resetFailed'))
+        alert(apiFehlertext(data) ?? tr('resetFailed'))
       }
     } catch {
       alert(tc('resetError'))

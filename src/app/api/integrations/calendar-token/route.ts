@@ -5,7 +5,7 @@ import {
 } from '@/lib/integration-db'
 import { ICAL_FEED_META, icalFeedTexte } from '@/lib/ical-vacations'
 import type { Locale } from '@/i18n/config'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageIntegrations } from '@/lib/api-auth'
 
 function buildFeedUrls(origin: string, token: string, locale: Locale) {
@@ -37,10 +37,7 @@ export const GET = withAuth(
   async ({ request, db, tenant, userContext }) => {
     const ensured = await ensureCalendarIntegrationToken(db, tenant.id)
     if (!ensured) {
-      return NextResponse.json(
-        { error: 'Kalender-Token konnte nicht erstellt werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Kalender-Token konnte nicht erstellt werden')
     }
 
     const origin = requestOrigin(request)
@@ -61,10 +58,7 @@ export const POST = withAuth(
   async ({ request, db, tenant, userContext }) => {
     const rotated = await rotateCalendarIntegrationToken(db, tenant.id)
     if (!rotated) {
-      return NextResponse.json(
-        { error: 'Kalender-Token konnte nicht erneuert werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Kalender-Token konnte nicht erneuert werden')
     }
 
     const origin = requestOrigin(request)

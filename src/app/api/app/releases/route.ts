@@ -7,7 +7,7 @@ import {
   findReleaseForAppVersion,
   normalizeVersionTag,
 } from '@/lib/github-feedback'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 /** Ungültige Seite → 1 (wie bisher) */
@@ -16,13 +16,7 @@ const releasesQuery = z.object({ page: z.string().max(20).optional() })
 export const GET = withAuth(
   async ({ env, query }) => {
     if (!env.GITHUB_TOKEN?.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Releases sind nicht konfiguriert (GITHUB_TOKEN fehlt).',
-        },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'Releases sind nicht konfiguriert (GITHUB_TOKEN fehlt).')
     }
 
     const pageParam = Number(query.page || '1')

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { normalizePlaceLabels } from '@/lib/place-value-normalize'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { DEFAULT_LOCALE } from '@/i18n/config'
 import { googleFetch } from '@/lib/google-api-fetch'
@@ -88,15 +88,12 @@ export const POST = withAuth(
   async ({ body, tenant }) => {
     const rawUrl = body.url?.trim()
     if (!rawUrl) {
-      return NextResponse.json({ success: false, error: 'url is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'url is required')
     }
 
     const apiKey = process.env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: 'GOOGLE_MAPS_API_KEY is not configured' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'not_configured', 'GOOGLE_MAPS_API_KEY is not configured')
     }
 
     // Versuche, den Shortlink aufzulösen (Redirects folgen oder aus HTML auslesen).
@@ -407,6 +404,7 @@ export const POST = withAuth(
       return NextResponse.json(
         {
           success: false,
+          code: 'not_found',
           error:
             'Kein passender Ort für diesen Link gefunden. Tipp: Link im Browser öffnen und die vollständige URL aus der Adresszeile hier einfügen.',
           debug: { resolvedUrl, extractedPlaceId: placeId ?? undefined },

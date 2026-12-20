@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -73,7 +74,7 @@ export default function EinladungPage() {
             bereits_mitglied: d.bereits_mitglied === true,
           })
         } else {
-          setError(d.error ?? 'Einladung ungültig')
+          setError(apiFehlertext(d) ?? 'Einladung ungültig')
         }
       })
       .catch(() => setError('Fehler beim Laden'))
@@ -93,7 +94,7 @@ export default function EinladungPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? 'Registrierung fehlgeschlagen')
+      setError(apiFehlertext(json) ?? 'Registrierung fehlgeschlagen')
       return
     }
     // Vollständig neu laden: Der Auth-Zustand stammt noch von vor der Anmeldung (kein Nutzer) –
@@ -113,7 +114,7 @@ export default function EinladungPage() {
       })
       const json = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !json.success) {
-        setError(json.error ?? t('annehmenFehlgeschlagen'))
+        setError(apiFehlertext(json) ?? t('annehmenFehlgeschlagen'))
         return
       }
       window.location.assign('/')

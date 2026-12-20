@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingplatzById } from '@/lib/db/campingplaetze'
 import { getUserById } from '@/lib/db/users'
 import { calculateRouteWithCaching } from '@/lib/routes'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const routeSchema = z.object({ campingplatzId: zOptId.nullish().transform(legacyNull) })
@@ -10,30 +10,17 @@ const routeSchema = z.object({ campingplatzId: zOptId.nullish().transform(legacy
 export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!body.campingplatzId) {
-      return NextResponse.json(
-        { success: false, error: 'campingplatzId is required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'campingplatzId is required')
     }
 
     const user = await getUserById(db, userContext.userId)
     if (!user || user.heimat_lat == null || user.heimat_lng == null) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            'Keine gültige Heimatadresse mit Koordinaten hinterlegt. Bitte im Profil eine Heimatadresse setzen.',
-        },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Keine gültige Heimatadresse mit Koordinaten hinterlegt. Bitte im Profil eine Heimatadresse setzen.')
     }
 
     const campingplatz = await getCampingplatzById(db, tenant.id, body.campingplatzId)
     if (!campingplatz) {
-      return NextResponse.json(
-        { success: false, error: 'Campingplatz nicht gefunden' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Campingplatz nicht gefunden')
     }
 
     const entry = await calculateRouteWithCaching({
@@ -46,10 +33,7 @@ export const POST = withAuth(
     })
 
     if (!entry) {
-      return NextResponse.json(
-        { success: false, error: 'Routenberechnung nicht möglich' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Routenberechnung nicht möglich')
     }
 
     return NextResponse.json({

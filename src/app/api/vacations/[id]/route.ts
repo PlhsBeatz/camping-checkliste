@@ -3,13 +3,13 @@ import { getCampingplaetzeForVacation, getCampingStaysForVacation } from '@/lib/
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getEmailsForStays } from '@/lib/booking-db'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 export const GET = withAuth<{ id: string }>(
   async ({ db, params, userContext, tenant }) => {
     const { id } = params
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende ID')
     }
 
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, id)

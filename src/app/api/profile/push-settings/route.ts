@@ -5,7 +5,7 @@ import {
   isFeedbackNotifyMode,
   type UserPushSettings,
 } from '@/lib/push-settings'
-import { withAuth, zJsonObject } from '@/lib/api-handler'
+import { withAuth, zJsonObject, apiErrorResponse } from '@/lib/api-handler'
 
 /** Felder prüft parseBody einzeln (fehlende optionale Schalter → Standardwert) */
 const settingsSchema = zJsonObject
@@ -59,10 +59,7 @@ export const GET = withAuth(
   async ({ db, userContext }) => {
     const settings = await getUserPushSettings(db, userContext.userId)
     if (!settings) {
-      return NextResponse.json(
-        { success: false, error: 'Push-Einstellungen konnten nicht geladen werden.' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Push-Einstellungen konnten nicht geladen werden.')
     }
 
     return NextResponse.json({
@@ -77,13 +74,7 @@ export const PUT = withAuth(
   async ({ db, body, userContext }) => {
     const parsed = parseBody(body)
     if (!parsed) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'enabled, rastplatzNearby und optimierungFaelligkeit (boolean) erforderlich',
-        },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'enabled, rastplatzNearby und optimierungFaelligkeit (boolean) erforderlich')
     }
 
     // Optimierungen-Push nur Admins/System-Admins – Präferenz für andere unverändert lassen
@@ -97,7 +88,7 @@ export const PUT = withAuth(
 
     const ok = await updateUserPushSettings(db, userContext.userId, toSave)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Speichern fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
 
     const settings = await getUserPushSettings(db, userContext.userId)

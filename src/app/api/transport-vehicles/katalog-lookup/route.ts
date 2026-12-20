@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { lookupWohnwagenKatalog } from '@/lib/db/transport'
-import { withAuth, zText } from '@/lib/api-handler'
+import { withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const lookupQuery = z.object({
@@ -17,10 +17,7 @@ export const GET = withAuth(
     const baujahr = query.baujahr ? Number(query.baujahr) : null
 
     if (!hersteller || !modell) {
-      return NextResponse.json(
-        { success: false, error: 'hersteller und modell sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'hersteller und modell sind erforderlich')
     }
 
     const match = await lookupWohnwagenKatalog(db, hersteller, modell, baujahr)

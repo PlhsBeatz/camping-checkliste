@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useModulAktiv } from '@/components/auth-provider'
 import { Input } from '@/components/ui/input'
@@ -388,7 +389,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
       }
       const json = (await res.json()) as ApiResult
       if (!json.success || !json.data) {
-        setError(json.error || 'Der Ort konnte über den Link nicht geladen werden.')
+        setError(apiFehlertext(json) || 'Der Ort konnte über den Link nicht geladen werden.')
         return
       }
 

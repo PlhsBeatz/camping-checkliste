@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getUserPushSettings } from '@/lib/db/users'
 import { notifyVerbrauchEndstandForVacation } from '@/lib/verbrauch-endstand-push'
 import { isPushTypeEnabled } from '@/lib/push-settings'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -15,10 +15,7 @@ export const POST = withAuth(
   async ({ db, body, userContext }) => {
     const urlaubId = body.urlaubId ?? ''
     if (!urlaubId) {
-      return NextResponse.json(
-        { success: false, error: 'urlaubId erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'urlaubId erforderlich')
     }
 
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, urlaubId)

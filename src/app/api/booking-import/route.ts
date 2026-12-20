@@ -17,7 +17,7 @@ import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { ParsedBookingFields } from '@/lib/booking-types'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageBookingImports } from '@/lib/api-auth'
 import { z } from 'zod'
 import { zCampingStayEmailTyp, zNullableDate, zStayBookingFields } from '@/lib/api-schemas'
@@ -109,10 +109,7 @@ export const POST = withAuth(
         buchung_end_datum: body.buchung_end_datum,
       })
       if (!result) {
-        return NextResponse.json(
-          { success: false, error: 'Import konnte nicht bestätigt werden' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Import konnte nicht bestätigt werden')
       }
       return NextResponse.json({ success: true, data: result })
     }
@@ -120,17 +117,11 @@ export const POST = withAuth(
     if (body.action === 'analyze-ai') {
       const apiKey = env.OPENROUTER_API_KEY?.trim()
       if (!apiKey) {
-        return NextResponse.json(
-          { success: false, error: 'OPENROUTER_API_KEY ist nicht konfiguriert' },
-          { status: 503 }
-        )
+        return apiErrorResponse(503, 'not_configured', 'OPENROUTER_API_KEY ist nicht konfiguriert')
       }
 
       if (!body.pending_id && !body.inhalt?.trim()) {
-        return NextResponse.json(
-          { success: false, error: 'Kein Import oder E-Mail-Text für KI-Analyse' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Kein Import oder E-Mail-Text für KI-Analyse')
       }
 
       let betreff = body.betreff ?? ''
@@ -209,10 +200,7 @@ export const POST = withAuth(
         inhalt_text: body.inhalt,
       })
       if (!pending) {
-        return NextResponse.json(
-          { success: false, error: 'Import konnte nicht angelegt werden' },
-          { status: 500 }
-        )
+        return apiErrorResponse(500, 'internal', 'Import konnte nicht angelegt werden')
       }
       const storedParsed: ParsedBookingFields | null = pending.parsed_fields_json
         ? (JSON.parse(pending.parsed_fields_json) as ParsedBookingFields)
@@ -229,10 +217,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: true, data: { pending, parsed, suggestion } })
     }
 
-    return NextResponse.json(
-      { success: false, error: 'Ungültige Anfrage' },
-      { status: 400 }
-    )
+    return apiErrorResponse(400, 'validation', 'Ungültige Anfrage')
   },
   { modul: 'buchungsimport', route: 'POST /api/booking-import', schema: actionSchema, permission: requireManageBookingImports }
 )

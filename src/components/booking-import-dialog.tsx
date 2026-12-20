@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import {
   Children,
   cloneElement,
@@ -620,7 +621,7 @@ export function BookingImportDialog({
         ai_meta: AiAnalyzeMeta
       }>
       if (!data.success || !data.data) {
-        toast.error(data.error ?? 'KI-Analyse fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? 'KI-Analyse fehlgeschlagen')
         return
       }
       applyAnalysisResult(data.data)

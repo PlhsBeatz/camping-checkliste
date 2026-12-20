@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -633,7 +634,7 @@ function SonnenAusrichtungContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(data.error ?? tc('saveFailed'))
+          alert(apiFehlertext(data) ?? tc('saveFailed'))
           return
         }
         if (next.clear) {

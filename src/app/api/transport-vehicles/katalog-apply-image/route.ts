@@ -14,7 +14,7 @@ import {
   fetchProcessAndStoreFloorplan,
 } from '@/lib/wohnwagen-katalog-research'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const applySchema = z.object({
@@ -74,25 +74,19 @@ export const POST = withAuth(
   async ({ db, env, body, tenant }) => {
     const katalogId = typeof body.katalogId === 'string' ? body.katalogId.trim() : ''
     if (!katalogId) {
-      return NextResponse.json({ success: false, error: 'katalogId erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'katalogId erforderlich')
     }
     const mode = body.mode ?? 'url'
     const transportId = body.applyToTransportId?.trim() || null
 
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) {
-      return NextResponse.json(
-        { success: false, error: 'R2 nicht verfügbar' },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'R2 nicht verfügbar')
     }
 
     const entry = await getWohnwagenKatalogById(db, katalogId)
     if (!entry) {
-      return NextResponse.json(
-        { success: false, error: 'Katalogeintrag nicht gefunden' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Katalogeintrag nicht gefunden')
     }
 
     if (mode === 'skip') {
@@ -152,18 +146,12 @@ export const POST = withAuth(
         }
       }
       if (!r2Key) {
-        return NextResponse.json(
-          { success: false, error: 'Kein bestehendes Bild zum Behalten' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Kein bestehendes Bild zum Behalten')
       }
       if (transportId) {
         const ok = await setTransportGrundrissImage(db, tenant.id, transportId, { r2Key, contentType })
         if (!ok) {
-          return NextResponse.json(
-            { success: false, error: 'Fahrzeug-Bild konnte nicht aktualisiert werden' },
-            { status: 500 }
-          )
+          return apiErrorResponse(500, 'internal', 'Fahrzeug-Bild konnte nicht aktualisiert werden')
         }
       }
       return NextResponse.json({
@@ -189,29 +177,17 @@ export const POST = withAuth(
         }
       }
       if (!sourceKey) {
-        return NextResponse.json(
-          { success: false, error: 'Kein bestehendes Bild zum Neuverarbeiten' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Kein bestehendes Bild zum Neuverarbeiten')
       }
       const obj = await bucket.get(sourceKey)
       if (!obj) {
-        return NextResponse.json(
-          { success: false, error: 'Bilddatei fehlt in R2' },
-          { status: 404 }
-        )
+        return apiErrorResponse(404, 'not_found', 'Bilddatei fehlt in R2')
       }
       const bytes = new Uint8Array(await obj.arrayBuffer())
       const mime = obj.httpMetadata?.contentType || sourceMime
       const processed = await processGrundrissImage(bytes, mime)
       if (!processed.ok) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Neuverarbeitung fehlgeschlagen: ${processed.reason}`,
-          },
-          { status: 422 }
-        )
+        return apiErrorResponse(422, 'unprocessable', `Neuverarbeitung fehlgeschlagen: ${processed.reason}`)
       }
       const r2Key = buildWohnwagenKatalogImageKey(katalogId, processed.mime)
       await bucket.put(r2Key, processed.data, {
@@ -244,10 +220,7 @@ export const POST = withAuth(
     // mode === 'url'
     const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : ''
     if (!imageUrl) {
-      return NextResponse.json(
-        { success: false, error: 'imageUrl erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'imageUrl erforderlich')
     }
 
     let referer = entry.source_url

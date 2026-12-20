@@ -10,7 +10,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
-import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
@@ -25,17 +25,17 @@ const gruppenSchema = z.object({
 export const PUT = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
     }
 
     const { packingItemId, pauschalGruppenModus, verantwortlicheGruppeId, gruppeIds } = body
     if (!packingItemId || !pauschalGruppenModus) {
-      return NextResponse.json({ error: 'packingItemId and pauschalGruppenModus required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'packingItemId and pauschalGruppenModus required')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (!vacationId) {
-      return NextResponse.json({ error: 'Eintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Eintrag nicht gefunden')
     }
 
     // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus
@@ -53,7 +53,7 @@ export const PUT = withAuth(
 
     const success = await setPauschalGruppenAssignment(db, tenant.id, packingItemId, input, vacationGruppeIds)
     if (!success) {
-      return NextResponse.json({ error: 'Zuordnung fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Zuordnung fehlgeschlagen')
     }
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv

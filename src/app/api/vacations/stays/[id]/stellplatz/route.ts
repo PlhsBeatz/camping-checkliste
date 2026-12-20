@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { updateCampingStayStellplatz, type StayStellplatzFields } from '@/lib/db/campingplaetze'
-import { legacyNull, withAuth } from '@/lib/api-handler'
+import { legacyNull, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
 
@@ -41,10 +41,7 @@ export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
         wohnwagen_heading_deg: number | null
       }>()
     if (!current) {
-      return NextResponse.json(
-        { success: false, error: 'Aufenthalt nicht gefunden' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Aufenthalt nicht gefunden')
     }
     if (!body.clear) {
       if (fields.stellplatz_lat === undefined) {
@@ -60,10 +57,7 @@ export const PATCH = withAuth<{ id: string }, typeof stellplatzSchema>(
 
     const ok = await updateCampingStayStellplatz(db, tenant.id, stayId, fields)
     if (!ok) {
-      return NextResponse.json(
-        { success: false, error: 'Speichern fehlgeschlagen' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
     return NextResponse.json({ success: true, data: fields })
   },

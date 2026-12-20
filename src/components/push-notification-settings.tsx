@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -52,7 +53,7 @@ export function PushNotificationSettings() {
       if (json.success && json.data) {
         setSettings(json.data)
       } else {
-        setError(json.error ?? t('settings.loadFailed'))
+        setError(apiFehlertext(json) ?? t('settings.loadFailed'))
       }
     } catch {
       setError(t('settings.loadFailed'))
@@ -91,7 +92,7 @@ export function PushNotificationSettings() {
         })
         const json = (await res.json()) as ApiResponse<PushSettingsData>
         if (!json.success || !json.data) {
-          setError(json.error ?? tc('saveFailed'))
+          setError(apiFehlertext(json) ?? tc('saveFailed'))
           return false
         }
         setSettings(json.data)

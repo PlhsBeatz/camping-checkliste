@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { buildPlacesPhotoMediaUrl } from '@/lib/places-photo'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { googleFetch } from '@/lib/google-api-fetch'
 
@@ -16,7 +16,7 @@ export const GET = withAuth(
   async ({ env, query, tenant }) => {
     const name = query.name?.trim()
     if (!name || !name.startsWith('places/')) {
-      return NextResponse.json({ error: 'Ungültiger Foto-Name' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Ungültiger Foto-Name')
     }
 
     let maxWidthPx = Number(query.maxWidthPx || DEFAULT_WIDTH)
@@ -25,10 +25,7 @@ export const GET = withAuth(
 
     const apiKey = env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
-      return NextResponse.json(
-        { error: 'Google Maps API-Key nicht konfiguriert' },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'Google Maps API-Key nicht konfiguriert')
     }
 
     const googleUrl = buildPlacesPhotoMediaUrl(name, maxWidthPx, apiKey)
@@ -38,10 +35,9 @@ export const GET = withAuth(
     })
 
     if (!upstream.ok) {
-      return NextResponse.json(
-        { error: `Google Places Foto: ${upstream.status}` },
-        { status: upstream.status === 404 ? 404 : 502 }
-      )
+      return upstream.status === 404
+        ? apiErrorResponse(404, 'not_found', `Google Places Foto: ${upstream.status}`)
+        : apiErrorResponse(502, 'upstream', `Google Places Foto: ${upstream.status}`)
     }
 
     const contentType = upstream.headers.get('content-type') || 'image/jpeg'

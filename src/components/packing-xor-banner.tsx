@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
@@ -70,7 +71,7 @@ async function postXorIgnore(vacationId: string, gruppeId: string): Promise<void
   })
   const json = (await res.json()) as { success?: boolean; error?: string }
   if (!res.ok || json.success === false) {
-    throw new Error(json.error ?? '')
+    throw new Error(apiFehlertext(json) ?? '')
   }
 }
 
@@ -82,7 +83,7 @@ async function deleteXorIgnore(vacationId: string, gruppeId: string): Promise<vo
   })
   const json = (await res.json()) as { success?: boolean; error?: string }
   if (!res.ok || json.success === false) {
-    throw new Error(json.error ?? '')
+    throw new Error(apiFehlertext(json) ?? '')
   }
 }
 

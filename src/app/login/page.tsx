@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Suspense, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -55,7 +56,7 @@ function LoginForm() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string; ziel?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? 'Login fehlgeschlagen')
+      setError(apiFehlertext(json) ?? 'Login fehlgeschlagen')
       return
     }
     await refetch()

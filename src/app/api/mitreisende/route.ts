@@ -13,7 +13,7 @@ import { requireFaehigkeit } from '@/lib/api-auth'
 import { isMitreisenderVerknuepft } from '@/lib/db/mitgliedschaften'
 import { canManageMembers } from '@/lib/faehigkeiten'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
-import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zSitzTransportMap } from '@/lib/api-schemas'
 
@@ -96,7 +96,7 @@ export const POST = withAuth(
       } = body
 
       if (!name) {
-        return NextResponse.json({ success: false, error: 'Name is required' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Name is required')
       }
 
       const finalIsDefault = isDefaultMember ?? is_default_member
@@ -149,13 +149,13 @@ export const PUT = withAuth(
         )
         if (success === null) throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
         if (!success) {
-          return NextResponse.json({ success: false, error: 'Failed to set mitreisende for vacation' }, { status: 500 })
+          return apiErrorResponse(500, 'internal', 'Failed to set mitreisende for vacation')
         }
         return NextResponse.json({ success: true })
       }
 
       if (!id || !name) {
-        return NextResponse.json({ success: false, error: 'ID and name are required' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'ID and name are required')
       }
 
       const finalIsDefault = isDefaultMember ?? is_default_member
@@ -187,7 +187,7 @@ export const DELETE = withAuth(
     const id = query.id
 
     if (!id) {
-      return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID is required')
     }
 
     // Verknüpftes Konto: erst den Zugang zum Team entziehen (DELETE /api/users/[id]), dann löschen (#405)

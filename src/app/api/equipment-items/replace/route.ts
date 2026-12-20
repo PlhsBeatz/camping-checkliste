@@ -10,7 +10,7 @@ import {
 } from '@/lib/db/equipment'
 import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -42,15 +42,12 @@ const replaceSchema = z.object({
 
 export const POST = withAuth(
   async ({ db, body, tenant }) => {    if (!body.source_id || !body.was || !body.kategorie_id) {
-      return NextResponse.json(
-        { error: 'source_id, was und kategorie_id sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'source_id, was und kategorie_id sind erforderlich')
     }
 
     const source = await getEquipmentItem(db, tenant.id, body.source_id)
     if (!source) {
-      return NextResponse.json({ error: 'Quell-Gegenstand nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Quell-Gegenstand nicht gefunden')
     }
 
     const created = await createEquipmentItem(db, tenant.id, {
@@ -75,7 +72,7 @@ export const POST = withAuth(
       anschaffungsdatum: body.anschaffungsdatum,
     })
     if (!created) {
-      return NextResponse.json({ error: 'Nachfolger konnte nicht angelegt werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Nachfolger konnte nicht angelegt werden')
     }
 
     const retired = await updateEquipmentItem(db, tenant.id, source.id, {
@@ -83,10 +80,7 @@ export const POST = withAuth(
       ersetzt_durch_id: created.id,
     })
     if (!retired) {
-      return NextResponse.json(
-        { error: 'Nachfolger angelegt, Ausmustern des alten Eintrags fehlgeschlagen' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Nachfolger angelegt, Ausmustern des alten Eintrags fehlgeschlagen')
     }
 
     const disposition = body.wartung_disposition ?? 'keep'
@@ -95,10 +89,7 @@ export const POST = withAuth(
       successorAnschaffungsdatum: created.anschaffungsdatum,
     })
     if (!wartungOk) {
-      return NextResponse.json(
-        { error: 'Ersetzen gespeichert, Fälligkeiten konnten nicht angepasst werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Ersetzen gespeichert, Fälligkeiten konnten nicht angepasst werden')
     }
 
     if (body.replace_in_templates !== false) {

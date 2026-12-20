@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { withAuth, zText } from '@/lib/api-handler'
+import { withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { isSafeExternalUrl } from '@/lib/safe-external-url'
 import { z } from 'zod'
 
@@ -20,23 +20,23 @@ export const GET = withAuth(
   async ({ query }) => {
     const raw = query.url
     if (!raw) {
-      return NextResponse.json({ error: 'url erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'url erforderlich')
     }
     let target: URL
     try {
       target = new URL(raw)
     } catch {
-      return NextResponse.json({ error: 'Ungültige URL' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Ungültige URL')
     }
     if (target.protocol !== 'https:' && target.protocol !== 'http:') {
-      return NextResponse.json({ error: 'Nur http(s) erlaubt' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Nur http(s) erlaubt')
     }
 
     // Weiterleitungen selbst folgen, damit jedes Ziel geprüft wird
     let res: Response | null = null
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!isSafeExternalUrl(target)) {
-        return NextResponse.json({ error: 'Ziel nicht erlaubt' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Ziel nicht erlaubt')
       }
       res = await fetch(target.toString(), {
         redirect: 'manual',
@@ -51,31 +51,28 @@ export const GET = withAuth(
       try {
         target = new URL(location, target)
       } catch {
-        return NextResponse.json({ error: 'Ungültige Weiterleitung' }, { status: 502 })
+        return apiErrorResponse(502, 'upstream', 'Ungültige Weiterleitung')
       }
       res = null
     }
     if (!res) {
-      return NextResponse.json({ error: 'Zu viele Weiterleitungen' }, { status: 502 })
+      return apiErrorResponse(502, 'upstream', 'Zu viele Weiterleitungen')
     }
     if (!res.ok) {
-      return NextResponse.json(
-        { error: `Bild nicht ladbar (HTTP ${res.status})` },
-        { status: 502 }
-      )
+      return apiErrorResponse(502, 'upstream', `Bild nicht ladbar (HTTP ${res.status})`)
     }
     const mime = (res.headers.get('content-type') || '').split(';')[0]?.trim() || 'image/jpeg'
     if (!mime.startsWith('image/') && !mime.includes('octet-stream')) {
-      return NextResponse.json({ error: 'Antwort ist kein Bild' }, { status: 415 })
+      return apiErrorResponse(415, 'unsupported_media_type', 'Antwort ist kein Bild')
     }
     // Übergroße Antworten gar nicht erst lesen
     const declared = Number(res.headers.get('content-length') ?? '0')
     if (declared > MAX_BYTES) {
-      return NextResponse.json({ error: 'Bildgröße ungültig' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Bildgröße ungültig')
     }
     const buf = await res.arrayBuffer()
     if (buf.byteLength < 200 || buf.byteLength > MAX_BYTES) {
-      return NextResponse.json({ error: 'Bildgröße ungültig' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Bildgröße ungültig')
     }
     return new NextResponse(buf, {
       status: 200,

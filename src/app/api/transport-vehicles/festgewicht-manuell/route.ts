@@ -5,7 +5,7 @@ import {
   deleteTransportVehicleFestgewichtManuell,
 } from '@/lib/db/transport'
 import { z } from 'zod'
-import { ApiError, withAuth, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { ApiError, withAuth, zOptId, zText, zWeight, apiErrorResponse } from '@/lib/api-handler'
 
 const createSchema = z.object({ transportId: zOptId.default(''), titel: zText(200).default(''), gewicht: zWeight })
 
@@ -21,10 +21,7 @@ export const POST = withAuth(
   async ({ db, body, tenant }) => {
     const { transportId, titel, gewicht } = body
     if (!transportId || !titel) {
-      return NextResponse.json(
-        { success: false, error: 'transportId und titel erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'transportId und titel erforderlich')
     }
 
     const id = await createTransportVehicleFestgewichtManuell(db, tenant.id, transportId, titel, gewicht)
@@ -42,7 +39,7 @@ export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     const { id, titel, gewicht } = body
     if (!id || !titel) {
-      return NextResponse.json({ success: false, error: 'id und titel erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id und titel erforderlich')
     }
 
     const success = await updateTransportVehicleFestgewichtManuell(db, tenant.id, id, titel, gewicht)
@@ -60,7 +57,7 @@ export const DELETE = withAuth(
     const id = query.id
 
     if (!id) {
-      return NextResponse.json({ success: false, error: 'id erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id erforderlich')
     }
 
     const success = await deleteTransportVehicleFestgewichtManuell(db, tenant.id, id)

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { updateCheckliste, deleteCheckliste } from '@/lib/db/checklisten'
 import { isChecklisteHubAnlass } from '@/lib/checkliste-hub-anlass'
-import { ApiError, withAuth, zReihenfolge, zText } from '@/lib/api-handler'
+import { ApiError, withAuth, zReihenfolge, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const updateSchema = z.object({
@@ -17,10 +17,10 @@ export const PUT = withAuth<{ id: string }, typeof updateSchema>(
     const reihenfolge = body.reihenfolge
     const hub_anlass = isChecklisteHubAnlass(body.hub_anlass) ? body.hub_anlass : undefined
     if (titel === undefined && reihenfolge === undefined && hub_anlass === undefined) {
-      return NextResponse.json({ error: 'titel, reihenfolge und/oder hub_anlass erwartet' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel, reihenfolge und/oder hub_anlass erwartet')
     }
     if (titel !== undefined && !titel) {
-      return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel darf nicht leer sein')
     }
     const ok = await updateCheckliste(db, tenant.id, params.id, { titel, reihenfolge, hub_anlass })
     if (!ok) throw new ApiError(404, 'not_found', 'Checkliste nicht gefunden')

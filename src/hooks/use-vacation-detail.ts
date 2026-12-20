@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
@@ -52,7 +53,7 @@ async function loadVacationDetail(id: string): Promise<VacationDetail> {
       stayEmails?: Record<string, UrlaubCampingplatzEmail[]>
     }>
     if (!data.success || !data.data) {
-      return (await fromCache()) ?? { ...EMPTY_VACATION_DETAIL, error: data.error ?? 'Nicht gefunden' }
+      return (await fromCache()) ?? { ...EMPTY_VACATION_DETAIL, error: apiFehlertext(data) ?? 'Nicht gefunden' }
     }
     return {
       vacation: data.data.vacation,

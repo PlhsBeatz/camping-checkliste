@@ -5,6 +5,7 @@
  * lokaler Katalog-Lookup, Websuche (OpenRouter) mit Bildkandidaten, Bild übernehmen/anpassen.
  * Aus `transportmittel-manager.tsx` ausgelagert; Verhalten unverändert.
  */
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -149,7 +150,7 @@ export function useWohnwagenKatalog({
         katalogId?: string
       }>
       if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? t('netFailed'))
+        setKatalogHint(apiFehlertext(data) ?? t('netFailed'))
         return
       }
       const {
@@ -233,7 +234,7 @@ export function useWohnwagenKatalog({
         cleared?: boolean
       }>
       if (!data.success || !data.data) {
-        setKatalogHint(data.error ?? t('applyFailed'))
+        setKatalogHint(apiFehlertext(data) ?? t('applyFailed'))
         return
       }
       if (data.data.skipped) {

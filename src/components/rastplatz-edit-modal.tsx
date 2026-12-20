@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { STANDARD_LAND } from '@/lib/laender'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, LocateFixed, MapPin, ThumbsDown, ThumbsUp } from 'lucide-react'
@@ -169,7 +170,7 @@ export function RastplatzEditModal({
       const data = (await res.json()) as ApiResponse<NearbyPlaceResult[]>
       if (!data.success) {
         setNearbyPlaces([])
-        setNearbyError(data.error ?? 'Suche in der Nähe fehlgeschlagen.')
+        setNearbyError(apiFehlertext(data) ?? 'Suche in der Nähe fehlgeschlagen.')
         return
       }
       const found = data.data ?? []
@@ -230,7 +231,7 @@ export function RastplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<Rastplatz>
       if (!data.success || !data.data) {
-        alert(data.error ?? 'Speichern fehlgeschlagen')
+        alert(apiFehlertext(data) ?? 'Speichern fehlgeschlagen')
         return
       }
       onSaved(data.data)

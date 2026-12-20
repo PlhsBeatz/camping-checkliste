@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useTranslations } from 'next-intl'
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, X } from 'lucide-react'
@@ -85,7 +86,7 @@ export const EquipmentAlternativeEditor = forwardRef<
       })
       const json = (await res.json()) as ApiResponse<AlternativeGroup>
       if (!json.success || !json.data) {
-        alert(json.error ?? t('saveFailed'))
+        alert(apiFehlertext(json) ?? t('saveFailed'))
         return false
       }
       onGroupsChange([...groups, json.data])
@@ -111,7 +112,7 @@ export const EquipmentAlternativeEditor = forwardRef<
     })
     const json = (await res.json()) as ApiResponse<unknown>
     if (!json.success) {
-      alert(json.error ?? t('groupDeleteFailed'))
+      alert(apiFehlertext(json) ?? t('groupDeleteFailed'))
       return
     }
     onGroupsChange(groups.filter((g) => g.id !== groupId))

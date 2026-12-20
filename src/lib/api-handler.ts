@@ -87,8 +87,8 @@ export function serverError(error: unknown, route: string): NextResponse {
 }
 
 /**
- * Fehlerantwort ohne `code` (Alt-Stellen mit `NextResponse.json({ error }, { status })`)
- * um den Rückfall-Code aus dem Status ergänzen. Erfolgsantworten und Nicht-JSON bleiben unverändert.
+ * Fehlerantwort ohne `code` um den Rückfall-Code aus dem Status ergänzen – Sicherheitsnetz: Routen antworten
+ * seit #414 selbst mit Code (`apiErrorResponse`/`ApiError`, Wächter in `api-fehlercodes.test.ts`). Erfolgsantworten und Nicht-JSON bleiben unverändert.
  */
 export async function withErrorCode(res: Response): Promise<Response> {
   if (res.status < 400 || !res.headers.get('content-type')?.includes('application/json')) return res
