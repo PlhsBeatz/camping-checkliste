@@ -31,6 +31,7 @@ function resolveLoginCallback(candidate: string | null): string {
 
 function LoginForm() {
   const ta = useTranslations('allgemein.auth')
+  const td = useTranslations('allgemein.datenschutz')
   const router = useRouter()
   const { refetch } = useAuth()
   const searchParams = useSearchParams()
@@ -111,6 +112,11 @@ function LoginForm() {
             className="text-brand-heading hover:underline"
           >
             {ta('forgotPassword')}
+          </Link>
+        </p>
+        <p className="text-center text-xs text-muted-foreground">
+          <Link href="/datenschutz" className="hover:underline">
+            {td('link')}
           </Link>
         </p>
       </div>

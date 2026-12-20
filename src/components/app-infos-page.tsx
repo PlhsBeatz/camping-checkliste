@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -333,6 +334,20 @@ export function AppInfosPage() {
               aria-hidden
             />
           </button>
+        </CardContent>
+      </Card>
+      <Card className="min-w-0 overflow-hidden">
+        <CardHeader>
+          <CardTitle>{t('datenschutzTitel')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Link
+            href="/datenschutz"
+            className="flex items-start gap-2 rounded-md -mx-1 px-1 py-1 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t('datenschutzHinweis')}</p>
+            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden />
+          </Link>
         </CardContent>
       </Card>
 

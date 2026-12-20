@@ -30,6 +30,7 @@ export default function EinladungPage() {
   const token = params.token as string
   const t = useTranslations('einladung')
   const ta = useTranslations('allgemein.auth')
+  const td = useTranslations('allgemein.datenschutz')
   const [invitation, setInvitation] = useState<{
     mitreisender_name: string
     team_name: string
@@ -245,6 +246,11 @@ export default function EinladungPage() {
         </p>
         </>
         )}
+        <p className="text-center text-xs text-muted-foreground">
+          <Link href="/datenschutz" className="hover:underline">
+            {td('link')}
+          </Link>
+        </p>
       </div>
     </div>
   )

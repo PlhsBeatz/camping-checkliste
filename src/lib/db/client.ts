@@ -21,6 +21,8 @@ export interface CloudflareEnv {
   OPENROUTER_API_KEY?: string
   /** E-Mail-Versand (#353): `none` (Standard), weitere Adapter siehe `lib/mail/mail-transport.ts` */
   MAIL_TRANSPORT?: string
+  /** Kontakt für Auskunft/Löschung auf der Seite /datenschutz (#411), z. B. eine E-Mail-Adresse */
+  DATENSCHUTZ_KONTAKT?: string
   /** Fine-grained PAT für Feedback-Issues (Issues R/W) */
   GITHUB_TOKEN?: string
   /** owner/repo, Default PlhsBeatz/camping-checkliste */
