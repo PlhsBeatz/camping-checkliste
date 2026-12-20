@@ -1,0 +1,151 @@
+# Release 2.0.0: Generalprobe, Deploy und Rückfallplan
+
+Ablauf für #417. Die Produktion steht auf 1.8.1 (letzte Migration `0082_app_einstellungen.sql`); 2.0.0 bringt die
+Migrationen `0083`–`0098`. Sie stellen die Daten auf Teams um, der Bestand wird das Team „Mein Team“.
+**Alle Schritte mit `--remote` führt Andreas aus.**
+
+Werkzeug: `scripts/generalprobe.mjs`.
+
+- `zaehlen` liest nur (SELECT) und schreibt Zeilenzahlen je Tabelle und Team als JSON, ohne Inhalte.
+- `vergleich` prüft vorher/nachher.
+- `leeren` setzt eine Staging- oder E2E-Datenbank zurück und verweigert jede andere.
+
+## 1. Generalprobe auf Staging
+
+Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, mit Laufzeit, Zeilenzahlen und Anmeldung.
+
+1. **Kopie der Produktion ziehen.** Daten und Schema; die Datei enthält personenbezogene Daten und gehört
+   **nicht** ins Repository:
+
+   ```powershell
+   pnpm exec wrangler d1 export camping-db --remote --output C:\temp\prod-vor-2.0.sql
+   ```
+
+2. **Staging leeren und die Kopie einspielen.** Danach steht Staging auf 1.8.1:
+
+   ```powershell
+   node scripts/generalprobe.mjs leeren camping-db-staging --env staging --remote --ja
+   ```
+
+   ```powershell
+   pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file C:\temp\prod-vor-2.0.sql
+   ```
+
+3. **Zählung vorher:**
+
+   ```powershell
+   node scripts/generalprobe.mjs zaehlen camping-db-staging --env staging --remote --out C:\temp\vorher.json
+   ```
+
+4. **Migration ausführen, Laufzeit messen** (genau der Schritt, den der Deploy später in Produktion macht):
+
+   ```powershell
+   Measure-Command { pnpm exec wrangler d1 migrations apply camping-db-staging --remote --env staging }
+   ```
+
+5. **Zählung nachher und Vergleich:**
+
+   ```powershell
+   node scripts/generalprobe.mjs zaehlen camping-db-staging --env staging --remote --out C:\temp\nachher.json
+   ```
+
+   ```powershell
+   node scripts/generalprobe.mjs vergleich C:\temp\vorher.json C:\temp\nachher.json
+   ```
+
+   Erwartet:
+   - Alle bestehenden Tabellen haben dieselbe Zeilenzahl.
+   - Neu sind `mandanten` (1), `mandant_mitglieder` (eine je Konto), `mandant_module` (10) und leere Betriebstabellen.
+   - Jede Zeile hat ein gültiges Team.
+   - Bei Abweichungen endet der Vergleich mit Exit-Code 1 und nennt die Tabellen.
+
+6. **Staging mit dem Stand von `main` deployen** (Workflow „Deploy Staging“) und als Bestandsnutzer prüfen:
+   - Anmeldung mit dem bisherigen Passwort; Rolle stimmt (früher System-Admin → Inhaber).
+   - Urlaube, Packlisten, Ausrüstung, Campingplätze und Wartung wie in Produktion.
+   - Offline: App neu laden, Flugmodus, Packliste öffnen und abhaken, wieder online → Abgleich.
+   - Push: Unter *Einstellungen → Benachrichtigungen* sind die Benachrichtigungen weiter an. Den Versand prüft das erste
+     Ereignis, etwa eine fällige Wartung oder ein Rastplatz in der Nähe. Staging hat keine Crons.
+   - Fotos fehlen auf Staging, weil die Kopie nur die Datenbank umfasst und der R2-Bucket ein anderer ist. Das ist erwartet.
+7. **Ergebnis in #417 festhalten:** Laufzeit aus Schritt 4, Ausgabe des Vergleichs, Auffälligkeiten.
+8. **Kopie löschen** (`C:\temp\prod-vor-2.0.sql`), sobald die Probe abgeschlossen ist.
+
+Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-Deploy ein.
+
+## 2. Vor dem Release
+
+- [ ] Generalprobe ohne Abweichungen (oben)
+- [ ] Sicherheitsreview der Team-Trennung: Routen, DO, R2, Crons, Tokens, Betriebsbereich ([architektur-mandanten.md](architektur-mandanten.md))
+- [ ] Webhook-Nachtest auf Staging (#403 / #442): „Test senden“ und ein Pack-Ereignis an einen beliebigen Webhook-Empfänger
+- [ ] Release-Notizen `docs/releases/v2.0.0.md` über `pnpm release` bzw. den Workflow „Release vorbereiten“. Enthalten:
+  - Betreiber setzen (Schritt 3)
+  - Dateien-Umzug (Schritt 4)
+  - Hinweis: Alle sollten vor dem Update online synchronisieren
+- [ ] Alle Geräte des Testkreises einmal online öffnen, damit keine Änderungen in einer Offline-Warteschlange liegen. 2.0 legt die Offline-Daten je Team neu an (`camping-<userId>-<mandantId>`)
+
+## 3. Deploy der Produktion
+
+1. **Bookmark notieren**, unmittelbar vor dem Merge des Release-PR. Das ist der Rückweg:
+
+   ```powershell
+   pnpm exec wrangler d1 time-travel info camping-db
+   ```
+
+   Zusätzlich das jüngste R2-Backup (`d1-backups/…`) herunterladen ([backup.md](backup.md)).
+2. **Release-PR mergen.** Der Workflow „Deploy“ baut, wendet `0083`–`0098` an und deployt.
+   - Schlägt eine Migration fehl, wird nicht deployt.
+   - Die Datenbank kann dann teilweise migriert sein: Rückfallplan (unten).
+3. **Betreiber setzen** (Adresse nicht ins Repository):
+
+   ```powershell
+   npx wrangler d1 execute camping-db --remote --command "UPDATE users SET ist_betreiber = 1 WHERE email = '<adresse>'"
+   ```
+
+4. **Kurz prüfen:**
+   - Anmeldung und „Mein Team“ mit allen Daten.
+   - `/betrieb` erreichbar.
+   - Seite *Plattform* zeigt die erwarteten Schlüssel.
+5. **Zweites Team** (Schwiegereltern): unter `/betrieb` anlegen, Inhaber einladen, Onboarding durchlaufen
+   ([betrieb.md](betrieb.md)). Der Gast im gemeinsamen Urlaub entfällt: Die Gastrolle ist zurückgestellt (#406).
+
+## 4. Nach dem Release
+
+- **Dateien ins Team verschieben** (R2, #407): als Inhaber unter *Einstellungen → Datensicherung → Dateien ins Team
+  verschieben*.
+  - Damit warten, bis 2.0 stabil läuft (Empfehlung: eine Woche). Nach dem Umzug findet ein Rücksprung auf 1.8.x die
+    Fotos nicht mehr.
+  - Danach `R2_ALTSCHLUESSEL_ERLAUBT = false` in `src/lib/r2-team.ts` (eigener PR).
+- **Alte Migrationsdateien archivieren** (`0001`–`0098` nach `docs/archive/migrations/`, Fixtures vor 2.0.0 und Tests
+  einzelner Migrationen entfernen, [migrations/README.md](../migrations/README.md)). Eigener PR, erst wenn die
+  Produktion `0098` angewendet hat.
+
+## Rückfallplan
+
+| Lage | Vorgehen |
+|---|---|
+| **Migration im Deploy fehlgeschlagen** (Worker läuft noch mit 1.8.1, DB evtl. teilweise migriert) | DB per Time Travel auf den Bookmark aus Schritt 3.1 zurücksetzen. Fehler auf Staging nachstellen, beheben, neues Release |
+| **2.0 läuft, aber mit schwerem Fehler** | Erst prüfen, ob ein Fix-Release reicht (Daten bleiben erhalten). Sonst: Time Travel auf den Bookmark **und** 1.8.1 deployen (unten). Alles, was seit dem Deploy geändert wurde, ist dann weg |
+| **Einzelne Daten falsch, Rest in Ordnung** | Kein Rücksprung. Zeilen aus dem R2-Backup vor dem Deploy gezielt nachtragen (Import im Probelauf prüfen, [backup.md](backup.md)) |
+
+**Rücksprung auf 1.8.1** (nur zusammen mit dem Time-Travel-Restore; 1.8.1 kennt die Team-Tabellen nicht):
+
+```powershell
+pnpm exec wrangler d1 time-travel restore camping-db --bookmark=<bookmark aus Schritt 3.1>
+```
+
+```powershell
+git switch --detach v1.8.1
+```
+
+```powershell
+pnpm install --frozen-lockfile
+```
+
+```powershell
+pnpm deploy
+```
+
+Danach:
+- Anmeldungen aus 2.0 tragen keine Rolle mehr im Token. Bei Problemen abmelden und neu anmelden.
+- Die Offline-Daten von 2.0 (`camping-<userId>-<mandantId>`) bleiben auf den Geräten liegen, 1.8.1 nutzt wieder `camping-<userId>`.
+- Wer nach dem Rücksprung Fotos vermisst, hat schon den R2-Umzug gemacht. Deshalb wartet der Umzug, bis 2.0 stabil läuft.
+- Time Travel reicht 7 Tage zurück. Danach gibt es nur noch den Weg über ein Backup.
