@@ -130,8 +130,8 @@ async function wechsle(request: APIRequestContext, mandantId: string) {
   expect(res.status(), await res.text()).toBe(200)
 }
 
-/** Datensätze in Team B anlegen; IDs je Ressource */
-async function legeTeamBAn(request: APIRequestContext): Promise<TeamBIds> {
+/** Team B mit dem E2E-Konto als Inhaber und einem zweiten Konto (B_USER) als Mitglied */
+function teamBMitgliedschaften(): void {
   sql(`INSERT OR IGNORE INTO mandanten (id, name, onboarding_erledigt_am) VALUES ('${TEAM_B}', 'Isolation B', datetime('now'));
        INSERT OR IGNORE INTO mandant_mitglieder (user_id, mandant_id, rolle)
          SELECT id, '${TEAM_B}', 'owner' FROM users WHERE email = '${ADMIN.email}';
@@ -140,6 +140,11 @@ async function legeTeamBAn(request: APIRequestContext): Promise<TeamBIds> {
        INSERT OR IGNORE INTO mandant_module (mandant_id, modul, aktiv) SELECT '${TEAM_B}', modul, 1 FROM mandant_module WHERE mandant_id = '${TEAM_A}';`)
   // OR IGNORE verschluckt Fehler – Mitgliedschaft des zweiten Kontos ausdrücklich prüfen
   expect(sqlWert(`SELECT rolle FROM mandant_mitglieder WHERE user_id = '${B_USER}' AND mandant_id = '${TEAM_B}'`)).toBe('member')
+}
+
+/** Datensätze in Team B anlegen; IDs je Ressource */
+async function legeTeamBAn(request: APIRequestContext): Promise<TeamBIds> {
+  teamBMitgliedschaften()
   await wechsle(request, TEAM_B)
 
   const b = {} as TeamBIds
@@ -305,6 +310,106 @@ test('Mitglied im eigenen Haushalt sieht nur Urlaube mit Teilnahme', async ({ re
     expect((await mitglied.get(`/api/vacations/${mitTeilnahme}`)).status()).toBe(200)
     expect((await mitglied.get(`/api/vacations/${ohneTeilnahme}`)).status()).toBe(404)
     expect((await mitglied.get(`/api/packing-items?vacationId=${ohneTeilnahme}`)).status()).toBe(404)
+  } finally {
+    await mitglied.dispose()
+  }
+})
+
+/** Integrations-Token, Kalender-Token und ein Urlaub im aktiven Team */
+async function integrationImTeam(request: APIRequestContext, titel: string) {
+  const urlaub = await idVon(
+    await request.post('/api/vacations', { data: { titel, startdatum: '2027-10-01', enddatum: '2027-10-05', reiseziel_name: titel } })
+  )
+  const token = await request.post('/api/integrations/tokens', { data: { name: `${titel} Token` } })
+  expect(token.status(), await token.text()).toBe(201)
+  const kalender = await request.get('/api/integrations/calendar-token')
+  expect(kalender.ok(), await kalender.text()).toBeTruthy()
+  return {
+    urlaub,
+    bearer: { Authorization: `Bearer ${((await token.json()) as { data: { token: string } }).data.token}` },
+    kalenderToken: ((await kalender.json()) as { data: { token: string } }).data.token,
+  }
+}
+
+test('Integrations-Token und Kalender liefern nur Daten des eigenen Teams', async ({ request }) => {
+  teamBMitgliedschaften()
+  await wechsle(request, TEAM_B)
+  const b = await integrationImTeam(request, 'Iso B Kalender')
+  await wechsle(request, TEAM_A)
+  const a = await integrationImTeam(request, 'Iso A Kalender')
+
+  // Urlaubsliste für Home Assistant: je Token nur das eigene Team
+  for (const [eigen, fremd, titel, fremdTitel] of [
+    [a, b, 'Iso A Kalender', 'Iso B Kalender'],
+    [b, a, 'Iso B Kalender', 'Iso A Kalender'],
+  ] as const) {
+    const liste = await request.get('/api/integrations/vacations', { headers: eigen.bearer })
+    expect(liste.ok(), await liste.text()).toBeTruthy()
+    const titelListe = ((await liste.json()) as { data: { vacations: { titel: string }[] } }).data.vacations.map((v) => v.titel)
+    expect(titelListe).toContain(titel)
+    expect(titelListe).not.toContain(fremdTitel)
+    // Fremder Urlaub über den Token: wie unbekannt
+    const status = await request.get(`/api/integrations/trip-status?vacationId=${fremd.urlaub}`, { headers: eigen.bearer })
+    expect(status.status(), await status.text()).toBe(404)
+
+    // Kalender-Abo: nur Termine des eigenen Teams
+    const ics = await request.get(`/api/integrations/calendar.ics?token=${eigen.kalenderToken}&view=summary`)
+    expect(ics.ok(), await ics.text()).toBeTruthy()
+    const text = await ics.text()
+    expect(text).toContain(titel)
+    expect(text).not.toContain(fremdTitel)
+  }
+})
+
+test('Mitglied entfernt keine Einträge anderer Haushalte', async ({ request, playwright, baseURL }) => {
+  const eigenerHaushalt = await idVon(await request.post('/api/mitreisenden-gruppen', { data: { name: 'Haushalt Eigen' } }))
+  const andererHaushalt = await idVon(await request.post('/api/mitreisenden-gruppen', { data: { name: 'Haushalt Andere' } }))
+  const ich = await idVon(await request.post('/api/mitreisende', { data: { name: 'Iso Ich', personentyp: 'erwachsen', gruppe_id: eigenerHaushalt } }))
+  const andere = await idVon(await request.post('/api/mitreisende', { data: { name: 'Iso Andere', personentyp: 'erwachsen', gruppe_id: andererHaushalt } }))
+  const urlaub = await idVon(await request.post('/api/vacations', { data: { titel: 'Iso Haushalte', startdatum: '2027-11-01', enddatum: '2027-11-05', reiseziel_name: 'Z' } }))
+  const teilnahme = await request.put('/api/mitreisende', { data: { vacationId: urlaub, mitreisendeIds: [ich, andere] } })
+  expect(teilnahme.ok(), await teilnahme.text()).toBeTruthy()
+
+  const haupt = await idVon(await request.post('/api/main-categories', { data: { titel: `Iso Haupt ${Date.now().toString(36)}` } }))
+  const kategorie = await idVon(await request.post('/api/categories', { data: { titel: 'Iso Kat', hauptkategorieId: haupt } }))
+  for (const [was, person] of [['Iso eigener Eintrag', ich], ['Iso fremder Eintrag', andere]] as const) {
+    const res = await request.post('/api/packing-items', { data: { vacationId: urlaub, temporary: true, was, kategorieId: kategorie, mitreisende: [person] } })
+    expect(res.status(), await res.text()).toBe(201)
+  }
+  const eintraege = ((await (await request.get(`/api/packing-items?vacationId=${urlaub}`)).json()) as {
+    data: { id: string; was: string }[]
+  }).data
+  const idVonEintrag = (was: string) => eintraege.find((e) => e.was === was)?.id as string
+  // Temporäre Einträge liegen in einer eigenen Tabelle – Bestand über die Liste des Admins prüfen
+  const vorhanden = async () =>
+    ((await (await request.get(`/api/packing-items?vacationId=${urlaub}`)).json()) as { data: { id: string }[] }).data.map((e) => e.id)
+  const eigen = idVonEintrag('Iso eigener Eintrag')
+  const fremd = idVonEintrag('Iso fremder Eintrag')
+  expect(eigen && fremd, JSON.stringify(eintraege.map((e) => e.was))).toBeTruthy()
+
+  const einladung = (await (await request.post('/api/auth/invite', { data: { mitreisenderId: ich, role: 'member' } })).json()) as {
+    token?: string
+    data?: { token?: string }
+  }
+  const mitglied = await playwright.request.newContext({ baseURL })
+  try {
+    const konto = await mitglied.post('/api/auth/accept-invite', {
+      data: { token: einladung.token ?? einladung.data?.token, email: `iso-haushalt-${Date.now().toString(36)}@example.test`, password: 'iso-haushalt-passwort-123' },
+    })
+    expect(konto.status(), await konto.text()).toBe(200)
+
+    const einzeln = await mitglied.delete(`/api/packing-items?id=${fremd}`)
+    expect(einzeln.status(), await einzeln.text()).toBe(403)
+    const batch = await mitglied.post('/api/packing-items/batch-delete', { data: { vacationId: urlaub, itemIds: [eigen, fremd] } })
+    expect(batch.status(), await batch.text()).toBe(403)
+    expect(await vorhanden()).toEqual(expect.arrayContaining([eigen, fremd]))
+
+    // Eigener Eintrag geht
+    const eigenWeg = await mitglied.delete(`/api/packing-items?id=${eigen}`)
+    expect(eigenWeg.status(), await eigenWeg.text()).toBe(200)
+    const danach = await vorhanden()
+    expect(danach).toContain(fremd)
+    expect(danach).not.toContain(eigen)
   } finally {
     await mitglied.dispose()
   }

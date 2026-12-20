@@ -383,8 +383,12 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 24. Isolations-E2E-Suite (zwei Mandanten; Gast zurückgestellt) – **#416 Teil 1:** `e2e/isolation.spec.ts` ruft jede
     API-Route mit `[id]` (aus `src/app/api` gelesen) aus Team A mit IDs aus Team B auf → 404 (Betrieb 403), Schnappschuss
     aller B-Zeilen bleibt unverändert; neue Routen ohne Zuordnung lassen den Test scheitern. Dazu gesperrtes Team und
-    Mitglied im eigenen Haushalt (nur Urlaube mit Teilnahme). Offen: Einträge anderer Haushalte, Integrations-Tokens/iCal,
-    Buchungsmail-Empfang, Durable Object
+    Mitglied im eigenen Haushalt (nur Urlaube mit Teilnahme). **Teil 2:** Integrations-Token und Kalender-Abo je Team
+    (Urlaubsliste, fremder Urlaub 404, iCal ohne fremde Termine), Mitglied entfernt keine Einträge anderer Haushalte
+    (einzeln und als Sammelaktion 403). Buchungsmail-Empfang und Durable Object laufen im Dev-Server nicht (kein
+    `email()`-Handler, kein DO) – abgedeckt durch `buchungsimport-mandanten.test.ts` und `packing-sync-team.test.ts`;
+    R2-Auslieferung über die Foto-Routen in der ID-Prüfung; Teamwechsel ohne alte Daten in `team-wechsel.spec.ts` und
+    `offline-db-teamwechsel-blockiert.test.ts`
 25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250) – **#356:** `migrations/baseline/2.0.0.sql` aus Staging
     (Schema der Produktion + Migrationen bis `0098`, Spaltenreihenfolge der Produktion), neue Datenbanken über
     `scripts/db-neu-aufsetzen.mjs`, E2E und Unit-Tests starten dort. Die alten Migrationsdateien bleiben, bis die
