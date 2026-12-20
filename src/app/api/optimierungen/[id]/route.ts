@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import { getTeamR2 } from '@/lib/db/client'
+import { r2KeyGehoertZumTeam } from '@/lib/r2-team'
 import { updateOptimierung, deleteOptimierung, getOptimierungById } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { ApiError, withAuth, apiErrorResponse } from '@/lib/api-handler'
@@ -47,9 +48,11 @@ export const DELETE = withAuth<{ id: string }>(
     // Unbekannt oder anderes Team
     if (!deleted) throw new ApiError(404, 'not_found')
     if (r2Keys.length > 0) {
-      const bucket = await getCampingPhotosR2(env)
-      if (bucket) {
-        await Promise.all(r2Keys.map((key) => bucket.delete(key)))
+      const bucket = await getTeamR2(env, tenant.id)
+      // Nur Dateien des Teams löschen – ein Verweis auf fremde oder Plattformdateien bleibt folgenlos
+      const eigene = r2Keys.filter((key) => r2KeyGehoertZumTeam(key, tenant.id))
+      if (bucket && eigene.length > 0) {
+        await bucket.delete(eigene)
       }
     }
     return NextResponse.json({ success: true })

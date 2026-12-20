@@ -9,7 +9,7 @@
  */
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { R2_TEAM_TABELLEN, fremdeR2Schluessel } from '@/lib/data-backup/team-import'
-import { hatTeamPraefix, umzugsZiel } from '@/lib/r2-team'
+import { hatTeamPraefix, istAltTeamSchluessel, umzugsZiel } from '@/lib/r2-team'
 
 /** Dateien je Aufruf – je Datei drei R2-Zugriffe plus anteilig eine D1-Batch */
 export const R2_UMZUG_STAPEL = 10
@@ -52,7 +52,8 @@ export async function zieheR2DateienUm(
     // Teilt sich ein anderes Team die Datei, würde der Umzug dort den Verweis brechen
     const fremd = await fremdeR2Schluessel(db, mandantId, schluessel)
     for (const alt of schluessel) {
-      if (fremd.has(alt)) {
+      // Nur echte Altschlüssel eines Teams – nie Plattformpfade (`backups/…`, `wwk/…`) ins Team kopieren
+      if (fremd.has(alt) || !istAltTeamSchluessel(alt)) {
         ergebnis.uebersprungen.push(alt)
         continue
       }

@@ -82,4 +82,15 @@ describe('R2-Umzug', () => {
     expect(objekte.has('cp/p-a/f1.webp')).toBe(true)
     expect(wert(`SELECT r2_object_key AS v FROM campingplatz_fotos WHERE id = 'f1'`)).toBe('cp/p-a/f1.webp')
   })
+
+  it('kopiert keine Plattformdateien ins Team (Sicherheitsreview #417)', async () => {
+    const sicherung = 'backups/d1/camping-backup-2027-01-01T02-30-00Z.json'
+    objekte.set(sicherung, { d: new Uint8Array([1]) })
+    raw.exec(`UPDATE campingplatz_fotos SET r2_object_key = '${sicherung}' WHERE id = 'f1'`)
+    const r = await zieheR2DateienUm(asD1(raw), bucket() as never, A)
+    expect(r.uebersprungen).toContain(sicherung)
+    expect(objekte.has(`m/${A}/${sicherung}`)).toBe(false)
+    expect(objekte.has(sicherung)).toBe(true)
+    expect(wert(`SELECT r2_object_key AS v FROM campingplatz_fotos WHERE id = 'f1'`)).toBe(sicherung)
+  })
 })

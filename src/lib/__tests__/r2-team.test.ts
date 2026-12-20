@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   FremderR2SchluesselError,
   fremdesTeamPraefix,
+  grundrissSchluesselZulaessig,
+  istAltTeamSchluessel,
   r2KeyGehoertZumTeam,
   teamBucket,
   teamR2Key,
@@ -36,6 +38,25 @@ describe('Team-Schlüssel', () => {
     expect(r2KeyGehoertZumTeam('cp/a', 't1', false)).toBe(false)
   })
 
+  it('Altschlüssel nur mit Team-Präfixen – nie Plattformpfade (Sicherheitsreview #417)', () => {
+    for (const k of ['cp/p/f.webp', 'opt/o/f.png', 'booking-eml/x.eml']) {
+      expect(istAltTeamSchluessel(k)).toBe(true)
+      expect(r2KeyGehoertZumTeam(k, 't1', true)).toBe(true)
+    }
+    for (const k of ['backups/d1/camping-backup-2027-01-01T02-30-00Z.json', 'wwk/k1/g.webp', 'd1-backups/x', 'cp/', 'irgendwas', 'cpx/a']) {
+      expect(r2KeyGehoertZumTeam(k, 't1', true)).toBe(false)
+    }
+    expect(r2KeyGehoertZumTeam('m/t1/', 't1')).toBe(false)
+  })
+
+  it('Grundriss: Katalog-Bilder oder eigene Dateien', () => {
+    expect(grundrissSchluesselZulaessig('wwk/k1/g.webp', 't1')).toBe(true)
+    expect(grundrissSchluesselZulaessig('m/t1/x.webp', 't1')).toBe(true)
+    expect(grundrissSchluesselZulaessig('m/t2/x.webp', 't1')).toBe(false)
+    expect(grundrissSchluesselZulaessig('backups/d1/x.json', 't1')).toBe(false)
+    expect(grundrissSchluesselZulaessig('wwk/', 't1')).toBe(false)
+  })
+
   it('Umzugsziel hängt das Präfix nur einmal an', () => {
     expect(umzugsZiel('t1', 'booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
     expect(umzugsZiel('t1', 'm/t1/booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
@@ -54,6 +75,15 @@ describe('teamBucket', () => {
     expect(b.get).toHaveBeenCalledWith('m/t1/cp/a', undefined)
     expect(b.put).toHaveBeenCalledTimes(1)
     expect(b.delete).toHaveBeenCalledWith(['cp/alt', 'm/t1/cp/a'])
+  })
+
+  it('wirft bei Plattformdateien, ohne den Bucket anzufassen', async () => {
+    const b = roh()
+    const tb = teamBucket(b as never, 't1')
+    expect(() => tb.get('backups/d1/x.json')).toThrow(FremderR2SchluesselError)
+    expect(() => tb.put('wwk/k1/g.webp', new Uint8Array([1]))).toThrow(FremderR2SchluesselError)
+    expect(b.get).not.toHaveBeenCalled()
+    expect(b.put).not.toHaveBeenCalled()
   })
 
   it('wirft bei Schlüsseln eines anderen Teams, ohne den Bucket anzufassen', async () => {

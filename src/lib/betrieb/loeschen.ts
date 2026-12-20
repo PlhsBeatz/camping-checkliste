@@ -10,7 +10,7 @@
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types'
 import { TEAM_SICHERUNG_TABELLEN } from '@/lib/data-backup/tables'
 import { R2_TEAM_TABELLEN } from '@/lib/data-backup/team-import'
-import { hatTeamPraefix, teamR2Praefix } from '@/lib/r2-team'
+import { istAltTeamSchluessel, teamR2Praefix } from '@/lib/r2-team'
 import { protokollAnweisung } from './protokoll'
 
 /** Team-Tabellen außerhalb der Team-Sicherung – vor den gesicherten Tabellen leeren */
@@ -47,7 +47,8 @@ async function loescheTeamDateien(db: D1Database, bucket: R2Bucket, mandantId: s
     (t) => `SELECT r2_object_key AS v FROM ${t} WHERE mandant_id = ?1 AND r2_object_key IS NOT NULL AND r2_object_key != ''`
   ).join(' UNION ')
   const { results } = await db.prepare(sql).bind(mandantId).all<{ v: string }>()
-  for (const r of results ?? []) if (!hatTeamPraefix(r.v)) schluessel.add(r.v)
+  // Nur Altschlüssel des Teams – ein Verweis auf `backups/…` oder `wwk/…` löscht keine Plattformdateien
+  for (const r of results ?? []) if (istAltTeamSchluessel(r.v)) schluessel.add(r.v)
 
   let cursor: string | undefined
   do {

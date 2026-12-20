@@ -5,17 +5,18 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { R2_KEY_TABLES } from './r2-keys'
-import { fremdesTeamPraefix } from '@/lib/r2-team'
+import { r2KeyGehoertZumTeam } from '@/lib/r2-team'
 
 /** R2-Tabellen mit Team-Spalte (der Wohnwagen-Katalog ist teamübergreifend) */
 export const R2_TEAM_TABELLEN = R2_KEY_TABLES.filter((t) => t !== 'wohnwagen_katalog')
 
 /**
- * R2-Schlüssel aus der Datei, die einem anderen Team gehören (dort in der DB verwendet oder mit
- * fremdem Präfix). Sonst könnte ein Foto-Eintrag des eigenen Teams auf fremde Dateien zeigen.
+ * R2-Schlüssel aus der Datei, die das Team nicht verwenden darf: fremdes Team-Präfix, Plattformpfade
+ * (`backups/…`, `wwk/…`, alles außer Altschlüsseln eines Teams) oder in einem anderen Team verwendet.
+ * Sonst könnte ein Foto-Eintrag des eigenen Teams auf fremde Dateien zeigen.
  */
 export async function fremdeR2Schluessel(db: D1Database, mandantId: string, keys: string[]): Promise<Set<string>> {
-  const fremd = new Set(keys.filter((k) => fremdesTeamPraefix(k, mandantId)))
+  const fremd = new Set(keys.filter((k) => !teamDarfSchluesselHalten(k, mandantId)))
   const rest = [...new Set(keys.filter((k) => !fremd.has(k)))]
   if (rest.length === 0) return fremd
   const sql = R2_TEAM_TABELLEN.map(
@@ -26,9 +27,18 @@ export async function fremdeR2Schluessel(db: D1Database, mandantId: string, keys
   return fremd
 }
 
+/**
+ * Darf ein Datensatz des Teams auf diesen Schlüssel verweisen? Eigenes Präfix oder Altschlüssel eines
+ * Teams – unabhängig vom Übergangsschalter (ob die Datei lesbar ist, entscheidet `teamBucket`).
+ */
+export function teamDarfSchluesselHalten(key: string, mandantId: string): boolean {
+  return r2KeyGehoertZumTeam(key, mandantId, true)
+}
+
 /** Welche der Schlüssel verwendet das Team in der DB? (nur diese Dateien dürfen geschrieben werden) */
 export async function r2SchluesselDesTeams(db: D1Database, mandantId: string, keys: string[]): Promise<Set<string>> {
-  const kandidaten = [...new Set(keys.filter((k) => !fremdesTeamPraefix(k, mandantId)))]
+  // Nur Schlüssel, die das Team überhaupt halten darf (eigenes Präfix bzw. Altschlüssel eines Teams)
+  const kandidaten = [...new Set(keys.filter((k) => teamDarfSchluesselHalten(k, mandantId)))]
   if (kandidaten.length === 0) return new Set()
   const sql = R2_TEAM_TABELLEN.map(
     (t) => `SELECT r2_object_key AS v FROM ${t} WHERE mandant_id = ?1 AND r2_object_key IN (SELECT value FROM json_each(?2))`

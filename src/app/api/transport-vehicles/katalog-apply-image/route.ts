@@ -16,6 +16,7 @@ import {
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
 import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
+import { grundrissSchluesselZulaessig } from '@/lib/r2-team'
 
 const applySchema = z.object({
   katalogId: zOptId.nullish().transform(legacyNull),
@@ -171,7 +172,8 @@ export const POST = withAuth(
       let sourceMime = entry.content_type || 'image/jpeg'
       if (!sourceKey && transportId) {
         const vehicle = await getTransportVehicleById(db, tenant.id, transportId)
-        if (vehicle?.grundriss_bild_r2_key) {
+        // Nur Katalog-Bilder oder Dateien des Teams in den gemeinsamen Katalog übernehmen
+        if (vehicle?.grundriss_bild_r2_key && grundrissSchluesselZulaessig(vehicle.grundriss_bild_r2_key, tenant.id)) {
           sourceKey = vehicle.grundriss_bild_r2_key
           sourceMime = vehicle.grundriss_bild_content_type || sourceMime
         }
