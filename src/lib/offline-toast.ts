@@ -5,7 +5,16 @@
  * Cache zurückgefallen ist, oder einen Mutations-Fehler offline behandelt.
  */
 
+import { createTranslator } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
+import { currentLocale } from '@/lib/i18n/format'
+import { nachrichten } from '@/lib/i18n/messages'
+
+/** Texte in der Sprache der Seite (#414) – die Funktionen laufen außerhalb von React */
+function hinweisT() {
+  const locale = currentLocale()
+  return createTranslator({ locale, messages: nachrichten(locale), namespace: 'allgemein.offlineHinweis' })
+}
 
 /**
  * Standard-Hinweis: "Offline – Anzeige aus dem Cache".
@@ -14,9 +23,10 @@ export function showOfflineToast(opts?: {
   description?: string
   title?: string
 }): void {
+  const t = hinweisT()
   toast({
-    title: opts?.title ?? 'Offline-Modus',
-    description: opts?.description ?? 'Daten werden aus dem lokalen Cache angezeigt.',
+    title: opts?.title ?? t('cacheTitel'),
+    description: opts?.description ?? t('cacheText'),
   })
 }
 
@@ -27,11 +37,10 @@ export function showQueuedToast(opts?: {
   description?: string
   title?: string
 }): void {
+  const t = hinweisT()
   toast({
-    title: opts?.title ?? 'Offline gespeichert',
-    description:
-      opts?.description ??
-      'Die Änderung wird automatisch synchronisiert, sobald die Verbindung wieder steht.',
+    title: opts?.title ?? t('gespeichertTitel'),
+    description: opts?.description ?? t('gespeichertText'),
   })
 }
 
@@ -40,9 +49,10 @@ export function showQueuedToast(opts?: {
  */
 export function showSyncedToast(count: number): void {
   if (count <= 0) return
+  const t = hinweisT()
   toast({
-    title: 'Synchronisiert',
-    description: `${count} Änderung${count === 1 ? '' : 'en'} erfolgreich gesendet.`,
+    title: t('synchronisiertTitel'),
+    description: t('synchronisiertText', { anzahl: count }),
   })
 }
 
@@ -50,11 +60,10 @@ export function showSyncedToast(count: number): void {
  * Generischer "etwas ging offline schief"-Toast – Variante mit Fehlermeldung.
  */
 export function showOfflineErrorToast(message?: string): void {
+  const t = hinweisT()
   toast({
-    title: 'Offline – Daten unvollständig',
-    description:
-      message ??
-      'Es ist offline kein zwischengespeicherter Wert verfügbar. Bitte erneut versuchen, sobald Internet vorhanden ist.',
+    title: t('fehlerTitel'),
+    description: message ?? t('fehlerText'),
     variant: 'destructive',
   })
 }

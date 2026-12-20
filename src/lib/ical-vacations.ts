@@ -1,3 +1,6 @@
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { nachrichten } from '@/lib/i18n/messages'
 import { addCalendarDays, normalizeCalendarDate } from '@/lib/app-timezone'
 import type { Vacation, VacationCampingStay } from '@/lib/db/types'
 
@@ -77,14 +80,19 @@ function formatUtcStamp(d: Date): string {
   )
 }
 
-function vacationDescription(v: Vacation): string {
+function icalT(locale?: Locale) {
+  const l = locale ?? DEFAULT_LOCALE
+  return createTranslator({ locale: l, messages: nachrichten(l), namespace: 'integrationen.ical' })
+}
+
+type IcalT = ReturnType<typeof icalT>
+
+function vacationDescription(t: IcalT, v: Vacation): string {
   const parts = [
-    v.reiseziel_name?.trim() ? `Ziel: ${v.reiseziel_name.trim()}` : null,
-    `Start: ${normalizeCalendarDate(v.startdatum)}`,
-    v.abfahrtdatum?.trim()
-      ? `Abfahrt: ${normalizeCalendarDate(v.abfahrtdatum)}`
-      : null,
-    `Ende: ${normalizeCalendarDate(v.enddatum)}`,
+    v.reiseziel_name?.trim() ? t('ziel', { wert: v.reiseziel_name.trim() }) : null,
+    t('start', { datum: normalizeCalendarDate(v.startdatum) }),
+    v.abfahrtdatum?.trim() ? t('abfahrt', { datum: normalizeCalendarDate(v.abfahrtdatum) }) : null,
+    t('ende', { datum: normalizeCalendarDate(v.enddatum) }),
   ]
   return parts.filter(Boolean).join('\n')
 }
@@ -95,31 +103,31 @@ function hasDistinctAbfahrtdatum(v: Vacation): boolean {
   return normalizeCalendarDate(abfahrt) !== normalizeCalendarDate(v.startdatum)
 }
 
-function departureEvent(v: Vacation): VEvent | null {
+function departureEvent(t: IcalT, v: Vacation): VEvent | null {
   if (!hasDistinctAbfahrtdatum(v)) return null
   const day = normalizeCalendarDate(v.abfahrtdatum!)
   return {
     uid: `vacation-${v.id}-departure@camping-packliste`,
-    summary: `Abfahrt: ${v.titel}`,
-    description: vacationDescription(v),
+    summary: t('abfahrtTitel', { titel: v.titel }),
+    description: vacationDescription(t, v),
     dtStart: day,
     dtEndExclusive: addCalendarDays(day, 1),
   }
 }
 
-function summaryEvent(v: Vacation): VEvent {
+function summaryEvent(t: IcalT, v: Vacation): VEvent {
   const start = normalizeCalendarDate(v.startdatum)
   const end = normalizeCalendarDate(v.enddatum)
   return {
     uid: `vacation-${v.id}@camping-packliste`,
     summary: v.titel,
-    description: vacationDescription(v),
+    description: vacationDescription(t, v),
     dtStart: start,
     dtEndExclusive: addCalendarDays(end, 1),
   }
 }
 
-function stayEvent(v: Vacation, stay: VacationCampingStay): VEvent {
+function stayEvent(t: IcalT, v: Vacation, stay: VacationCampingStay): VEvent {
   const start = normalizeCalendarDate(stay.start_datum || v.startdatum)
   const end = normalizeCalendarDate(stay.end_datum || v.enddatum)
   const placeName = stay.campingplatz?.name?.trim() || v.titel
@@ -127,9 +135,9 @@ function stayEvent(v: Vacation, stay: VacationCampingStay): VEvent {
     uid: `vacation-stay-${stay.id}@camping-packliste`,
     summary: placeName,
     description: [
-      `Urlaub: ${v.titel}`,
-      stay.campingplatz?.name?.trim() ? `Campingplatz: ${stay.campingplatz.name.trim()}` : null,
-      vacationDescription(v),
+      t('urlaub', { titel: v.titel }),
+      stay.campingplatz?.name?.trim() ? t('campingplatz', { name: stay.campingplatz.name.trim() }) : null,
+      vacationDescription(t, v),
     ]
       .filter(Boolean)
       .join('\n'),
@@ -144,33 +152,31 @@ export function buildVacationsIcs(options: {
   view: IcalView
   includeDeparture: boolean
   calendarName?: string
+  /** Sprache der Termintexte (#414), beim Feed die des Teams */
+  locale?: Locale
 }): string {
-  const {
-    vacations,
-    staysByVacationId,
-    view,
-    includeDeparture,
-    calendarName = 'Camping Packliste Urlaube',
-  } = options
+  const { vacations, staysByVacationId, view, includeDeparture } = options
+  const t = icalT(options.locale)
+  const calendarName = options.calendarName ?? t('standardKalender')
 
   const events: VEvent[] = []
 
   for (const v of vacations) {
     if (view === 'summary') {
-      events.push(summaryEvent(v))
+      events.push(summaryEvent(t, v))
     } else {
       const stays = staysByVacationId.get(v.id) ?? []
       if (stays.length === 0) {
-        events.push(summaryEvent(v))
+        events.push(summaryEvent(t, v))
       } else {
         for (const stay of stays) {
-          events.push(stayEvent(v, stay))
+          events.push(stayEvent(t, v, stay))
         }
       }
     }
 
     if (includeDeparture) {
-      const dep = departureEvent(v)
+      const dep = departureEvent(t, v)
       if (dep) events.push(dep)
     }
   }
@@ -188,44 +194,27 @@ export function buildVacationsIcs(options: {
   return [...header, ...body, 'END:VCALENDAR'].join('\r\n') + '\r\n'
 }
 
+/** Die vier Feeds; Bezeichnungen über `icalFeedTexte` in der Sprache des Empfängers (#414) */
 export const ICAL_FEED_META: {
   feedKey: IcalFeedKey
   view: IcalView
   includeDeparture: boolean
-  label: string
-  description: string
-  calendarName: string
 }[] = [
-  {
-    feedKey: 'summary',
-    view: 'summary',
-    includeDeparture: false,
-    label: 'Zusammengefasst',
-    description: 'Ein Event pro Urlaub (Startdatum–Ende)',
-    calendarName: 'Camping Packliste – Urlaube',
-  },
-  {
-    feedKey: 'summary_dep',
-    view: 'summary',
-    includeDeparture: true,
-    label: 'Zusammengefasst + Abfahrt',
-    description: 'Urlaubstitel plus separates Abfahrts-Event bei abweichendem Abfahrtsdatum',
-    calendarName: 'Camping Packliste – Urlaube inkl. Abfahrt',
-  },
-  {
-    feedKey: 'stays',
-    view: 'stays',
-    includeDeparture: false,
-    label: 'Campingplätze einzeln',
-    description: 'Ein Event pro Campingplatz-Aufenthalt',
-    calendarName: 'Camping Packliste – Aufenthalte',
-  },
-  {
-    feedKey: 'stays_dep',
-    view: 'stays',
-    includeDeparture: true,
-    label: 'Campingplätze + Abfahrt',
-    description: 'Einzelne Aufenthalte plus separates Abfahrts-Event',
-    calendarName: 'Camping Packliste – Aufenthalte inkl. Abfahrt',
-  },
+  { feedKey: 'summary', view: 'summary', includeDeparture: false },
+  { feedKey: 'summary_dep', view: 'summary', includeDeparture: true },
+  { feedKey: 'stays', view: 'stays', includeDeparture: false },
+  { feedKey: 'stays_dep', view: 'stays', includeDeparture: true },
 ]
+
+/** Bezeichnung, Beschreibung und Kalendername eines Feeds */
+export function icalFeedTexte(
+  feedKey: IcalFeedKey,
+  locale?: Locale
+): { label: string; description: string; calendarName: string } {
+  const t = icalT(locale)
+  return {
+    label: t(`feeds.${feedKey}.label`),
+    description: t(`feeds.${feedKey}.description`),
+    calendarName: t(`feeds.${feedKey}.calendarName`),
+  }
+}

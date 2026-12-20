@@ -71,6 +71,7 @@ export const POST = withAuth(
       mitreisenderFilter,
       snoozes,
       userId: userContext.userId,
+      locale: userContext.sprache,
       userPosition: parseGeoPoint(o.lat, o.lng),
     })
 

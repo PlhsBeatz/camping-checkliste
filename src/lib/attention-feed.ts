@@ -1,3 +1,6 @@
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { nachrichten } from '@/lib/i18n/messages'
 import {
   differenceCalendarDays,
   normalizeCalendarDate,
@@ -186,6 +189,8 @@ const MODUL_JE_ART: Partial<Record<AttentionKind, Modul>> = {
 export type AttentionFeedInput = {
   /** Abschaltbare Module des Teams (#255); ohne Angabe alle an */
   modulAn?: (modul: Modul) => boolean
+  /** Sprache der Texte (#414): Nutzer → Team; ohne Angabe der Standard */
+  locale?: Locale
   now?: Date
   vacations: Vacation[]
   packingItems: PackingItem[]
@@ -247,15 +252,27 @@ function packingHref(vacationId: string, opts?: { profil?: 'uebersicht' }): stri
   return `/packliste?${params.toString()}`
 }
 
-function formatCalendarDateDe(ymd: string): string {
+function formatCalendarDate(ymd: string, locale?: Locale): string {
   const [y, m, d] = ymd.split('-').map(Number)
   if (!y || !m || !d) return ymd
-  return formatDate(new Date(y, m - 1, d), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  return formatDate(
+    new Date(y, m - 1, d),
+    {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    },
+    locale
+  )
 }
+
+/** Feed-Texte in der Sprache des Empfängers (#414) */
+function feedT(locale?: Locale) {
+  const l = locale ?? DEFAULT_LOCALE
+  return createTranslator({ locale: l, messages: nachrichten(l), namespace: 'heute.feed' })
+}
+
+type FeedT = ReturnType<typeof feedT>
 
 function restzahlungOpenAmount(stay: RestzahlungAttentionStay): number | null {
   if (stay.preis_gesamt == null || !Number.isFinite(stay.preis_gesamt)) return null
@@ -264,15 +281,12 @@ function restzahlungOpenAmount(stay: RestzahlungAttentionStay): number | null {
   return rest > 0 ? rest : stay.preis_gesamt
 }
 
-function formatDaysUntil(dueYmd: string, todayYmd: string): string {
+function formatDaysUntil(t: FeedT, dueYmd: string, todayYmd: string): string {
   const days = differenceCalendarDays(dueYmd, todayYmd)
-  if (days < 0) {
-    const n = Math.abs(days)
-    return n === 1 ? 'seit 1 Tag überfällig' : `seit ${n} Tagen überfällig`
-  }
-  if (days === 0) return 'heute fällig'
-  if (days === 1) return 'morgen fällig'
-  return `in ${days} Tagen fällig`
+  if (days < 0) return t('ueberfaelligSeit', { tage: Math.abs(days) })
+  if (days === 0) return t('heuteFaellig')
+  if (days === 1) return t('morgenFaellig')
+  return t('faelligIn', { tage: days })
 }
 
 function checklistProgress(list: AttentionCheckliste): { done: number; total: number } {
@@ -458,6 +472,7 @@ function findFollowingVacation(
 }
 
 function contextCopy(
+  t: FeedT,
   frame: HubFrame,
   relevant: Vacation | null,
   following: Vacation | null,
@@ -466,33 +481,33 @@ function contextCopy(
   if (relevant) {
     const name = relevant.titel
     if (frame === 'departure_day') {
-      return { headline: `Heute geht’s los · ${name}`, subline: 'Packliste und Abfahrt zuerst.' }
+      return { headline: t('abfahrtHeute', { name }), subline: t('abfahrtHeuteSub') }
     }
     if (frame === 'departure_approaching') {
       const dep = normalizeCalendarDate(getDepartureDate(relevant))
       const days = differenceCalendarDays(dep, todayYmd)
       return {
-        headline: days === 1 ? `Abreise morgen · ${name}` : `Abreise in ${days} Tagen · ${name}`,
-        subline: 'Offenes Packen und kritische Wartung haben Vorrang.',
+        headline: days === 1 ? t('abreiseMorgen', { name }) : t('abreiseIn', { tage: days, name }),
+        subline: t('abreiseBaldSub'),
       }
     }
     if (frame === 'on_trip') {
       const end = normalizeCalendarDate(relevant.enddatum)
       const left = differenceCalendarDays(end, todayYmd)
       return {
-        headline: `Reise läuft · ${name}`,
-        subline: left <= 0 ? 'Letzter Tag' : left === 1 ? 'noch 1 Tag' : `noch ${left + 1} Tage`,
+        headline: t('reiseLaeuft', { name }),
+        subline: left <= 0 ? t('letzterTag') : t('nochTage', { tage: left === 1 ? 1 : left + 1 }),
       }
     }
     if (frame === 'returned') {
-      return { headline: `Zurück von ${name}`, subline: 'Nachbereitung und offene Wartung.' }
+      return { headline: t('zurueckVon', { name }), subline: t('zurueckSub') }
     }
     if (frame === 'planning') {
       const dep = normalizeCalendarDate(getDepartureDate(relevant))
       const days = differenceCalendarDays(dep, todayYmd)
       return {
         headline: relevant.titel,
-        subline: days > 0 ? `Abreise in ${days} Tagen` : null,
+        subline: days > 0 ? t('abreiseInKurz', { tage: days }) : null,
       }
     }
   }
@@ -502,20 +517,21 @@ function contextCopy(
     if (next) {
       const start = normalizeCalendarDate(next.startdatum)
       return {
-        headline: 'Winterpause',
-        subline: `Nächster Urlaub: ${next.titel} (${start})`,
+        headline: t('winterpause'),
+        subline: t('naechsterUrlaub', { titel: next.titel, datum: start }),
       }
     }
-    return { headline: 'Winterpause', subline: 'Kein Urlaub in den nächsten Wochen.' }
+    return { headline: t('winterpause'), subline: t('winterpauseSub') }
   }
 
   return {
-    headline: 'Kein Urlaub in Sicht',
-    subline: 'Als Nächstes einen Urlaub anlegen oder offene Wartung erledigen.',
+    headline: t('keinUrlaub'),
+    subline: t('keinUrlaubSub'),
   }
 }
 
 function buildQuickLinks(
+  t: FeedT,
   frame: HubFrame,
   opts: { includeWartung: boolean; includeOptimierung: boolean; modulAn: (modul: Modul) => boolean }
 ): {
@@ -524,14 +540,14 @@ function buildQuickLinks(
 }[] {
   const links: { label: string; href: string }[] = []
   if (opts.includeWartung) {
-    links.push({ label: 'Wartung', href: '/tools/wartung' })
+    links.push({ label: t('linkWartung'), href: '/tools/wartung' })
   }
-  if (opts.modulAn('checklisten')) links.push({ label: 'Checklisten', href: '/tools/checklisten' })
+  if (opts.modulAn('checklisten')) links.push({ label: t('linkChecklisten'), href: '/tools/checklisten' })
   if (frame === 'on_trip' && opts.modulAn('rastplaetze')) {
-    links.unshift({ label: 'Rastplätze', href: '/rastplaetze' })
+    links.unshift({ label: t('linkRastplaetze'), href: '/rastplaetze' })
   }
   if ((frame === 'winterpause' || frame === 'planning_gap') && opts.includeOptimierung) {
-    links.push({ label: 'Optimierungen', href: '/tools/optimierungen' })
+    links.push({ label: t('linkOptimierungen'), href: '/tools/optimierungen' })
   }
   const seen = new Set<string>()
   return links.filter((l) => {
@@ -542,6 +558,7 @@ function buildQuickLinks(
 }
 
 function pickPrimaryAction(
+  t: FeedT,
   frame: HubFrame,
   items: AttentionItem[],
   packing: AttentionPackingCard | null,
@@ -557,9 +574,9 @@ function pickPrimaryAction(
     (frame === 'departure_day' || frame === 'departure_approaching')
   ) {
     return {
-      label: 'Packliste öffnen',
+      label: t('packlisteOeffnen'),
       href: packing.href,
-      reason: `${packing.openCount} Einträge noch offen`,
+      reason: t('eintraegeOffen', { anzahl: packing.openCount }),
     }
   }
   const checklist = items.find((i) => i.kind === 'checkliste')
@@ -568,11 +585,9 @@ function pickPrimaryAction(
   }
   if (packing) {
     return {
-      label: packing.complete ? 'Packliste ansehen' : 'Packliste öffnen',
+      label: packing.complete ? t('packlisteAnsehen') : t('packlisteOeffnen'),
       href: packing.href,
-      reason: packing.complete
-        ? 'Alles gepackt'
-        : `${packing.percent} % gepackt`,
+      reason: packing.complete ? t('allesGepackt') : t('prozentGepackt', { prozent: packing.percent }),
     }
   }
   const first = items[0]
@@ -581,23 +596,24 @@ function pickPrimaryAction(
   }
   if (relevant) {
     return {
-      label: 'Urlaub öffnen',
+      label: t('urlaubOeffnen'),
       href: `/urlaube/${encodeURIComponent(relevant.id)}`,
       reason: relevant.titel,
     }
   }
   return {
-    label: 'Urlaub anlegen',
+    label: t('urlaubAnlegen'),
     href: '/urlaube',
-    reason: 'Noch kein relevanter Urlaub',
+    reason: t('keinRelevanterUrlaub'),
   }
 }
 
-function formatOpenEntries(n: number): string {
-  return n === 1 ? '1 Eintrag noch offen' : `${n} Einträge noch offen`
+function formatOpenEntries(t: FeedT, n: number): string {
+  return t('eintraegeOffen', { anzahl: n })
 }
 
 function packingIncompleteAttention(
+  t: FeedT,
   relevant: Vacation,
   packingItems: PackingItem[],
   now: Date
@@ -623,9 +639,9 @@ function packingIncompleteAttention(
     if (regularOpen <= 0) return null
     return {
       ...base,
-      title: 'Packliste unvollständig',
-      reason: formatOpenEntries(regularOpen),
-      risk: 'Ohne Restpacken wird die Abreise stressig.',
+      title: t('packlisteUnvollstaendig'),
+      reason: formatOpenEntries(t, regularOpen),
+      risk: t('restpackenRisiko'),
       score: 800,
     }
   }
@@ -635,12 +651,9 @@ function packingIncompleteAttention(
   if (regularOpen <= 0) {
     return {
       ...base,
-      title: 'Noch am Abreisetag packen',
-      reason:
-        abreiseOpen === 1
-          ? '1 Eintrag für den Abreisetag offen'
-          : `${abreiseOpen} Einträge für den Abreisetag offen`,
-      risk: 'Diese Einträge sind erst heute in der Packliste vorgesehen.',
+      title: t('abreisetagPacken'),
+      reason: t('abreisetagOffen', { anzahl: abreiseOpen }),
+      risk: t('abreisetagRisiko'),
       score: 850,
     }
   }
@@ -648,32 +661,31 @@ function packingIncompleteAttention(
   if (abreiseOpen > 0) {
     return {
       ...base,
-      title: 'Packliste unvollständig',
-      reason: `${formatOpenEntries(regularOpen)} · ${
-        abreiseOpen === 1 ? '1 erst am Abreisetag' : `${abreiseOpen} erst am Abreisetag`
-      }`,
-      risk: 'Ohne Restpacken wird die Abreise stressig.',
+      title: t('packlisteUnvollstaendig'),
+      reason: `${formatOpenEntries(t, regularOpen)} · ${t('erstAmAbreisetag', { anzahl: abreiseOpen })}`,
+      risk: t('restpackenRisiko'),
       score: 850,
     }
   }
 
   return {
     ...base,
-    title: 'Packliste unvollständig',
-    reason: formatOpenEntries(regularOpen),
-    risk: 'Ohne Restpacken wird die Abreise stressig.',
+    title: t('packlisteUnvollstaendig'),
+    reason: formatOpenEntries(t, regularOpen),
+    risk: t('restpackenRisiko'),
     score: 850,
   }
 }
 
 export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
   const now = input.now ?? new Date()
+  const t = feedT(input.locale)
   const todayYmd = todayInAppTimezone(now)
   const relevant = findRelevantVacation(input.vacations, now)
   const tileVacation = findCurrentOrNextVacation(input.vacations, now)
   const following = findFollowingVacation(input.vacations, relevant, todayYmd)
   const frame = resolveFrame(input.vacations, relevant, now)
-  const { headline, subline } = contextCopy(frame, relevant, following, todayYmd)
+  const { headline, subline } = contextCopy(t, frame, relevant, following, todayYmd)
 
   const tilePackingItems =
     input.hubPackingItems ??
@@ -744,20 +756,20 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
   const raw: AttentionItem[] = []
 
   if (relevant) {
-    const packingTodo = packingIncompleteAttention(relevant, input.packingItems, now)
+    const packingTodo = packingIncompleteAttention(t, relevant, input.packingItems, now)
     if (packingTodo) raw.push(packingTodo)
   }
 
   if (relevant && input.packStatus) {
-    const overloaded = input.packStatus.transportOverview.filter((t) => t.reserve < 0)
+    const overloaded = input.packStatus.transportOverview.filter((tr) => tr.reserve < 0)
     if (overloaded.length > 0) {
-      const names = overloaded.map((t) => t.transportName).join(', ')
+      const names = overloaded.map((tr) => tr.transportName).join(', ')
       raw.push({
         key: `packing-weight:${relevant.id}`,
         kind: 'packing_weight',
-        title: 'Zuladung überschritten',
+        title: t('zuladungUeberschritten'),
         reason: names,
-        risk: 'Überladung ist unsicher und kann teuer werden.',
+        risk: t('zuladungRisiko'),
         href: `/pack-status?vacation=${encodeURIComponent(relevant.id)}`,
         score: 840,
         dueYmd: normalizeCalendarDate(getDepartureDate(relevant)),
@@ -775,11 +787,8 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
       raw.push({
         key: `packing-vorgemerkt:${relevant.id}`,
         kind: 'packing_vorgemerkt',
-        title: 'Packen bestätigen',
-        reason:
-          vorgemerkt === 1
-            ? '1 vorgemerkter Eintrag wartet'
-            : `${vorgemerkt} vorgemerkte Einträge warten`,
+        title: t('packenBestaetigen'),
+        reason: t('vorgemerktWarten', { anzahl: vorgemerkt }),
         risk: null,
         href: packingHref(relevant.id, { profil: 'uebersicht' }),
         score: 450,
@@ -809,11 +818,11 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
         key: `wartung:${f.id}`,
         kind,
         title: f.name,
-        reason: dueYmd ? formatDaysUntil(dueYmd, todayYmd) : 'Bald fällig',
+        reason: dueYmd ? formatDaysUntil(t, dueYmd, todayYmd) : t('baldFaellig'),
         risk: safety
-          ? 'Sicherheitsrelevante Wartung sollte nicht liegen bleiben.'
+          ? t('wartungSicherheitRisiko')
           : overdue
-            ? 'Überfällige Wartung kann teurer oder unsicherer werden.'
+            ? t('wartungUeberfaelligRisiko')
             : null,
         href: `/tools/wartung?bearbeiten=${encodeURIComponent(f.id)}`,
         score,
@@ -852,9 +861,9 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
         title: o.titel,
         reason: dueYmd
           ? forNextVacation
-            ? `${formatDaysUntil(dueYmd, todayYmd)} · nächster Urlaub`
-            : formatDaysUntil(dueYmd, todayYmd)
-          : 'Passt in die Winterpause',
+            ? t('naechsterUrlaubHinweis', { faellig: formatDaysUntil(t, dueYmd, todayYmd) })
+            : formatDaysUntil(t, dueYmd, todayYmd)
+          : t('passtInWinterpause'),
         risk: null,
         href: `/tools/optimierungen/${encodeURIComponent(o.id)}`,
         score: overdue ? 550 : winterBoost || beyondHorizon ? 300 : 500,
@@ -870,7 +879,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     const dueYmd = normalizeCalendarDate(stay.restzahlung_faellig_am)
     const daysUntil = differenceCalendarDays(dueYmd, todayYmd)
     if (daysUntil > RESTZAHLUNG_TODO_HORIZON_DAYS) continue
-    const name = stay.campingplatz_name?.trim() || 'Campingplatz'
+    const name = stay.campingplatz_name?.trim() || t('campingplatz')
     const openAmount = restzahlungOpenAmount(stay)
     const amountLabel =
       openAmount != null ? formatBookingMoney(openAmount, stay.waehrung) : null
@@ -878,14 +887,14 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     raw.push({
       key: `restzahlung:${stay.id}`,
       kind: 'restzahlung',
-      title: `Restzahlung · ${name}`,
+      title: t('restzahlungTitel', { name }),
       reason: amountLabel
-        ? `${formatCalendarDateDe(dueYmd)} · ${amountLabel} · ${formatDaysUntil(dueYmd, todayYmd)}`
-        : `${formatCalendarDateDe(dueYmd)} · ${formatDaysUntil(dueYmd, todayYmd)}`,
+        ? `${formatCalendarDate(dueYmd, input.locale)} · ${amountLabel} · ${formatDaysUntil(t, dueYmd, todayYmd)}`
+        : `${formatCalendarDate(dueYmd, input.locale)} · ${formatDaysUntil(t, dueYmd, todayYmd)}`,
       risk: overdue
-        ? 'Restzahlung überfällig – bitte zeitnah überweisen.'
+        ? t('restzahlungUeberfaelligRisiko')
         : daysUntil <= 7
-          ? 'Bald fällig – rechtzeitig überweisen.'
+          ? t('restzahlungBaldRisiko')
           : null,
       href: `/urlaube/${encodeURIComponent(stay.urlaub_id)}`,
       score: overdue ? 640 : daysUntil <= 7 ? 600 : 560,
@@ -926,12 +935,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
       key: `checkliste:${list.id}`,
       kind: 'checkliste',
       title: list.titel,
-      reason:
-        total === 0
-          ? 'Noch keine Einträge'
-          : rest === 1
-            ? '1 Punkt offen'
-            : `${rest} Punkte offen`,
+      reason: total === 0 ? t('checklisteLeer') : t('punkteOffen', { anzahl: rest }),
       risk: null,
       href: `/tools/checklisten?id=${encodeURIComponent(list.id)}`,
       score,
@@ -960,13 +964,13 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     ) {
       continue
     }
-    const name = stay.campingplatz.name?.trim() || 'Campingplatz'
+    const name = stay.campingplatz.name?.trim() || t('campingplatz')
     raw.push({
       key: `sonne:${stay.id}`,
       kind: 'sonnen_ausrichtung',
-      title: 'Sonnenausrichtung',
-      reason: `Erster Tag · ${name}`,
-      risk: 'Heute den Stellplatz nach Sonne und Schatten ausrichten.',
+      title: t('sonnenausrichtung'),
+      reason: t('ersterTag', { name }),
+      risk: t('sonnenRisiko'),
       href: '/tools/sonnen-ausrichtung',
       score: 470,
       dueYmd: todayYmd,
@@ -1015,7 +1019,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
       key: `vorschlag:${s.id}`,
       kind: 'vorschlag',
       title: s.titel,
-      reason: s.begruendung || 'Vorschlag aus euren Daten',
+      reason: s.begruendung || t('vorschlagBegruendung'),
       risk: null,
       href: s.href,
       score: 40,
@@ -1071,6 +1075,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
   visible.sort(sortAttention)
   snoozedItems.sort(sortAttention)
   const primaryAction = pickPrimaryAction(
+    t,
     frame,
     visible.slice(0, MAX_ATTENTION_ITEMS),
     relevantPacking,
@@ -1104,7 +1109,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     snoozedItems,
     badgeCount: visible.length,
     snoozedCount,
-    quickLinks: buildQuickLinks(frame, {
+    quickLinks: buildQuickLinks(t, frame, {
       modulAn,
       includeWartung: input.includeWartungItems,
       includeOptimierung: input.includeOptimierungItems,

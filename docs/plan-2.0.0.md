@@ -375,7 +375,10 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
 20. Betriebsbereich `/betrieb` inkl. Cloudflare Access und Protokoll
 21. **#255** Module je Mandant + Kontingente ✓
 22. **#256** Onboarding: Katalog mit Detailgrad, ohne Stöbern (§12.1) ✓
-23. Restliche Texte nach `messages/de.json`, ESLint-Regel auf `error`; Server-Texte über Übersetzungen
+23. Restliche Texte nach `messages/de.json`, ESLint-Regel auf `error`; Server-Texte über Übersetzungen –
+    **#414 Teil 1:** Sprache Nutzer → Team → Cookie → `Accept-Language` (`userContext.sprache` ohne Zusatzabfrage), Push,
+    Heute-Feed, iCal, Offline-Hinweise, KI-Antwortsprache. Seiten lesen die Sprache erst mit der zweiten Sprache (2.1).
+    Teil 2: API-Fehler ohne Code auf `ApiError` mit fachlichem Code, Client übersetzt über den Code.
 24. Isolations-E2E-Suite (zwei Mandanten; Gast zurückgestellt) – **#416 Teil 1:** `e2e/isolation.spec.ts` ruft jede
     API-Route mit `[id]` (aus `src/app/api` gelesen) aus Team A mit IDs aus Team B auf → 404 (Betrieb 403), Schnappschuss
     aller B-Zeilen bleibt unverändert; neue Routen ohne Zuordnung lassen den Test scheitern. Dazu gesperrtes Team und

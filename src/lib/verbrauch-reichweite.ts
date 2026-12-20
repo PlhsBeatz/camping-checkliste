@@ -1,3 +1,6 @@
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { nachrichten } from '@/lib/i18n/messages'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import {
   differenceCalendarDays,
@@ -282,8 +285,12 @@ export function evaluateReichweite(opts: {
   verfuegbar: number
   days: number
   stats: VerbrauchRateStats
+  /** Sprache der Texte (#414) */
+  locale?: Locale
 }): ReichweiteBewertung | null {
   const { medium, verfuegbar, days, stats } = opts
+  const sprache = opts.locale ?? DEFAULT_LOCALE
+  const t = createTranslator({ locale: sprache, messages: nachrichten(sprache), namespace: 'verbrauch.reichweiteBewertung' })
   const ampel = evaluateReichweiteAmpel({ verfuegbar, days, stats })
   const { avgProTag, minProTag, maxProTag } = stats
   if (!ampel || avgProTag == null || minProTag == null || maxProTag == null) return null
@@ -311,8 +318,8 @@ export function evaluateReichweite(opts: {
       einheit,
       mediumName: medium.name,
       mediumSchluessel: medium.schluessel,
-      title: `${medium.name} reicht`,
-      reason: `Vorrat ${vFmt}`,
+      title: t('okTitel', { medium: medium.name }),
+      reason: t('okGrund', { vorrat: vFmt }),
       risk: null,
     }
   }
@@ -331,9 +338,9 @@ export function evaluateReichweite(opts: {
       einheit,
       mediumName: medium.name,
       mediumSchluessel: medium.schluessel,
-      title: `${medium.name}: knapp bei hohem Verbrauch`,
-      reason: `Typisch ~${avgFmt}, bis ${maxFmt} bei hohem Verbrauch · Vorrat ${vFmt}`,
-      risk: 'Unter ungünstigen Bedingungen könnte die Menge nicht reichen.',
+      title: t('engTitel', { medium: medium.name }),
+      reason: t('engGrund', { typisch: avgFmt, max: maxFmt, vorrat: vFmt }),
+      risk: t('engRisiko'),
     }
   }
 
@@ -350,9 +357,9 @@ export function evaluateReichweite(opts: {
     einheit,
     mediumName: medium.name,
     mediumSchluessel: medium.schluessel,
-    title: `${medium.name}: Vorrat erhöhen`,
-    reason: `Typisch ~${avgFmt} nötig, bis ${maxFmt} · Vorrat ${vFmt}`,
-    risk: 'Der aktuelle Stand reicht voraussichtlich nicht für die Reisedauer.',
+    title: t('kritischTitel', { medium: medium.name }),
+    reason: t('kritischGrund', { typisch: avgFmt, max: maxFmt, vorrat: vFmt }),
+    risk: t('kritischRisiko'),
   }
 }
 

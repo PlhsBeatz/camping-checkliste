@@ -12,7 +12,7 @@ import {
   markFaelligkeitPushSent,
 } from '@/lib/db/wartung'
 import { buildWartungDuePush } from '@/lib/push-notifications'
-import { sendPushToUser } from '@/lib/web-push'
+import { sendePushJeSprache } from '@/lib/push-je-sprache'
 import { buildWartungWebhookPayload } from '@/lib/wartung-webhook-payload'
 import { buildWartungCloudEvent, deliverEventToAllWebhooks } from '@/lib/webhooks'
 
@@ -45,21 +45,20 @@ export async function processWartungFaelligkeitPush(
 
     const recipients = await listUsersWithWartungPush(db, mandantId)
     if (recipients.length > 0) {
-      const pushPayload = buildWartungDuePush({
-        items: reminderItems.map((i) => ({
-          id: i.id,
-          name: i.name,
-          ampel_status: i.ampel_status ?? 'bald_faellig',
-          naechste_faelligkeit: i.naechste_faelligkeit,
-        })),
-        today,
-      })
-
-      for (const userId of recipients) {
-        const result = await sendPushToUser(db, userId, pushPayload)
-        reminderPushes += result.sent
-        if (result.sent > 0) reminderNotified = 1
-      }
+      const result = await sendePushJeSprache(db, mandantId, recipients, (locale) =>
+        buildWartungDuePush({
+          items: reminderItems.map((i) => ({
+            id: i.id,
+            name: i.name,
+            ampel_status: i.ampel_status ?? 'bald_faellig',
+            naechste_faelligkeit: i.naechste_faelligkeit,
+          })),
+          today,
+          locale,
+        })
+      )
+      reminderPushes += result.sent
+      if (result.sent > 0) reminderNotified = 1
     }
 
     await markFaelligkeitPushSent(

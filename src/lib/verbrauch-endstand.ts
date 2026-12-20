@@ -1,3 +1,7 @@
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { formatList } from '@/lib/i18n/format'
+import { nachrichten } from '@/lib/i18n/messages'
 import {
   addCalendarDays,
   differenceCalendarDays,
@@ -81,10 +85,12 @@ export function hasArrivedHomeForEndstand(opts: {
   return distKm <= VERBRAUCH_ENDSTAND_HOME_ARRIVAL_KM
 }
 
-export function formatEndstandMediaList(names: string[]): string {
+/** Medien aufzählen („Strom, Gas und Wasser“) in der Sprache des Empfängers (#414) */
+export function formatEndstandMediaList(names: string[], locale?: Locale): string {
   const unique = [...new Set(names.map((n) => n.trim()).filter(Boolean))]
-  if (unique.length === 0) return 'Verbrauch'
-  if (unique.length === 1) return unique[0]!
-  if (unique.length === 2) return `${unique[0]} und ${unique[1]}`
-  return `${unique.slice(0, -1).join(', ')} und ${unique[unique.length - 1]}`
+  if (unique.length === 0) {
+    const l = locale ?? DEFAULT_LOCALE
+    return createTranslator({ locale: l, messages: nachrichten(l), namespace: 'push.nachricht' })('endstandVerbrauch')
+  }
+  return formatList(unique, 'conjunction', locale)
 }

@@ -21,7 +21,6 @@ describe('Feedback-Status-Push', () => {
       title: 'Kartenansicht hängt',
       type: 'bug',
       status: 'erledigt',
-      statusLabel: 'Erledigt',
     })
     expect(payload.title).toBe('Fehler behoben')
     expect(payload.body).toContain('#42')

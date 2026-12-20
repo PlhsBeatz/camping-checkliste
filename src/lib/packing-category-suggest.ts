@@ -1,6 +1,10 @@
 /**
  * Kategorie-Vorschlag: Regeln bei ähnlichem Namen, Auto-KI bei wirklich neuen Namen.
  */
+import { createTranslator } from 'next-intl'
+import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
+import { mitAntwortsprache } from '@/lib/ai/antwortsprache'
+import { nachrichten } from '@/lib/i18n/messages'
 import type { D1Database } from '@cloudflare/workers-types'
 import { chatJson } from '@/lib/ai/openrouter-client'
 import { getAiCallCache, hashCacheKey, setAiCallCache } from '@/lib/ai/ai-call-cache'
@@ -75,10 +79,16 @@ export async function loadCategorySuggestCorpus(db: D1Database, mandantId: strin
   }
 }
 
+function vorschlagT(locale: Locale) {
+  return createTranslator({ locale, messages: nachrichten(locale), namespace: 'ausruestung.kategorieVorschlag' })
+}
+
 function ruleSuggest(
   name: string,
-  corpus: Awaited<ReturnType<typeof loadCategorySuggestCorpus>>
+  corpus: Awaited<ReturnType<typeof loadCategorySuggestCorpus>>,
+  locale: Locale = DEFAULT_LOCALE
 ): CategorySuggestMatch | null {
+  const t = vorschlagT(locale)
   const needle = normalizeName(name)
   if (needle.length < 2) return null
 
@@ -88,7 +98,7 @@ function ruleSuggest(
     if (n === needle) {
       return {
         kategorie_id: row.kategorie_id,
-        begruendung: `Entspricht vorhandener Ausrüstung „${row.was}“.`,
+        begruendung: t('wieVorhanden', { was: row.was }),
         quelle: 'regel',
         duplicate: { id: row.id, was: row.was, kategorie_id: row.kategorie_id },
       }
@@ -101,7 +111,7 @@ function ruleSuggest(
   if (bestEq && bestEq.score >= 0.7) {
     return {
       kategorie_id: bestEq.row.kategorie_id,
-      begruendung: `Ähnlich zu „${bestEq.row.was}“.`,
+      begruendung: t('aehnlich', { was: bestEq.row.was }),
       quelle: 'regel',
       duplicate: bestEq.score >= 0.85
         ? { id: bestEq.row.id, was: bestEq.row.was, kategorie_id: bestEq.row.kategorie_id }
@@ -118,7 +128,7 @@ function ruleSuggest(
   if (bestTemp) {
     return {
       kategorie_id: bestTemp.kategorie_id,
-      begruendung: `So wurde „${bestTemp.was}“ zuvor in der Packliste einsortiert.`,
+      begruendung: t('wiePackliste', { was: bestTemp.was }),
       quelle: 'regel',
       duplicate: null,
     }
@@ -128,7 +138,7 @@ function ruleSuggest(
 }
 
 const CATEGORY_SYSTEM = `Du ordnest einen Camping-/Wohnwagen-Gegenstand einer vorhandenen Kategorie zu.
-Antworte nur mit JSON: {"kategorie_id":"<id oder null>","begruendung":"<kurzer Satz auf Deutsch>"}.
+Antworte nur mit JSON: {"kategorie_id":"<id oder null>","begruendung":"<kurzer Satz>"}.
 Wähle ausschließlich eine id aus der Liste. Keine neuen Kategorien erfinden. Wenn unsicher: kategorie_id null.`
 
 async function aiSuggest(
@@ -136,17 +146,20 @@ async function aiSuggest(
   mandantId: string,
   name: string,
   categories: Array<{ id: string; titel: string; hauptkategorie_titel: string }>,
-  db: D1Database
+  db: D1Database,
+  locale: Locale = DEFAULT_LOCALE
 ): Promise<CategorySuggestMatch | null> {
+  const t = vorschlagT(locale)
   const catKey = categories.map((c) => c.id).join(',')
-  const cacheKey = hashCacheKey(['cat', name.trim().toLowerCase(), catKey])
+  // Sprache im Schlüssel: die Begründung ist Freitext in der Antwortsprache
+  const cacheKey = hashCacheKey(['cat', locale, name.trim().toLowerCase(), catKey])
   const cached = await getAiCallCache(db, cacheKey)
   if (cached && typeof cached.kategorie_id === 'string' && cached.kategorie_id) {
     const ok = categories.some((c) => c.id === cached.kategorie_id)
     if (ok) {
       return {
         kategorie_id: String(cached.kategorie_id),
-        begruendung: String(cached.begruendung ?? 'Vorschlag aus früherer Analyse.'),
+        begruendung: String(cached.begruendung ?? t('frueher')),
         quelle: 'ki',
         duplicate: null,
       }
@@ -160,7 +173,7 @@ async function aiSuggest(
     modul: 'kategorievorschlag',
     mandantId,
     apiKey,
-    system: CATEGORY_SYSTEM,
+    system: mitAntwortsprache(CATEGORY_SYSTEM, locale),
     user: `Gegenstand: ${name}\n\nKategorien:\n${list}`,
     temperature: 0.1,
     trigger: 'auto',
@@ -170,7 +183,7 @@ async function aiSuggest(
   const idRaw = result.json.kategorie_id
   const id = idRaw == null || idRaw === '' ? null : String(idRaw)
   if (!id || !categories.some((c) => c.id === id)) return null
-  const begruendung = String(result.json.begruendung ?? 'Passend zu eurer Kategoriesystematik.')
+  const begruendung = String(result.json.begruendung ?? t('passend'))
   await setAiCallCache(db, cacheKey, { kategorie_id: id, begruendung })
   return { kategorie_id: id, begruendung, quelle: 'ki', duplicate: null }
 }
@@ -179,13 +192,14 @@ export async function suggestCategoryForName(
   db: D1Database,
   mandantId: string,
   name: string,
-  opts: { apiKey?: string | null; allowAi: boolean }
+  opts: { apiKey?: string | null; allowAi: boolean; locale?: Locale }
 ): Promise<CategorySuggestMatch | null> {
+  const locale = opts.locale ?? DEFAULT_LOCALE
   const trimmed = name.trim()
   if (trimmed.length < 2) return null
   const corpus = await loadCategorySuggestCorpus(db, mandantId)
-  const ruled = ruleSuggest(trimmed, corpus)
+  const ruled = ruleSuggest(trimmed, corpus, locale)
   if (ruled) return ruled
   if (!opts.allowAi || !opts.apiKey) return null
-  return aiSuggest(opts.apiKey, mandantId, trimmed, corpus.categories, db)
+  return aiSuggest(opts.apiKey, mandantId, trimmed, corpus.categories, db, locale)
 }

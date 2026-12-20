@@ -2,6 +2,7 @@
  * KI-Veto für XOR-Kandidaten: nur prüfen, ob die Regel-Treffer echte Alternativen sind.
  * Erfindet keine neuen Paare.
  */
+import { mitAntwortsprache } from '@/lib/ai/antwortsprache'
 import type { D1Database } from '@cloudflare/workers-types'
 import { chatJson } from '@/lib/ai/openrouter-client'
 import { getAiCallCache, hashCacheKey, setAiCallCache } from '@/lib/ai/ai-call-cache'
@@ -18,7 +19,7 @@ const SYSTEM = `Du prüfst Camping-/Wohnwagen-Ausrüstung auf echte Entweder-ode
 Eine Alternative bedeutet: gleiche Funktion, man nimmt üblicherweise ENTWEDER die eine ODER die andere Seite mit – nicht beides, und nicht zwei zufällig selten gemeinsam gepackte Dinge.
 Komplemente (zusammen sinnvoll, z. B. Lichtquellen, Getränke, Kleidung verschiedener Art) sind KEINE Alternativen.
 Antworte nur mit JSON:
-{"entscheide":[{"index":0,"alternativ":true,"grund":"kurzer Satz auf Deutsch"}]}
+{"entscheide":[{"index":0,"alternativ":true,"grund":"kurzer Satz"}]}
 Für jeden übergebenen Kandidaten genau einen Eintrag. Im Zweifel alternativ=false.`
 
 type XorCand = XorCandidateForAi
@@ -61,7 +62,7 @@ export async function confirmXorCandidatesWithAi<T extends XorCand>(
       modul: 'xor_bestaetigung',
       mandantId,
       apiKey,
-      system: SYSTEM,
+      system: mitAntwortsprache(SYSTEM),
       user: `Kandidaten:\n${list}`,
       temperature: 0,
       trigger: 'auto',

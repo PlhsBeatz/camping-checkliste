@@ -1,8 +1,8 @@
 /**
  * Sprachen der App (#350) – client- und servertauglich.
  *
- * Die URL trägt keine Sprache (Pfade bleiben). Reihenfolge der Auflösung:
- * Sprache des Nutzers → Cookie `NEXT_LOCALE` → `Accept-Language` → Standard.
+ * Die URL trägt keine Sprache (Pfade bleiben). Reihenfolge der Auflösung (#414):
+ * Sprache des Nutzers → Sprache des Teams → Cookie `NEXT_LOCALE` → `Accept-Language` → Standard.
  * Solange nur Deutsch existiert, wird nichts davon gelesen (siehe `request.ts`).
  */
 
@@ -52,14 +52,16 @@ function matchLocale(tag: string | null | undefined): Locale | null {
   return isLocale(base) ? base : null
 }
 
-/** Sprache für eine Anfrage: Nutzer → Cookie → Accept-Language → Standard */
+/** Sprache für eine Anfrage bzw. einen Empfänger: Nutzer → Team → Cookie → Accept-Language → Standard */
 export function resolveLocale(input: {
   userLocale?: string | null
+  tenantLocale?: string | null
   cookieLocale?: string | null
   acceptLanguage?: string | null
 }): Locale {
   return (
     matchLocale(input.userLocale) ??
+    matchLocale(input.tenantLocale) ??
     matchLocale(input.cookieLocale) ??
     parseAcceptLanguage(input.acceptLanguage).map(matchLocale).find((l) => l !== null) ??
     DEFAULT_LOCALE

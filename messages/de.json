@@ -146,6 +146,68 @@
       "adac": "ADAC",
       "googleAria": "Route nach {ziel} in Google Maps öffnen",
       "adacAria": "Route nach {ziel} in der ADAC-Routenplanung öffnen"
+    },
+    "feed": {
+      "ueberfaelligSeit": "{tage, plural, one {seit # Tag überfällig} other {seit # Tagen überfällig}}",
+      "heuteFaellig": "heute fällig",
+      "morgenFaellig": "morgen fällig",
+      "faelligIn": "in {tage} Tagen fällig",
+      "abfahrtHeute": "Heute geht’s los · {name}",
+      "abfahrtHeuteSub": "Packliste und Abfahrt zuerst.",
+      "abreiseMorgen": "Abreise morgen · {name}",
+      "abreiseIn": "Abreise in {tage} Tagen · {name}",
+      "abreiseBaldSub": "Offenes Packen und kritische Wartung haben Vorrang.",
+      "reiseLaeuft": "Reise läuft · {name}",
+      "letzterTag": "Letzter Tag",
+      "nochTage": "{tage, plural, one {noch # Tag} other {noch # Tage}}",
+      "zurueckVon": "Zurück von {name}",
+      "zurueckSub": "Nachbereitung und offene Wartung.",
+      "abreiseInKurz": "Abreise in {tage} Tagen",
+      "winterpause": "Winterpause",
+      "naechsterUrlaub": "Nächster Urlaub: {titel} ({datum})",
+      "winterpauseSub": "Kein Urlaub in den nächsten Wochen.",
+      "keinUrlaub": "Kein Urlaub in Sicht",
+      "keinUrlaubSub": "Als Nächstes einen Urlaub anlegen oder offene Wartung erledigen.",
+      "linkWartung": "Wartung",
+      "linkChecklisten": "Checklisten",
+      "linkRastplaetze": "Rastplätze",
+      "linkOptimierungen": "Optimierungen",
+      "packlisteOeffnen": "Packliste öffnen",
+      "packlisteAnsehen": "Packliste ansehen",
+      "allesGepackt": "Alles gepackt",
+      "prozentGepackt": "{prozent} % gepackt",
+      "urlaubOeffnen": "Urlaub öffnen",
+      "urlaubAnlegen": "Urlaub anlegen",
+      "keinRelevanterUrlaub": "Noch kein relevanter Urlaub",
+      "eintraegeOffen": "{anzahl, plural, one {# Eintrag noch offen} other {# Einträge noch offen}}",
+      "packlisteUnvollstaendig": "Packliste unvollständig",
+      "restpackenRisiko": "Ohne Restpacken wird die Abreise stressig.",
+      "abreisetagPacken": "Noch am Abreisetag packen",
+      "abreisetagOffen": "{anzahl, plural, one {# Eintrag für den Abreisetag offen} other {# Einträge für den Abreisetag offen}}",
+      "abreisetagRisiko": "Diese Einträge sind erst heute in der Packliste vorgesehen.",
+      "erstAmAbreisetag": "{anzahl} erst am Abreisetag",
+      "zuladungUeberschritten": "Zuladung überschritten",
+      "zuladungRisiko": "Überladung ist unsicher und kann teuer werden.",
+      "packenBestaetigen": "Packen bestätigen",
+      "vorgemerktWarten": "{anzahl, plural, one {# vorgemerkter Eintrag wartet} other {# vorgemerkte Einträge warten}}",
+      "baldFaellig": "Bald fällig",
+      "wartungSicherheitRisiko": "Sicherheitsrelevante Wartung sollte nicht liegen bleiben.",
+      "wartungUeberfaelligRisiko": "Überfällige Wartung kann teurer oder unsicherer werden.",
+      "naechsterUrlaubHinweis": "{faellig} · nächster Urlaub",
+      "passtInWinterpause": "Passt in die Winterpause",
+      "campingplatz": "Campingplatz",
+      "restzahlungTitel": "Restzahlung · {name}",
+      "restzahlungUeberfaelligRisiko": "Restzahlung überfällig – bitte zeitnah überweisen.",
+      "restzahlungBaldRisiko": "Bald fällig – rechtzeitig überweisen.",
+      "checklisteLeer": "Noch keine Einträge",
+      "punkteOffen": "{anzahl, plural, one {# Punkt offen} other {# Punkte offen}}",
+      "sonnenausrichtung": "Sonnenausrichtung",
+      "ersterTag": "Erster Tag · {name}",
+      "sonnenRisiko": "Heute den Stellplatz nach Sonne und Schatten ausrichten.",
+      "vorschlagBegruendung": "Vorschlag aus euren Daten",
+      "endstaendeTitel": "Endstände erfassen",
+      "endstaendeLetzterTag": "Am letzten Tag die Endstände für die Verbrauchsstatistik eintragen.",
+      "endstaendeNachRueckkehr": "Nach der Rückkehr die Endstände für die Verbrauchsstatistik eintragen."
     }
   },
   "campingplaetze": {
@@ -776,6 +838,16 @@
         "title": "Auffüllung löschen?",
         "description": "Der Verbrauch wird neu berechnet."
       }
+    },
+    "reichweiteBewertung": {
+      "okTitel": "{medium} reicht",
+      "okGrund": "Vorrat {vorrat}",
+      "engTitel": "{medium}: knapp bei hohem Verbrauch",
+      "engGrund": "Typisch ~{typisch}, bis {max} bei hohem Verbrauch · Vorrat {vorrat}",
+      "engRisiko": "Unter ungünstigen Bedingungen könnte die Menge nicht reichen.",
+      "kritischTitel": "{medium}: Vorrat erhöhen",
+      "kritischGrund": "Typisch ~{typisch} nötig, bis {max} · Vorrat {vorrat}",
+      "kritischRisiko": "Der aktuelle Stand reicht voraussichtlich nicht für die Reisedauer."
     }
   },
   "verbrauchMedien": {
@@ -1726,6 +1798,16 @@
       "rechteKontaktOhne": "Für Auskunft oder die Löschung deines Kontos wende dich an die Person, die dich eingeladen hat; sie gibt die Anfrage an den Betreiber weiter.",
       "zurueck": "Zurück",
       "link": "Datenschutz"
+    },
+    "offlineHinweis": {
+      "cacheTitel": "Offline-Modus",
+      "cacheText": "Daten werden aus dem lokalen Cache angezeigt.",
+      "gespeichertTitel": "Offline gespeichert",
+      "gespeichertText": "Die Änderung wird automatisch synchronisiert, sobald die Verbindung wieder steht.",
+      "synchronisiertTitel": "Synchronisiert",
+      "synchronisiertText": "{anzahl, plural, one {# Änderung erfolgreich gesendet.} other {# Änderungen erfolgreich gesendet.}}",
+      "fehlerTitel": "Offline – Daten unvollständig",
+      "fehlerText": "Es ist offline kein zwischengespeicherter Wert verfügbar. Bitte erneut versuchen, sobald Internet vorhanden ist."
     }
   },
   "standort": {
@@ -1822,6 +1904,61 @@
       "types": "Arten von Benachrichtigungen",
       "deviceActive": "Push auf diesem Gerät aktiv",
       "saved": "Einstellungen gespeichert."
+    },
+    "nachricht": {
+      "rastplatzTitel": "Rastplatz-Empfehlung voraus",
+      "rastplatzText": "In ca. {entfernung}: {name}",
+      "optimierungTitel": "{anzahl, plural, one {Optimierung in {wochen} Wochen fällig} other {# Optimierungen in {wochen} Wochen fällig}}",
+      "optimierungEinzeln": "In {wochen} Wochen: {titel} (fällig am {datum})",
+      "faelligAmListe": "Fällig am {datum}: {titel}",
+      "listeMitWeiteren": "{titel} und {weitere} weitere",
+      "wartungUeberfaelligEinzeln": "Wartung überfällig",
+      "wartungUeberfaellig": "{anzahl, plural, one {# Wartung überfällig} other {# Wartungen überfällig}}",
+      "wartungFaellig": "{anzahl, plural, one {Wartung fällig} other {# Wartungen fällig}}",
+      "wartungEintrag": "Eintrag",
+      "faelligKurz": "{titel} (fällig {datum})",
+      "restzahlungTitel": "Restzahlung in 30 Tagen fällig",
+      "restzahlungText": "{name} · fällig am {datum}",
+      "endstandTitel": "Endstände erfassen",
+      "endstandText": "{medien} von {urlaub} noch ohne Endstand",
+      "endstandVerbrauch": "Verbrauch",
+      "feedbackTitel": {
+        "erledigt": {
+          "bug": "Fehler behoben",
+          "enhancement": "Verbesserung umgesetzt",
+          "sonst": "Meldung erledigt"
+        },
+        "in_test": {
+          "bug": "Fehlerbehebung im Test",
+          "enhancement": "Verbesserung im Test",
+          "sonst": "Meldung im Test"
+        },
+        "in_progress": {
+          "bug": "Fehler wird behoben",
+          "enhancement": "Verbesserung in Arbeit",
+          "sonst": "Meldung in Arbeit"
+        },
+        "todo": {
+          "bug": "Fehler eingeplant",
+          "enhancement": "Verbesserung eingeplant",
+          "sonst": "Meldung eingeplant"
+        },
+        "standard": "Status deiner Meldung"
+      },
+      "feedbackSubjekt": {
+        "bug": "Deine Fehlermeldung",
+        "enhancement": "Dein Vorschlag",
+        "sonst": "Deine Meldung"
+      },
+      "feedbackErledigt": "{subjekt} „{titel}“ ist erledigt (#{nummer}).",
+      "feedbackStatus": "{subjekt} „{titel}“: {status} (#{nummer}).",
+      "feedbackStatusName": {
+        "eingegangen": "Eingegangen",
+        "todo": "Todo",
+        "in_progress": "In Arbeit",
+        "in_test": "In Test",
+        "erledigt": "Erledigt"
+      }
     }
   },
   "kategorien": {
@@ -1967,7 +2104,39 @@
     "revokeTitle": "Token widerrufen?",
     "deleteTitle": "Webhook löschen?",
     "deleteConfirm": "„{name}\" wirklich {kind, select, token {widerrufen} other {löschen}}? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "revoking": "Wird widerrufen…"
+    "revoking": "Wird widerrufen…",
+    "ical": {
+      "feeds": {
+        "summary": {
+          "label": "Zusammengefasst",
+          "description": "Ein Event pro Urlaub (Startdatum–Ende)",
+          "calendarName": "Camping Packliste – Urlaube"
+        },
+        "summary_dep": {
+          "label": "Zusammengefasst + Abfahrt",
+          "description": "Urlaubstitel plus separates Abfahrts-Event bei abweichendem Abfahrtsdatum",
+          "calendarName": "Camping Packliste – Urlaube inkl. Abfahrt"
+        },
+        "stays": {
+          "label": "Campingplätze einzeln",
+          "description": "Ein Event pro Campingplatz-Aufenthalt",
+          "calendarName": "Camping Packliste – Aufenthalte"
+        },
+        "stays_dep": {
+          "label": "Campingplätze + Abfahrt",
+          "description": "Einzelne Aufenthalte plus separates Abfahrts-Event",
+          "calendarName": "Camping Packliste – Aufenthalte inkl. Abfahrt"
+        }
+      },
+      "standardKalender": "Camping Packliste Urlaube",
+      "ziel": "Ziel: {wert}",
+      "start": "Start: {datum}",
+      "abfahrt": "Abfahrt: {datum}",
+      "ende": "Ende: {datum}",
+      "abfahrtTitel": "Abfahrt: {titel}",
+      "urlaub": "Urlaub: {titel}",
+      "campingplatz": "Campingplatz: {name}"
+    }
   },
   "datensicherung": {
     "presets": {
@@ -2159,7 +2328,14 @@
     "copyWeightWithValue": "Die Details ähneln dem bisherigen Eintrag. Soll das alte Gewicht ({weight} kg) übernommen werden?",
     "copyWeight": "Die Details ähneln dem bisherigen Eintrag. Soll das alte Gewicht übernommen werden?",
     "dontCopy": "Nicht übernehmen",
-    "copying": "Übernimmt…"
+    "copying": "Übernimmt…",
+    "kategorieVorschlag": {
+      "wieVorhanden": "Entspricht vorhandener Ausrüstung „{was}“.",
+      "aehnlich": "Ähnlich zu „{was}“.",
+      "wiePackliste": "So wurde „{was}“ zuvor in der Packliste einsortiert.",
+      "frueher": "Vorschlag aus früherer Analyse.",
+      "passend": "Passend zu eurer Kategoriesystematik."
+    }
   },
   "equipment": {
     "status": {

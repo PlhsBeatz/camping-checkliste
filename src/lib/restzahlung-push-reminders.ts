@@ -4,7 +4,7 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { differenceCalendarDays } from '@/lib/app-timezone'
 import { buildRestzahlungDuePush } from '@/lib/push-notifications'
-import { sendPushToUser } from '@/lib/web-push'
+import { sendePushJeSprache } from '@/lib/push-je-sprache'
 import { USER_ROLES } from '@/lib/user-roles'
 import { canSeeAllVacations } from '@/lib/faehigkeiten'
 
@@ -83,19 +83,17 @@ export async function processRestzahlungPush(
   let notified = 0
 
   for (const row of dueToday) {
-    const payload = buildRestzahlungDuePush({
-      stayId: row.id,
-      urlaubId: row.urlaub_id,
-      campingplatzName: row.campingplatz_name,
-      faelligAm: row.restzahlung_faellig_am,
-    })
-
-    let anySent = false
-    for (const userId of recipients) {
-      const result = await sendPushToUser(db, userId, payload)
-      pushes += result.sent
-      if (result.sent > 0) anySent = true
-    }
+    const result = await sendePushJeSprache(db, mandantId, recipients, (locale) =>
+      buildRestzahlungDuePush({
+        stayId: row.id,
+        urlaubId: row.urlaub_id,
+        campingplatzName: row.campingplatz_name,
+        faelligAm: row.restzahlung_faellig_am,
+        locale,
+      })
+    )
+    pushes += result.sent
+    const anySent = result.sent > 0
 
     await db
       .prepare(
