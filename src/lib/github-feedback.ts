@@ -161,6 +161,12 @@ async function mapWithConcurrency<T>(
   )
 }
 
+/** CHANGELOG.md im Repo (#358) – Übersicht aller Versionen aus docs/releases, Link unter den Releases */
+export function changelogUrl(repo?: string): string {
+  const { owner, repo: name } = getRepo(repo)
+  return `https://github.com/${owner}/${name}/blob/main/CHANGELOG.md`
+}
+
 function getRepo(repo?: string): { owner: string; repo: string } {
   const raw = (repo ?? process.env.GITHUB_REPO ?? DEFAULT_GITHUB_REPO).trim()
   const [owner, name] = raw.split('/')

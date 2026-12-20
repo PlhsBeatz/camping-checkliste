@@ -9,6 +9,7 @@
 //
 // In GitHub Actions (Workflow „Release vorbereiten“) läuft dasselbe Skript mit `--ci`.
 
+import { schreibeChangelog } from '../changelog.mjs'
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import {
   BUMP_LABEL,
@@ -120,6 +121,7 @@ const file = notesPath(next)
 if (!existsSync(file)) {
   writeFileSync(file, buildNotesDraft({ version: next, previous: current, prs, milestone }))
 }
+schreibeChangelog()
 
 setOutput('version', next)
 setOutput('branch', releaseBranch)

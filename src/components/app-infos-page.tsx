@@ -36,6 +36,8 @@ type ReleasesPagePayload = {
   page: number
   perPage: number
   hasMore: boolean
+  /** Übersicht aller Versionen (CHANGELOG.md, #358) */
+  changelogUrl?: string
 }
 
 type ReleaseView = 'detail' | 'list'
@@ -162,6 +164,7 @@ export function AppInfosPage() {
   const [releasesLoadingMore, setReleasesLoadingMore] = useState(false)
   const [releasesError, setReleasesError] = useState<string | null>(null)
   const [releases, setReleases] = useState<AppReleaseInfo[]>([])
+  const [changelogLink, setChangelogLink] = useState<string | null>(null)
   const [currentRelease, setCurrentRelease] = useState<AppReleaseInfo | null>(null)
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [page, setPage] = useState(0)
@@ -194,6 +197,7 @@ export function AppInfosPage() {
     try {
       const data = await fetchReleasesPage(1)
       setReleases(data.releases)
+      setChangelogLink(data.changelogUrl ?? null)
       setCurrentRelease(data.current)
       setPage(data.page)
       setHasMore(data.hasMore)
@@ -526,6 +530,18 @@ export function AppInfosPage() {
               )}
               {!hasMore && releases.length > 0 && (
                 <p className="text-xs text-muted-foreground text-center">{t('allLoaded')}</p>
+              )}
+              {changelogLink && (
+                <p className="text-xs text-center">
+                  <a
+                    href={changelogLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                  >
+                    {t('changelog')}
+                  </a>
+                </p>
               )}
             </div>
           )}
