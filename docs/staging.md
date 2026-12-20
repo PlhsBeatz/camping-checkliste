@@ -53,30 +53,17 @@ Staging-Domain `camping-packliste-app-staging.<konto>.workers.dev` als erlaubten
 
 ### 3. Schema übernehmen
 
-Die Migrationskette in `migrations/` baut keine frische DB auf (siehe [`migrations/README.md`](../migrations/README.md)). Deshalb das Schema aus Produktion übernehmen – inklusive des Stands der
-angewendeten Migrationen, damit danach nur neue Migrationen laufen:
+Die Migrationskette in `migrations/` baut keine frische DB auf (siehe [`migrations/README.md`](../migrations/README.md)). Deshalb das Basisschema 2.0.0 einspielen, danach laufen nur neuere Migrationen (das Skript bricht ab, wenn die Datenbank nicht leer ist):
 
 ```powershell
-pnpm exec wrangler d1 export camping-db --remote --no-data --output staging-schema.sql
-```
-
-```powershell
-pnpm exec wrangler d1 export camping-db --remote --table d1_migrations --no-schema --output staging-migrations.sql
-```
-
-```powershell
-pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file staging-schema.sql
-```
-
-```powershell
-pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file staging-migrations.sql
+node scripts/db-neu-aufsetzen.mjs camping-db-staging --env staging --remote
 ```
 
 ```powershell
 pnpm exec wrangler d1 migrations list camping-db-staging --remote --env staging
 ```
 
-Der letzte Befehl sollte „No migrations to apply“ melden.
+Der letzte Befehl sollte „No migrations to apply“ melden. Die bestehende Staging-DB wurde 2026 noch aus dem Schema der Produktion aufgebaut; das Basisschema ist daraus erzeugt (#356).
 
 **Achtung:** Vor dem Schema-Import kein `wrangler d1 migrations list/apply` gegen die leere DB
 ausführen – das legt eine leere `d1_migrations` an, und der Import scheitert mit

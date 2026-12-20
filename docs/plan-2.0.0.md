@@ -180,7 +180,8 @@ betrieb_protokoll (id, user_id, aktion, mandant_id, details_json, zeitpunkt)    
    **Altspalten (entschieden 16.12.2026, Weg B):** `users.role`, `users.mitreisender_id` und `mitreisende.user_id`
    bleiben in der Datenbank, der Code liest und schreibt sie nicht mehr (Wächter `altspalten-waechter.test.ts`).
    Entfernen bräuchte einen Neuaufbau von `users` und `mitreisende` (UNIQUE/CHECK/FK, viele CASCADE-Kinder) –
-   das Risiko aus Punkt 4. Gestrichen werden sie mit dem Basisschema (#356). Nur Backups aus 1.x (ohne
+   das Risiko aus Punkt 4. Das Basisschema (#356) behält sie, weil es der Produktion gleichen muss; gestrichen
+   werden sie erst mit einem eigenen Neuaufbau (nach 2.0.0, nicht geplant). Nur Backups aus 1.x (ohne
    `mandant_mitglieder`) werten sie noch aus. Folge für einen Rücksprung auf 1.8.x: Rollen und Verknüpfungen
    stehen dort auf dem Stand vor diesem Deploy, neue Konten haben `standard` – nur mit Rollen-Korrektur von Hand.
 4. **Default bleibt (entschieden 12.12.2026 in #403):** Kein Neuaufbau aller 59 Tabellen nur für den Default – in
@@ -384,7 +385,10 @@ Auf GitHub angelegt am 02.12.2026: #248, #250, #346 (withAuth), #347 (Fehlercode
     aller B-Zeilen bleibt unverändert; neue Routen ohne Zuordnung lassen den Test scheitern. Dazu gesperrtes Team und
     Mitglied im eigenen Haushalt (nur Urlaube mit Teilnahme). Offen: Einträge anderer Haushalte, Integrations-Tokens/iCal,
     Buchungsmail-Empfang, Durable Object
-25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250)
+25. Konsolidiertes Basisschema (Rest #248), Doku (Rest #250) – **#356:** `migrations/baseline/2.0.0.sql` aus Staging
+    (Schema der Produktion + Migrationen bis `0098`, Spaltenreihenfolge der Produktion), neue Datenbanken über
+    `scripts/db-neu-aufsetzen.mjs`, E2E und Unit-Tests starten dort. Die alten Migrationsdateien bleiben, bis die
+    Produktion sie mit dem Release angewendet hat; danach nach `docs/archive/migrations/` (Folge-PR nach 2.0.0).
 26. Generalprobe der Datenmigration auf Staging, Sicherheitsreview, Release
 
 **Kritischer Pfad:** 3 → 5/6 → 11–13 → 17–19 → 24 → 26. i18n (7, 23) und Doku laufen parallel.
