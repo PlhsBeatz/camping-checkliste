@@ -175,24 +175,42 @@ export async function revokeIntegrationToken(
  * Token über alle Teams anhand des Hashs suchen – der Token selbst bestimmt das Team
  * (`mandant_id` der Zeile), dessen Daten er lesen darf (#403).
  */
+/** Token mit Status und wirksamen Modulen seines Teams (für die Prüfung in `requireIntegrationAuth`) */
+export type IntegrationTokenMitTeam = IntegrationTokenRow & {
+  mandant_status: string
+  mandant_module: string[]
+}
+
 export async function findIntegrationTokenByBearer(
   db: D1Database,
   bearerToken: string
-): Promise<IntegrationTokenRow | null> {
+): Promise<IntegrationTokenMitTeam | null> {
   const hash = await sha256Hex(bearerToken)
+  // Teamstatus und Module in derselben Abfrage (Free Tier: eine D1-Abfrage für die Prüfung)
   const row = await db
     .prepare(
-      `SELECT id, name, token_hash, token_prefix, purpose, created_at, last_used_at, revoked_at, mandant_id
-       FROM integration_tokens WHERE token_hash = ? AND revoked_at IS NULL LIMIT 1`
+      `SELECT t.id, t.name, t.token_hash, t.token_prefix, t.purpose, t.created_at, t.last_used_at, t.revoked_at,
+              t.mandant_id, m.status AS mandant_status,
+              (SELECT group_concat(mo.modul) FROM mandant_module mo
+                WHERE mo.mandant_id = t.mandant_id AND mo.aktiv = 1 AND mo.gesperrt = 0) AS mandant_module
+       FROM integration_tokens t
+       JOIN mandanten m ON m.id = t.mandant_id
+       WHERE t.token_hash = ? AND t.revoked_at IS NULL LIMIT 1`
     )
     .bind(hash)
-    .first<IntegrationTokenRow & { purpose?: string | null }>()
+    .first<
+      Omit<IntegrationTokenMitTeam, 'mandant_module'> & { purpose?: string | null; mandant_module: string | null }
+    >()
   if (!row) return null
   await db
     .prepare(`UPDATE integration_tokens SET last_used_at = datetime('now') WHERE id = ? AND mandant_id = ?`)
     .bind(row.id, row.mandant_id)
     .run()
-  return { ...row, purpose: normalizeTokenPurpose(row.purpose) }
+  return {
+    ...row,
+    purpose: normalizeTokenPurpose(row.purpose),
+    mandant_module: row.mandant_module ? row.mandant_module.split(',') : [],
+  }
 }
 
 type CalendarTokenState = {

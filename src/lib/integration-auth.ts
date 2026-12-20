@@ -7,6 +7,7 @@ import {
 } from '@/lib/integration-db'
 import { requireAuth, requireManageIntegrations } from '@/lib/api-auth'
 import { apiErrorResponse } from '@/lib/api-error-response'
+import type { Modul } from '@/lib/module'
 
 function extractBearerToken(request: NextRequest): string | null {
   const auth = request.headers.get('authorization')
@@ -29,6 +30,8 @@ export async function requireIntegrationAuth(
     allowQueryToken?: boolean
     /** Default `api` – Kalender-Token darf REST nicht nutzen und umgekehrt. */
     purpose?: IntegrationTokenPurpose
+    /** Endpunkt gehört zu einem Modul: ist es im Team aus oder gesperrt → 403 `module_disabled` */
+    modul?: Modul
   }
 ): Promise<
   { tokenId: string; tokenName: string; purpose: IntegrationTokenPurpose; mandantId: string } | NextResponse
@@ -52,6 +55,13 @@ export async function requireIntegrationAuth(
     return apiErrorResponse(401, 'unauthorized', requiredPurpose === 'calendar'
             ? 'Nur der Kalender-Token ist für diesen Endpunkt gültig'
             : 'Kalender-Token ist für die REST-API nicht gültig')
+  }
+  // Gesperrtes oder zur Löschung vorgemerktes Team: auch über Token keine Daten (wie withAuth)
+  if (row.mandant_status !== 'aktiv') {
+    return apiErrorResponse(403, 'tenant_locked')
+  }
+  if (options?.modul && !row.mandant_module.includes(options.modul)) {
+    return apiErrorResponse(403, 'module_disabled')
   }
   return { tokenId: row.id, tokenName: row.name, purpose: row.purpose, mandantId: row.mandant_id }
 }

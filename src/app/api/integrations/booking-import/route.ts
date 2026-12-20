@@ -23,7 +23,8 @@ const importSchema = z.object({
 /** Webhook für weitergeleitete Buchungs-E-Mails (Integration-Token oder Apps Script). */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireIntegrationAuth(request)
+    // Modul aus: nichts speichern (keine Speicher-/KI-Kosten), wie beim E-Mail-Empfang
+    const auth = await requireIntegrationAuth(request, { modul: 'buchungsimport' })
     if (auth instanceof NextResponse) return auth
 
     const env = process.env as unknown as CloudflareEnv

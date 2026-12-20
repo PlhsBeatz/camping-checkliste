@@ -6,7 +6,7 @@ import { serverError } from '@/lib/api-handler'
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireIntegrationAuth(request)
+    const auth = await requireIntegrationAuth(request, { modul: 'wartung' })
     if (auth instanceof NextResponse) return auth
 
     const env = process.env as unknown as CloudflareEnv
