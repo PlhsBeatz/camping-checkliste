@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -86,7 +87,7 @@ async function loadCampingplatzDetail(id: string): Promise<CampingplatzDetail> {
       fotos: CampingplatzFoto[]
     }>
     if (!data.success || !data.data) {
-      return (await fromCache()) ?? { campingplatz: null, fotos: [], error: data.error ?? 'Nicht gefunden' }
+      return (await fromCache()) ?? { campingplatz: null, fotos: [], error: apiFehlertext(data) ?? 'Nicht gefunden' }
     }
     try {
       await cacheCampingplatz(data.data.campingplatz)
@@ -189,7 +190,7 @@ export default function CampingplatzDetailPage() {
         suggestionId: string | null
       }>
       if (!data.success) {
-        toast.error(data.error ?? 'Prüfung fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? 'Prüfung fehlgeschlagen')
         return
       }
       const changes = data.data?.changes ?? []
@@ -346,12 +347,12 @@ export default function CampingplatzDetailPage() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(data.error ?? 'Campingplatz kann nicht gelöscht werden.')
+          alert(apiFehlertext(data) ?? 'Campingplatz kann nicht gelöscht werden.')
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert('Fehler beim Löschen: ' + (data.error ?? 'Unbekannt'))
+          alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
         } else {
           router.push('/campingplaetze')
         }
@@ -374,7 +375,7 @@ export default function CampingplatzDetailPage() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Archivieren: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Archivieren: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       } else {
         router.push('/campingplaetze')
       }

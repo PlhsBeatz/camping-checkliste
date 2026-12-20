@@ -10,7 +10,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { logger } from '@/lib/logger'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 type Row = {
   id: string
@@ -56,7 +56,7 @@ export const GET = withAuth<{ id: string }>(
   async ({ db, env, params, userContext }) => {
     const { id } = params
     if (!id?.trim()) {
-      return NextResponse.json({ success: false, error: 'ID fehlt.' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID fehlt.')
     }
 
     // Status live nachziehen (geschlossene Issues → erledigt + ggf. Push)
@@ -69,10 +69,7 @@ export const GET = withAuth<{ id: string }>(
     const row = await loadMineRow(db, id, userContext.userId)
 
     if (!row) {
-      return NextResponse.json(
-        { success: false, error: 'Meldung nicht gefunden.' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Meldung nicht gefunden.')
     }
 
     let status: FeedbackStatus = isFeedbackStatus(row.known_status)

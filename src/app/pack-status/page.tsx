@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
@@ -54,7 +55,7 @@ async function loadPackStatus(vacationId: string): Promise<PackStatusResult> {
       )
       return { packStatus: data.data, error: null }
     }
-    return { packStatus: null, error: data.error ?? 'Pack-Status konnte nicht geladen werden.' }
+    return { packStatus: null, error: apiFehlertext(data) ?? 'Pack-Status konnte nicht geladen werden.' }
   } catch (e) {
     console.error('Failed to fetch pack status:', e)
     if (!isOffline()) return { packStatus: null, error: 'Netzwerkfehler beim Laden.' }
@@ -538,7 +539,7 @@ function MissingWeightEntryRow({
         setWeightStr('')
         return
       }
-      setError(data.error ?? 'Speichern fehlgeschlagen.')
+      setError(apiFehlertext(data) ?? 'Speichern fehlgeschlagen.')
     } catch {
       if (isOffline()) {
         await enqueueSync('pack-status-entry-weight', 'patch', entry.id, payload, { vacationId })

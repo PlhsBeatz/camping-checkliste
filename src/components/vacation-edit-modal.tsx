@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -416,7 +417,7 @@ export function VacationEditModal({
             )
           }
         } else {
-          alert('Fehler beim Laden des Urlaubs: ' + (data.error ?? 'Unbekannt'))
+          alert('Fehler beim Laden des Urlaubs: ' + (apiFehlertext(data) ?? 'Unbekannt'))
         }
       } catch (error) {
         console.error('Failed to fetch vacation details:', error)
@@ -502,7 +503,7 @@ export function VacationEditModal({
           }
           if (!campingData.success) {
             alert(
-              'Fehler beim Speichern der Campingplätze: ' + (campingData.error ?? 'Unbekannt')
+              'Fehler beim Speichern der Campingplätze: ' + (apiFehlertext(campingData) ?? 'Unbekannt')
             )
             return
           }
@@ -551,7 +552,7 @@ export function VacationEditModal({
         })
         handleClose()
       } else {
-        alert('Fehler beim Speichern des Urlaubs: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Speichern des Urlaubs: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       }
     } catch (error) {
       console.error('Failed to save vacation:', error)

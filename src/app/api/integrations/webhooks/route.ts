@@ -12,7 +12,7 @@ import {
 } from '@/lib/integration-db'
 import { buildTripStatusPayload, findRelevantVacation } from '@/lib/trip-readiness'
 import { deliverTestWebhook } from '@/lib/webhooks'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageIntegrations } from '@/lib/api-auth'
 import { z } from 'zod'
 
@@ -54,7 +54,7 @@ export const POST = withAuth(
     const name = body.name?.trim()
     const url = body.url?.trim()
     if (!name || !url) {
-      return NextResponse.json({ error: 'name und url sind erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'name und url sind erforderlich')
     }
 
     const signing_secret = generateWebhookSecret()
@@ -65,7 +65,7 @@ export const POST = withAuth(
       enabled_events: parseEventTypes(body.enabled_events),
     })
     if (!created) {
-      return NextResponse.json({ error: 'Webhook konnte nicht erstellt werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Webhook konnte nicht erstellt werden')
     }
 
     return NextResponse.json(
@@ -88,7 +88,7 @@ export const POST = withAuth(
 export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.id) {
-      return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id ist erforderlich')
     }
 
     const ok = await updateIntegrationWebhook(db, tenant.id, body.id, {
@@ -98,7 +98,7 @@ export const PUT = withAuth(
       enabled_events: parseEventTypes(body.enabled_events),
     })
     if (!ok) {
-      return NextResponse.json({ error: 'Webhook nicht gefunden oder keine Änderung' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Webhook nicht gefunden oder keine Änderung')
     }
 
     return NextResponse.json({ success: true })
@@ -110,12 +110,12 @@ export const DELETE = withAuth(
   async ({ db, query, tenant }) => {
     const id = query.id ?? null
     if (!id) {
-      return NextResponse.json({ error: 'id ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id ist erforderlich')
     }
 
     const ok = await deleteIntegrationWebhook(db, tenant.id, id)
     if (!ok) {
-      return NextResponse.json({ error: 'Webhook nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Webhook nicht gefunden')
     }
 
     return NextResponse.json({ success: true })
@@ -126,13 +126,13 @@ export const DELETE = withAuth(
 export const PATCH = withAuth(
   async ({ db, body, tenant }) => {
     if (body.action !== 'test' || !body.id) {
-      return NextResponse.json({ error: 'action=test und id erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'action=test und id erforderlich')
     }
 
     const vacations = await getVacations(db, tenant.id)
     const vacation = findRelevantVacation(vacations)
     if (!vacation) {
-      return NextResponse.json({ error: 'Kein Urlaub für Test-Event' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Kein Urlaub für Test-Event')
     }
     const items = await getPackingItems(db, tenant.id, vacation.id)
     const payload = buildTripStatusPayload(vacation, items)

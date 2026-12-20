@@ -8,7 +8,7 @@ import {
   findRelevantVacation,
   getDepartureDate,
 } from '@/lib/trip-readiness'
-import { withAuth, zOptId, zText } from '@/lib/api-handler'
+import { withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageIntegrations } from '@/lib/api-auth'
 import { z } from 'zod'
 
@@ -27,10 +27,7 @@ export const GET = withAuth(
     const vacationId = query.vacationId ?? null
 
     if (!isPreviewEndpoint(endpoint)) {
-      return NextResponse.json(
-        { error: 'endpoint muss trip-status, open-items, vacations oder wartung-status sein' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'endpoint muss trip-status, open-items, vacations oder wartung-status sein')
     }
 
     if (endpoint === 'wartung-status') {
@@ -75,7 +72,7 @@ export const GET = withAuth(
       vacation = findRelevantVacation(all)
     }
     if (!vacation) {
-      return NextResponse.json({ error: 'Kein relevanter Urlaub gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Kein relevanter Urlaub gefunden')
     }
 
     const items = await getPackingItems(db, tenant.id, vacation.id)

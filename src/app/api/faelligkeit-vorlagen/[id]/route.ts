@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { updateFaelligkeitVorlage, deleteFaelligkeitVorlage } from '@/lib/db/wartung'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
-import { ApiError, legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zWarnungTage } from '@/lib/api-schemas'
 
@@ -23,7 +23,7 @@ const vorlageSchema = z.object({
 export const PUT = withAuth<{ id: string }, typeof vorlageSchema>(
   async ({ db, body, params, tenant }) => {
     if (body.name !== undefined && !body.name.trim()) {
-      return NextResponse.json({ error: 'name darf nicht leer sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'name darf nicht leer sein')
     }
 
     const updated = await updateFaelligkeitVorlage(db, tenant.id, params.id, {

@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ConfigPageLayout } from '@/components/config-page-layout'
@@ -173,7 +174,7 @@ export default function DatensicherungPage() {
         error?: string
       }
       if (!json.success || !json.data) {
-        setMessage(json.error ?? t('exportFailed'))
+        setMessage(apiFehlertext(json) ?? t('exportFailed'))
         return
       }
 
@@ -267,7 +268,7 @@ export default function DatensicherungPage() {
         error?: string
       }
       if (!res.ok) {
-        setMessage(json.error ?? tc('importFailed'))
+        setMessage(apiFehlertext(json) ?? tc('importFailed'))
         return
       }
       const d = json.data
@@ -606,7 +607,7 @@ function R2UmzugCard({ disabled }: { disabled: boolean }) {
         const res = await fetch('/api/admin/r2-umzug', { method: 'POST', cache: 'no-store' })
         const json = (await res.json()) as ApiResponse<R2UmzugDaten>
         if (!json.success || !json.data) {
-          fehler.push(json.error ?? t('errorStatus', { status: res.status }))
+          fehler.push(apiFehlertext(json) ?? t('errorStatus', { status: res.status }))
           break
         }
         const d = json.data

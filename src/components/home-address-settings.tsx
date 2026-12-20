@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -76,7 +77,7 @@ export function HomeAddressSettings() {
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !data.success) {
-        setHomeError(data.error ?? t('saveFailed'))
+        setHomeError(apiFehlertext(data) ?? t('saveFailed'))
         return
       }
       setHomeSuccess(true)

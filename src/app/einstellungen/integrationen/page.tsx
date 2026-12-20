@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -254,7 +255,7 @@ export default function IntegrationenPage() {
         setIcalFeeds(json.data.feeds)
         setMessage(ti('calendarRotated'))
       } else {
-        setMessage(json.error ?? ti('calendarRotateFailed'))
+        setMessage(apiFehlertext(json) ?? ti('calendarRotateFailed'))
       }
     } catch {
       setMessage(ti('calendarRotateFailed'))
@@ -290,7 +291,7 @@ export default function IntegrationenPage() {
         setCreatedToken(json.data.token)
         await loadData()
       } else {
-        setMessage(json.error ?? tc('createError'))
+        setMessage(apiFehlertext(json) ?? tc('createError'))
       }
     } catch {
       setMessage(ti('tokenCreateFailed'))
@@ -330,7 +331,7 @@ export default function IntegrationenPage() {
         setCreatedWebhookSecret(json.data.signing_secret)
         await loadData()
       } else {
-        setMessage(json.error ?? tc('createError'))
+        setMessage(apiFehlertext(json) ?? tc('createError'))
       }
     } catch {
       setMessage(ti('webhookCreateFailed'))
@@ -364,7 +365,7 @@ export default function IntegrationenPage() {
       if (json.success && json.data?.success) {
         setMessage(ti('testSuccess'))
       } else {
-        setMessage(json.data?.error ?? json.error ?? ti('testFailed'))
+        setMessage(json.data?.error ?? apiFehlertext(json) ?? ti('testFailed'))
       }
     } catch {
       setMessage(ti('testFailed'))

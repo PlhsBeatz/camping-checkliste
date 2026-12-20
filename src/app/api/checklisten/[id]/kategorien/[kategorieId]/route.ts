@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { updateChecklisteKategorie, deleteChecklisteKategorie } from '@/lib/db/checklisten'
-import { ApiError, withAuth, zReihenfolge, zText } from '@/lib/api-handler'
+import { ApiError, withAuth, zReihenfolge, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 type Params = { id: string; kategorieId: string }
@@ -15,10 +15,10 @@ export const PUT = withAuth<Params, typeof updateSchema>(
     const titel = body.titel ?? undefined
     const reihenfolge = body.reihenfolge
     if (titel === undefined && reihenfolge === undefined) {
-      return NextResponse.json({ error: 'titel und/oder reihenfolge erwartet' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel und/oder reihenfolge erwartet')
     }
     if (titel !== undefined && !titel) {
-      return NextResponse.json({ error: 'titel darf nicht leer sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel darf nicht leer sein')
     }
     const ok = await updateChecklisteKategorie(db, tenant.id, params.id, params.kategorieId, { titel, reihenfolge })
     if (!ok) throw new ApiError(404, 'not_found', 'Kategorie nicht gefunden')

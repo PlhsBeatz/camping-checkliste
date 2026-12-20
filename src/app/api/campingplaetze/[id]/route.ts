@@ -4,18 +4,18 @@ import {
   getCampingplatzFotos,
   getUrlaubCountForCampingplatz,
 } from '@/lib/db/campingplaetze'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 export const GET = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const { id } = params
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Fehlende ID' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende ID')
     }
 
     const campingplatz = await getCampingplatzById(db, tenant.id, id)
     if (!campingplatz) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const fotos = await getCampingplatzFotos(db, tenant.id, id)

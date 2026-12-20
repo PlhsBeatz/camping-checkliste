@@ -1,3 +1,4 @@
+import { anfrageFehlgeschlagenText, apiFehlertext } from '@/lib/api-fehlertext'
 import type { ApiResponse } from '@/lib/api-types'
 
 export async function postSmartSuggestionAction(
@@ -17,7 +18,7 @@ export async function postSmartSuggestionAction(
   })
   const json = (await res.json()) as ApiResponse<unknown>
   if (!res.ok || !json.success) {
-    return { ok: false, error: json.error ?? 'Aktion fehlgeschlagen' }
+    return { ok: false, error: apiFehlertext(json) ?? anfrageFehlgeschlagenText(res.status) }
   }
   return { ok: true }
 }

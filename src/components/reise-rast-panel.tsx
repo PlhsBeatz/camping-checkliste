@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -115,7 +116,7 @@ export function ReiseRastPanel({
       })
       const data = (await res.json()) as ApiResponse<Rastplatz>
       if (!data.success || !data.data) {
-        toast.error(data.error ?? 'Speichern fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? 'Speichern fehlgeschlagen')
         return
       }
       toast.success(bewertung === 'empfehlung' ? 'Empfehlung gespeichert' : 'No-Go gespeichert')

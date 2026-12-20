@@ -31,6 +31,8 @@ export const API_ERROR_CODES = [
   'quota_exceeded',
   /** Modul im aktiven Team aus, vom Betreiber gesperrt oder plattformweit nicht eingerichtet (#255) */
   'module_disabled',
+  /** Plattformweit nicht eingerichtet (Schlüssel/Bindung fehlt: R2, Google, OpenRouter …, #414) */
+  'not_configured',
   'internal',
   'upstream',
   'unavailable',
@@ -87,6 +89,7 @@ export const API_ERROR_DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   unprocessable: 'Inhalt konnte nicht verarbeitet werden',
   quota_exceeded: 'Kontingent erschöpft',
   module_disabled: 'Diese Funktion ist in deinem Team nicht eingeschaltet',
+  not_configured: 'Diese Funktion ist auf dem Server nicht eingerichtet',
   internal: 'Interner Serverfehler',
   upstream: 'Externer Dienst nicht erreichbar',
   unavailable: 'Dienst nicht verfügbar',

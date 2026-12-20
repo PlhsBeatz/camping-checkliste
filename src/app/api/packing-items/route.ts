@@ -16,7 +16,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { gepacktRequiresParentApproval } from '@/lib/permissions'
 import { z } from 'zod'
-import { withAuth, zId, zOptId, zText } from '@/lib/api-handler'
+import { withAuth, zId, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
 
@@ -70,7 +70,7 @@ export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
-      return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId is required')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
@@ -100,7 +100,7 @@ export const POST = withAuth(
 
     const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
-      return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Packliste not found')
     }
 
     let itemId: string | null
@@ -134,11 +134,11 @@ export const POST = withAuth(
         pauschalGruppenModus ?? 'einmal'
       )
     } else {
-      return NextResponse.json({ error: 'gegenstandId or (temporary, was, kategorieId) required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'gegenstandId or (temporary, was, kategorieId) required')
     }
 
     if (!itemId) {
-      return NextResponse.json({ error: 'Failed to add packing item' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Failed to add packing item')
     }
 
     const cfEnv = await cloudflareEnv()
@@ -177,21 +177,18 @@ export const PUT = withAuth(
     if (gegenstandId !== undefined) {
       const isTempReplace = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (isTempReplace) {
-        return NextResponse.json(
-          { error: 'Ersatz nur für Einträge aus der Ausrüstung möglich' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Ersatz nur für Einträge aus der Ausrüstung möglich')
       }
       const nextId = gegenstandId.trim()
       if (!nextId) {
-        return NextResponse.json({ error: 'gegenstandId ist erforderlich' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'gegenstandId ist erforderlich')
       }
       const eqRow = await db
         .prepare('SELECT id FROM ausruestungsgegenstaende WHERE id = ? AND mandant_id = ? LIMIT 1')
         .bind(nextId, tenant.id)
         .first()
       if (!eqRow) {
-        return NextResponse.json({ error: 'Ersatz wurde in der Ausrüstung nicht gefunden' }, { status: 404 })
+        return apiErrorResponse(404, 'not_found', 'Ersatz wurde in der Ausrüstung nicht gefunden')
       }
       const packRow = await db
         .prepare('SELECT packliste_id FROM packlisten_eintraege WHERE id = ? AND mandant_id = ? LIMIT 1')
@@ -205,10 +202,7 @@ export const PUT = withAuth(
           .bind(packRow.packliste_id, tenant.id, nextId, id)
           .first()
         if (duplicate) {
-          return NextResponse.json(
-            { error: 'Ersatz ist bereits auf der Packliste. Diesen Eintrag entfernen.' },
-            { status: 409 }
-          )
+          return apiErrorResponse(409, 'conflict', 'Ersatz ist bereits auf der Packliste. Diesen Eintrag entfernen.')
         }
       }
       updates.gegenstand_id = nextId
@@ -217,35 +211,29 @@ export const PUT = withAuth(
     if (kategorieId !== undefined) {
       const isTempKat = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTempKat) {
-        return NextResponse.json(
-          { error: 'Kategorie kann nur bei temporären Einträgen geändert werden' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Kategorie kann nur bei temporären Einträgen geändert werden')
       }
       const kid = kategorieId.trim()
       if (!kid) {
-        return NextResponse.json({ error: 'Kategorie ist erforderlich' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Kategorie ist erforderlich')
       }
       const katRow = await db
         .prepare('SELECT 1 as ok FROM kategorien WHERE id = ? AND mandant_id = ? LIMIT 1')
         .bind(kid, tenant.id)
         .first()
       if (!katRow) {
-        return NextResponse.json({ error: 'Ungültige Kategorie' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Ungültige Kategorie')
       }
       updates.kategorie_id = kid
     }
     if (was !== undefined) {
       const isTemp = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTemp) {
-        return NextResponse.json(
-          { error: 'Bezeichnung kann nur bei temporären Einträgen geändert werden' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Bezeichnung kann nur bei temporären Einträgen geändert werden')
       }
       const trimmed = was.trim()
       if (!trimmed) {
-        return NextResponse.json({ error: 'Bezeichnung darf nicht leer sein' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Bezeichnung darf nicht leer sein')
       }
       updates.was = trimmed
     }
@@ -254,10 +242,7 @@ export const PUT = withAuth(
         if (!gepackt) {
           const current = await getPackingItemPauschalVorgemerkt(db, tenant.id, id)
           if (current?.gepackt_vorgemerkt && current.gepackt_vorgemerkt_durch !== userContext.mitreisenderId) {
-            return NextResponse.json(
-              { error: 'Nur die eigene Vormerkung kann entfernt werden' },
-              { status: 403 }
-            )
+            return apiErrorResponse(403, 'forbidden', 'Nur die eigene Vormerkung kann entfernt werden')
           }
         }
         updates.gepackt_vorgemerkt = gepackt
@@ -274,10 +259,7 @@ export const PUT = withAuth(
     const success = await updatePackingItem(db, tenant.id, id, updates)
 
     if (!success && gegenstandId !== undefined) {
-      return NextResponse.json(
-        { error: 'Ersatz konnte nicht übernommen werden' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Ersatz konnte nicht übernommen werden')
     }
 
     if (success && vacationId) {
@@ -330,7 +312,7 @@ export const DELETE = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const id = query.id
     if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, id)
@@ -343,7 +325,7 @@ export const DELETE = withAuth(
     const success = await deletePackingItem(db, tenant.id, id)
 
     if (!success) {
-      return NextResponse.json({ error: 'Failed to delete packing item' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Failed to delete packing item')
     }
 
     if (vacationId) {

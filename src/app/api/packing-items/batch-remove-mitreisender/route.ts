@@ -5,7 +5,7 @@ import { getVacationIdsFromPackingItems } from '@/lib/db/packing'
 import { removeMitreisenderFromPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zId, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
 
@@ -26,16 +26,10 @@ export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const { vacationId, removals } = body
     if (!vacationId || !Array.isArray(removals) || removals.length === 0) {
-      return NextResponse.json(
-        { error: 'vacationId and removals required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId and removals required')
     }
     if (removals.length > MAX_BATCH_SIZE) {
-      return NextResponse.json(
-        { error: `Maximal ${MAX_BATCH_SIZE} Entfernungen pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH_SIZE} Entfernungen pro Anfrage`)
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)

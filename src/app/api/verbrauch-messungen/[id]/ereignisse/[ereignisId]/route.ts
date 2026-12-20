@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { updateVerbrauchEreignis, deleteVerbrauchEreignis } from '@/lib/db/verbrauch'
 import { requireWriteWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -18,7 +18,7 @@ export const PUT = withAuth<Params, typeof ereignisSchema>(
     // Zugehörigkeit vor dem Schreiben prüfen – fremde Messung ändert nichts
     const result = await updateVerbrauchEreignis(db, tenant.id, params.ereignisId, body, params.id)
     if (!result) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     return NextResponse.json({
       success: true,
@@ -37,7 +37,7 @@ export const DELETE = withAuth<Params>(
   async ({ db, params, tenant }) => {
     const result = await deleteVerbrauchEreignis(db, tenant.id, params.ereignisId, params.id)
     if (!result.ok) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     return NextResponse.json({ success: true, data: { messung: result.messung } })
   },

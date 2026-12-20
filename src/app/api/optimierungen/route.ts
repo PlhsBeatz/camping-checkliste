@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getOptimierungen, createOptimierung, reorderOptimierungen } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
-import { withAuth, zIdList, zOptId } from '@/lib/api-handler'
+import { withAuth, zIdList, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { optimierungFields, zOptimierungStatus } from '@/lib/optimierung-schemas'
 import { z } from 'zod'
 
@@ -21,7 +21,7 @@ export const GET = withAuth(
     if (query.status) {
       const parsed = zOptimierungStatus.safeParse(query.status)
       if (!parsed.success) {
-        return NextResponse.json({ error: 'Ungültiger status-Filter' }, { status: 400 })
+        return apiErrorResponse(400, 'validation', 'Ungültiger status-Filter')
       }
       statusFilter = parsed.data
     }
@@ -36,7 +36,7 @@ export const POST = withAuth(
   async ({ db, body, tenant }) => {
     const titel = body.titel ?? ''
     if (!titel) {
-      return NextResponse.json({ error: 'titel ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'titel ist erforderlich')
     }
 
     const id = await createOptimierung(db, tenant.id, {
@@ -50,10 +50,7 @@ export const POST = withAuth(
       links: body.links,
     })
     if (!id) {
-      return NextResponse.json(
-        { error: 'Optimierung konnte nicht angelegt werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Optimierung konnte nicht angelegt werden')
     }
     return NextResponse.json({ success: true, id }, { status: 201 })
   },
@@ -65,11 +62,11 @@ export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     const orderedIds = body.orderedIds
     if (!orderedIds || orderedIds.length === 0) {
-      return NextResponse.json({ error: 'orderedIds (string[]) erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'orderedIds (string[]) erforderlich')
     }
     const ok = await reorderOptimierungen(db, tenant.id, orderedIds)
     if (!ok) {
-      return NextResponse.json({ error: 'Sortierung fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Sortierung fehlgeschlagen')
     }
     return NextResponse.json({ success: true })
   },

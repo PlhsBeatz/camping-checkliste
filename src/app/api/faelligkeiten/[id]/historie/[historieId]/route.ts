@@ -6,7 +6,7 @@ import {
   deleteFaelligkeitHistorie,
 } from '@/lib/db/wartung'
 import { requireWriteWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth, zDate, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zDate, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitEreignisTyp } from '@/lib/api-schemas'
 
@@ -23,17 +23,17 @@ export const PUT = withAuth<Params, typeof historieUpdateSchema>(
     const { id, historieId } = params
     const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
-      return NextResponse.json({ error: 'Historieneintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Historieneintrag nicht gefunden')
     }
 
     const entry = await updateFaelligkeitHistorie(db, tenant.id, historieId, body)
     if (!entry) {
-      return NextResponse.json({ error: 'Historie konnte nicht aktualisiert werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Historie konnte nicht aktualisiert werden')
     }
     return NextResponse.json({ success: true, data: entry })
   },
@@ -50,17 +50,17 @@ export const DELETE = withAuth<Params>(
     const { id, historieId } = params
     const exists = await getFaelligkeit(db, tenant.id, id)
     if (!exists) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
-      return NextResponse.json({ error: 'Historieneintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Historieneintrag nicht gefunden')
     }
 
     const ok = await deleteFaelligkeitHistorie(db, tenant.id, historieId)
     if (!ok) {
-      return NextResponse.json({ error: 'Historie konnte nicht gelöscht werden' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Historie konnte nicht gelöscht werden')
     }
     return NextResponse.json({ success: true })
   },

@@ -3,7 +3,7 @@ import {
   buildTempPromotePrefill,
   fetchTempPromoteSamples,
 } from '@/lib/temp-promote-prefill'
-import { withAuth, zOptId, zText } from '@/lib/api-handler'
+import { withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const prefillQuery = z.object({ was: zText(300).optional(), kategorie_id: zOptId.optional() })
@@ -13,10 +13,7 @@ export const GET = withAuth(
     const was = query.was ?? ''
     const kategorieId = query.kategorie_id ?? ''
     if (!was || !kategorieId) {
-      return NextResponse.json(
-        { success: false, error: 'was und kategorie_id erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'was und kategorie_id erforderlich')
     }
 
     const samples = await fetchTempPromoteSamples(db, was, kategorieId)

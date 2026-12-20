@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
@@ -320,7 +321,7 @@ function HeuteHubContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !json.success) {
-        setError(json.error || t('addFailed'))
+        setError(apiFehlertext(json) || t('addFailed'))
         return
       }
       notifySmartSuggestionsChanged()
@@ -365,7 +366,7 @@ function HeuteHubContent() {
       })
       const json = (await res.json()) as ApiResponse<AttentionFeed> & { error?: string }
       if (!res.ok || !json.success || !json.data) {
-        setError(json.error || t('snoozeFailed'))
+        setError(apiFehlertext(json) || t('snoozeFailed'))
         return
       }
       setFeed(json.data)
@@ -840,7 +841,7 @@ async function loadAttentionFeed(position: GeoPoint | null): Promise<AttentionFe
       notifyAttentionChanged(json.data.badgeCount)
       return json.data
     }
-    throw new Error(json.error || 'Laden fehlgeschlagen')
+    throw new Error(apiFehlertext(json) || 'Laden fehlgeschlagen')
   } catch (e) {
     const cached = await mitFrist(getCachedAttentionFeed().catch(() => null), OFFLINE_FRIST_MS, null)
     if (cached) {

@@ -5,7 +5,7 @@ import {
   setVerbrauchMediumAusruestung,
 } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { legacyNull, withAuth } from '@/lib/api-handler'
+import { legacyNull, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const ausruestungSchema = z.object({ equipment_ids: z.unknown().nullish().transform(legacyNull) })
@@ -14,7 +14,7 @@ export const GET = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const medium = await getVerbrauchMedium(db, tenant.id, params.id)
     if (!medium) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     const links = await getVerbrauchMedienAusruestungLinks(db, tenant.id, params.id)
     return NextResponse.json({ success: true, data: links })
@@ -30,7 +30,7 @@ export const PUT = withAuth<{ id: string }, typeof ausruestungSchema>(
 
     const medium = await getVerbrauchMedium(db, tenant.id, params.id)
     if (!medium) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const links = await setVerbrauchMediumAusruestung(db, tenant.id, params.id, equipmentIds)

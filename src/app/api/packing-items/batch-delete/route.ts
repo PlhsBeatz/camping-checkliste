@@ -8,7 +8,7 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { requireEntfernenErlaubt } from '@/lib/packliste-entfernen'
 
@@ -25,13 +25,10 @@ export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const { vacationId, itemIds } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0) {
-      return NextResponse.json({ error: 'vacationId and itemIds required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId and itemIds required')
     }
     if (itemIds.length > MAX_BATCH_SIZE) {
-      return NextResponse.json(
-        { error: `Maximal ${MAX_BATCH_SIZE} Einträge pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH_SIZE} Einträge pro Anfrage`)
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)

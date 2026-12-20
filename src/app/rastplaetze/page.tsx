@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
@@ -96,7 +97,7 @@ function RastplaetzePageContent() {
       const res = await fetch(`/api/rastplaetze?id=${deleteTarget.id}`, { method: 'DELETE' })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Löschen: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       } else {
         setItems((prev) => prev.filter((r) => r.id !== deleteTarget.id))
       }

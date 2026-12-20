@@ -5,7 +5,7 @@ import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { setMitreisenderAnzahl } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -21,10 +21,7 @@ export const PUT = withAuth(
     const { packingItemId, mitreisenderId, anzahl, transportId } = body
 
     if (!packingItemId || !mitreisenderId || anzahl === undefined || anzahl < 0) {
-      return NextResponse.json(
-        { success: false, error: 'packingItemId, mitreisenderId and anzahl (>= 0) are required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'packingItemId, mitreisenderId and anzahl (>= 0) are required')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
@@ -35,10 +32,7 @@ export const PUT = withAuth(
     const success = await setMitreisenderAnzahl(db, tenant.id, packingItemId, mitreisenderId, anzahl, transportId)
 
     if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to set anzahl or mitreisender not found' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Failed to set anzahl or mitreisender not found')
     }
 
     if (vacationId) {

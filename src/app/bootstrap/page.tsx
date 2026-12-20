@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -46,7 +47,7 @@ export default function BootstrapPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? 'Setup fehlgeschlagen')
+      setError(apiFehlertext(json) ?? 'Setup fehlgeschlagen')
       return
     }
     router.push('/')

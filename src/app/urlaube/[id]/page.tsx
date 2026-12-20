@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -283,7 +284,7 @@ export default function UrlaubDetailPage() {
       const res = await fetch(`/api/vacations?id=${vacation.id}`, { method: 'DELETE' })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!data.success) {
-        alert('Fehler beim Löschen: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       } else {
         router.push('/urlaube')
       }

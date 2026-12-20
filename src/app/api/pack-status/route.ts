@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPackStatus } from '@/lib/db/pack-status'
-import { withAuth, zOptId } from '@/lib/api-handler'
+import { withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -10,14 +10,14 @@ export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
-      return NextResponse.json({ error: 'vacationId is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId is required')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
     const data = await getPackStatus(db, tenant.id, vacationId)
 
     if (!data) {
-      return NextResponse.json({ error: 'Pack-Status nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Pack-Status nicht gefunden')
     }
 
     return NextResponse.json({ success: true, data })

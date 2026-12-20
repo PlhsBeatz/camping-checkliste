@@ -1,29 +1,29 @@
 import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getTransportVehicleById } from '@/lib/db/transport'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 /** GET /api/transport-vehicles/[id]/grundriss-image */
 export const GET = withAuth<{ id: string }>(
   async ({ db, env, params, tenant }) => {
     const { id } = params
     if (!id) {
-      return NextResponse.json({ error: 'Fehlende ID' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende ID')
     }
 
     const vehicle = await getTransportVehicleById(db, tenant.id, id)
     if (!vehicle?.grundriss_bild_r2_key) {
-      return NextResponse.json({ error: 'Kein Grundriss-Bild' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Kein Grundriss-Bild')
     }
 
     const bucket = await getCampingPhotosR2(env)
     if (!bucket) {
-      return NextResponse.json({ error: 'R2 nicht verfügbar' }, { status: 503 })
+      return apiErrorResponse(503, 'not_configured', 'R2 nicht verfügbar')
     }
 
     const obj = await bucket.get(vehicle.grundriss_bild_r2_key)
     if (!obj) {
-      return NextResponse.json({ error: 'Datei fehlt' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Datei fehlt')
     }
 
     const contentType =

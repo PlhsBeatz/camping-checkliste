@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { ApiError, withAuth, zJsonObject, zOptId } from '@/lib/api-handler'
+import { ApiError, withAuth, zJsonObject, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { hasAnyMitreisendenGruppe, mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
   getTransportVehiclesWithFestgewicht,
@@ -165,12 +165,12 @@ export const POST = withAuth(
   async ({ db, body, tenant }) => {
     const parsed = parseTransportBody(body)
     if ('error' in parsed) {
-      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
+      return apiErrorResponse(400, 'validation', parsed.error)
     }
 
     const gruppeErr = await validateGruppeIdForWrite(db, tenant.id, parsed)
     if (gruppeErr) {
-      return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
+      return apiErrorResponse(400, 'validation', gruppeErr.error)
     }
     // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
     if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
@@ -192,24 +192,18 @@ export const POST = withAuth(
 
     if (replaceOfId) {
       if (!tauschdatum?.trim()) {
-        return NextResponse.json(
-          { success: false, error: 'Tauschdatum ist erforderlich' },
-          { status: 400 }
-        )
+        return apiErrorResponse(400, 'validation', 'Tauschdatum ist erforderlich')
       }
       const result = await replaceTransportVehicle(db, tenant.id, replaceOfId, tauschdatum.trim(), parsed)
       if (!result) {
-        return NextResponse.json(
-          { success: false, error: 'Fehler beim Ersetzen' },
-          { status: 500 }
-        )
+        return apiErrorResponse(500, 'internal', 'Fehler beim Ersetzen')
       }
       return NextResponse.json({ success: true, data: { id: result.newId, replaced: replaceOfId } })
     }
 
     const id = await createTransportVehicle(db, tenant.id, parsed)
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Fehler beim Erstellen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Fehler beim Erstellen')
     }
 
     return NextResponse.json({ success: true, data: { id } })
@@ -224,7 +218,7 @@ export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     const id = typeof body.id === 'string' ? body.id : null
     if (!id) {
-      return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID ist erforderlich')
     }
 
     if (body.action === 'inactivate') {
@@ -235,12 +229,12 @@ export const PUT = withAuth(
 
     const parsed = parseTransportBody(body)
     if ('error' in parsed) {
-      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 })
+      return apiErrorResponse(400, 'validation', parsed.error)
     }
 
     const gruppeErr = await validateGruppeIdForWrite(db, tenant.id, parsed)
     if (gruppeErr) {
-      return NextResponse.json({ success: false, error: gruppeErr.error }, { status: 400 })
+      return apiErrorResponse(400, 'validation', gruppeErr.error)
     }
     // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
     if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
@@ -263,7 +257,7 @@ export const DELETE = withAuth(
     const id = query.id
 
     if (!id) {
-      return NextResponse.json({ success: false, error: 'ID ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'ID ist erforderlich')
     }
 
     const success = await deleteTransportVehicle(db, tenant.id, id)

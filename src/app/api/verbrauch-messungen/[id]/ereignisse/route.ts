@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getVerbrauchMessung, createVerbrauchEreignis } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
-import { ApiError, legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -15,7 +15,7 @@ export const GET = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const messung = await getVerbrauchMessung(db, tenant.id, params.id)
     if (!messung) {
-      return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
     return NextResponse.json({ success: true, data: messung.ereignisse ?? [] })
   },
@@ -25,7 +25,7 @@ export const GET = withAuth<{ id: string }>(
 export const POST = withAuth<{ id: string }, typeof ereignisSchema>(
   async ({ db, body, params, tenant }) => {
     if (body.menge == null || !(Number(body.menge) > 0)) {
-      return NextResponse.json({ error: 'menge muss > 0 sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'menge muss > 0 sein')
     }
 
     const result = await createVerbrauchEreignis(db, tenant.id, {

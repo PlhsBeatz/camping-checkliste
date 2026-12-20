@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -169,7 +170,7 @@ export function OptimierungEditDialog({
       })
       if (!res.ok) {
         const json = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(json.error || tToast('uploadFailed'))
+        throw new Error(apiFehlertext(json) || tToast('uploadFailed'))
       }
     }
   }
@@ -398,7 +399,7 @@ export function OptimierungEditDialog({
       if (!res.ok || !json.success) {
         toast({
           title: tToast('fotoDeleteFailed'),
-          description: json.error || tc('unknownError'),
+          description: apiFehlertext(json) || tc('unknownError'),
           variant: 'destructive',
         })
         return

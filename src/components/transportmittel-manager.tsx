@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -471,7 +472,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create transport vehicle:', error)
@@ -513,7 +514,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update transport vehicle:', error)
@@ -552,7 +553,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to replace transport vehicle:', error)
@@ -602,7 +603,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         }
       } else {
         const res = await fetch(`/api/transport-vehicles?id=${deleteVehicleId}`, {
@@ -613,7 +614,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         }
       }
     } catch (error) {

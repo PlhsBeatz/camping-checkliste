@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getFaelligkeitVorlagen, createFaelligkeitVorlage } from '@/lib/db/wartung'
 import { requireReadWartung } from '@/lib/api-auth'
 import { normalizeFaelligkeitTyp } from '@/lib/faelligkeit-status'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zFaelligkeitKategorie, zFaelligkeitTyp, zIntervallEinheit, zIntervallRhythmus, zIntervallWert, zWarnungTage } from '@/lib/api-schemas'
 
@@ -32,10 +32,10 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.name?.trim()) {
-      return NextResponse.json({ error: 'name ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'name ist erforderlich')
     }
     if (!body.typ) {
-      return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'typ ist erforderlich')
     }
 
     const created = await createFaelligkeitVorlage(db, tenant.id, {
@@ -53,7 +53,7 @@ export const POST = withAuth(
       sort_order: body.sort_order,
     })
     if (!created) {
-      return NextResponse.json({ error: 'Erstellen fehlgeschlagen' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Erstellen fehlgeschlagen')
     }
     return NextResponse.json({ success: true, data: created }, { status: 201 })
   },

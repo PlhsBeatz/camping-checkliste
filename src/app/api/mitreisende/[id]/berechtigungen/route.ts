@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getMitreisendeBerechtigungenImTeam, setMitreisendeBerechtigungen } from '@/lib/db/users'
-import { ApiError, legacyNull, withAuth } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zTextList } from '@/lib/api-schemas'
 
@@ -10,7 +10,7 @@ export const GET = withAuth<{ id: string }>(
   async ({ db, params, tenant }) => {
     const { id } = params
     if (!id) {
-      return NextResponse.json({ error: 'id erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id erforderlich')
     }
 
     const berechtigungen = await getMitreisendeBerechtigungenImTeam(db, tenant.id, id)
@@ -24,14 +24,14 @@ export const PUT = withAuth<{ id: string }, typeof berechtigungenSchema>(
   async ({ db, params, body, tenant }) => {
     const { id } = params
     if (!id) {
-      return NextResponse.json({ error: 'id erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id erforderlich')
     }
 
     const berechtigungen = Array.isArray(body.berechtigungen) ? body.berechtigungen : []
     const success = await setMitreisendeBerechtigungen(db, tenant.id, id, berechtigungen)
     if (success === null) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
     if (!success) {
-      return NextResponse.json({ error: 'Speichern fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
     return NextResponse.json({ success: true })
   },

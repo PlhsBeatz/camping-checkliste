@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getSession(request)
     if (!session) {
-      return NextResponse.json({ success: false, user: null }, { status: 401 })
+      return NextResponse.json({ success: false, code: 'unauthorized', user: null }, { status: 401 })
     }
 
     const env = process.env as unknown as CloudflareEnv
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     // Rolle und Mitreisender aus der Mitgliedschaft im aktiven Team (#402)
     const user = await getBenutzerMitMitgliedschaft(db, session.id, session.mandantId)
     if (!user || userTokenVersion(user) !== session.tokenVersion) {
-      return clearAuthCookie(NextResponse.json({ success: false, user: null }, { status: 401 }))
+      return clearAuthCookie(NextResponse.json({ success: false, code: 'unauthorized', user: null }, { status: 401 }))
     }
     const mitglied = user.mitgliedschaft
     if (!mitglied) {
@@ -90,6 +90,6 @@ export async function GET(request: NextRequest) {
     return response
   } catch (error) {
     logger.error('Me error', error, { route: '/api/auth/me' })
-    return NextResponse.json({ success: false, user: null }, { status: 500 })
+    return NextResponse.json({ success: false, code: 'internal', user: null }, { status: 500 })
   }
 }

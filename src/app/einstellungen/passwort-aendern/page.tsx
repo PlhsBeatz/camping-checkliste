@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -86,7 +87,7 @@ export default function PasswortAendernPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? t('changeFailed'))
+      setError(apiFehlertext(json) ?? t('changeFailed'))
       return
     }
     await refetch()
@@ -103,7 +104,7 @@ export default function PasswortAendernPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(json.error ?? t('changeFailed'))
+      setError(apiFehlertext(json) ?? t('changeFailed'))
       return
     }
     await refetch()

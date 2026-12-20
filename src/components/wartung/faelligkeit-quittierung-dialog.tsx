@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -75,7 +76,7 @@ export function FaelligkeitQuittierungDialog({
       })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !data.success) {
-        setError(data.error ?? tCommon('saveFailed'))
+        setError(apiFehlertext(data) ?? tCommon('saveFailed'))
         return
       }
       onDone()

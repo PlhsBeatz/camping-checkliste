@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -1014,7 +1015,7 @@ function HomeContent() {
       })
       const batchData = (await res.json()) as ApiResponse<{ added: number; total: number }>
       if (!res.ok || !batchData.success) {
-        throw new Error(batchData.error ?? 'Batch-Anfrage fehlgeschlagen')
+        throw new Error(apiFehlertext(batchData) ?? 'Batch-Anfrage fehlgeschlagen')
       }
 
       const refreshRes = await fetch(`/api/packing-items?vacationId=${selectedVacationId}`, {
@@ -1095,7 +1096,7 @@ function HomeContent() {
         })
         const batchData = (await res.json()) as ApiResponse<{ added: number; total: number }>
         if (!res.ok || !batchData.success) {
-          throw new Error(batchData.error ?? tx('addFailed'))
+          throw new Error(apiFehlertext(batchData) ?? tx('addFailed'))
         }
         if (!batchData.data?.added) {
           throw new Error(tx('addFailed'))
@@ -1148,7 +1149,7 @@ function HomeContent() {
           })
           const data = (await res.json()) as ApiResponse<{ deleted?: number; failed?: number }>
           if (!res.ok || data.success === false) {
-            throw new Error(data.error ?? t('removeFailed'))
+            throw new Error(apiFehlertext(data) ?? t('removeFailed'))
           }
         }
       } catch (error) {
@@ -2151,7 +2152,7 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          return { ok: false, error: data.error ?? tc('unknown') }
+          return { ok: false, error: apiFehlertext(data) ?? tc('unknown') }
         }
         return { ok: true }
       } catch {
@@ -2498,7 +2499,7 @@ function HomeContent() {
       })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!res.ok || !data.success || data.data === false) {
-        alert(data.error ?? t('replaceFailed'))
+        alert(apiFehlertext(data) ?? t('replaceFailed'))
         await refetchPackingItemsFromServer()
         return
       }

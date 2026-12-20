@@ -12,7 +12,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canPackForAll } from '@/lib/faehigkeiten'
 import { canConfirmVorgemerktForChild } from '@/lib/permissions'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -26,10 +26,7 @@ export const POST = withAuth(
     const { packingItemId, mitreisenderId } = body
 
     if (!packingItemId) {
-      return NextResponse.json(
-        { success: false, error: 'packingItemId erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'packingItemId erforderlich')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
@@ -40,14 +37,14 @@ export const POST = withAuth(
     if (mitreisenderId) {
       const stamm = await getMitreisenderStammdaten(db, tenant.id, mitreisenderId)
       if (!stamm) {
-        return NextResponse.json({ error: 'Mitreisender nicht gefunden' }, { status: 404 })
+        return apiErrorResponse(404, 'not_found', 'Mitreisender nicht gefunden')
       }
       const childPerms = await getMitreisendeBerechtigungen(db, tenant.id, mitreisenderId)
       if (!canConfirmVorgemerktForChild(userContext, stamm, childPerms)) {
-        return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+        return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
       }
     } else if (!canPackForAll(userContext)) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
     }
 
     const success = mitreisenderId
@@ -55,10 +52,7 @@ export const POST = withAuth(
       : await confirmVorgemerktPauschal(db, tenant.id, packingItemId)
 
     if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Keine vorgemerkten Einträge gefunden' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Keine vorgemerkten Einträge gefunden')
     }
 
     if (vacationId) {

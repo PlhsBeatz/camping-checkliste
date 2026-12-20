@@ -9,7 +9,7 @@ import {
 } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung, requireReadOptimierung } from '@/lib/api-auth'
 import { optimizeCampingPhotoToWebp } from '@/lib/camping-photo-optimize'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 const UPLOAD_MAX_BYTES = 32 * 1024 * 1024
 const ALLOWED_UPLOAD_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(
     const { id } = params
     const opt = await getOptimierungById(db, tenant.id, id)
     if (!opt) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const fotos = await getOptimierungFotos(db, tenant.id, id)
@@ -34,42 +34,30 @@ export const POST = withAuth<{ id: string }>(
     const { id: optimierungId } = params
     const opt = await getOptimierungById(db, tenant.id, optimierungId)
     if (!opt) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const bucket = await getTeamR2(env, tenant.id)
     if (!bucket) {
-      return NextResponse.json(
-        { success: false, error: 'R2-Speicher nicht konfiguriert' },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'R2-Speicher nicht konfiguriert')
     }
 
     const contentType = request.headers.get('content-type') || ''
     if (!contentType.includes('multipart/form-data')) {
-      return NextResponse.json(
-        { success: false, error: 'multipart/form-data erwartet' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'multipart/form-data erwartet')
     }
 
     const form = await request.formData()
     const file = form.get('file')
     if (!file || !(file instanceof File)) {
-      return NextResponse.json({ success: false, error: 'Datei fehlt' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Datei fehlt')
     }
     if (file.size > UPLOAD_MAX_BYTES) {
-      return NextResponse.json(
-        { success: false, error: 'Datei zu groß (max. 32 MB). Bitte kleineres Bild wählen.' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'payload_too_large', 'Datei zu groß (max. 32 MB). Bitte kleineres Bild wählen.')
     }
     const mime = file.type || 'image/jpeg'
     if (!ALLOWED_UPLOAD_TYPES.has(mime)) {
-      return NextResponse.json(
-        { success: false, error: 'Nur JPEG, PNG oder WebP erlaubt' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'unsupported_media_type', 'Nur JPEG, PNG oder WebP erlaubt')
     }
 
     const buf = new Uint8Array(await file.arrayBuffer())
@@ -82,10 +70,7 @@ export const POST = withAuth<{ id: string }>(
       content_type: outMime,
     })
     if (!created?.id) {
-      return NextResponse.json(
-        { success: false, error: 'Foto konnte nicht angelegt werden' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Foto konnte nicht angelegt werden')
     }
 
     const objectKey = buildOptimierungFotoObjectKey(tenant.id, optimierungId, created.id, outMime)

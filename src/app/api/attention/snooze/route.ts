@@ -11,7 +11,7 @@ import {
   parseSnoozeUntilYmd,
 } from '@/lib/attention-snooze'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
-import { withAuth, zJsonObject } from '@/lib/api-handler'
+import { withAuth, zJsonObject, apiErrorResponse } from '@/lib/api-handler'
 
 /** Felder prüft der Handler einzeln (days auch als Zeichenkette, until als Datum) */
 const snoozeSchema = zJsonObject
@@ -38,20 +38,17 @@ export const POST = withAuth(
     const untilRaw = hasUntil ? o.until : null
 
     if (!itemKey) {
-      return NextResponse.json({ error: 'item_key ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'item_key ist erforderlich')
     }
     if (hasDays === hasUntil) {
-      return NextResponse.json(
-        { error: 'Genau eines von days oder until ist erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Genau eines von days oder until ist erforderlich')
     }
     if (hasDays && !isSnoozePresetDays(days)) {
-      return NextResponse.json({ error: 'days muss 1, 3 oder 7 sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'days muss 1, 3 oder 7 sein')
     }
     const untilYmd = hasUntil ? parseSnoozeUntilYmd(untilRaw) : null
     if (hasUntil && !untilYmd) {
-      return NextResponse.json({ error: 'until muss ein Datum YYYY-MM-DD sein' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'until muss ein Datum YYYY-MM-DD sein')
     }
 
     const includeAdminItems = canAccessConfig(userContext)
@@ -78,7 +75,7 @@ export const POST = withAuth(
     const feed = buildAttentionFeed(input)
     const item = feed.items.find((i) => i.key === itemKey)
     if (!item) {
-      return NextResponse.json({ error: 'Eintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Eintrag nicht gefunden')
     }
 
     const todayYmd = todayInAppTimezone()
@@ -90,12 +87,12 @@ export const POST = withAuth(
       sicherheitsrelevant: item.sicherheitsrelevant,
     })
     if (!cap.allowed) {
-      return NextResponse.json({ error: snoozeErrorMessage(cap.reason) }, { status: 400 })
+      return apiErrorResponse(400, 'validation', snoozeErrorMessage(cap.reason))
     }
 
     const ok = await upsertAttentionSnooze(db, userContext.mandantId, itemKey, cap.untilYmd)
     if (!ok) {
-      return NextResponse.json({ error: 'Speichern fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
 
     const updatedSnoozes = await getAttentionSnoozes(db, userContext.mandantId)

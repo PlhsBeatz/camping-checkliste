@@ -5,7 +5,7 @@ import {
   researchAndUpsertWohnwagenKatalog,
   type FloorplanCandidate,
 } from '@/lib/wohnwagen-katalog-research'
-import { legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const refreshSchema = z.object({
@@ -35,19 +35,13 @@ export const POST = withAuth(
   async ({ db, env, body, tenant }) => {
     const apiKey = env.OPENROUTER_API_KEY?.trim()
     if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: 'OPENROUTER_API_KEY ist nicht konfiguriert' },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'OPENROUTER_API_KEY ist nicht konfiguriert')
     }
 
     const hersteller = typeof body.hersteller === 'string' ? body.hersteller.trim() : ''
     const modell = typeof body.modell === 'string' ? body.modell.trim() : ''
     if (!hersteller || !modell) {
-      return NextResponse.json(
-        { success: false, error: 'hersteller und modell sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'hersteller und modell sind erforderlich')
     }
 
     const baujahr =

@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
 import { getCampingplatzById } from '@/lib/db/campingplaetze'
 import { checkCampingplatzForUpdates } from '@/lib/campingplatz-change-check'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 export const POST = withAuth<{ id: string }>(
   async ({ db, env, params, tenant }) => {
     const { id } = params
     const cp = await getCampingplatzById(db, tenant.id, id)
     if (!cp) {
-      return NextResponse.json({ success: false, error: 'Campingplatz nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Campingplatz nicht gefunden')
     }
 
     const result = await checkCampingplatzForUpdates(db, tenant.id, id, {

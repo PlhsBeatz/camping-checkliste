@@ -21,7 +21,7 @@ import { getUserById } from '@/lib/db/users'
 import { runInBackground } from '@/lib/wait-until'
 import { researchPlatzplanForCampingplatz, shouldResearchPlatzplan } from '@/lib/platzplan-research'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zTextList } from '@/lib/api-schemas'
 
@@ -118,10 +118,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, env, body, tenant }) => {
     if (!body.name || !body.land || !body.ort || !body.platz_typ) {
-      return NextResponse.json(
-        { success: false, error: 'name, land, ort und platz_typ sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'name, land, ort und platz_typ sind erforderlich')
     }
 
     const geo = sanitizeStoredPlaceFields({
@@ -156,10 +153,7 @@ export const POST = withAuth(
     })
 
     if (!campingplatz) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to create campingplatz' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Failed to create campingplatz')
     }
 
     if (
@@ -193,7 +187,7 @@ export const POST = withAuth(
 export const PUT = withAuth(
   async ({ db, env, body, tenant }) => {
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const before = await getCampingplatzById(db, tenant.id, body.id)
@@ -279,7 +273,7 @@ export const DELETE = withAuth(
     const forceArchive = query.forceArchive === 'true'
 
     if (!id) {
-      return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const refCountResult = await db
@@ -294,6 +288,7 @@ export const DELETE = withAuth(
       return NextResponse.json(
         {
           success: false,
+          code: 'conflict',
           requireArchive: true,
           error:
             'Campingplatz ist bereits mit Urlaubsreisen verknüpft und kann nicht direkt gelöscht werden.',

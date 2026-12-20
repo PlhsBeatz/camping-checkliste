@@ -3355,5 +3355,28 @@
   },
   "laender": {
     "auswaehlen": "Land auswählen"
+  },
+  "apiFehler": {
+    "validation": "Ungültige Eingabe",
+    "unauthorized": "Nicht angemeldet",
+    "invalid_credentials": "Ungültige E-Mail oder Passwort",
+    "too_many_attempts": "Zu viele fehlgeschlagene Anmeldeversuche",
+    "forbidden": "Keine Berechtigung",
+    "no_membership": "Dein Konto gehört zu keinem Team",
+    "tenant_locked": "Dieses Team ist gesperrt",
+    "team_gewechselt": "Das aktive Team hat sich geändert – bitte neu laden",
+    "not_found": "Nicht gefunden",
+    "method_not_allowed": "Methode nicht erlaubt",
+    "conflict": "Konflikt mit dem aktuellen Stand",
+    "payload_too_large": "Datei zu groß",
+    "unsupported_media_type": "Format nicht unterstützt",
+    "unprocessable": "Inhalt konnte nicht verarbeitet werden",
+    "quota_exceeded": "Kontingent erschöpft",
+    "module_disabled": "Diese Funktion ist in deinem Team nicht eingeschaltet",
+    "not_configured": "Diese Funktion ist auf dem Server nicht eingerichtet",
+    "internal": "Interner Serverfehler",
+    "upstream": "Externer Dienst nicht erreichbar",
+    "unavailable": "Dienst nicht verfügbar",
+    "anfrageFehlgeschlagen": "Anfrage fehlgeschlagen ({status})"
   }
 }

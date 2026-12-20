@@ -3,7 +3,7 @@ import { getUserPushSettings } from '@/lib/db/users'
 import { sendPushToUser } from '@/lib/web-push'
 import { isPushNotificationPayload } from '@/lib/push-notifications'
 import { isPushTypeEnabled } from '@/lib/push-settings'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 /** Form prüft isPushNotificationPayload; Schema nur für sauberes JSON-Parsing (400 statt 500) */
@@ -16,10 +16,7 @@ const payloadSchema = z.unknown()
 export const POST = withAuth(
   async ({ db, body, userContext }) => {
     if (!isPushNotificationPayload(body)) {
-      return NextResponse.json(
-        { success: false, error: 'Ungültiges Push-Payload (schema_version, type, title, body, tag)' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Ungültiges Push-Payload (schema_version, type, title, body, tag)')
     }
 
     const pushSettings = await getUserPushSettings(db, userContext.userId)

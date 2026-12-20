@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { ApiResponse } from '@/lib/api-types'
@@ -302,7 +303,7 @@ export function useTempPromoteEquipment(opts?: {
         const json = (await res.json()) as ApiResponse<SmartSuggestion[]>
         const one = json.success && json.data?.[0] ? json.data[0] : null
         if (!one || one.kind !== 'temp_promote') {
-          alert(json.error || t('notFound'))
+          alert(apiFehlertext(json) || t('notFound'))
           return false
         }
         handedOff = true

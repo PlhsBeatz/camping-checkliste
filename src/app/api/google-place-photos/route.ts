@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { fetchPlacePhotosForPicker } from '@/lib/google-place-photos-merge'
-import { withAuth, zText } from '@/lib/api-handler'
+import { withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const photosQuery = z.object({ placeId: zText(300).optional() })
@@ -13,15 +13,12 @@ export const GET = withAuth(
   async ({ query, tenant }) => {
     const placeId = query.placeId
     if (!placeId) {
-      return NextResponse.json({ success: false, error: 'placeId ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'placeId ist erforderlich')
     }
 
     const apiKey = process.env.GOOGLE_MAPS_API_KEY
     if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: 'GOOGLE_MAPS_API_KEY is not configured' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'not_configured', 'GOOGLE_MAPS_API_KEY is not configured')
     }
 
     const photos = await fetchPlacePhotosForPicker(placeId, apiKey, tenant.id)

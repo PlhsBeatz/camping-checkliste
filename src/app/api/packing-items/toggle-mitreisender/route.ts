@@ -9,7 +9,7 @@ import {
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { gepacktRequiresParentApproval } from '@/lib/permissions'
-import { legacyNull, withAuth, zCount, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
@@ -27,10 +27,7 @@ export const PUT = withAuth(
     const { packingItemId, mitreisenderId, gepackt, anzahl } = body
 
     if (!packingItemId || !mitreisenderId || gepackt === undefined) {
-      return NextResponse.json(
-        { success: false, error: 'Missing required fields' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Missing required fields')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
@@ -50,10 +47,7 @@ export const PUT = withAuth(
       : await togglePackingItemForMitreisender(db, tenant.id, packingItemId, mitreisenderId, gepackt, anzahl)
 
     if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to update status' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Failed to update status')
     }
 
     if (vacationId) {

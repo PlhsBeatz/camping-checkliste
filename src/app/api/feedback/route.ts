@@ -5,7 +5,7 @@ import {
   type FeedbackType,
 } from '@/lib/github-feedback'
 import { formatAppVersionDisplay } from '@/lib/app-version'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const feedbackSchema = z.object({
@@ -25,13 +25,7 @@ function isFeedbackType(v: unknown): v is FeedbackType {
 export const POST = withAuth(
   async ({ request, db, env, body, userContext }) => {
     if (!env.GITHUB_TOKEN?.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Feedback ist noch nicht konfiguriert (GITHUB_TOKEN fehlt).',
-        },
-        { status: 503 }
-      )
+      return apiErrorResponse(503, 'not_configured', 'Feedback ist noch nicht konfiguriert (GITHUB_TOKEN fehlt).')
     }
 
     const title = typeof body.title === 'string' ? body.title.trim() : ''
@@ -40,25 +34,13 @@ export const POST = withAuth(
     const type = body.type
 
     if (!title || title.length > MAX_TITLE) {
-      return NextResponse.json(
-        { success: false, error: `Titel erforderlich (max. ${MAX_TITLE} Zeichen).` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Titel erforderlich (max. ${MAX_TITLE} Zeichen).`)
     }
     if (!description || description.length > MAX_DESCRIPTION) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Beschreibung erforderlich (max. ${MAX_DESCRIPTION} Zeichen).`,
-        },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Beschreibung erforderlich (max. ${MAX_DESCRIPTION} Zeichen).`)
     }
     if (!isFeedbackType(type)) {
-      return NextResponse.json(
-        { success: false, error: 'Typ muss bug oder enhancement sein.' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Typ muss bug oder enhancement sein.')
     }
 
     const countRow = await db
@@ -70,13 +52,7 @@ export const POST = withAuth(
       .first<{ c: number }>()
 
     if ((countRow?.c ?? 0) >= RATE_LIMIT_PER_DAY) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Maximal ${RATE_LIMIT_PER_DAY} Meldungen pro Tag.`,
-        },
-        { status: 429 }
-      )
+      return apiErrorResponse(429, 'quota_exceeded', `Maximal ${RATE_LIMIT_PER_DAY} Meldungen pro Tag.`)
     }
 
     const issueBody = buildFeedbackIssueBody({

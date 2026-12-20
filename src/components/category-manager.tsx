@@ -1,3 +1,4 @@
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -308,7 +309,7 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create main category:', error)
@@ -352,7 +353,7 @@ export function CategoryManager({
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update main category:', error)
@@ -379,7 +380,7 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete main category:', error)
@@ -425,7 +426,7 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create category:', error)
@@ -468,7 +469,7 @@ export function CategoryManager({
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update category:', error)
@@ -495,7 +496,7 @@ export function CategoryManager({
       if (data.success) {
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete category:', error)

@@ -1,3 +1,4 @@
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -320,7 +321,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to create tag:', error)
@@ -370,7 +371,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to update tag:', error)
@@ -397,7 +398,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       if (data.success) {
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag:', error)
@@ -469,7 +470,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         }
       } else {
         const nextReihenfolge =
@@ -487,7 +488,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
         }
       }
     } catch (error) {
@@ -512,7 +513,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         setDeleteKatId(null)
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: data.error ?? tc('unknown') }))
+        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
       }
     } catch (error) {
       console.error('Failed to delete tag category:', error)

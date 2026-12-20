@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getVerbrauchMessungen, createVerbrauchMessung, verbrauchReferenzenImTeam } from '@/lib/db/verbrauch'
 import { requireWriteWartung, requireReadWartung } from '@/lib/api-auth'
 import { verbrauchUebersichtCutoffYmd } from '@/lib/verbrauch-uebersicht'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -55,7 +55,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.typ) {
-      return NextResponse.json({ error: 'typ ist erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'typ ist erforderlich')
     }
 
     // Urlaub, Gegenstand oder Fahrzeug eines anderen Teams verhalten sich wie unbekannte IDs (#403)
@@ -65,10 +65,7 @@ export const POST = withAuth(
 
     const item = await createVerbrauchMessung(db, tenant.id, body)
     if (!item) {
-      return NextResponse.json(
-        { error: 'Messung konnte nicht gespeichert werden (Medium aktiv?)' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Messung konnte nicht gespeichert werden (Medium aktiv?)')
     }
     return NextResponse.json({ success: true, data: item })
   },

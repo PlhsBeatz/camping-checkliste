@@ -5,7 +5,7 @@ import {
   setCampingplatzCoverFoto,
 } from '@/lib/db/campingplaetze'
 import { getTeamR2 } from '@/lib/db/client'
-import { legacyNull, withAuth } from '@/lib/api-handler'
+import { legacyNull, withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const fotoSchema = z.object({ setCover: z.boolean().nullish().transform(legacyNull) })
@@ -16,17 +16,17 @@ export const DELETE = withAuth<Params>(
   async ({ db, env, params, tenant }) => {
     const { id: campingplatzId, fotoId } = params
     if (!campingplatzId || !fotoId) {
-      return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende Parameter')
     }
 
     const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const { deleted, r2_object_key } = await deleteCampingplatzFoto(db, tenant.id, campingplatzId, fotoId)
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Foto nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Foto nicht gefunden')
     }
 
     if (r2_object_key) {
@@ -45,20 +45,20 @@ export const PATCH = withAuth<Params, typeof fotoSchema>(
   async ({ db, body, params, tenant }) => {
     const { id: campingplatzId, fotoId } = params
     if (!campingplatzId || !fotoId) {
-      return NextResponse.json({ success: false, error: 'Fehlende Parameter' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Fehlende Parameter')
     }
     if (!body.setCover) {
-      return NextResponse.json({ success: false, error: 'setCover erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'setCover erforderlich')
     }
 
     const cp = await getCampingplatzById(db, tenant.id, campingplatzId)
     if (!cp) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const ok = await setCampingplatzCoverFoto(db, tenant.id, campingplatzId, fotoId)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Cover konnte nicht gesetzt werden' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Cover konnte nicht gesetzt werden')
     }
 
     return NextResponse.json({ success: true })

@@ -9,7 +9,7 @@ import {
 } from '@/lib/db/rastplaetze'
 import type { RastplatzBewertung, RastplatzKategorie } from '@/lib/db/types'
 import { sanitizeStoredPlaceFields } from '@/lib/place-value-normalize'
-import { ApiError, legacyNull, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -62,10 +62,7 @@ export const GET = withAuth(
 export const POST = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.name || !body.bewertung || !body.kategorie || body.lat == null || body.lng == null) {
-      return NextResponse.json(
-        { success: false, error: 'name, bewertung, kategorie, lat und lng sind erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'name, bewertung, kategorie, lat und lng sind erforderlich')
     }
 
     const geo = sanitizeStoredPlaceFields({
@@ -92,7 +89,7 @@ export const POST = withAuth(
     })
 
     if (!rastplatz) {
-      return NextResponse.json({ success: false, error: 'Failed to create rastplatz' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Failed to create rastplatz')
     }
     return NextResponse.json({ success: true, data: rastplatz }, { status: 201 })
   },
@@ -102,7 +99,7 @@ export const POST = withAuth(
 export const PUT = withAuth(
   async ({ db, body, tenant }) => {
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const geo = sanitizeStoredPlaceFields({
@@ -141,12 +138,12 @@ export const DELETE = withAuth(
     const forceArchive = query.forceArchive === 'true'
 
     if (!id) {
-      return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const existing = await getRastplatzById(db, tenant.id, id)
     if (!existing) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     if (forceArchive) {

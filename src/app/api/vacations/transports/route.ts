@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { ApiError, legacyNull, withAuth, zIdList, zOptId } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zIdList, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { setMitreisendeForVacation, getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import {
   getVacationTransports,
@@ -33,7 +33,7 @@ export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
-      return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId erforderlich')
     }
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
 
@@ -73,7 +73,7 @@ export const PUT = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const vacationId = body.vacationId
     if (!vacationId) {
-      return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId erforderlich')
     }
     // Transportmittel/Sitzplätze gehören zur Packplanung → Recht „packen“
     const zugriff = await requireUrlaubZugriff(db, userContext, vacationId)
@@ -101,10 +101,7 @@ export const PUT = withAuth(
       // ensure schreibt nur bei leerer Auswahl; gefilterte IDs zurückgeben
       filteredIds = filteredIds.filter((id) => allowed.has(id))
     } else {
-      return NextResponse.json(
-        { success: false, error: 'transportIds oder ensureDefaults erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'transportIds oder ensureDefaults erforderlich')
     }
 
     // Explizit leere Liste + ensureDefaults → Standards setzen
@@ -117,7 +114,7 @@ export const PUT = withAuth(
 
     const ok = await setVacationTransports(db, tenant.id, vacationId, filteredIds)
     if (!ok) {
-      return NextResponse.json({ success: false, error: 'Speichern fehlgeschlagen' }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }
 
     if (body.sitzTransportByMitreisender) {

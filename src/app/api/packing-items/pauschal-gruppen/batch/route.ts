@@ -10,7 +10,7 @@ import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { canEditPauschalEntries } from '@/lib/permissions'
 import { getVacationGruppeIds } from '@/lib/pauschal-gruppen'
-import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus } from '@/lib/api-handler'
+import { legacyNull, withAuth, zIdList, zOptId, zPauschalGruppenModus, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { getMitreisendeForVacation } from '@/lib/db/mitreisende'
 import { z } from 'zod'
@@ -36,18 +36,15 @@ const MAX_BATCH_SIZE = 40
 export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
-      return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
+      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
     }
 
     const { vacationId, assignments } = body
     if (!vacationId || !Array.isArray(assignments) || assignments.length === 0) {
-      return NextResponse.json({ error: 'vacationId and assignments required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId and assignments required')
     }
     if (assignments.length > MAX_BATCH_SIZE) {
-      return NextResponse.json(
-        { error: `Maximal ${MAX_BATCH_SIZE} Zuordnungen pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH_SIZE} Zuordnungen pro Anfrage`)
     }
 
     // Zugriff prüfen und Mitreisende parallel laden – Namen gehen nur bei erlaubtem Zugriff raus

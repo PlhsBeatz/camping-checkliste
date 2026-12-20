@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -526,7 +527,7 @@ export function FaelligkeitVorlagenManager({
       })
       const data = (await res.json()) as ApiResponse<FaelligkeitVorlage>
       if (!res.ok || !data.success) {
-        setError(data.error ?? tCommon('saveFailed'))
+        setError(apiFehlertext(data) ?? tCommon('saveFailed'))
         return
       }
       setCreateOpen(false)

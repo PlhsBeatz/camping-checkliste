@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -182,7 +183,7 @@ export function AppInfosPage() {
     })
     const json = (await res.json()) as ApiResponse<ReleasesPagePayload>
     if (!json.success || !json.data) {
-      throw new Error(json.error ?? t('releasesFailed'))
+      throw new Error(apiFehlertext(json) ?? t('releasesFailed'))
     }
     return json.data
   }, [t])

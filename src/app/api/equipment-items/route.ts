@@ -12,7 +12,7 @@ import {
 import { getTagsForEquipment, getAllTagsForEquipment } from '@/lib/db/tags'
 import { applyEquipmentFaelligkeitDisposition } from '@/lib/db/wartung'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
-import { ApiError, legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zCount, zIdList, zOptId, zText, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zMengenRegel, zMitreisendenTyp, zNullableDate, zTextList } from '@/lib/api-schemas'
 
@@ -62,7 +62,7 @@ export const GET = withAuth(
       // Get single equipment item with tags
       const item = await getEquipmentItem(db, tenant.id, id)
       if (!item) {
-        return NextResponse.json({ error: 'Equipment item not found' }, { status: 404 })
+        return apiErrorResponse(404, 'not_found', 'Equipment item not found')
       }
       
       // Load tags for this item
@@ -110,9 +110,7 @@ export const POST = withAuth(
     } = body
 
     if (!was || !kategorie_id) {
-      return NextResponse.json({ 
-        error: 'was and kategorie_id are required' 
-      }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'was and kategorie_id are required')
     }
 
     const item = await createEquipmentItem(db, tenant.id, {
@@ -195,7 +193,7 @@ export const PUT = withAuth(
     } = body
 
     if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const existing = await getEquipmentItem(db, tenant.id, id)
@@ -232,10 +230,7 @@ export const PUT = withAuth(
     ) {
       const ok = await applyEquipmentFaelligkeitDisposition(db, tenant.id, id, wartung_disposition)
       if (!ok) {
-        return NextResponse.json(
-          { error: 'Gegenstand gespeichert, Fälligkeiten konnten nicht angepasst werden' },
-          { status: 500 }
-        )
+        return apiErrorResponse(500, 'internal', 'Gegenstand gespeichert, Fälligkeiten konnten nicht angepasst werden')
       }
     }
 
@@ -249,16 +244,14 @@ export const DELETE = withAuth(
     const id = query.id
 
     if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'id is required')
     }
 
     const success = await deleteEquipmentItem(db, tenant.id, id)
 
     // Schon gelöscht oder fremd: wie erledigt behandeln (Offline-Queue wiederholt Löschungen)
     if (!success && (await getEquipmentItem(db, tenant.id, id))) {
-      return NextResponse.json({ 
-        error: 'Failed to delete equipment item' 
-      }, { status: 500 })
+      return apiErrorResponse(500, 'internal', 'Failed to delete equipment item')
     }
 
     return NextResponse.json({ success: true })

@@ -11,8 +11,7 @@ import {
   zId,
   zOptId,
   zPauschalGruppenModus,
-  zText,
-} from '@/lib/api-handler'
+  zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -44,17 +43,14 @@ export const POST = withAuth(
     const { vacationId, items } = body
 
     if (!vacationId || !items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json(
-        { error: 'vacationId and non-empty items array required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId and non-empty items array required')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
-      return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Packliste not found')
     }
 
     const results = await addPackingItemsBatch(db, tenant.id, packlisteId, items)

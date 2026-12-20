@@ -3,10 +3,12 @@
  */
 import { fetchAndCache } from '@/lib/offline-sync'
 import { isApiErrorCode, type ApiErrorCode, type ApiFieldError } from '@/lib/api-error-codes'
+import { anfrageFehlgeschlagenText, apiFehlertext } from '@/lib/api-fehlertext'
 
 /**
  * Fehler eines API-Aufrufs (`{ success: false, code, error }` oder HTTP-Fehler).
- * `code` zum Übersetzen (#347), `message` ist der deutsche Rückfalltext des Servers.
+ * `code` zum Übersetzen (#347); `message` ist bereits der Anzeigetext (#414: fachliche Codes übersetzt,
+ * sonst der Text des Servers).
  */
 export class ApiQueryError extends Error {
   constructor(
@@ -37,7 +39,7 @@ export async function fetchApiData<T>(url: string, init?: RequestInit): Promise<
   }
   if (!res.ok || !json.success || json.data === undefined) {
     throw new ApiQueryError(
-      json.error ?? `Anfrage fehlgeschlagen (${res.status})`,
+      apiFehlertext(json) ?? anfrageFehlgeschlagenText(res.status),
       res.status,
       isApiErrorCode(json.code) ? json.code : undefined,
       Array.isArray(json.fields) ? json.fields : undefined

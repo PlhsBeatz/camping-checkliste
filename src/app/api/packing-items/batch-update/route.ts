@@ -8,7 +8,7 @@ import {
 } from '@/lib/db/packing'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zCount, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zIdList, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -37,21 +37,15 @@ export const PATCH = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const { vacationId, itemIds, patch } = body
     if (!vacationId || !Array.isArray(itemIds) || itemIds.length === 0 || !patch) {
-      return NextResponse.json(
-        { error: 'vacationId, itemIds and patch required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'vacationId, itemIds and patch required')
     }
     if (itemIds.length > MAX_BATCH_SIZE) {
-      return NextResponse.json(
-        { error: `Maximal ${MAX_BATCH_SIZE} Einträge pro Anfrage` },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', `Maximal ${MAX_BATCH_SIZE} Einträge pro Anfrage`)
     }
 
     const patchKeys = Object.keys(patch) as (keyof BulkPatch)[]
     if (patchKeys.length === 0) {
-      return NextResponse.json({ error: 'patch must contain at least one field' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'patch must contain at least one field')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isMitreisenderVerknuepft, setMitgliedMitreisender } from '@/lib/db/mitgliedschaften'
 import { z } from 'zod'
-import { legacyNull, withAuth, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 
 const assignSchema = z.object({ mitreisenderId: zOptId.nullish().transform(legacyNull) })
 
@@ -14,10 +14,7 @@ export const POST = withAuth(
     const mitreisenderId = body.mitreisenderId
 
     if (!mitreisenderId) {
-      return NextResponse.json(
-        { success: false, error: 'mitreisenderId erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'mitreisenderId erforderlich')
     }
 
     const mitreisender = await db
@@ -26,27 +23,15 @@ export const POST = withAuth(
       .first<{ id: string }>()
 
     if (!mitreisender) {
-      return NextResponse.json(
-        { success: false, error: 'Mitreisender nicht gefunden' },
-        { status: 404 }
-      )
+      return apiErrorResponse(404, 'not_found', 'Mitreisender nicht gefunden')
     }
     if (await isMitreisenderVerknuepft(db, userContext.mandantId, mitreisenderId)) {
-      return NextResponse.json(
-        { success: false, error: 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
     }
 
     const userId = userContext.userId
     if (userContext.mitreisenderId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Ihr Benutzerkonto ist bereits einem Mitreisenden zugeordnet',
-        },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'Ihr Benutzerkonto ist bereits einem Mitreisenden zugeordnet')
     }
 
     await setMitgliedMitreisender(db, userContext.mandantId, userId, mitreisenderId)

@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Faelligkeit, FaelligkeitHistorie, FaelligkeitHistorieInitial } from '@/lib/db/wartung'
@@ -270,7 +271,7 @@ export function FaelligkeitHistorieList({
       )
       const data = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !data.success) {
-        setError(data.error ?? t('loadFailed'))
+        setError(apiFehlertext(data) ?? t('loadFailed'))
         setItems([])
         setInitial(faelligkeit ? faelligkeitToHistorieInitial(faelligkeit) : null)
         return
@@ -331,7 +332,7 @@ export function FaelligkeitHistorieList({
       })
       const data = (await res.json()) as ApiResponse<FaelligkeitHistorie>
       if (!res.ok || !data.success || !data.data) {
-        setError(data.error ?? tCommon('saveFailed'))
+        setError(apiFehlertext(data) ?? tCommon('saveFailed'))
         return
       }
       setItems((prev) => prev.map((h) => (h.id === editId ? data.data! : h)))
@@ -356,7 +357,7 @@ export function FaelligkeitHistorieList({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !data.success) {
-        setError(data.error ?? tCommon('deleteFailed'))
+        setError(apiFehlertext(data) ?? tCommon('deleteFailed'))
         await loadItems()
         return
       }

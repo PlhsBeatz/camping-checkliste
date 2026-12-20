@@ -6,7 +6,7 @@ import { restorePackingItemFromSnapshot } from '@/lib/db/packing-mitreisende'
 import type { PackingItem } from '@/lib/db/types'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zCount, zId, zOptId } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zId, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -24,19 +24,19 @@ export const POST = withAuth(
   async ({ db, body, userContext, tenant }) => {
     const { vacationId, item } = body
     if (!vacationId || !item?.id) {
-      return NextResponse.json({ error: 'vacationId and item.id required' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId and item.id required')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
 
     const packlisteId = await getPacklisteId(db, tenant.id, vacationId)
     if (!packlisteId) {
-      return NextResponse.json({ error: 'Packliste not found' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Packliste not found')
     }
 
     const success = await restorePackingItemFromSnapshot(db, tenant.id, packlisteId, item)
     if (!success) {
-      return NextResponse.json({ error: 'Wiederherstellen fehlgeschlagen' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Wiederherstellen fehlgeschlagen')
     }
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv

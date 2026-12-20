@@ -10,7 +10,7 @@ import {
   loadTripPackProfiles,
   profileFromVacation,
 } from '@/lib/packing-trip-match'
-import { withAuth, zOptId } from '@/lib/api-handler'
+import { withAuth, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -20,7 +20,7 @@ export const GET = withAuth(
   async ({ db, query, userContext, tenant }) => {
     const vacationId = query.vacationId
     if (!vacationId) {
-      return NextResponse.json({ success: false, error: 'vacationId erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'vacationId erforderlich')
     }
     const { urlaub: vacation } = await requireUrlaubZugriff(db, userContext, vacationId)
     const [tagIds, snapshot, suggestions] = await Promise.all([

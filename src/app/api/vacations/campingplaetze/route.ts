@@ -8,7 +8,7 @@ import {
 import { getVacations, getVacation } from '@/lib/db/vacations'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
 import { sichtbareUrlaube, requireUrlaubZugriff } from '@/lib/vacation-access'
-import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zNullableDate } from '@/lib/api-schemas'
 
@@ -67,10 +67,7 @@ export const PUT = withAuth(
     const vacationId = body.urlaubId || body.vacationId
 
     if (!vacationId) {
-      return NextResponse.json(
-        { success: false, error: 'urlaubId/vacationId is required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'urlaubId/vacationId is required')
     }
 
     // Bevorzugt das neue Format mit Dauern; legacy `campingplatzIds` (ohne Datum) bleibt unterstützt.
@@ -96,10 +93,7 @@ export const PUT = withAuth(
 
     const ok = await setCampingplaetzeForVacation(db, tenant.id, vacationId, stays)
     if (!ok) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to set campingplaetze for vacation' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Failed to set campingplaetze for vacation')
     }
 
     const vacation = await getVacation(db, tenant.id, vacationId)

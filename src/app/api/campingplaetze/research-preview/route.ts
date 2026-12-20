@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { researchDraftGaps } from '@/lib/platzplan-research'
-import { legacyNull, withAuth, zText } from '@/lib/api-handler'
+import { legacyNull, withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const previewSchema = z.object({
@@ -16,10 +16,7 @@ export const POST = withAuth(
   async ({ env, body, tenant }) => {
     const name = body.name?.trim() ?? ''
     if (!name && !body.webseite?.trim()) {
-      return NextResponse.json(
-        { success: false, error: 'name oder webseite ist erforderlich' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'name oder webseite ist erforderlich')
     }
 
     const result = await researchDraftGaps(

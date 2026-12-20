@@ -5,7 +5,7 @@ import { getVacationIdFromPackingItem } from '@/lib/db/packing'
 import { restoreMitreisenderOnPackingItem } from '@/lib/db/packing-mitreisende'
 import { notifyPackingSyncChange } from '@/lib/packing-sync'
 import { notifyIntegrationChange } from '@/lib/integration-events'
-import { legacyNull, withAuth, zCount, zOptId, zWeight } from '@/lib/api-handler'
+import { legacyNull, withAuth, zCount, zOptId, zWeight, apiErrorResponse } from '@/lib/api-handler'
 import { requireUrlaubZugriff } from '@/lib/vacation-access'
 import { z } from 'zod'
 
@@ -29,15 +29,12 @@ export const POST = withAuth(
     const { packingItemId, mitreisender } = body
     const mitreisenderId = mitreisender?.mitreisender_id
     if (!packingItemId || !mitreisenderId) {
-      return NextResponse.json(
-        { error: 'packingItemId and mitreisender.mitreisender_id required' },
-        { status: 400 }
-      )
+      return apiErrorResponse(400, 'validation', 'packingItemId and mitreisender.mitreisender_id required')
     }
 
     const vacationId = await getVacationIdFromPackingItem(db, tenant.id, packingItemId)
     if (!vacationId) {
-      return NextResponse.json({ error: 'Packlisteneintrag nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Packlisteneintrag nicht gefunden')
     }
 
     await requireUrlaubZugriff(db, userContext, vacationId)
@@ -47,7 +44,7 @@ export const POST = withAuth(
       mitreisender_id: mitreisenderId,
     })
     if (!success) {
-      return NextResponse.json({ error: 'Wiederherstellen fehlgeschlagen' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'Wiederherstellen fehlgeschlagen')
     }
 
     const cfEnv = (await getCloudflareContext({ async: true })).env as unknown as CloudflareEnv

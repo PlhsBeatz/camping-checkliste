@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createChecklisteEintrag } from '@/lib/db/checklisten'
-import { ApiError, withAuth, zOptId, zText } from '@/lib/api-handler'
+import { ApiError, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 
 const createSchema = z.object({
@@ -13,7 +13,7 @@ export const POST = withAuth<{ id: string }, typeof createSchema>(
     const kategorieId = body.kategorieId ?? ''
     const text = body.text ?? ''
     if (!kategorieId || !text) {
-      return NextResponse.json({ error: 'kategorieId und text sind erforderlich' }, { status: 400 })
+      return apiErrorResponse(400, 'validation', 'kategorieId und text sind erforderlich')
     }
     const eid = await createChecklisteEintrag(db, tenant.id, params.id, kategorieId, text)
     if (!eid) throw new ApiError(404, 'not_found', 'Kategorie nicht gefunden')

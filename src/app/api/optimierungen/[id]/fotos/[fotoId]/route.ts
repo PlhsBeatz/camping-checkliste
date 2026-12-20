@@ -2,19 +2,19 @@ import { NextResponse } from 'next/server'
 import { getTeamR2 } from '@/lib/db/client'
 import { getOptimierungById, deleteOptimierungFoto } from '@/lib/db/optimierungen'
 import { requireWriteOptimierung } from '@/lib/api-auth'
-import { withAuth } from '@/lib/api-handler'
+import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 
 export const DELETE = withAuth<{ id: string; fotoId: string }>(
   async ({ db, env, params, tenant }) => {
     const { id: optimierungId, fotoId } = params
     const opt = await getOptimierungById(db, tenant.id, optimierungId)
     if (!opt) {
-      return NextResponse.json({ success: false, error: 'Nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Nicht gefunden')
     }
 
     const { deleted, r2_object_key } = await deleteOptimierungFoto(db, tenant.id, optimierungId, fotoId)
     if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Foto nicht gefunden' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'Foto nicht gefunden')
     }
 
     if (r2_object_key) {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { deleteRoutesForUser } from '@/lib/db/campingplatz-routes'
 import { getUserById, updateUserHomeLocation } from '@/lib/db/users'
-import { withAuth, zText } from '@/lib/api-handler'
+import { withAuth, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
 
@@ -16,7 +16,7 @@ export const GET = withAuth(
   async ({ db, userContext }) => {
     const user = await getUserById(db, userContext.userId)
     if (!user) {
-      return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
+      return apiErrorResponse(404, 'not_found', 'User not found')
     }
 
     return NextResponse.json({
@@ -44,10 +44,7 @@ export const PUT = withAuth(
     })
 
     if (!success) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to update home location' },
-        { status: 500 }
-      )
+      return apiErrorResponse(500, 'internal', 'Failed to update home location')
     }
 
     // Routen-Cache des Users invalidieren

@@ -1,5 +1,6 @@
 'use client'
 
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -129,12 +130,12 @@ function CampingplaetzePageContent() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(data.error ?? 'Campingplatz kann nicht gelöscht werden.')
+          alert(apiFehlertext(data) ?? 'Campingplatz kann nicht gelöscht werden.')
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert('Fehler beim Löschen des Campingplatzes: ' + (data.error ?? 'Unbekannt'))
+          alert('Fehler beim Löschen des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
         } else {
           if (data.archived) {
             setItems((prev) =>
@@ -169,7 +170,7 @@ function CampingplaetzePageContent() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Archivieren des Campingplatzes: ' + (data.error ?? 'Unbekannt'))
+        alert('Fehler beim Archivieren des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       } else {
         setItems((prev) =>
           prev.map((c) => (c.id === target.id ? { ...c, is_archived: true } : c))
