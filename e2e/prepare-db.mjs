@@ -4,16 +4,13 @@
  * Die Dev-DB (`camping-db`) wird nicht angefasst.
  *
  * Die Migrationskette in `migrations/` baut keine leere DB auf (siehe migrations/README.md).
- * Deshalb: Schema-Snapshot + Liste der darin
- * enthaltenen Migrationen einspielen, danach nur neuere Migrationen per `migrations apply`.
- *
- * Snapshot erneuern (z. B. wenn er sehr alt wird), aus einer lokalen DB ohne offene Migrationen:
- *   pnpm exec wrangler d1 export camping-db --local --no-data --output e2e/fixtures/schema.sql
- *   pnpm exec wrangler d1 export camping-db --local --table d1_migrations --no-schema --output e2e/fixtures/migrations-applied.sql
+ * Deshalb: Basisschema `migrations/baseline/2.0.0.sql` einspielen, danach neuere Migrationen
+ * (`scripts/db-neu-aufsetzen.mjs`, #356).
  */
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { basisschemaEinspielen } from '../scripts/db-neu-aufsetzen.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const wrangler = join(root, 'node_modules', 'wrangler', 'bin', 'wrangler.js')
@@ -56,8 +53,6 @@ if (objects.length > 0) {
   wranglerD1(['execute', DB, '--command', drops])
 }
 
-// 2. Schema + Migrationsstand einspielen, danach neuere Migrationen
-wranglerD1(['execute', DB, '--file', 'e2e/fixtures/schema.sql'])
-wranglerD1(['execute', DB, '--file', 'e2e/fixtures/migrations-applied.sql'])
-wranglerD1(['migrations', 'apply', DB])
+// 2. Basisschema einspielen, danach neuere Migrationen
+basisschemaEinspielen(DB, ['--local', '--env', 'e2e'])
 console.log(`[e2e] ${DB} zurückgesetzt (${tables.length} Tabellen entfernt)`)

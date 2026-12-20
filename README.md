@@ -186,18 +186,10 @@ Geprüft werden Umschlag-Absender und `From:`-Kopf. Mails unbekannter Absender w
    pnpm exec wrangler r2 bucket create camping-packliste-photos
    ```
 
-2. **Schema einspielen.** Die Migrationskette baut keine leere Datenbank auf; stattdessen Schema-Snapshot und Migrationsstand einspielen, danach neuere Migrationen anwenden (Details: [migrations/README.md](migrations/README.md)):
+2. **Schema einspielen.** Die Migrationskette baut keine leere Datenbank auf; das Skript spielt das Basisschema 2.0.0 ein und danach neuere Migrationen (bricht ab, wenn die Datenbank nicht leer ist; Details: [migrations/README.md](migrations/README.md)):
 
    ```powershell
-   pnpm exec wrangler d1 execute camping-db --remote --file e2e/fixtures/schema.sql
-   ```
-
-   ```powershell
-   pnpm exec wrangler d1 execute camping-db --remote --file e2e/fixtures/migrations-applied.sql
-   ```
-
-   ```powershell
-   pnpm exec wrangler d1 migrations apply camping-db --remote
+   node scripts/db-neu-aufsetzen.mjs camping-db --remote
    ```
 
 3. **Secrets setzen**, mindestens `JWT_SECRET` (siehe Tabelle oben).

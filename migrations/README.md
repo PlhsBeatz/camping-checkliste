@@ -22,16 +22,28 @@ Wrangler wendet die Dateien in diesem Ordner in Namensreihenfolge an und merkt s
 angelegt; `d1_migrations` wurde am 14.07.2026 nachträglich befüllt (`scripts/baseline-d1-migrations-record.sql`).
 Schon `0002_transport_mitreisenden.sql` scheitert in D1 (`ADD CONSTRAINT`).
 
-Stattdessen: Schema-Snapshot + Liste der darin enthaltenen Migrationen einspielen, danach nur neuere
-Migrationen per `migrations apply`.
+Stattdessen gibt es das **Basisschema** [`baseline/2.0.0.sql`](baseline/2.0.0.sql) (#356):
+
+- Erzeugt am 20.12.2026 aus Staging (= Schema der Produktion + alle Migrationen bis `0098`), ohne Nutzdaten, mit der
+  Spaltenreihenfolge der Produktion, ohne die verwaiste Tabelle `packliste_share_links`. Startdaten wie in der Kette:
+  Team `mandant_bestand` mit allen Modulen.
+- Trägt alle darin enthaltenen Migrationen in `d1_migrations` ein; danach wendet `migrations apply` nur neuere an.
+- Inhaltlich identisch mit dem früheren Weg (Schema-Snapshot + Kette): Tabellen, Spalten (Typ, `NOT NULL`, Default,
+  Primärschlüssel), Fremdschlüssel, Indizes und Trigger – geprüft in `src/lib/__tests__/migrations.test.ts`.
+- Behält die Altspalten `users.role`, `users.mitreisender_id`, `mitreisende.user_id` (ungenutzt, siehe Plan 2.0.0 §5),
+  weil es der Produktion gleichen muss.
+- Wird nie geändert. Schemaänderungen bleiben neue Migrationen in diesem Ordner.
 
 | Ziel | Vorgehen |
 |---|---|
-| E2E-Tests | automatisch über `e2e/prepare-db.mjs` mit `e2e/fixtures/schema.sql` + `migrations-applied.sql` |
-| Staging | Schema aus Produktion übernehmen, siehe [`docs/staging.md`](../docs/staging.md) |
-| Neue lokale Dev-DB | wie E2E: `e2e/fixtures/schema.sql` und `e2e/fixtures/migrations-applied.sql` per `wrangler d1 execute camping-db --local --file …`, dann `migrations apply --local` |
+| Neue Datenbank (Produktion, Staging, lokal) | `node scripts/db-neu-aufsetzen.mjs <datenbank> [--env <umgebung>] [--remote]` – bricht ab, wenn die DB nicht leer ist |
+| E2E-Tests | automatisch über `e2e/prepare-db.mjs` (nutzt dasselbe Skript) |
+| Unit-Tests | `schemaDb()` in `src/lib/__tests__/helpers/sqlite-d1.ts`; nur Tests einer Migration vor 2.0.0 (`schemaDb({ bis })`) bauen noch den alten Stand aus `src/lib/__tests__/fixtures/*-vor-2.0.0.sql` auf |
 
-Ein konsolidiertes Basisschema, das die Kette ersetzt, folgt nach der Mandanten-Migration in 2.0.0.
+**Alte Migrationsdateien:** Sie bleiben hier, bis die Produktion sie mit dem Release 2.0.0 angewendet hat (der
+Deploy führt `migrations apply` aus). Danach wandern die Dateien bis `0098` nach `docs/archive/migrations/` – Wrangler
+ignoriert fehlende, bereits angewendete Dateien (in #248 mit `add_tags_system.sql` geprüft). Mit ihnen entfallen
+die Fixtures vor 2.0.0 und die Tests der einzelnen Migrationen.
 
 ## Abgleich mit den echten Datenbanken (03.12.2026)
 
