@@ -469,6 +469,12 @@ export async function clearUserMustChangePassword(
  * Offene Einladung zum Token. Bewusst ohne aktives Team: Der Eingeladene hat noch keins, das Token ist
  * das Geheimnis. Die Einladung trägt ihr Team (`mandant_id`), der Mitreisende muss dazu gehören.
  */
+/** Gültigkeit einer Einladung ab Erstellung (Sicherheitsreview #417) */
+export const EINLADUNG_GUELTIG_TAGE = 14
+
+/** SQL-Bedingung: Einladung `e` noch nicht abgelaufen (ohne `ablauf`: ab `eingeladen_am` gerechnet) */
+const EINLADUNG_GUELTIG_SQL = `COALESCE(e.ablauf, datetime(e.eingeladen_am, '+${EINLADUNG_GUELTIG_TAGE} days')) > datetime('now')`
+
 export async function getInvitationByToken(
   db: D1Database,
   token: string
@@ -478,8 +484,8 @@ export async function getInvitationByToken(
       `SELECT e.*, m.name as mitreisender_name, t.name as team_name
        FROM einladungen e 
        JOIN mitreisende m ON e.mitreisender_id = m.id AND m.mandant_id = e.mandant_id
-       JOIN mandanten t ON t.id = e.mandant_id
-       WHERE e.token = ? AND e.angenommen_am IS NULL`
+       JOIN mandanten t ON t.id = e.mandant_id AND t.status = 'aktiv'
+       WHERE e.token = ? AND e.angenommen_am IS NULL AND ${EINLADUNG_GUELTIG_SQL}`
     )
     .bind(token)
     .first<
@@ -505,8 +511,9 @@ export async function createInvitation(
     // Nur für Mitreisende des Teams
     const r = await db
       .prepare(
-        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von)
-         SELECT ?, ?, m.mandant_id, m.id, ?, ? FROM mitreisende m WHERE m.id = ? AND m.mandant_id = ?`
+        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von, ablauf)
+         SELECT ?, ?, m.mandant_id, m.id, ?, ?, datetime('now', '+${EINLADUNG_GUELTIG_TAGE} days')
+         FROM mitreisende m WHERE m.id = ? AND m.mandant_id = ?`
       )
       .bind(id, token, toLegacyInvitableRole(role), createdByUserId, mitreisenderId, mandantId)
       .run()
@@ -528,11 +535,27 @@ export async function acceptInvitation(
 ): Promise<boolean> {
   const r = await db
     .prepare(
-      "UPDATE einladungen SET angenommen_am = datetime('now') WHERE id = ? AND mandant_id = ? AND angenommen_am IS NULL"
+      `UPDATE einladungen AS e SET angenommen_am = datetime('now')
+       WHERE e.id = ? AND e.mandant_id = ? AND e.angenommen_am IS NULL AND ${EINLADUNG_GUELTIG_SQL}`
     )
     .bind(invitationId, mandantId)
     .run()
   return (r.meta?.changes ?? 0) > 0
+}
+
+/**
+ * Konto wieder entfernen, das bei der Annahme einer Einladung gerade angelegt wurde, wenn die Einladung
+ * danach doch nicht beansprucht werden konnte (gleichzeitige Annahme, Ablauf). Nur ohne Mitgliedschaft.
+ */
+export async function loescheKontoOhneMitgliedschaft(db: D1Database, userId: string): Promise<void> {
+  await db
+    // Bewusst teamübergreifend: Mitgliedschaft in irgendeinem Team (beliebige mandant_id) verhindert das Löschen
+    .prepare(
+      `DELETE FROM users WHERE id = ?
+         AND NOT EXISTS (SELECT 1 FROM mandant_mitglieder mm WHERE mm.user_id = ? AND mm.mandant_id IS NOT NULL)`
+    )
+    .bind(userId, userId)
+    .run()
 }
 
 // --- Auth: Mitreisende Berechtigungen ---

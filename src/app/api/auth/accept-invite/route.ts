@@ -5,6 +5,7 @@ import {
   acceptInvitation,
   createUser,
   getUserById,
+  loescheKontoOhneMitgliedschaft,
 } from '@/lib/db/users'
 import {
   addMitgliedschaftFallsNeu,
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
   const db = await getDB(env)
   const invitation = await getInvitationByToken(db, token)
   if (!invitation) {
-    return apiErrorResponse(404, 'not_found', 'Einladung ungültig oder bereits angenommen')
+    return apiErrorResponse(404, 'not_found', 'Einladung ungültig, abgelaufen oder bereits angenommen')
   }
 
   // Bereits angemeldet: Einladung mit diesem Konto annehmen statt neues Konto anlegen (#405)
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
     const db = await getDB(env)
     const invitation = await getInvitationByToken(db, body.token)
     if (!invitation) {
-      return apiErrorResponse(404, 'not_found', 'Einladung ungültig oder bereits angenommen')
+      return apiErrorResponse(404, 'not_found', 'Einladung ungültig, abgelaufen oder bereits angenommen')
     }
 
     // Mitreisender inzwischen anders verknüpft (z. B. „Das bin ich“): sauber ablehnen, bevor ein Konto entsteht
@@ -94,6 +95,7 @@ export async function POST(request: NextRequest) {
     let userId: string
     let email: string
     let tokenVersion: number | undefined
+    let neuesKonto = false
     if ('bestehendesKonto' in body) {
       const angemeldet = await angemeldeterBenutzer(request, db)
       if (!angemeldet) return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
@@ -115,12 +117,15 @@ export async function POST(request: NextRequest) {
       }
       userId = neu
       email = body.email
+      neuesKonto = true
     }
 
     // Einladung zuerst atomar beanspruchen – zwei gleichzeitige Anfragen mit demselben Token
     // kommen sonst beide durch die Prüfung oben
     if (!(await acceptInvitation(db, invitation.mandant_id, invitation.id))) {
-      return apiErrorResponse(404, 'not_found', 'Einladung ungültig oder bereits angenommen')
+      // Kein Konto ohne Team zurücklassen
+      if (neuesKonto) await loescheKontoOhneMitgliedschaft(db, userId)
+      return apiErrorResponse(404, 'not_found', 'Einladung ungültig, abgelaufen oder bereits angenommen')
     }
     // Mitgliedschaft im einladenden Team (#402), nie eine bestehende überschreiben (#405)
     const neu = await addMitgliedschaftFallsNeu(db, {
