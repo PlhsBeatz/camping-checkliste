@@ -1699,6 +1699,33 @@
       "keineBerechtigung": "Mit deinem Konto kannst du gerade keinen geteilten Inhalt anlegen.",
       "vorschlag": "Vorschlag",
       "oeffne": "Öffne…"
+    },
+    "datenschutz": {
+      "title": "Datenschutz",
+      "intro": "CampCheck ist derzeit ein Testangebot für einen kleinen Kreis. Hier steht kurz, welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind. Eine vollständige Datenschutzerklärung folgt, sobald es ein öffentliches Angebot gibt.",
+      "datenTitle": "Welche Daten",
+      "datenKonto": "Konto: Name, E-Mail-Adresse und Passwort (nur als Hash gespeichert, nie im Klartext).",
+      "datenTeam": "Was euer Team einträgt: Urlaube, Packlisten, Ausrüstung, Campingplätze, Rastplätze, Mitreisende, Fotos, Wartung, Verbrauch und Buchungen.",
+      "datenTechnik": "Technisch nötig: ein Anmelde-Cookie, bei Bedarf das Push-Abonnement deines Geräts und Zähler, wie oft ein Team kostenpflichtige Fremddienste nutzt.",
+      "datenKeinTracking": "Kein Tracking, keine Werbung, keine Analyse-Cookies.",
+      "ortTitle": "Wo die Daten liegen",
+      "ortCloudflare": "Die App läuft bei Cloudflare: Datenbank (D1), Fotos und Sicherungen (R2) sowie der Live-Abgleich der Packliste (Durable Objects).",
+      "ortGeraet": "Damit die App offline funktioniert, liegt eine Kopie der Teamdaten im Browser deines Geräts. Beim Abmelden wird sie gelöscht.",
+      "ortTeam": "Daten eines Teams sehen nur dessen Mitglieder; Inhaber und Admins legen fest, wer dazugehört.",
+      "fremdTitle": "Fremddienste und wann sie beteiligt sind",
+      "fremdGoogle": "Google Maps und Places: nur wenn das Team das Modul „Google-Dienste“ eingeschaltet hat – für Ortssuche, Platzdetails, Fotos und Fahrzeiten. Dabei gehen Suchbegriffe und Koordinaten an Google.",
+      "fremdOpenRouter": "OpenRouter (KI): nur wenn das Team das jeweilige Modul eingeschaltet hat. Der KI-Buchungsimport sendet den Inhalt weitergeleiteter Buchungsmails an OpenRouter; die KI-Recherche sendet Namen und Webseiten von Plätzen bzw. Bezeichnungen von Ausrüstung.",
+      "fremdBuchungsmail": "Buchungsmails an die Import-Adresse eures Teams laufen über Cloudflare Email Routing.",
+      "fremdWetter": "Open-Meteo: Wetter zu euren Plätzen; dafür gehen deren Koordinaten an Open-Meteo.",
+      "fremdKarten": "Karten und Flaggen: Kartenkacheln von OpenStreetMap Deutschland und Esri (Satellit), Flaggen von flagcdn und die Symbolschrift von Google Fonts lädt dein Browser direkt – diese Dienste sehen dabei deine IP-Adresse.",
+      "fremdPush": "Push-Mitteilungen stellt der Push-Dienst deines Browsers bzw. Geräteherstellers zu (z. B. Google, Apple, Mozilla).",
+      "fremdFeedback": "Feedback aus der App wird als Eintrag im öffentlichen GitHub-Repository des Projekts angelegt – bitte keine persönlichen Daten hineinschreiben.",
+      "rechteTitle": "Auskunft und Löschung",
+      "rechteTeam": "Inhaber können die Daten ihres Teams jederzeit als Sicherung exportieren und das Team löschen lassen.",
+      "rechteKontaktMit": "Für Auskunft oder die Löschung deines Kontos schreib an {kontakt}.",
+      "rechteKontaktOhne": "Für Auskunft oder die Löschung deines Kontos wende dich an die Person, die dich eingeladen hat; sie gibt die Anfrage an den Betreiber weiter.",
+      "zurueck": "Zurück",
+      "link": "Datenschutz"
     }
   },
   "standort": {
@@ -2088,7 +2115,9 @@
     "backToNotes": "Zurück zu den Notizen",
     "noReleasesLoaded": "Keine Releases geladen.",
     "loadingMore": "Weitere werden geladen…",
-    "allLoaded": "Alle Releases geladen."
+    "allLoaded": "Alle Releases geladen.",
+    "datenschutzTitel": "Datenschutz",
+    "datenschutzHinweis": "Welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind."
   },
   "releaseMarkdown": {
     "alert": {

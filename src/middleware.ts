@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/login',
   '/passwort-vergessen',
   '/einladung',
+  '/datenschutz', // Datenschutzinfo (#411) – auch vor der Anmeldung lesbar
   '/bootstrap', // Ersteinrichtung (nur bei 0 Usern)
   '/api/auth', // Alle Auth-Routen (login, me, invite, etc.) – geschützte Routen prüfen selbst
   '/api/health' // Erreichbarkeit / externer Uptime-Check – liefert keine Daten

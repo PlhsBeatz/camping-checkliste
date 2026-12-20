@@ -134,6 +134,7 @@ Funktionen mit Fremd-APIs sind optional; fehlt der Schlüssel, meldet die jeweil
 | `GITHUB_REPO` | optional | Ziel-Repo für Feedback (`owner/name`) | `PlhsBeatz/camping-checkliste` |
 | `NEXT_PUBLIC_APP_URL` | optional | Basis-URL für Einladungslinks, wenn kein Host-Header vorliegt | Host aus der Anfrage |
 | `MAIL_TRANSPORT` | optional | E-Mail-Versand ([Mail-Schnittstelle](#e-mail-versand-und-buchungsmail-import)); heute nur `none` | `none` – es werden keine Mails verschickt |
+| `DATENSCHUTZ_KONTAKT` | optional | Kontakt für Auskunft/Löschung auf `/datenschutz` (#411), z. B. eine E-Mail-Adresse; als Variable in `wrangler.jsonc` oder im Dashboard | ohne: Verweis auf die einladende Person |
 | `LOG_LEVEL` | optional | `debug` · `info` · `warn` · `error` ([docs/monitoring.md](docs/monitoring.md)) | `info` |
 | `EXPORT_R2_BATCH_LIMIT`, `REOPTIMIZE_*` | optional | Stellschrauben für Export und Foto-Nachoptimierung (Free-Tier-Grenzen) | kleine Standardwerte |
 

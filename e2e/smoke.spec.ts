@@ -43,6 +43,13 @@ test.describe('Login', () => {
     await page.getByRole('button', { name: /anmelden/i }).click()
     await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 })
   })
+  test('Datenschutzinfo ist ohne Anmeldung erreichbar und vom Login verlinkt (#411)', async ({ page }) => {
+    await gotoHydrated(page, '/login')
+    await page.getByRole('link', { name: 'Datenschutz' }).click()
+    await expect(page).toHaveURL(/\/datenschutz$/)
+    await expect(page.getByRole('heading', { name: 'Datenschutz', level: 1 })).toBeVisible()
+    await expect(page.getByText(/OpenRouter/).first()).toBeVisible()
+  })
 })
 
 test('Urlaub anlegen', async ({ page }) => {
