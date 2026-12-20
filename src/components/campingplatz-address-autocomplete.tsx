@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
-import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { normalizePlaceLabels } from '@/lib/place-value-normalize'
 
 type PlaceLocation = {
   lat?: number | (() => number)
@@ -439,7 +439,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         const lng =
           typeof loc?.lng === 'function' ? (loc.lng as () => number)() : typeof loc?.lng === 'number' ? loc.lng : null
         const comps = place.addressComponents
-        const labels = toGermanPlaceLabels({
+        const labels = normalizePlaceLabels({
           adresse: addr,
           land: pickComponent(comps, 'country'),
           bundesland: pickComponent(comps, 'administrative_area_level_1'),

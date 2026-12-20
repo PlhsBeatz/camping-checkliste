@@ -1,8 +1,9 @@
 /**
- * Gleicht Google-/Website-Werte an die gespeicherte deutsche Schreibweise an
- * und filtert unplausible Änderungsvorschläge (z. B. Germany vs. Deutschland).
+ * Gleicht Google-/Website-Werte an die gespeicherte Form an (Land als ISO-Code, #415; Regionen deutsch)
+ * und filtert unplausible Änderungsvorschläge (z. B. Germany vs. DE).
  */
 import { countryIso2ForLandName } from '@/lib/country-flag-emoji'
+import { LAND_NAMEN_DE, landCode, normalisiereLand } from '@/lib/laender'
 import {
   PLACE_CHANGE_LABELS,
   normalizePlaceText,
@@ -10,57 +11,7 @@ import {
   type PlaceFieldChange,
 } from '@/lib/place-field-changes'
 
-const CC_TO_DE: Record<string, string> = {
-  DE: 'Deutschland',
-  AT: 'Österreich',
-  CH: 'Schweiz',
-  IT: 'Italien',
-  FR: 'Frankreich',
-  ES: 'Spanien',
-  PT: 'Portugal',
-  NL: 'Niederlande',
-  BE: 'Belgien',
-  LU: 'Luxemburg',
-  DK: 'Dänemark',
-  SE: 'Schweden',
-  NO: 'Norwegen',
-  FI: 'Finnland',
-  IS: 'Island',
-  IE: 'Irland',
-  GB: 'Vereinigtes Königreich',
-  PL: 'Polen',
-  CZ: 'Tschechien',
-  SK: 'Slowakei',
-  HU: 'Ungarn',
-  RO: 'Rumänien',
-  BG: 'Bulgarien',
-  GR: 'Griechenland',
-  CY: 'Zypern',
-  MT: 'Malta',
-  HR: 'Kroatien',
-  SI: 'Slowenien',
-  RS: 'Serbien',
-  BA: 'Bosnien und Herzegowina',
-  ME: 'Montenegro',
-  MK: 'Nordmazedonien',
-  AL: 'Albanien',
-  XK: 'Kosovo',
-  TR: 'Türkei',
-  TN: 'Tunesien',
-  MA: 'Marokko',
-  EG: 'Ägypten',
-  LI: 'Liechtenstein',
-  AD: 'Andorra',
-  MC: 'Monaco',
-  SM: 'San Marino',
-  VA: 'Vatikanstadt',
-  LV: 'Lettland',
-  LT: 'Litauen',
-  EE: 'Estland',
-  UA: 'Ukraine',
-  US: 'USA',
-  CA: 'Kanada',
-}
+const CC_TO_DE = LAND_NAMEN_DE
 
 /** Häufige englische Regionsnamen → deutsch (Campingländer). */
 const REGION_TO_DE: Record<string, string> = {
@@ -241,19 +192,20 @@ export function isImplausibleOpeningHours(raw: string | null | undefined): boole
   return NAV_NOISE.test(t) && !HAS_CLOCK.test(t)
 }
 
-export function toGermanPlaceLabels(input: {
+/** Ort-Felder aus Google & Co.: Land als ISO-Code (#415), Region deutsch, Adresse ohne Land-Suffix */
+export function normalizePlaceLabels(input: {
   adresse?: string | null
   land?: string | null
   bundesland?: string | null
 }): { adresse: string | null; land: string | null; bundesland: string | null } {
   return {
     adresse: formatStoredAddress(input.adresse),
-    land: germanLandName(input.land),
+    land: normalisiereLand(input.land),
     bundesland: germanRegionName(input.bundesland),
   }
 }
 
-/** Beim Speichern: deutsche Ländernamen, Adresse ohne Land-Suffix, kein Nav-Text als Öffnungszeiten. */
+/** Beim Speichern: Land als ISO-Code, Adresse ohne Land-Suffix, kein Nav-Text als Öffnungszeiten. */
 export function sanitizeStoredPlaceFields(input: {
   land?: string
   bundesland?: string | null
@@ -265,7 +217,7 @@ export function sanitizeStoredPlaceFields(input: {
   adresse?: string | null
   oeffnungszeiten?: string | null
 } {
-  const labels = toGermanPlaceLabels({
+  const labels = normalizePlaceLabels({
     adresse: input.adresse,
     land: input.land,
     bundesland: input.bundesland,
@@ -298,14 +250,13 @@ export function preparePlaceFieldChange(
   let nextRaw = decodeHtmlEntities(normalizePlaceText(proposed))
 
   if (field === 'land') {
-    const prevDe = germanLandName(prevRaw) ?? ''
-    const nextDe = germanLandName(nextRaw) ?? ''
-    if (!nextDe) return null
-    const prevCc = countryIso2ForLandName(prevDe || prevRaw)
-    const nextCc = countryIso2ForLandName(nextDe)
+    // Vorschlag als ISO-Code (#415); gleiches Land in anderer Schreibweise ist keine Änderung
+    const prevCc = landCode(prevRaw)
+    const nextCc = landCode(nextRaw)
+    if (!nextRaw) return null
     if (prevCc && nextCc && prevCc === nextCc) return null
-    if (sameFolded(prevDe || prevRaw, nextDe)) return null
-    nextRaw = nextDe
+    if (sameFolded(prevRaw, nextRaw)) return null
+    nextRaw = nextCc ?? nextRaw
   } else if (field === 'bundesland') {
     const prevDe = germanRegionName(prevRaw) ?? prevRaw
     const nextDe = germanRegionName(nextRaw) ?? nextRaw

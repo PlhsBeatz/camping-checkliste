@@ -3147,5 +3147,8 @@
     "ueberspringen": "Ohne Vorlage starten",
     "erfolg": "{anzahl} Gegenstände übernommen",
     "fehler": "Die Starter-Ausrüstung konnte nicht übernommen werden."
+  },
+  "laender": {
+    "auswaehlen": "Land auswählen"
   }
 }

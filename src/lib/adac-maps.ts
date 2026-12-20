@@ -1,3 +1,4 @@
+import { formatLand } from '@/lib/i18n/format'
 import type { Campingplatz } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 
@@ -33,7 +34,7 @@ export function buildAdacRouteUrl(places: string, departure: Date = new Date()):
 }
 
 export function buildAdacPoiSearchUrl(place: AdacPlaceInput): string {
-  const label = [place.name, place.adresse, place.ort, place.land]
+  const label = [place.name, place.adresse, place.ort, formatLand(place.land)]
     .filter((p) => p != null && String(p).trim())
     .join(', ')
   return `https://maps.adac.de/routenplaner?poi=${encodeURIComponent(label)}`

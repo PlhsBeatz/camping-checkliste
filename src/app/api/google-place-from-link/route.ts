@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
-import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { normalizePlaceLabels } from '@/lib/place-value-normalize'
 import { legacyNull, withAuth, zText } from '@/lib/api-handler'
 import { z } from 'zod'
 import { DEFAULT_LOCALE } from '@/i18n/config'
@@ -418,7 +418,7 @@ export const POST = withAuth(
     const addr = place.formattedAddress ?? resolvedUrl
     const lat = typeof place.location?.latitude === 'number' ? place.location.latitude : null
     const lng = typeof place.location?.longitude === 'number' ? place.location.longitude : null
-    const labels = toGermanPlaceLabels({
+    const labels = normalizePlaceLabels({
       adresse: addr,
       land: pickComponent(place.addressComponents, 'country'),
       bundesland: pickComponent(place.addressComponents, 'administrative_area_level_1'),

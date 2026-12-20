@@ -1,5 +1,6 @@
 'use client'
 
+import { STANDARD_LAND } from '@/lib/laender'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, LocateFixed, MapPin, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -54,7 +55,7 @@ function createEmptyForm(): RastplatzFormState {
     bemerkungen: '',
     adresse: '',
     ort: '',
-    land: 'Deutschland',
+    land: STANDARD_LAND,
     bundesland: '',
     lat: null,
     lng: null,
@@ -111,7 +112,7 @@ export function RastplatzEditModal({
         bemerkungen: initialRastplatz.bemerkungen ?? '',
         adresse: initialRastplatz.adresse ?? '',
         ort: initialRastplatz.ort ?? '',
-        land: initialRastplatz.land ?? 'Deutschland',
+        land: initialRastplatz.land ?? STANDARD_LAND,
         bundesland: initialRastplatz.bundesland ?? '',
         lat: initialRastplatz.lat,
         lng: initialRastplatz.lng,

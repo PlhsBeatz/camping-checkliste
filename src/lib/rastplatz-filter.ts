@@ -1,4 +1,5 @@
 import type { Rastplatz } from '@/lib/db/types'
+import { formatLand } from '@/lib/i18n/format'
 
 export type RastplatzBewertungFilter = 'all' | 'empfehlung' | 'no_go'
 
@@ -32,7 +33,7 @@ export function filterRastplaetze(items: Rastplatz[], filter: RastplatzFilterSta
     if (filter.filterBewertung !== 'all' && r.bewertung !== filter.filterBewertung) return false
     if (filter.filterKategorie !== 'all' && r.kategorie !== filter.filterKategorie) return false
     if (!q) return true
-    const hay = [r.name, r.ort, r.land, r.bundesland, r.bemerkungen, ...r.merkmale]
+    const hay = [r.name, r.ort, r.land, formatLand(r.land), r.bundesland, r.bemerkungen, ...r.merkmale]
       .filter(Boolean)
       .join(' ')
       .toLowerCase()

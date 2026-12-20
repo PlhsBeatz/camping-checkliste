@@ -31,7 +31,7 @@ function toDate(value: DateInput): Date {
 }
 
 // Intl-Formatter sind teuer im Aufbau – je Sprache und Optionen einmal anlegen
-type CachedFormatter = Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator | Intl.ListFormat
+type CachedFormatter = Intl.DateTimeFormat | Intl.NumberFormat | Intl.Collator | Intl.ListFormat | Intl.DisplayNames
 const cache = new Map<string, CachedFormatter>()
 function cached<T extends CachedFormatter>(
   key: string,
@@ -112,6 +112,21 @@ export function formatList(
 ): string {
   const tag = intlTag(locale)
   return cached(`l|${tag}|${type}`, () => new Intl.ListFormat(tag, { style: 'long', type })).format(items)
+}
+
+/**
+ * Land aus ISO-3166-1-alpha-2-Code („DE“ → „Deutschland“, #415). Andere Werte (Altdaten, unbekannte
+ * Länder) kommen unverändert zurück; leer → leerer Text.
+ */
+export function formatLand(wert: string | null | undefined, locale?: Locale): string {
+  const t = (wert ?? '').trim()
+  if (!/^[A-Z]{2}$/.test(t)) return t
+  const tag = intlTag(locale)
+  try {
+    return cached(`r|${tag}`, () => new Intl.DisplayNames(tag, { type: 'region', fallback: 'code' })).of(t) ?? t
+  } catch {
+    return t
+  }
 }
 
 /** Locale-Objekt für date-fns (`format`, `formatDistance`, Kalender) */

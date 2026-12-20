@@ -1,3 +1,4 @@
+import { formatLand } from '@/lib/i18n/format'
 import { differenceInCalendarDays } from 'date-fns'
 import type { Campingplatz, Vacation } from '@/lib/db/types'
 
@@ -12,7 +13,7 @@ export function deriveReisezielName(
   if (!firstId) return ''
   const cp = allCampingplaetze.find((c) => c.id === firstId)
   if (!cp) return ''
-  const loc = [cp.ort, cp.land].filter(Boolean).join(', ')
+  const loc = [cp.ort, formatLand(cp.land)].filter(Boolean).join(', ')
   return loc || cp.name
 }
 
@@ -33,7 +34,7 @@ export function getReisezielDisplay(
   }
   if (campingplaetze.length > 0) {
     const first = campingplaetze[0]!
-    const derived = [first.ort, first.land].filter(Boolean).join(', ') || first.name
+    const derived = [first.ort, formatLand(first.land)].filter(Boolean).join(', ') || first.name
     return {
       name: derived,
       hint: 'Automatisch aus dem ersten zugeordneten Campingplatz abgeleitet (Ort und Land).',

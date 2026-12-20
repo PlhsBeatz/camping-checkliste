@@ -65,7 +65,7 @@ import { format, isSameMonth, isSameYear } from 'date-fns'
 import Image from 'next/image'
 import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { useBookingImportBadge } from '@/components/booking-import-badge-provider'
-import { dateFnsLocale } from '@/lib/i18n/format'
+import { dateFnsLocale, formatLand } from '@/lib/i18n/format'
 
 function UrlaubePageContent() {
   const t = useTranslations('urlaube.liste')
@@ -714,7 +714,7 @@ function UrlaubePageContent() {
                                       </span>
                                     </div>
                                     <div className="text-xs text-gray-600">
-                                      {`${cp.ort}, ${cp.land}`}
+                                      {`${cp.ort}, ${formatLand(cp.land)}`}
                                       {cp.bundesland && ` (${cp.bundesland})`}
                                     </div>
                                     {r && (

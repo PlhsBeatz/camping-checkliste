@@ -3,7 +3,8 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
-import { germanLandName, germanRegionName } from '../place-value-normalize'
+import { germanRegionName } from '../place-value-normalize'
+import { normalisiereLand } from '../laender'
 import type { Rastplatz, RastplatzBewertung, RastplatzKategorie } from './types'
 
 // --- Rastplätze ---
@@ -27,7 +28,7 @@ function mapRastplatzRow(row: Record<string, unknown>): Rastplatz {
     adresse: row.adresse != null ? String(row.adresse) : null,
     ort: row.ort != null ? String(row.ort) : null,
     // Google liefert teils englische Ländernamen (Germany) – Anzeige immer deutsch
-    land: germanLandName(row.land != null ? String(row.land) : null),
+    land: row.land != null ? String(row.land) : null,
     bundesland: germanRegionName(row.bundesland != null ? String(row.bundesland) : null),
     lat: Number(row.lat),
     lng: Number(row.lng),
@@ -152,7 +153,7 @@ export async function createRastplatz(
         data.bemerkungen ?? null,
         data.adresse ?? null,
         data.ort ?? null,
-        data.land ?? null,
+        normalisiereLand(data.land),
         data.bundesland ?? null,
         data.lat,
         data.lng,
@@ -226,7 +227,7 @@ export async function updateRastplatz(
     }
     if (updates.land !== undefined) {
       fields.push('land = ?')
-      values.push(updates.land)
+      values.push(normalisiereLand(updates.land))
     }
     if (updates.bundesland !== undefined) {
       fields.push('bundesland = ?')

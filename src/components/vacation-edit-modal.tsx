@@ -44,7 +44,7 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react'
-import { dateFnsLocale } from '@/lib/i18n/format'
+import { dateFnsLocale, formatLand } from '@/lib/i18n/format'
 
 export type VacationEditModalProps = {
   open: boolean
@@ -210,7 +210,7 @@ function StayRow({
           </div>
           {campingplatz && (
             <div className="text-xs text-muted-foreground truncate">
-              {`${campingplatz.ort}, ${campingplatz.land}`}
+              {`${campingplatz.ort}, ${formatLand(campingplatz.land)}`}
               {campingplatz.bundesland && ` (${campingplatz.bundesland})`}
             </div>
           )}
@@ -1051,7 +1051,7 @@ export function VacationEditModal({
                                 <div className="flex flex-col">
                                   <span className="font-medium text-sm">{c.name}</span>
                                   <span className="text-xs text-muted-foreground">
-                                    {`${c.ort}, ${c.land}`}
+                                    {`${c.ort}, ${formatLand(c.land)}`}
                                     {c.bundesland && ` (${c.bundesland})`}
                                   </span>
                                 </div>

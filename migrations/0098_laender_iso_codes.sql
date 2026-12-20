@@ -1,0 +1,147 @@
+-- Länder als ISO-3166-1-alpha-2-Codes speichern (#415).
+--
+-- Bisher standen deutsche Ländernamen in `campingplaetze.land` und `rastplaetze.land` (seit 0077), teils
+-- noch englische Namen oder Kürzel. Angezeigt wird künftig der Name in der Sprache der Seite (Intl.DisplayNames).
+-- Zuordnung wie im Code (`LAND_NAMEN_DE` in src/lib/laender.ts, `LAND_NAME_TO_CC` in country-flag-emoji.ts):
+-- exakter deutscher Name, sonst klein geschriebene ASCII-Schreibweisen und der Code selbst.
+-- Unbekannte Werte bleiben unverändert (die App zeigt sie roh an); vorher prüfen mit
+--   SELECT land, COUNT(*) FROM campingplaetze GROUP BY land; bzw. rastplaetze.
+-- Keine Schema-Änderung, kein Tabellen-Neuaufbau.
+
+-- campingplaetze
+UPDATE campingplaetze SET land = 'AD' WHERE land IS NOT NULL AND land <> 'AD' AND (trim(land) IN ('Andorra') OR lower(trim(land)) IN ('ad', 'andorra'));
+UPDATE campingplaetze SET land = 'AL' WHERE land IS NOT NULL AND land <> 'AL' AND (trim(land) IN ('Albanien') OR lower(trim(land)) IN ('al', 'albania', 'albanien', 'shqiperia'));
+UPDATE campingplaetze SET land = 'AM' WHERE land IS NOT NULL AND land <> 'AM' AND (lower(trim(land)) IN ('am', 'armenia', 'armenien'));
+UPDATE campingplaetze SET land = 'AR' WHERE land IS NOT NULL AND land <> 'AR' AND (lower(trim(land)) IN ('ar', 'argentina', 'argentinien'));
+UPDATE campingplaetze SET land = 'AT' WHERE land IS NOT NULL AND land <> 'AT' AND (trim(land) IN ('Österreich') OR lower(trim(land)) IN ('at', 'austria', 'autriche', 'osterreich', 'österreich'));
+UPDATE campingplaetze SET land = 'AU' WHERE land IS NOT NULL AND land <> 'AU' AND (lower(trim(land)) IN ('au', 'australia', 'australien'));
+UPDATE campingplaetze SET land = 'AZ' WHERE land IS NOT NULL AND land <> 'AZ' AND (lower(trim(land)) IN ('aserbaidschan', 'az', 'azerbaijan'));
+UPDATE campingplaetze SET land = 'BA' WHERE land IS NOT NULL AND land <> 'BA' AND (trim(land) IN ('Bosnien und Herzegowina') OR lower(trim(land)) IN ('ba', 'bosnien', 'bosnien und herzegowina'));
+UPDATE campingplaetze SET land = 'BE' WHERE land IS NOT NULL AND land <> 'BE' AND (trim(land) IN ('Belgien') OR lower(trim(land)) IN ('be', 'belgien', 'belgium'));
+UPDATE campingplaetze SET land = 'BG' WHERE land IS NOT NULL AND land <> 'BG' AND (trim(land) IN ('Bulgarien') OR lower(trim(land)) IN ('bg', 'bulgaria', 'bulgarien'));
+UPDATE campingplaetze SET land = 'BR' WHERE land IS NOT NULL AND land <> 'BR' AND (lower(trim(land)) IN ('br', 'brasilien', 'brazil'));
+UPDATE campingplaetze SET land = 'BY' WHERE land IS NOT NULL AND land <> 'BY' AND (lower(trim(land)) IN ('belarus', 'by', 'weissrussland'));
+UPDATE campingplaetze SET land = 'CA' WHERE land IS NOT NULL AND land <> 'CA' AND (trim(land) IN ('Kanada') OR lower(trim(land)) IN ('ca', 'canada', 'kanada'));
+UPDATE campingplaetze SET land = 'CH' WHERE land IS NOT NULL AND land <> 'CH' AND (trim(land) IN ('Schweiz') OR lower(trim(land)) IN ('ch', 'schweiz', 'suisse', 'svizzera', 'switzerland'));
+UPDATE campingplaetze SET land = 'CL' WHERE land IS NOT NULL AND land <> 'CL' AND (lower(trim(land)) IN ('chile', 'cl'));
+UPDATE campingplaetze SET land = 'CY' WHERE land IS NOT NULL AND land <> 'CY' AND (trim(land) IN ('Zypern') OR lower(trim(land)) IN ('cy', 'cyprus', 'zypern'));
+UPDATE campingplaetze SET land = 'CZ' WHERE land IS NOT NULL AND land <> 'CZ' AND (trim(land) IN ('Tschechien') OR lower(trim(land)) IN ('cesko', 'cz', 'czech republic', 'czechia', 'tschechien', 'tschechische republik'));
+UPDATE campingplaetze SET land = 'DE' WHERE land IS NOT NULL AND land <> 'DE' AND (trim(land) IN ('Deutschland') OR lower(trim(land)) IN ('alemania', 'allemagne', 'de', 'deutschland', 'germania', 'germany'));
+UPDATE campingplaetze SET land = 'DK' WHERE land IS NOT NULL AND land <> 'DK' AND (trim(land) IN ('Dänemark') OR lower(trim(land)) IN ('danemark', 'denmark', 'dk', 'dänemark'));
+UPDATE campingplaetze SET land = 'EE' WHERE land IS NOT NULL AND land <> 'EE' AND (trim(land) IN ('Estland') OR lower(trim(land)) IN ('ee', 'eesti', 'estland', 'estonia'));
+UPDATE campingplaetze SET land = 'EG' WHERE land IS NOT NULL AND land <> 'EG' AND (trim(land) IN ('Ägypten') OR lower(trim(land)) IN ('agypten', 'eg', 'egypt', 'ägypten'));
+UPDATE campingplaetze SET land = 'ES' WHERE land IS NOT NULL AND land <> 'ES' AND (trim(land) IN ('Spanien') OR lower(trim(land)) IN ('es', 'espagne', 'espana', 'spain', 'spanien'));
+UPDATE campingplaetze SET land = 'FI' WHERE land IS NOT NULL AND land <> 'FI' AND (trim(land) IN ('Finnland') OR lower(trim(land)) IN ('fi', 'finland', 'finnland', 'suomi'));
+UPDATE campingplaetze SET land = 'FO' WHERE land IS NOT NULL AND land <> 'FO' AND (lower(trim(land)) IN ('faroe', 'faroer', 'fo'));
+UPDATE campingplaetze SET land = 'FR' WHERE land IS NOT NULL AND land <> 'FR' AND (trim(land) IN ('Frankreich') OR lower(trim(land)) IN ('fr', 'france', 'frankreich'));
+UPDATE campingplaetze SET land = 'GB' WHERE land IS NOT NULL AND land <> 'GB' AND (trim(land) IN ('Vereinigtes Königreich') OR lower(trim(land)) IN ('england', 'gb', 'grossbritannien', 'großbritannien', 'schottland', 'uk', 'united kingdom', 'vereinigtes konigreich', 'vereinigtes königreich', 'wales'));
+UPDATE campingplaetze SET land = 'GE' WHERE land IS NOT NULL AND land <> 'GE' AND (lower(trim(land)) IN ('ge', 'georgia', 'georgien'));
+UPDATE campingplaetze SET land = 'GL' WHERE land IS NOT NULL AND land <> 'GL' AND (lower(trim(land)) IN ('gl', 'greenland', 'gronland'));
+UPDATE campingplaetze SET land = 'GR' WHERE land IS NOT NULL AND land <> 'GR' AND (trim(land) IN ('Griechenland') OR lower(trim(land)) IN ('el', 'ellada', 'gr', 'greece', 'griechenland', 'hellas'));
+UPDATE campingplaetze SET land = 'HR' WHERE land IS NOT NULL AND land <> 'HR' AND (trim(land) IN ('Kroatien') OR lower(trim(land)) IN ('croatia', 'hr', 'hrvatska', 'kroatien'));
+UPDATE campingplaetze SET land = 'HU' WHERE land IS NOT NULL AND land <> 'HU' AND (trim(land) IN ('Ungarn') OR lower(trim(land)) IN ('hu', 'hungary', 'magyarorszag', 'ungarn'));
+UPDATE campingplaetze SET land = 'IE' WHERE land IS NOT NULL AND land <> 'IE' AND (trim(land) IN ('Irland') OR lower(trim(land)) IN ('eire', 'ie', 'ireland', 'irland'));
+UPDATE campingplaetze SET land = 'IL' WHERE land IS NOT NULL AND land <> 'IL' AND (lower(trim(land)) IN ('il', 'israel'));
+UPDATE campingplaetze SET land = 'IS' WHERE land IS NOT NULL AND land <> 'IS' AND (trim(land) IN ('Island') OR lower(trim(land)) IN ('iceland', 'is', 'island'));
+UPDATE campingplaetze SET land = 'IT' WHERE land IS NOT NULL AND land <> 'IT' AND (trim(land) IN ('Italien') OR lower(trim(land)) IN ('it', 'italien', 'italy'));
+UPDATE campingplaetze SET land = 'JO' WHERE land IS NOT NULL AND land <> 'JO' AND (lower(trim(land)) IN ('jo', 'jordan', 'jordanien'));
+UPDATE campingplaetze SET land = 'KZ' WHERE land IS NOT NULL AND land <> 'KZ' AND (lower(trim(land)) IN ('kasachstan', 'kazakhstan', 'kz'));
+UPDATE campingplaetze SET land = 'LI' WHERE land IS NOT NULL AND land <> 'LI' AND (trim(land) IN ('Liechtenstein') OR lower(trim(land)) IN ('li', 'liechtenstein'));
+UPDATE campingplaetze SET land = 'LT' WHERE land IS NOT NULL AND land <> 'LT' AND (trim(land) IN ('Litauen') OR lower(trim(land)) IN ('litauen', 'lithuania', 'lt'));
+UPDATE campingplaetze SET land = 'LU' WHERE land IS NOT NULL AND land <> 'LU' AND (trim(land) IN ('Luxemburg') OR lower(trim(land)) IN ('lu', 'luxembourg', 'luxemburg'));
+UPDATE campingplaetze SET land = 'LV' WHERE land IS NOT NULL AND land <> 'LV' AND (trim(land) IN ('Lettland') OR lower(trim(land)) IN ('latvia', 'lettland', 'lv'));
+UPDATE campingplaetze SET land = 'MA' WHERE land IS NOT NULL AND land <> 'MA' AND (trim(land) IN ('Marokko') OR lower(trim(land)) IN ('ma', 'marokko', 'morocco'));
+UPDATE campingplaetze SET land = 'MC' WHERE land IS NOT NULL AND land <> 'MC' AND (trim(land) IN ('Monaco') OR lower(trim(land)) IN ('mc', 'monaco'));
+UPDATE campingplaetze SET land = 'MD' WHERE land IS NOT NULL AND land <> 'MD' AND (lower(trim(land)) IN ('md', 'moldawien', 'moldova'));
+UPDATE campingplaetze SET land = 'ME' WHERE land IS NOT NULL AND land <> 'ME' AND (trim(land) IN ('Montenegro') OR lower(trim(land)) IN ('crna gora', 'me', 'montenegro'));
+UPDATE campingplaetze SET land = 'MK' WHERE land IS NOT NULL AND land <> 'MK' AND (trim(land) IN ('Nordmazedonien') OR lower(trim(land)) IN ('mazedonien', 'mk', 'nordmazedonien'));
+UPDATE campingplaetze SET land = 'MT' WHERE land IS NOT NULL AND land <> 'MT' AND (trim(land) IN ('Malta') OR lower(trim(land)) IN ('malta', 'mt'));
+UPDATE campingplaetze SET land = 'MX' WHERE land IS NOT NULL AND land <> 'MX' AND (lower(trim(land)) IN ('mexico', 'mexiko', 'mx'));
+UPDATE campingplaetze SET land = 'NL' WHERE land IS NOT NULL AND land <> 'NL' AND (trim(land) IN ('Niederlande') OR lower(trim(land)) IN ('die niederlande', 'holland', 'netherlands', 'niederlande', 'nl', 'pays-bas', 'paysbas'));
+UPDATE campingplaetze SET land = 'NO' WHERE land IS NOT NULL AND land <> 'NO' AND (trim(land) IN ('Norwegen') OR lower(trim(land)) IN ('no', 'norge', 'norway', 'norwegen'));
+UPDATE campingplaetze SET land = 'NZ' WHERE land IS NOT NULL AND land <> 'NZ' AND (lower(trim(land)) IN ('neuseeland', 'new zealand', 'nz'));
+UPDATE campingplaetze SET land = 'PL' WHERE land IS NOT NULL AND land <> 'PL' AND (trim(land) IN ('Polen') OR lower(trim(land)) IN ('pl', 'poland', 'polen', 'polska'));
+UPDATE campingplaetze SET land = 'PT' WHERE land IS NOT NULL AND land <> 'PT' AND (trim(land) IN ('Portugal') OR lower(trim(land)) IN ('portugal', 'pt'));
+UPDATE campingplaetze SET land = 'RO' WHERE land IS NOT NULL AND land <> 'RO' AND (trim(land) IN ('Rumänien') OR lower(trim(land)) IN ('ro', 'romania', 'rumanien', 'rumänien'));
+UPDATE campingplaetze SET land = 'RS' WHERE land IS NOT NULL AND land <> 'RS' AND (trim(land) IN ('Serbien') OR lower(trim(land)) IN ('rs', 'serbia', 'serbien', 'srbija'));
+UPDATE campingplaetze SET land = 'RU' WHERE land IS NOT NULL AND land <> 'RU' AND (lower(trim(land)) IN ('ru', 'russia', 'russland'));
+UPDATE campingplaetze SET land = 'SE' WHERE land IS NOT NULL AND land <> 'SE' AND (trim(land) IN ('Schweden') OR lower(trim(land)) IN ('schweden', 'se', 'suede', 'sverige', 'sweden'));
+UPDATE campingplaetze SET land = 'SI' WHERE land IS NOT NULL AND land <> 'SI' AND (trim(land) IN ('Slowenien') OR lower(trim(land)) IN ('si', 'slovenia', 'slowenien'));
+UPDATE campingplaetze SET land = 'SK' WHERE land IS NOT NULL AND land <> 'SK' AND (trim(land) IN ('Slowakei') OR lower(trim(land)) IN ('sk', 'slovakia', 'slovensko', 'slowakei'));
+UPDATE campingplaetze SET land = 'SM' WHERE land IS NOT NULL AND land <> 'SM' AND (trim(land) IN ('San Marino') OR lower(trim(land)) IN ('san marino', 'sm'));
+UPDATE campingplaetze SET land = 'TN' WHERE land IS NOT NULL AND land <> 'TN' AND (trim(land) IN ('Tunesien') OR lower(trim(land)) IN ('tn', 'tunesien', 'tunisia'));
+UPDATE campingplaetze SET land = 'TR' WHERE land IS NOT NULL AND land <> 'TR' AND (trim(land) IN ('Türkei') OR lower(trim(land)) IN ('tr', 'turkei', 'turkey', 'türkei'));
+UPDATE campingplaetze SET land = 'UA' WHERE land IS NOT NULL AND land <> 'UA' AND (trim(land) IN ('Ukraine') OR lower(trim(land)) IN ('ua', 'ukraine'));
+UPDATE campingplaetze SET land = 'US' WHERE land IS NOT NULL AND land <> 'US' AND (trim(land) IN ('USA') OR lower(trim(land)) IN ('united states', 'us', 'usa', 'vereinigte staaten'));
+UPDATE campingplaetze SET land = 'VA' WHERE land IS NOT NULL AND land <> 'VA' AND (trim(land) IN ('Vatikanstadt') OR lower(trim(land)) IN ('va', 'vatikan', 'vatikanstadt'));
+UPDATE campingplaetze SET land = 'XK' WHERE land IS NOT NULL AND land <> 'XK' AND (trim(land) IN ('Kosovo') OR lower(trim(land)) IN ('kosovo', 'xk'));
+UPDATE campingplaetze SET land = 'ZA' WHERE land IS NOT NULL AND land <> 'ZA' AND (lower(trim(land)) IN ('south africa', 'sudafrika', 'za'));
+
+-- rastplaetze
+UPDATE rastplaetze SET land = 'AD' WHERE land IS NOT NULL AND land <> 'AD' AND (trim(land) IN ('Andorra') OR lower(trim(land)) IN ('ad', 'andorra'));
+UPDATE rastplaetze SET land = 'AL' WHERE land IS NOT NULL AND land <> 'AL' AND (trim(land) IN ('Albanien') OR lower(trim(land)) IN ('al', 'albania', 'albanien', 'shqiperia'));
+UPDATE rastplaetze SET land = 'AM' WHERE land IS NOT NULL AND land <> 'AM' AND (lower(trim(land)) IN ('am', 'armenia', 'armenien'));
+UPDATE rastplaetze SET land = 'AR' WHERE land IS NOT NULL AND land <> 'AR' AND (lower(trim(land)) IN ('ar', 'argentina', 'argentinien'));
+UPDATE rastplaetze SET land = 'AT' WHERE land IS NOT NULL AND land <> 'AT' AND (trim(land) IN ('Österreich') OR lower(trim(land)) IN ('at', 'austria', 'autriche', 'osterreich', 'österreich'));
+UPDATE rastplaetze SET land = 'AU' WHERE land IS NOT NULL AND land <> 'AU' AND (lower(trim(land)) IN ('au', 'australia', 'australien'));
+UPDATE rastplaetze SET land = 'AZ' WHERE land IS NOT NULL AND land <> 'AZ' AND (lower(trim(land)) IN ('aserbaidschan', 'az', 'azerbaijan'));
+UPDATE rastplaetze SET land = 'BA' WHERE land IS NOT NULL AND land <> 'BA' AND (trim(land) IN ('Bosnien und Herzegowina') OR lower(trim(land)) IN ('ba', 'bosnien', 'bosnien und herzegowina'));
+UPDATE rastplaetze SET land = 'BE' WHERE land IS NOT NULL AND land <> 'BE' AND (trim(land) IN ('Belgien') OR lower(trim(land)) IN ('be', 'belgien', 'belgium'));
+UPDATE rastplaetze SET land = 'BG' WHERE land IS NOT NULL AND land <> 'BG' AND (trim(land) IN ('Bulgarien') OR lower(trim(land)) IN ('bg', 'bulgaria', 'bulgarien'));
+UPDATE rastplaetze SET land = 'BR' WHERE land IS NOT NULL AND land <> 'BR' AND (lower(trim(land)) IN ('br', 'brasilien', 'brazil'));
+UPDATE rastplaetze SET land = 'BY' WHERE land IS NOT NULL AND land <> 'BY' AND (lower(trim(land)) IN ('belarus', 'by', 'weissrussland'));
+UPDATE rastplaetze SET land = 'CA' WHERE land IS NOT NULL AND land <> 'CA' AND (trim(land) IN ('Kanada') OR lower(trim(land)) IN ('ca', 'canada', 'kanada'));
+UPDATE rastplaetze SET land = 'CH' WHERE land IS NOT NULL AND land <> 'CH' AND (trim(land) IN ('Schweiz') OR lower(trim(land)) IN ('ch', 'schweiz', 'suisse', 'svizzera', 'switzerland'));
+UPDATE rastplaetze SET land = 'CL' WHERE land IS NOT NULL AND land <> 'CL' AND (lower(trim(land)) IN ('chile', 'cl'));
+UPDATE rastplaetze SET land = 'CY' WHERE land IS NOT NULL AND land <> 'CY' AND (trim(land) IN ('Zypern') OR lower(trim(land)) IN ('cy', 'cyprus', 'zypern'));
+UPDATE rastplaetze SET land = 'CZ' WHERE land IS NOT NULL AND land <> 'CZ' AND (trim(land) IN ('Tschechien') OR lower(trim(land)) IN ('cesko', 'cz', 'czech republic', 'czechia', 'tschechien', 'tschechische republik'));
+UPDATE rastplaetze SET land = 'DE' WHERE land IS NOT NULL AND land <> 'DE' AND (trim(land) IN ('Deutschland') OR lower(trim(land)) IN ('alemania', 'allemagne', 'de', 'deutschland', 'germania', 'germany'));
+UPDATE rastplaetze SET land = 'DK' WHERE land IS NOT NULL AND land <> 'DK' AND (trim(land) IN ('Dänemark') OR lower(trim(land)) IN ('danemark', 'denmark', 'dk', 'dänemark'));
+UPDATE rastplaetze SET land = 'EE' WHERE land IS NOT NULL AND land <> 'EE' AND (trim(land) IN ('Estland') OR lower(trim(land)) IN ('ee', 'eesti', 'estland', 'estonia'));
+UPDATE rastplaetze SET land = 'EG' WHERE land IS NOT NULL AND land <> 'EG' AND (trim(land) IN ('Ägypten') OR lower(trim(land)) IN ('agypten', 'eg', 'egypt', 'ägypten'));
+UPDATE rastplaetze SET land = 'ES' WHERE land IS NOT NULL AND land <> 'ES' AND (trim(land) IN ('Spanien') OR lower(trim(land)) IN ('es', 'espagne', 'espana', 'spain', 'spanien'));
+UPDATE rastplaetze SET land = 'FI' WHERE land IS NOT NULL AND land <> 'FI' AND (trim(land) IN ('Finnland') OR lower(trim(land)) IN ('fi', 'finland', 'finnland', 'suomi'));
+UPDATE rastplaetze SET land = 'FO' WHERE land IS NOT NULL AND land <> 'FO' AND (lower(trim(land)) IN ('faroe', 'faroer', 'fo'));
+UPDATE rastplaetze SET land = 'FR' WHERE land IS NOT NULL AND land <> 'FR' AND (trim(land) IN ('Frankreich') OR lower(trim(land)) IN ('fr', 'france', 'frankreich'));
+UPDATE rastplaetze SET land = 'GB' WHERE land IS NOT NULL AND land <> 'GB' AND (trim(land) IN ('Vereinigtes Königreich') OR lower(trim(land)) IN ('england', 'gb', 'grossbritannien', 'großbritannien', 'schottland', 'uk', 'united kingdom', 'vereinigtes konigreich', 'vereinigtes königreich', 'wales'));
+UPDATE rastplaetze SET land = 'GE' WHERE land IS NOT NULL AND land <> 'GE' AND (lower(trim(land)) IN ('ge', 'georgia', 'georgien'));
+UPDATE rastplaetze SET land = 'GL' WHERE land IS NOT NULL AND land <> 'GL' AND (lower(trim(land)) IN ('gl', 'greenland', 'gronland'));
+UPDATE rastplaetze SET land = 'GR' WHERE land IS NOT NULL AND land <> 'GR' AND (trim(land) IN ('Griechenland') OR lower(trim(land)) IN ('el', 'ellada', 'gr', 'greece', 'griechenland', 'hellas'));
+UPDATE rastplaetze SET land = 'HR' WHERE land IS NOT NULL AND land <> 'HR' AND (trim(land) IN ('Kroatien') OR lower(trim(land)) IN ('croatia', 'hr', 'hrvatska', 'kroatien'));
+UPDATE rastplaetze SET land = 'HU' WHERE land IS NOT NULL AND land <> 'HU' AND (trim(land) IN ('Ungarn') OR lower(trim(land)) IN ('hu', 'hungary', 'magyarorszag', 'ungarn'));
+UPDATE rastplaetze SET land = 'IE' WHERE land IS NOT NULL AND land <> 'IE' AND (trim(land) IN ('Irland') OR lower(trim(land)) IN ('eire', 'ie', 'ireland', 'irland'));
+UPDATE rastplaetze SET land = 'IL' WHERE land IS NOT NULL AND land <> 'IL' AND (lower(trim(land)) IN ('il', 'israel'));
+UPDATE rastplaetze SET land = 'IS' WHERE land IS NOT NULL AND land <> 'IS' AND (trim(land) IN ('Island') OR lower(trim(land)) IN ('iceland', 'is', 'island'));
+UPDATE rastplaetze SET land = 'IT' WHERE land IS NOT NULL AND land <> 'IT' AND (trim(land) IN ('Italien') OR lower(trim(land)) IN ('it', 'italien', 'italy'));
+UPDATE rastplaetze SET land = 'JO' WHERE land IS NOT NULL AND land <> 'JO' AND (lower(trim(land)) IN ('jo', 'jordan', 'jordanien'));
+UPDATE rastplaetze SET land = 'KZ' WHERE land IS NOT NULL AND land <> 'KZ' AND (lower(trim(land)) IN ('kasachstan', 'kazakhstan', 'kz'));
+UPDATE rastplaetze SET land = 'LI' WHERE land IS NOT NULL AND land <> 'LI' AND (trim(land) IN ('Liechtenstein') OR lower(trim(land)) IN ('li', 'liechtenstein'));
+UPDATE rastplaetze SET land = 'LT' WHERE land IS NOT NULL AND land <> 'LT' AND (trim(land) IN ('Litauen') OR lower(trim(land)) IN ('litauen', 'lithuania', 'lt'));
+UPDATE rastplaetze SET land = 'LU' WHERE land IS NOT NULL AND land <> 'LU' AND (trim(land) IN ('Luxemburg') OR lower(trim(land)) IN ('lu', 'luxembourg', 'luxemburg'));
+UPDATE rastplaetze SET land = 'LV' WHERE land IS NOT NULL AND land <> 'LV' AND (trim(land) IN ('Lettland') OR lower(trim(land)) IN ('latvia', 'lettland', 'lv'));
+UPDATE rastplaetze SET land = 'MA' WHERE land IS NOT NULL AND land <> 'MA' AND (trim(land) IN ('Marokko') OR lower(trim(land)) IN ('ma', 'marokko', 'morocco'));
+UPDATE rastplaetze SET land = 'MC' WHERE land IS NOT NULL AND land <> 'MC' AND (trim(land) IN ('Monaco') OR lower(trim(land)) IN ('mc', 'monaco'));
+UPDATE rastplaetze SET land = 'MD' WHERE land IS NOT NULL AND land <> 'MD' AND (lower(trim(land)) IN ('md', 'moldawien', 'moldova'));
+UPDATE rastplaetze SET land = 'ME' WHERE land IS NOT NULL AND land <> 'ME' AND (trim(land) IN ('Montenegro') OR lower(trim(land)) IN ('crna gora', 'me', 'montenegro'));
+UPDATE rastplaetze SET land = 'MK' WHERE land IS NOT NULL AND land <> 'MK' AND (trim(land) IN ('Nordmazedonien') OR lower(trim(land)) IN ('mazedonien', 'mk', 'nordmazedonien'));
+UPDATE rastplaetze SET land = 'MT' WHERE land IS NOT NULL AND land <> 'MT' AND (trim(land) IN ('Malta') OR lower(trim(land)) IN ('malta', 'mt'));
+UPDATE rastplaetze SET land = 'MX' WHERE land IS NOT NULL AND land <> 'MX' AND (lower(trim(land)) IN ('mexico', 'mexiko', 'mx'));
+UPDATE rastplaetze SET land = 'NL' WHERE land IS NOT NULL AND land <> 'NL' AND (trim(land) IN ('Niederlande') OR lower(trim(land)) IN ('die niederlande', 'holland', 'netherlands', 'niederlande', 'nl', 'pays-bas', 'paysbas'));
+UPDATE rastplaetze SET land = 'NO' WHERE land IS NOT NULL AND land <> 'NO' AND (trim(land) IN ('Norwegen') OR lower(trim(land)) IN ('no', 'norge', 'norway', 'norwegen'));
+UPDATE rastplaetze SET land = 'NZ' WHERE land IS NOT NULL AND land <> 'NZ' AND (lower(trim(land)) IN ('neuseeland', 'new zealand', 'nz'));
+UPDATE rastplaetze SET land = 'PL' WHERE land IS NOT NULL AND land <> 'PL' AND (trim(land) IN ('Polen') OR lower(trim(land)) IN ('pl', 'poland', 'polen', 'polska'));
+UPDATE rastplaetze SET land = 'PT' WHERE land IS NOT NULL AND land <> 'PT' AND (trim(land) IN ('Portugal') OR lower(trim(land)) IN ('portugal', 'pt'));
+UPDATE rastplaetze SET land = 'RO' WHERE land IS NOT NULL AND land <> 'RO' AND (trim(land) IN ('Rumänien') OR lower(trim(land)) IN ('ro', 'romania', 'rumanien', 'rumänien'));
+UPDATE rastplaetze SET land = 'RS' WHERE land IS NOT NULL AND land <> 'RS' AND (trim(land) IN ('Serbien') OR lower(trim(land)) IN ('rs', 'serbia', 'serbien', 'srbija'));
+UPDATE rastplaetze SET land = 'RU' WHERE land IS NOT NULL AND land <> 'RU' AND (lower(trim(land)) IN ('ru', 'russia', 'russland'));
+UPDATE rastplaetze SET land = 'SE' WHERE land IS NOT NULL AND land <> 'SE' AND (trim(land) IN ('Schweden') OR lower(trim(land)) IN ('schweden', 'se', 'suede', 'sverige', 'sweden'));
+UPDATE rastplaetze SET land = 'SI' WHERE land IS NOT NULL AND land <> 'SI' AND (trim(land) IN ('Slowenien') OR lower(trim(land)) IN ('si', 'slovenia', 'slowenien'));
+UPDATE rastplaetze SET land = 'SK' WHERE land IS NOT NULL AND land <> 'SK' AND (trim(land) IN ('Slowakei') OR lower(trim(land)) IN ('sk', 'slovakia', 'slovensko', 'slowakei'));
+UPDATE rastplaetze SET land = 'SM' WHERE land IS NOT NULL AND land <> 'SM' AND (trim(land) IN ('San Marino') OR lower(trim(land)) IN ('san marino', 'sm'));
+UPDATE rastplaetze SET land = 'TN' WHERE land IS NOT NULL AND land <> 'TN' AND (trim(land) IN ('Tunesien') OR lower(trim(land)) IN ('tn', 'tunesien', 'tunisia'));
+UPDATE rastplaetze SET land = 'TR' WHERE land IS NOT NULL AND land <> 'TR' AND (trim(land) IN ('Türkei') OR lower(trim(land)) IN ('tr', 'turkei', 'turkey', 'türkei'));
+UPDATE rastplaetze SET land = 'UA' WHERE land IS NOT NULL AND land <> 'UA' AND (trim(land) IN ('Ukraine') OR lower(trim(land)) IN ('ua', 'ukraine'));
+UPDATE rastplaetze SET land = 'US' WHERE land IS NOT NULL AND land <> 'US' AND (trim(land) IN ('USA') OR lower(trim(land)) IN ('united states', 'us', 'usa', 'vereinigte staaten'));
+UPDATE rastplaetze SET land = 'VA' WHERE land IS NOT NULL AND land <> 'VA' AND (trim(land) IN ('Vatikanstadt') OR lower(trim(land)) IN ('va', 'vatikan', 'vatikanstadt'));
+UPDATE rastplaetze SET land = 'XK' WHERE land IS NOT NULL AND land <> 'XK' AND (trim(land) IN ('Kosovo') OR lower(trim(land)) IN ('kosovo', 'xk'));
+UPDATE rastplaetze SET land = 'ZA' WHERE land IS NOT NULL AND land <> 'ZA' AND (lower(trim(land)) IN ('south africa', 'sudafrika', 'za'));

@@ -41,6 +41,7 @@ import {
 import { cn } from '@/lib/utils'
 import { campingplatzListThumbnailSrc } from '@/lib/campingplatz-photo-url'
 import { CountryFlag } from '@/components/country-flag'
+import { compareText, formatLand } from '@/lib/i18n/format'
 import { EntityThumb } from '@/components/entity-thumb'
 import {
   clearCampingplaetzeListScroll,
@@ -231,7 +232,7 @@ export function CampingplaetzeTable({
             .map((c) => c.land)
             .filter((x) => !!x)
         )
-      ).sort((a, b) => a.localeCompare(b)),
+      ).sort((a, b) => compareText(formatLand(a), formatLand(b))),
     [items]
   )
 
@@ -272,7 +273,7 @@ export function CampingplaetzeTable({
       if (search) {
         const q = search.toLowerCase()
         const text =
-          `${item.name} ${item.ort} ${item.land} ${item.bundesland ?? ''} ${item.webseite ?? ''}`
+          `${item.name} ${item.ort} ${item.land} ${formatLand(item.land)} ${item.bundesland ?? ''} ${item.webseite ?? ''}`
         if (!text.toLowerCase().includes(q)) return false
       }
       return true
@@ -402,7 +403,7 @@ export function CampingplaetzeTable({
       }))
       .sort((a, b) => {
         return (
-          a.land.localeCompare(b.land) ||
+          compareText(formatLand(a.land), formatLand(b.land)) ||
           a.bundesland.localeCompare(b.bundesland) ||
           (a.items[0]?.ort || '').localeCompare(b.items[0]?.ort || '')
         )
@@ -551,7 +552,7 @@ export function CampingplaetzeTable({
               )}
             </div>
             <div className="text-xs text-muted-foreground">
-              {`${item.ort}, ${item.land}`}
+              {`${item.ort}, ${formatLand(item.land)}`}
               {item.bundesland && ` (${item.bundesland})`}
             </div>
             {route && (
@@ -677,7 +678,7 @@ export function CampingplaetzeTable({
                   )}
                 >
                   <CountryFlag land={land} width={20} />
-                  {land}
+                  {formatLand(land)}
                 </button>
               ))}
           </div>
@@ -885,7 +886,7 @@ export function CampingplaetzeTable({
               <div key={`${group.land}-${group.bundesland}`} className="space-y-2">
                 <div className="text-xs font-semibold tracking-wide text-brand-heading px-1 mt-2">
                   {group.bundesland || t('ohneBundesland')}
-                  <span className="text-muted-foreground"> · {group.land}</span>
+                  <span className="text-muted-foreground"> · {formatLand(group.land)}</span>
                 </div>
                 <div className="space-y-2">{group.items.map((item) => renderCard(item))}</div>
               </div>
