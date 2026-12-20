@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { APP_VERSION } from '@/lib/app-version'
 import {
   APP_RELEASES_PAGE_SIZE,
+  changelogUrl,
   fetchGitHubReleaseByTag,
   fetchGitHubReleases,
   findReleaseForAppVersion,
@@ -42,6 +43,7 @@ export const GET = withAuth(
           page: list.page,
           perPage: list.perPage,
           hasMore: list.hasMore,
+          changelogUrl: changelogUrl(env.GITHUB_REPO),
         },
       },
       {

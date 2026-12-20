@@ -2286,7 +2286,8 @@
     "loadingMore": "Weitere werden geladen…",
     "allLoaded": "Alle Releases geladen.",
     "datenschutzTitel": "Datenschutz",
-    "datenschutzHinweis": "Welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind."
+    "datenschutzHinweis": "Welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind.",
+    "changelog": "Alle Versionen im Änderungsprotokoll (CHANGELOG)"
   },
   "releaseMarkdown": {
     "alert": {

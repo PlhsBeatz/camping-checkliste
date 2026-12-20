@@ -12,6 +12,7 @@
     "build:worker": "opennextjs-cloudflare build",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "changelog": "node scripts/changelog.mjs",
     "release": "node scripts/release/prepare.mjs",
     "release:publish": "node scripts/release/publish.mjs",
     "release:status": "node scripts/release/status.mjs",

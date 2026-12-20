@@ -39,7 +39,7 @@ if (result.errors.length) {
 }
 
 // --- Commit & Push ---------------------------------------------------------
-git('add', PACKAGE_JSON, APP_VERSION_TS, notesPath(version))
+git('add', PACKAGE_JSON, APP_VERSION_TS, notesPath(version), 'CHANGELOG.md')
 const staged = git('diff', '--cached', '--name-only')
 if (staged) {
   git('commit', '--quiet', '-m', `chore(release): ${version}`)

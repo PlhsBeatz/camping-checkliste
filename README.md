@@ -26,8 +26,9 @@ Die App richtet sich an alle, die vor der Fahrt nicht nur eine statische Liste b
 
 ### Zusammenarbeit & Rechte
 
-- **Mitreisende** und Reisegruppen, **Einladungen** per Link (`/einladung/[token]`).
-- Rollen `system_admin`, `admin`, `standard` mit feinen Rechten je Mitreisendem.
+- **Teams** (ab 2.0.0): Daten gehören einem Team; ein Konto kann zu mehreren Teams gehören und wechselt über den Teamwechsler. Rollen je Team: Inhaber, Admin, Mitglied ([docs/glossar.md](docs/glossar.md)).
+- **Mitreisende** und Haushalte, **Einladungen** per Link (`/einladung/[token]`).
+- **Module** je Team zuschaltbar (Wartung, Verbrauch, Buchungsimport, KI …); der **Betreiber** der Installation verwaltet Teams, Lizenzen und Kontingente unter `/betrieb` ([docs/betrieb.md](docs/betrieb.md)).
 - **Echtzeit-Synchronisation** der Packliste zwischen Geräten (Durable Object).
 - **Integrationen**: Home Assistant, iCal-Kalender, Webhooks ([docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)).
 
@@ -70,8 +71,9 @@ flowchart LR
 ```
 
 - **Worker** (`worker.ts`): leitet Seiten und `/api/**` an Next.js weiter, WebSockets an das Durable Object, verarbeitet Cron-Läufe (`scheduled`) und eingehende Buchungsmails (`email`).
-- **D1** ist die einzige Datenquelle; Zugriff über Fachmodule in `src/lib/db/`. API-Routen nutzen `withAuth` aus `src/lib/api-handler.ts`.
-- **Durable Object** `PackingSyncDO`: eine Instanz je Urlaub, verteilt Packlisten-Änderungen an alle verbundenen Geräte.
+- **D1** ist die einzige Datenquelle; Zugriff über Fachmodule in `src/lib/db/`. API-Routen nutzen `withAuth` aus `src/lib/api-handler.ts`, das das aktive Team aus dem Login-Token liefert; jede Abfrage filtert nach `mandant_id` ([docs/architektur-mandanten.md](docs/architektur-mandanten.md)).
+- **Durable Object** `PackingSyncDO`: eine Instanz je Team und Urlaub, verteilt Packlisten-Änderungen an alle verbundenen Geräte.
+- **R2**: Dateien eines Teams unter `m/<team>/…`.
 - **Client**: TanStack Query für Server-Daten, Dexie für Offline-Cache und Outbox, Konflikte nach „letzte Änderung gewinnt“.
 
 ## Technologie
@@ -125,6 +127,7 @@ Funktionen mit Fremd-APIs sind optional; fehlt der Schlüssel, meldet die jeweil
 | Name | Pflicht | Wofür | Ohne Wert |
 |---|---|---|---|
 | `JWT_SECRET` | **ja** | Signatur der Login-Tokens, mind. 32 Zeichen, je Umgebung eigenes | Login nicht möglich |
+| `BUCHUNGSMAIL_ADRESSE` | optional | Basis der Buchungsimport-Adresse (Variable in `wrangler.jsonc`), je Team `basis+<token>@…` | kein Buchungsimport per Mail |
 | `INTEGRATION_CRON_SECRET` | empfohlen | Täglicher Cron-Lauf (Erinnerungen, iCal, Home-Assistant-Events) | Tageslauf wird übersprungen |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | Web-Push-Benachrichtigungen (`VAPID_SUBJECT` z. B. `mailto:…`) | keine Push-Nachrichten |
 | `GOOGLE_MAPS_API_KEY` | optional | Serverseitig: Routen/Fahrzeiten, Places-Details und -Fotos | Luftlinien-Schätzung, keine Platzdaten aus Google |
@@ -194,8 +197,9 @@ Geprüft werden Umschlag-Absender und `From:`-Kopf. Mails unbekannter Absender w
 
 3. **Secrets setzen**, mindestens `JWT_SECRET` (siehe Tabelle oben).
 4. **Deployen**: über den Workflow „Deploy“ (Release auf `main`) oder lokal `pnpm deploy`.
-5. **Ersteinrichtung**: `/bootstrap` aufrufen und den ersten Administrator anlegen (nur bei leerer Benutzertabelle möglich).
-6. Optional: Email Routing der Domain auf den Worker leiten (Buchungsimport), Home Assistant anbinden ([docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)).
+5. **Ersteinrichtung**: `/bootstrap` aufrufen und das erste Konto anlegen – es wird Inhaber des Teams „Mein Team“ (nur bei leerer Benutzertabelle möglich).
+6. **Betreiber festlegen** (für weitere Teams, Module, Kontingente) und optional `/betrieb` mit Cloudflare Access schützen: [docs/betrieb.md](docs/betrieb.md).
+7. Optional: Email Routing der Domain auf den Worker leiten (Buchungsimport, Subadressierung für `+<token>` einschalten), Home Assistant anbinden ([docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)).
 
 Eine zweite Umgebung zum Testen: [docs/staging.md](docs/staging.md).
 
@@ -211,14 +215,16 @@ Fotos liegen nur in R2 und sind in den JSON-Backups nicht enthalten. Befehle und
 
 ## Betrieb und Mitarbeit
 
+- [Betrieb mit mehreren Teams](docs/betrieb.md) · [Architektur der Team-Trennung](docs/architektur-mandanten.md)
 - [Logging und Monitoring](docs/monitoring.md)
 - [Backups und Wiederherstellung](docs/backup.md)
 - [Staging](docs/staging.md)
-- [GitHub-Workflow, Releases, Issues](docs/github-workflow.md) · Release-Notizen in [docs/releases/](docs/releases/)
+- [GitHub-Workflow, Releases, Issues](docs/github-workflow.md) · Änderungen: [CHANGELOG.md](CHANGELOG.md) (aus [docs/releases/](docs/releases/))
+- [Mehrsprachigkeit](docs/i18n.md) · [Glossar](docs/glossar.md)
 - [Design-Standards](docs/DESIGN.md) · Projektregeln für KI-Assistenten: [CLAUDE.md](CLAUDE.md), `.cursor/rules/`
 - [Datenbank-Migrationen](migrations/README.md)
 - Alte Sitzungsprotokolle und Anleitungen: [docs/archive/](docs/archive/)
 
 ---
 
-Dieses Repository ist privat; Lizenz und Weitergabe sind noch nicht festgelegt (siehe #254).
+Das Repository ist öffentlich einsehbar; Lizenz und Weitergabe sind noch nicht festgelegt (siehe #254).
