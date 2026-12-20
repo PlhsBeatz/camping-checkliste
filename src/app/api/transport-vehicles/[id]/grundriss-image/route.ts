@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCampingPhotosR2 } from '@/lib/db/client'
 import { getTransportVehicleById } from '@/lib/db/transport'
 import { withAuth, apiErrorResponse } from '@/lib/api-handler'
+import { grundrissSchluesselZulaessig } from '@/lib/r2-team'
 
 /** GET /api/transport-vehicles/[id]/grundriss-image */
 export const GET = withAuth<{ id: string }>(
@@ -12,7 +13,8 @@ export const GET = withAuth<{ id: string }>(
     }
 
     const vehicle = await getTransportVehicleById(db, tenant.id, id)
-    if (!vehicle?.grundriss_bild_r2_key) {
+    // Nur Katalog-Bilder (`wwk/…`) oder Dateien des Teams – der Bucket wird hier direkt gelesen
+    if (!vehicle?.grundriss_bild_r2_key || !grundrissSchluesselZulaessig(vehicle.grundriss_bild_r2_key, tenant.id)) {
       return apiErrorResponse(404, 'not_found', 'Kein Grundriss-Bild')
     }
 

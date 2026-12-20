@@ -137,7 +137,10 @@ describe('Löschen', () => {
       INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle, mitreisender_id) VALUES ('u-b', '${B}', 'owner', 'm-b');
       INSERT INTO campingplaetze (id, name, land, ort, platz_typ, mandant_id) VALUES ('p-b', 'Platz', 'DE', 'Ort', 'Urlaubsplatz', '${B}');
       INSERT INTO campingplatz_fotos (id, campingplatz_id, source, r2_object_key, mandant_id) VALUES
-        ('f1', 'p-b', 'upload', 'cp/p-b/f1.webp', '${B}'), ('f2', 'p-b', 'upload', 'm/${B}/cp/p-b/f2.webp', '${B}');
+        ('f1', 'p-b', 'upload', 'cp/p-b/f1.webp', '${B}'), ('f2', 'p-b', 'upload', 'm/${B}/cp/p-b/f2.webp', '${B}'),
+        -- präparierte Verweise (Sicherheitsreview #417): dürfen keine Plattformdateien löschen
+        ('f3', 'p-b', 'upload', 'backups/d1/camping-backup-2027-01-01T02-30-00Z.json', '${B}'),
+        ('f4', 'p-b', 'upload', 'wwk/k1/grundriss-1.webp', '${B}');
       UPDATE mandanten SET status = 'loeschung_angefordert', loeschen_ab = '2027-01-01' WHERE id = '${B}';
     `)
     const geloeschteKeys: string[] = []

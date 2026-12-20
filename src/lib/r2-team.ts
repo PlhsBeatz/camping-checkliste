@@ -7,11 +7,21 @@
  * Team-Zugriff Altschlüssel noch – danach `R2_ALTSCHLUESSEL_ERLAUBT` auf `false` setzen.
  *
  * Teamübergreifend und ohne Präfix bleiben: der Wohnwagen-Katalog (`wwk/…`) und die täglichen
- * D1-Sicherungen (`d1-backups/…`). Diese Pfade nutzen den Bucket direkt, nie `teamBucket`.
+ * D1-Sicherungen (`backups/d1/…`). Diese Pfade nutzen den Bucket direkt, nie `teamBucket`.
+ *
+ * Altschlüssel gelten nur mit den Präfixen, unter denen Teams früher Dateien abgelegt haben
+ * (`ALT_TEAM_PRAEFIXE`) – nie Plattformpfade. Sonst könnte ein Team über einen präparierten Import
+ * auf `backups/…` oder `wwk/…` verweisen und diese Dateien lesen, überschreiben oder löschen.
  */
 import type { R2Bucket, R2GetOptions, R2PutOptions } from '@cloudflare/workers-types'
 
 export const TEAM_R2_PRAEFIX = 'm/'
+
+/** Präfixe der Team-Dateien vor dem Umzug (Fotos Campingplatz/Optimierung, Buchungs-Mails) */
+export const ALT_TEAM_PRAEFIXE = ['cp/', 'opt/', 'booking-eml/'] as const
+
+/** Teamübergreifender Wohnwagen-Katalog: für Teams nur lesend (Grundriss-Bilder) */
+export const KATALOG_R2_PRAEFIX = 'wwk/'
 
 /** Übergangsschalter: Schlüssel ohne Team-Präfix (vor dem Umzug) im Team-Zugriff zulassen */
 export const R2_ALTSCHLUESSEL_ERLAUBT = true
@@ -42,6 +52,11 @@ export function hatTeamPraefix(key: string): boolean {
   return key.startsWith(TEAM_R2_PRAEFIX)
 }
 
+/** Altschlüssel einer Team-Datei (vor dem Umzug), z. B. `cp/<platz>/<foto>.webp` */
+export function istAltTeamSchluessel(key: string): boolean {
+  return ALT_TEAM_PRAEFIXE.some((p) => key.startsWith(p) && key.length > p.length)
+}
+
 /** Schlüssel mit dem Präfix eines anderen Teams – nie zulässig */
 export function fremdesTeamPraefix(key: string, mandantId: string): boolean {
   return hatTeamPraefix(key) && !key.startsWith(teamR2Praefix(mandantId))
@@ -49,18 +64,28 @@ export function fremdesTeamPraefix(key: string, mandantId: string): boolean {
 
 /**
  * Darf das Team diesen Schlüssel lesen/schreiben/löschen?
- * Eigenes Präfix immer; Altschlüssel ohne Präfix nur in der Übergangszeit.
+ * Eigenes Präfix immer; Altschlüssel (`ALT_TEAM_PRAEFIXE`) nur in der Übergangszeit; sonst nie.
  */
 export function r2KeyGehoertZumTeam(
   key: string,
   mandantId: string,
   altschluesselErlaubt: boolean = R2_ALTSCHLUESSEL_ERLAUBT
 ): boolean {
-  if (key.startsWith(teamR2Praefix(mandantId))) return true
-  return altschluesselErlaubt && !hatTeamPraefix(key)
+  const eigen = teamR2Praefix(mandantId)
+  if (key.startsWith(eigen)) return key.length > eigen.length
+  return altschluesselErlaubt && istAltTeamSchluessel(key)
 }
 
-/** Zielschlüssel beim Umzug: Altschlüssel bekommt das Team-Präfix, sonst unverändert */
+/**
+ * Darf ein Fahrzeug des Teams auf dieses Grundriss-Bild verweisen? Bilder aus dem Katalog (`wwk/…`,
+ * nur lesend) oder Dateien des Teams.
+ */
+export function grundrissSchluesselZulaessig(key: string, mandantId: string): boolean {
+  if (key.startsWith(KATALOG_R2_PRAEFIX) && key.length > KATALOG_R2_PRAEFIX.length) return true
+  return r2KeyGehoertZumTeam(key, mandantId)
+}
+
+/** Zielschlüssel beim Umzug: Altschlüssel bekommt das Team-Präfix, sonst unverändert (nur für `istAltTeamSchluessel`) */
 export function umzugsZiel(mandantId: string, key: string): string {
   return hatTeamPraefix(key) ? key : teamR2Key(mandantId, key)
 }

@@ -8,7 +8,13 @@ import type { D1Database, D1PreparedStatement, R2Bucket } from '@cloudflare/work
 import type { BackupBundle, ImportResult, ImportMode } from './types'
 import { BACKUP_FORMAT_VERSION } from './types'
 import { BACKUP_TABLE_ORDER, NICHT_IN_TEAM_SICHERUNG, PK_PARTS, type Sicherungsbereich } from './tables'
-import { fremdeR2Schluessel, r2SchluesselDesTeams, zeilenMitFremdenVerweisen } from './team-import'
+import {
+  fremdeR2Schluessel,
+  r2SchluesselDesTeams,
+  teamDarfSchluesselHalten,
+  zeilenMitFremdenVerweisen,
+} from './team-import'
+import { grundrissSchluesselZulaessig } from '@/lib/r2-team'
 import { collectR2KeysFromBackupData } from './r2-keys'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
@@ -573,8 +579,20 @@ export async function importBackupBundle(
       if (team) {
         // Jede Zeile gehört dem importierenden Team – egal, was die Datei sagt
         row.mandant_id = team
-        if (typeof row.r2_object_key === 'string' && fremdeKeys.has(row.r2_object_key)) {
+        if (
+          typeof row.r2_object_key === 'string' &&
+          (fremdeKeys.has(row.r2_object_key) || !teamDarfSchluesselHalten(row.r2_object_key, team))
+        ) {
           row.r2_object_key = null
+          geleerteKeys++
+        }
+        // Grundriss-Bild: nur Katalog-Bilder oder Dateien des Teams (sonst liest die Grundriss-Route fremde Dateien)
+        if (
+          typeof row.grundriss_bild_r2_key === 'string' &&
+          !grundrissSchluesselZulaessig(row.grundriss_bild_r2_key, team)
+        ) {
+          row.grundriss_bild_r2_key = null
+          row.grundriss_bild_content_type = null
           geleerteKeys++
         }
       } else if (allowed.has('mandant_id') && (row.mandant_id === undefined || row.mandant_id === null)) {
@@ -686,7 +704,7 @@ export async function importBackupBundle(
     if (!team) return () => true
     if (opts.dryRun) {
       const inDatei = new Set(collectR2KeysFromBackupData(bundle.data))
-      return (k) => inDatei.has(k) && !fremdeKeys.has(k)
+      return (k) => inDatei.has(k) && !fremdeKeys.has(k) && teamDarfSchluesselHalten(k, team)
     }
     const erlaubt = await r2SchluesselDesTeams(db, team, keys)
     return (k) => erlaubt.has(k)

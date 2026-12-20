@@ -8,6 +8,7 @@ import type { ZipExportMeta } from './backup-zip'
 import type { BackupBundle, BackupTableData, ExportOptions } from './types'
 import { fetchR2CampingPhotoFilesForZip, type R2BinaryFile } from './r2-camping-photos'
 import { collectR2KeysFromBackupData } from './r2-keys'
+import { teamDarfSchluesselHalten } from './team-import'
 import { BACKUP_FORMAT_VERSION } from './types'
 import {
   AUTH_TABLES,
@@ -824,7 +825,11 @@ export async function buildBackupBundle(
 
   if (options.includeR2Photos === true) {
     const bucket = ctx?.r2Bucket ?? null
-    const keysSorted = collectR2KeysFromBackupData(data)
+    // Team-Sicherung: nur Dateien, die das Team halten darf – nie Plattformdateien oder fremde Präfixe,
+    // auch wenn ein Datensatz (z. B. aus einem präparierten Import) darauf verweist
+    const keysSorted = collectR2KeysFromBackupData(data).filter(
+      (k) => bereich === 'plattform' || teamDarfSchluesselHalten(k, bereich.mandantId)
+    )
 
     if (!bucket) {
       warnings.push(
