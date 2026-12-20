@@ -34,7 +34,9 @@ import {
   type PlaceChangeField,
   type PlaceFieldChange,
 } from '@/lib/place-field-changes'
-import { formatDate } from '@/lib/i18n/format'
+import { formatDate, formatLand } from '@/lib/i18n/format'
+import { LandSelect } from '@/components/land-select'
+import { STANDARD_LAND } from '@/lib/laender'
 
 interface CampingplatzFormState {
   id?: string
@@ -67,7 +69,7 @@ const GOOGLE_PHOTOS_PAGE_SIZE = 10
 function createEmptyForm(): CampingplatzFormState {
   return {
     name: '',
-    land: 'Deutschland',
+    land: STANDARD_LAND,
     bundesland: '',
     ort: '',
     webseite: '',
@@ -771,14 +773,13 @@ export function CampingplatzEditModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChangedField
               label="Land *"
-              previousValue={reviewFor('land')?.previous}
+              previousValue={reviewFor('land') ? formatLand(reviewFor('land')?.previous) : undefined}
               onKeepPrevious={reviewFor('land') ? () => revertField('land') : undefined}
             >
-              <Input
+              <LandSelect
                 id="cp-land"
                 value={form.land}
-                onChange={(e) => setForm((prev) => ({ ...prev, land: e.target.value }))}
-                placeholder="z.B. Deutschland"
+                onChange={(code) => setForm((prev) => ({ ...prev, land: code }))}
                 className={cn(reviewFor('land') && CHANGED_FIELD_RING)}
               />
             </ChangedField>

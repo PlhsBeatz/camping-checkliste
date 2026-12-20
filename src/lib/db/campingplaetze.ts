@@ -3,6 +3,7 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types'
+import { normalisiereLand } from '@/lib/laender'
 import { recalculateOptimierungFaelligkeitenFuerUrlaub } from './optimierungen'
 import type { Campingplatz, CampingplatzFoto, CampingplatzTyp, VacationCampingStay } from './types'
 
@@ -489,7 +490,7 @@ export async function createCampingplatz(
       .bind(
         id,
         data.name,
-        data.land,
+        normalisiereLand(data.land) ?? data.land,
         data.bundesland ?? null,
         data.ort,
         data.webseite ?? null,
@@ -559,7 +560,7 @@ export async function updateCampingplatz(
     }
     if (updates.land !== undefined) {
       fields.push('land = ?')
-      values.push(updates.land)
+      values.push(normalisiereLand(updates.land) ?? updates.land)
     }
     if (updates.bundesland !== undefined) {
       fields.push('bundesland = ?')

@@ -52,7 +52,7 @@ import {
 } from '@/lib/offline-db'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@/lib/i18n/format'
+import { formatNumber, formatLand } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 import {
   cacheEntryToRouteInfo,
@@ -273,7 +273,7 @@ export default function CampingplatzDetailPage() {
 
   const openInAdacMaps = async (cp: Campingplatz) => {
     if (cp.lat == null || cp.lng == null) {
-      const labelFallback = `${cp.name}, ${cp.ort}, ${cp.land}`
+      const labelFallback = `${cp.name}, ${cp.ort}, ${formatLand(cp.land)}`
       const urlFallback = `https://maps.adac.de/routenplaner?poi=${encodeURIComponent(labelFallback)}`
       window.open(urlFallback, '_blank')
       return
@@ -397,7 +397,7 @@ export default function CampingplatzDetailPage() {
 
   const subtitle =
     campingplatz != null
-      ? [campingplatz.ort, campingplatz.land].filter(Boolean).join(', ') +
+      ? [campingplatz.ort, formatLand(campingplatz.land)].filter(Boolean).join(', ') +
         (campingplatz.bundesland ? ` (${campingplatz.bundesland})` : '')
       : '—'
 

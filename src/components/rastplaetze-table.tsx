@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CountryFlag } from '@/components/country-flag'
+import { compareText, formatLand } from '@/lib/i18n/format'
 import { merkmalLabel } from '@/lib/rastplatz-merkmale'
 import { RASTPLATZ_KATEGORIEN, rastplatzKategorieLabel } from '@/lib/rastplatz-place-types'
 import { openRastplatzInAdac, openRastplatzInGoogleMaps } from '@/lib/maps-export'
@@ -135,7 +136,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
   const lands = useMemo(
     () =>
       Array.from(new Set(items.map((r) => r.land).filter((x): x is string => !!x))).sort((a, b) =>
-        a.localeCompare(b)
+        compareText(formatLand(a), formatLand(b))
       ),
     [items]
   )
@@ -203,7 +204,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
       }))
       .sort(
         (a, b) =>
-          a.land.localeCompare(b.land) ||
+          compareText(formatLand(a.land), formatLand(b.land)) ||
           a.bundesland.localeCompare(b.bundesland) ||
           (a.items[0]?.ort || '').localeCompare(b.items[0]?.ort || '')
       )
@@ -253,7 +254,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{r.name}</div>
         <div className="text-sm text-muted-foreground">
-          {[rastplatzKategorieLabel(r.kategorie), r.ort, r.land].filter(Boolean).join(' · ')}
+          {[rastplatzKategorieLabel(r.kategorie), r.ort, formatLand(r.land)].filter(Boolean).join(' · ')}
         </div>
         {r.merkmale.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1">
@@ -370,7 +371,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 )}
               >
                 <CountryFlag land={land} width={20} />
-                {land}
+                {formatLand(land)}
               </button>
             ))}
           </div>
@@ -509,7 +510,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
               <div key={`${group.land}-${group.bundesland}`} className="space-y-2">
                 <div className="text-xs font-semibold tracking-wide text-brand-heading px-1 mt-2">
                   {group.bundesland || 'Ohne Bundesland'}
-                  <span className="text-muted-foreground"> · {group.land || 'Ohne Land'}</span>
+                  <span className="text-muted-foreground"> · {formatLand(group.land) || 'Ohne Land'}</span>
                 </div>
                 <div className="space-y-2">{group.items.map((item) => renderCard(item))}</div>
               </div>

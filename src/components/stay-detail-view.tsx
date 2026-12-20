@@ -1,5 +1,6 @@
 'use client'
 
+import { formatLand } from '@/lib/i18n/format'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -69,7 +70,7 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
         <EntityThumb src={campingplatzListThumbnailSrc(cp)} size="md" />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm text-muted-foreground">
-            {[cp.ort, cp.land].filter(Boolean).join(', ')}
+            {[cp.ort, formatLand(cp.land)].filter(Boolean).join(', ')}
             {cp.bundesland && ` (${cp.bundesland})`}
           </p>
           <p className="text-sm font-medium text-brand-heading">

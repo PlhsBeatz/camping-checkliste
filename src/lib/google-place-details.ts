@@ -1,4 +1,4 @@
-import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { normalizePlaceLabels } from '@/lib/place-value-normalize'
 import { googleFetch } from '@/lib/google-api-fetch'
 
 export type GooglePlaceSnapshot = {
@@ -81,7 +81,7 @@ export async function fetchGooglePlaceSnapshot(
     })
     if (!res.ok) return null
     const place = (await res.json()) as PlaceDetailsJson
-    const labels = toGermanPlaceLabels({
+    const labels = normalizePlaceLabels({
       adresse: place.formattedAddress?.trim() || null,
       land: pickComponent(place.addressComponents, 'country'),
       bundesland: pickComponent(place.addressComponents, 'administrative_area_level_1'),

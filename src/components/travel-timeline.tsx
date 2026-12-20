@@ -28,7 +28,7 @@ import {
 } from '@/lib/maps-export'
 import { formatDurationMinutes, formatNights, formatStayDateRange, stayNights } from '@/lib/stay-format'
 import { cn } from '@/lib/utils'
-import { dateFnsLocale, formatNumber } from '@/lib/i18n/format'
+import { dateFnsLocale, formatNumber, formatLand } from '@/lib/i18n/format'
 
 type PlanParts = Pick<
   VacationTravelPlan,
@@ -327,7 +327,7 @@ function StayRow({
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="block truncate text-sm font-semibold">{cp.name}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {[cp.ort, cp.land].filter(Boolean).join(', ')}
+            {[cp.ort, formatLand(cp.land)].filter(Boolean).join(', ')}
           </span>
           <span className="block text-xs font-medium text-brand-heading">
             {formatStayDateRange(stay.start_datum, stay.end_datum)}

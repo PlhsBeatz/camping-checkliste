@@ -4,7 +4,7 @@ import {
   RASTPLATZ_NEARBY_INCLUDED_TYPES,
   inferRastplatzKategorieFromGoogleTypes,
 } from '@/lib/rastplatz-place-types'
-import { toGermanPlaceLabels } from '@/lib/place-value-normalize'
+import { normalizePlaceLabels } from '@/lib/place-value-normalize'
 import { legacyNull, withAuth } from '@/lib/api-handler'
 import { z } from 'zod'
 import { zLat, zLng } from '@/lib/api-schemas'
@@ -79,7 +79,7 @@ function mapPlace(p: NearbyPlace): NearbyPlaceResult | null {
   const lng = p.location?.longitude
   if (lat == null || lng == null) return null
   const name = p.displayName?.text?.trim() || 'Unbekannter Ort'
-  const labels = toGermanPlaceLabels({
+  const labels = normalizePlaceLabels({
     adresse: p.formattedAddress?.trim() || name,
     land: pickComponent(p.addressComponents, 'country'),
     bundesland: pickComponent(p.addressComponents, 'administrative_area_level_1'),
