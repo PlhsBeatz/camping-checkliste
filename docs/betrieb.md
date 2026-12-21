@@ -33,7 +33,7 @@ Jede Aktion landet im Protokoll (`betrieb_protokoll`, Seite *Protokoll*).
 | Seite | Inhalt |
 |---|---|
 | **Teams** (`/betrieb`) | Teams anlegen (mit Standard-Haushalt), umbenennen, sperren/entsperren; Übersicht mit Mitgliedern, letzter Aktivität und Speicher (auf Knopfdruck) |
-| Team → **Inhaber einladen** | Einladungslink, dessen Annahme die Rolle Inhaber vergibt – so bekommt ein neues Team seinen ersten Inhaber |
+| Team → **Inhaber einladen** | Einladungslink, dessen Annahme die Rolle Inhaber vergibt – so bekommt ein neues Team seinen ersten Inhaber. Der Link gilt 14 Tage |
 | Team → **Lizenz** | Lizenzstufe und `lizenz_bis`. In 2.0 nur zur Anzeige und Planung, schaltet selbst nichts frei |
 | Team → **Module** | Module sperren und Monatskontingente setzen (siehe unten) |
 | Team → **Löschen** | Löschung mit 30 Tagen Frist: Team ist sofort gesperrt, Rücknahme bis Fristende möglich. Danach löscht der Plattform-Lauf um 05:00 UTC alle Zeilen des Teams und seine Dateien unter `m/<team>/` |
@@ -80,7 +80,7 @@ Was die Plattform für jedes Team getrennt führt (Details: [architektur-mandant
 | Buchungsimport | eigene Adresse `<basis>+<token>@…` aus `BUCHUNGSMAIL_ADRESSE` (Email Routing mit Subadressierung) |
 | Dateien (R2) | Präfix `m/<team>/` |
 | Datensicherung | Export/Import nur des aktiven Teams durch dessen Inhaber; das nächtliche D1-Backup (02:30 UTC) bleibt plattformweit |
-| Integrationen | Tokens für Home Assistant, iCal und Webhooks gehören zu einem Team |
+| Integrationen | Tokens für Home Assistant, iCal und Webhooks gehören zu einem Team; bei gesperrtem Team liefern sie nichts |
 
 ## Plattformweite Einstellungen
 
