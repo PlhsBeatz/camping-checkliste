@@ -196,7 +196,7 @@ Geprüft werden Umschlag-Absender und `From:`-Kopf. Mails unbekannter Absender w
    ```
 
 3. **Secrets setzen**, mindestens `JWT_SECRET` (siehe Tabelle oben).
-4. **Deployen**: über den Workflow „Deploy“ (Release auf `main`) oder lokal `pnpm deploy`.
+4. **Deployen**: über den Workflow „Deploy“ (Release auf `main`) oder lokal `pnpm run deploy` (`pnpm deploy` ist ein eingebauter pnpm-Befehl).
 5. **Ersteinrichtung**: `/bootstrap` aufrufen und das erste Konto anlegen – es wird Inhaber des Teams „Mein Team“ (nur bei leerer Benutzertabelle möglich).
 6. **Betreiber festlegen** (für weitere Teams, Module, Kontingente) und optional `/betrieb` mit Cloudflare Access schützen: [docs/betrieb.md](docs/betrieb.md).
 7. Optional: Email Routing der Domain auf den Worker leiten (Buchungsimport, Subadressierung für `+<token>` einschalten), Home Assistant anbinden ([docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md)).

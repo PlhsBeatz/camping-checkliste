@@ -6,6 +6,11 @@ Migrationen `0083`–`0098`. Sie stellen die Daten auf Teams um, der Bestand wir
 
 Werkzeug: `scripts/generalprobe.mjs`.
 
+**`--env staging`** wählt in `wrangler.jsonc` den Block `env.staging`: den eigenen Worker `camping-packliste-app-staging`
+mit D1 `camping-db-staging` und R2 `camping-packliste-photos-staging`. Ohne `--env` gilt die Produktion (`camping-db`).
+Dass Cloudflare im Dashboard auch beim Staging-Worker „Production“ anzeigt, ist davon unabhängig: Jeder Worker hat dort
+seine eigene Produktiv-Umgebung, und der Staging-Worker ist schlicht ein zweiter Worker.
+
 - `zaehlen` liest nur (SELECT) und schreibt Zeilenzahlen je Tabelle und Team als JSON, ohne Inhalte.
 - `vergleich` prüft vorher/nachher.
 - `leeren` setzt eine Staging- oder E2E-Datenbank zurück und verweigert jede andere.
@@ -31,6 +36,15 @@ Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, m
    pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file C:\temp\prod-vor-2.0.sql
    ```
 
+   Kontrolle: Die Kopie bringt den Migrationsstand der Produktion mit (Tabelle `d1_migrations`). Offen sein müssen genau
+   `0083`–`0098`:
+
+   ```powershell
+   pnpm exec wrangler d1 migrations list camping-db-staging --remote --env staging
+   ```
+
+   Bis Schritt 4 läuft der Staging-Worker mit 2.0 gegen eine 1.8.1-Datenbank. Die App in dieser Zeit nicht öffnen.
+
 3. **Zählung vorher:**
 
    ```powershell
@@ -40,8 +54,11 @@ Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, m
 4. **Migration ausführen, Laufzeit messen** (genau der Schritt, den der Deploy später in Produktion macht):
 
    ```powershell
-   Measure-Command { pnpm exec wrangler d1 migrations apply camping-db-staging --remote --env staging }
+   $start = Get-Date; pnpm exec wrangler d1 migrations apply camping-db-staging --remote --env staging; (Get-Date) - $start
    ```
+
+   Die Rückfrage von wrangler mit `y` bestätigen. (Nicht `Measure-Command` nehmen, das verschluckt die Ausgabe samt Rückfrage,
+   und der Befehl scheint zu hängen.)
 
 5. **Zählung nachher und Vergleich:**
 
@@ -94,7 +111,7 @@ Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-
    ```
 
    Zusätzlich das jüngste R2-Backup (`backups/d1/…`) herunterladen ([backup.md](backup.md)).
-2. **Release-PR mergen.** Der Workflow „Deploy“ baut, wendet `0083`–`0098` an und deployt.
+2. **Release-PR mergen.** Der Workflow „Deploy to Cloudflare Workers“ baut, wendet `0083`–`0098` an und deployt.
    - Schlägt eine Migration fehl, wird nicht deployt.
    - Die Datenbank kann dann teilweise migriert sein: Rückfallplan (unten).
 3. **Betreiber setzen** (Adresse nicht ins Repository):
@@ -135,6 +152,17 @@ Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-
 pnpm exec wrangler d1 time-travel restore camping-db --bookmark=<bookmark aus Schritt 3.1>
 ```
 
+Danach den Worker auf die vorige Version zurücksetzen, ohne neuen Build. wrangler fragt nach dem Grund und zeigt die
+Ziel-Version; es muss die Version von 1.8.1 sein (alternativ im Dashboard: *Worker → Deployments → Rollback*):
+
+```powershell
+pnpm exec wrangler rollback
+```
+
+Nur falls die Version von 1.8.1 nicht mehr zur Auswahl steht, lokal bauen und deployen. Dafür braucht es die
+Build-Variablen wie im Workflow (`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`). Wichtig: `pnpm run deploy`, nicht `pnpm deploy`
+(das ist ein eingebauter pnpm-Befehl):
+
 ```powershell
 git switch --detach v1.8.1
 ```
@@ -144,7 +172,7 @@ pnpm install --frozen-lockfile
 ```
 
 ```powershell
-pnpm deploy
+pnpm run deploy
 ```
 
 Danach:
