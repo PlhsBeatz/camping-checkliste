@@ -14,6 +14,8 @@ seine eigene Produktiv-Umgebung, und der Staging-Worker ist schlicht ein zweiter
 - `zaehlen` liest nur (SELECT) und schreibt Zeilenzahlen je Tabelle und Team als JSON, ohne Inhalte.
 - `vergleich` prüft vorher/nachher.
 - `leeren` setzt eine Staging- oder E2E-Datenbank zurück und verweigert jede andere.
+- `sortieren` bereitet den Export zum Einspielen vor: erst alle Tabellen, dann die Daten nach Fremdschlüsseln sortiert
+  (Eltern vor Kindern), danach Indizes und Trigger. Arbeitet nur mit lokalen Dateien.
 
 ## 1. Generalprobe auf Staging
 
@@ -26,15 +28,28 @@ Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, m
    pnpm exec wrangler d1 export camping-db --remote --output C:\temp\prod-vor-2.0.sql
    ```
 
-2. **Staging leeren und die Kopie einspielen.** Danach steht Staging auf 1.8.1:
+2. **Export sortieren, Staging leeren und die Kopie einspielen.** Danach steht Staging auf 1.8.1.
+
+   Der Export legt die Tabellen in ihrer Entstehungsreihenfolge an und befüllt jede sofort. Nach Tabellen-Umbauten steht
+   dadurch ein Kind vor seinen Eltern, z. B. `ausruestungsgegenstaende` vor `transportmittel`. D1 prüft Fremdschlüssel
+   immer, auch mit `defer_foreign_keys`. Der Remote-Import bricht deshalb mit `no such table: main.transportmittel` ab.
+   Werden nur die Tabellen vorgezogen, scheitert er an `FOREIGN KEY constraint failed`. Deshalb sortieren, bis jede
+   einzelne Anweisung die Prüfung besteht (Warnungen zu Zyklen beachten):
+
+   ```powershell
+   node scripts/generalprobe.mjs sortieren C:\temp\prod-vor-2.0.sql C:\temp\prod-vor-2.0-sortiert.sql
+   ```
 
    ```powershell
    node scripts/generalprobe.mjs leeren camping-db-staging --env staging --remote --ja
    ```
 
    ```powershell
-   pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file C:\temp\prod-vor-2.0.sql
+   pnpm exec wrangler d1 execute camping-db-staging --remote --env staging --file C:\temp\prod-vor-2.0-sortiert.sql
    ```
+
+   Schlägt der Import fehl, rollt D1 ihn vollständig zurück. Staging ist dann weiter leer, und der Befehl kann nach der
+   Korrektur ohne erneutes Leeren wiederholt werden.
 
    Kontrolle: Die Kopie bringt den Migrationsstand der Produktion mit (Tabelle `d1_migrations`). Offen sein müssen genau
    `0083`–`0098`:
@@ -84,7 +99,8 @@ Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, m
      Ereignis, etwa eine fällige Wartung oder ein Rastplatz in der Nähe. Staging hat keine Crons.
    - Fotos fehlen auf Staging, weil die Kopie nur die Datenbank umfasst und der R2-Bucket ein anderer ist. Das ist erwartet.
 7. **Ergebnis in #417 festhalten:** Laufzeit aus Schritt 4, Ausgabe des Vergleichs, Auffälligkeiten.
-8. **Kopie löschen** (`C:\temp\prod-vor-2.0.sql`), sobald die Probe abgeschlossen ist.
+8. **Kopien löschen** (`C:\temp\prod-vor-2.0.sql` und `C:\temp\prod-vor-2.0-sortiert.sql`), sobald die Probe
+   abgeschlossen ist.
 
 Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-Deploy ein.
 

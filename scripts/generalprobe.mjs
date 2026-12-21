@@ -4,6 +4,7 @@
  *   node scripts/generalprobe.mjs zaehlen <datenbank> [--env <umgebung>] [--remote] --out <datei.json>
  *   node scripts/generalprobe.mjs vergleich <vorher.json> <nachher.json>
  *   node scripts/generalprobe.mjs leeren <datenbank> --env <umgebung> [--remote] --ja
+ *   node scripts/generalprobe.mjs sortieren <export.sql> <ziel.sql>
  *
  * `zaehlen` liest nur (SELECT): je Tabelle die Zeilenzahl, bei Tabellen mit `mandant_id` die Verteilung auf
  * Teams und Zeilen ohne bzw. mit unbekanntem Team, dazu die letzte angewendete Migration.
@@ -12,6 +13,14 @@
  *
  * `leeren` löscht alle Tabellen und Trigger, damit eine Kopie der Produktion eingespielt werden kann – nur für
  * Datenbanken auf `-staging` oder `-e2e` und nur mit `--ja`. Nie für die Produktion.
+ *
+ * `sortieren` bereitet einen `wrangler d1 export` zum Einspielen vor: erst alle `CREATE TABLE`, dann die Daten
+ * Tabelle für Tabelle nach Fremdschlüsseln sortiert (Eltern vor Kindern), danach Indizes, Trigger und der Rest in
+ * Export-Reihenfolge. Der Export legt Tabellen in ihrer Entstehungsreihenfolge an und befüllt jede sofort – nach
+ * Tabellen-Umbauten steht ein Kind vor seinen Eltern (`ausruestungsgegenstaende` → `transportmittel`). D1 prüft
+ * Fremdschlüssel immer; der Remote-Import scheitert dann mit „no such table“ bzw. „FOREIGN KEY constraint failed“,
+ * auch mit `defer_foreign_keys`. Nach dem Sortieren besteht jede einzelne Anweisung die Prüfung.
+ * Liest und schreibt nur lokale Dateien; gibt keine Inhalte aus.
  *
  * Die JSON-Dateien enthalten nur Zahlen und Team-IDs, keine Inhalte.
  */
@@ -186,6 +195,139 @@ function vergleich(vorher, nachher) {
   );
 }
 
+/**
+ * SQL-Text in Anweisungen zerlegen. Beachtet Strings ('…', "…", `…`, […]), Kommentare (Zeilen- und Blockkommentare) und
+ * Trigger-Rümpfe (`CREATE TRIGGER … BEGIN …; END;`), deren Semikolons die Anweisung nicht beenden.
+ */
+export function zerlegeSql(text) {
+  const anweisungen = [];
+  let start = 0;
+  let i = 0;
+  let woerter = []; // letzte Schlüsselwörter außerhalb von Strings (für BEGIN/END im Trigger)
+  let wort = "";
+  const wortEnde = () => {
+    if (wort) woerter.push(wort.toUpperCase());
+    wort = "";
+  };
+  while (i < text.length) {
+    const c = text[i];
+    if (c === "'" || c === '"' || c === "`" || c === "[") {
+      wortEnde();
+      const zu = c === "[" ? "]" : c;
+      i++;
+      while (i < text.length) {
+        if (text[i] === zu) {
+          if (zu !== "]" && text[i + 1] === zu) i += 2; // verdoppeltes Anführungszeichen
+          else break;
+        } else i++;
+      }
+      i++;
+      continue;
+    }
+    if (c === "-" && text[i + 1] === "-") {
+      wortEnde();
+      const nl = text.indexOf("\n", i);
+      i = nl < 0 ? text.length : nl + 1;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      wortEnde();
+      const e = text.indexOf("*/", i + 2);
+      i = e < 0 ? text.length : e + 2;
+      continue;
+    }
+    if (/[A-Za-z0-9_]/.test(c)) {
+      wort += c;
+      i++;
+      continue;
+    }
+    wortEnde();
+    if (c === ";") {
+      const istTrigger =
+        woerter[0] === "CREATE" &&
+        (woerter[1] === "TRIGGER" ||
+          ((woerter[1] === "TEMP" || woerter[1] === "TEMPORARY") && woerter[2] === "TRIGGER"));
+      if (!istTrigger || woerter[woerter.length - 1] === "END") {
+        const s = text.slice(start, i + 1);
+        if (s.trim()) anweisungen.push(s.trim());
+        start = i + 1;
+        woerter = [];
+      }
+    }
+    i++;
+  }
+  const rest = text.slice(start).trim();
+  if (rest) anweisungen.push(rest);
+  return anweisungen;
+}
+
+/** Anweisung ohne führende Kommentare und Leerraum */
+const kern = (s) => s.replace(/^(\s|--[^\n]*\n|\/\*[\s\S]*?\*\/)*/, "");
+
+const beginntMit = (s, ...praefixe) => {
+  const kopf = kern(s).toUpperCase();
+  return praefixe.some((p) => kopf.startsWith(p));
+};
+
+const tabellenName = (s) =>
+  kern(s).match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`[]?([A-Za-z0-9_]+)/i)?.[1];
+const insertZiel = (s) => kern(s).match(/^INSERT\s+INTO\s+["`[]?([A-Za-z0-9_]+)/i)?.[1];
+
+/**
+ * Tabellen so ordnen, dass jede nach den Tabellen kommt, auf die sie per Fremdschlüssel verweist.
+ * Selbstverweise zählen nicht; ein Zyklus wird an der Stelle aufgebrochen und gemeldet.
+ */
+export function abhaengigkeitsReihenfolge(createTables) {
+  const verweise = new Map(
+    createTables.map((s) => [
+      tabellenName(s),
+      [...s.matchAll(/REFERENCES\s+["`[]?([A-Za-z0-9_]+)/gi)].map((m) => m[1]),
+    ]),
+  );
+  const reihenfolge = [];
+  const zyklen = [];
+  const stand = new Map(); // 1 = in Arbeit, 2 = fertig
+  const besuche = (t, pfad) => {
+    if (stand.get(t) === 2) return;
+    if (stand.get(t) === 1) {
+      zyklen.push([...pfad, t].join(" → "));
+      return;
+    }
+    stand.set(t, 1);
+    for (const eltern of verweise.get(t))
+      if (eltern !== t && verweise.has(eltern)) besuche(eltern, [...pfad, t]);
+    stand.set(t, 2);
+    reihenfolge.push(t);
+  };
+  for (const t of verweise.keys()) besuche(t, []);
+  return { reihenfolge, zyklen };
+}
+
+/** Export umsortieren: PRAGMAs, alle CREATE TABLE, Daten nach Abhängigkeiten, danach der Rest in Export-Reihenfolge */
+export function sortiereExport(text) {
+  const alle = zerlegeSql(text);
+  const pragmas = alle.filter((s) => beginntMit(s, "PRAGMA"));
+  const tabellen = alle.filter((s) => beginntMit(s, "CREATE TABLE"));
+  const { reihenfolge, zyklen } = abhaengigkeitsReihenfolge(tabellen);
+  const bekannt = new Set(reihenfolge);
+  const daten = new Map(reihenfolge.map((t) => [t, []]));
+  const rest = [];
+  for (const s of alle) {
+    if (beginntMit(s, "PRAGMA", "CREATE TABLE")) continue;
+    const ziel = beginntMit(s, "INSERT") ? insertZiel(s) : undefined;
+    if (ziel && bekannt.has(ziel)) daten.get(ziel).push(s);
+    else rest.push(s);
+  }
+  const rang = new Map(reihenfolge.map((t, i) => [t, i]));
+  const tabellenSortiert = [...tabellen].sort((x, y) => rang.get(tabellenName(x)) - rang.get(tabellenName(y)));
+  return {
+    sql:
+      [...pragmas, ...tabellenSortiert, ...reihenfolge.flatMap((t) => daten.get(t)), ...rest].join("\n") + "\n",
+    anzahl: { anweisungen: alle.length, tabellen: tabellen.length },
+    zyklen,
+  };
+}
+
 function main() {
   const [befehl, ...args] = process.argv.slice(2);
   if (befehl === "zaehlen") {
@@ -228,6 +370,16 @@ function main() {
       args[envIdx + 1],
     ];
     console.log(`${db}: ${leeren(db, ziel)} Tabellen gelöscht.`);
+  } else if (befehl === "sortieren" && args.length === 2) {
+    if (resolve(args[0]) === resolve(args[1]))
+      throw new Error("sortieren: Ziel muss eine andere Datei sein");
+    const { sql, anzahl, zyklen } = sortiereExport(readFileSync(args[0], "utf8"));
+    writeFileSync(args[1], sql);
+    console.log(
+      `${anzahl.anweisungen} Anweisungen, ${anzahl.tabellen} Tabellen, Daten nach Fremdschlüsseln sortiert → ${args[1]}`,
+    );
+    for (const z of zyklen)
+      console.warn(`⚠ Zyklus in den Fremdschlüsseln (Reihenfolge dort nicht garantiert): ${z}`);
   } else if (befehl === "vergleich" && args.length === 2) {
     vergleich(
       JSON.parse(readFileSync(args[0], "utf8")),
@@ -235,7 +387,7 @@ function main() {
     );
   } else {
     console.error(
-      "Aufruf: node scripts/generalprobe.mjs zaehlen … | vergleich <vorher.json> <nachher.json>",
+      "Aufruf: node scripts/generalprobe.mjs zaehlen … | vergleich <vorher.json> <nachher.json> | leeren … | sortieren <export.sql> <ziel.sql>",
     );
     process.exit(1);
   }
