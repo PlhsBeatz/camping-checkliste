@@ -15,6 +15,7 @@ import {
   OUTBOX_CHANGED_EVENT_NAME,
 } from '@/lib/offline-sync'
 import type { SyncQueueEntry } from '@/lib/offline-db'
+import { naechsteSyncWiederholung } from '@/lib/sync-wiederholung'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/i18n/format'
 
@@ -42,6 +43,10 @@ export function OfflineBanner() {
   /** Kurzes Erfolgs-Feedback auf dem Handy, bevor der Banner nach leerer Outbox verschwindet. */
   const [successFlash, setSuccessFlash] = useState<string | null>(null)
   const successFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Erneuter automatischer Sync-Versuch: Zähler löst den Effekt aus, Versuch-Nr. bestimmt den Abstand */
+  const [syncAnstoss, setSyncAnstoss] = useState(0)
+  const wiederholungRef = useRef(0)
+  const wiederholungTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -84,6 +89,8 @@ export function OfflineBanner() {
     void refresh()
     return subscribeToOnlineStatus((online) => {
       setIsOnline(online)
+      // Neue Verbindung: Wiederholungen wieder mit kurzem Abstand beginnen
+      wiederholungRef.current = 0
       // Ergebnis des letzten Syncs nicht in eine neue Offline-Phase mitschleppen.
       if (!online) {
         setResultMsg(null)
@@ -92,6 +99,18 @@ export function OfflineBanner() {
       void refresh()
     })
   }, [refresh, clearSuccessFlash])
+
+  // App wieder sichtbar (z. B. nach dem Kontrollzentrum am Handy): offene Einträge erneut senden
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const onVis = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return
+      wiederholungRef.current = 0
+      setSyncAnstoss((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -136,7 +155,10 @@ export function OfflineBanner() {
     [showSuccessFlash]
   )
 
-  /** Sobald wieder online und Outbox nicht leer: automatisch synchronisieren. */
+  /**
+   * Sobald wieder online und Outbox nicht leer: automatisch synchronisieren. Bleiben danach Einträge
+   * offen (meist: Netz meldet sich vor den Daten), mit wachsendem Abstand erneut versuchen.
+   */
   useEffect(() => {
     if (!isOnline || queueCount <= 0) return
     let cancelled = false
@@ -144,20 +166,40 @@ export function OfflineBanner() {
       setIsProcessing(true)
       setResultMsg(null)
       clearSuccessFlash()
+      let offen = 0
       try {
         const r = await processSyncQueue()
+        offen = r.remaining
         if (!cancelled) applySyncResult(r)
+      } catch {
+        offen = queueCount
       } finally {
         setIsProcessing(false)
         // Immer aktualisieren – auch wenn der Effect durch schnelles online/offline
         // abgebrochen wurde, sonst bleibt der Zähler hängen.
         await refreshRef.current()
       }
+      if (cancelled) return
+      if (offen === 0) {
+        wiederholungRef.current = 0
+        return
+      }
+      const warten = naechsteSyncWiederholung(wiederholungRef.current)
+      if (warten === null) return
+      wiederholungRef.current += 1
+      wiederholungTimerRef.current = setTimeout(() => {
+        wiederholungTimerRef.current = null
+        setSyncAnstoss((n) => n + 1)
+      }, warten)
     })()
     return () => {
       cancelled = true
+      if (wiederholungTimerRef.current) {
+        clearTimeout(wiederholungTimerRef.current)
+        wiederholungTimerRef.current = null
+      }
     }
-  }, [isOnline, queueCount, applySyncResult, clearSuccessFlash])
+  }, [isOnline, queueCount, syncAnstoss, applySyncResult, clearSuccessFlash])
 
   // Bei jedem Öffnen der Detail-Ansicht Liste neu laden
   useEffect(() => {

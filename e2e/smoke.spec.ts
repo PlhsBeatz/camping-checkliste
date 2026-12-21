@@ -100,6 +100,33 @@ test('Offline abhaken → online synchronisiert', async ({ page, context, reques
   await expect.poll(() => isGepackt(request, vacationId, was), { timeout: 60_000 }).toBe(true)
 })
 
+test('Wieder online, erste Sendung scheitert → Sync ohne Klick nachgeholt', async ({ page, context, request }) => {
+  const was = unique('Stirnlampe')
+  const vacationId = await createPacklisteMitEintrag(request, was)
+
+  await gotoHydrated(page, `/packliste?vacation=${vacationId}`)
+  await expect(page.getByText(was).first()).toBeVisible({ timeout: 60_000 })
+
+  await context.setOffline(true)
+  await page.getByRole('checkbox', { name: new RegExp(was) }).first().click()
+
+  // Wie am Handy: „online“ gemeldet, aber die erste Sendung kommt nicht durch
+  let abgefangen = 0
+  await page.route('**/api/**', async (route) => {
+    if (route.request().method() !== 'GET' && abgefangen === 0) {
+      abgefangen++
+      await route.abort('internetdisconnected')
+      return
+    }
+    await route.fallback()
+  })
+  await context.setOffline(false)
+
+  await expect.poll(() => abgefangen, { timeout: 30_000 }).toBe(1)
+  // Ohne Klick auf „Erneut versuchen“: der nächste automatische Versuch (nach ~2 s) sendet
+  await expect.poll(() => isGepackt(request, vacationId, was), { timeout: 30_000 }).toBe(true)
+})
+
 test('Listen über TanStack Query: Rastplätze und Wartungs-Vorlagen laden', async ({ page, request }) => {
   const name = unique('Rastplatz Query')
   await apiJson(request, 'POST', '/api/rastplaetze', {
