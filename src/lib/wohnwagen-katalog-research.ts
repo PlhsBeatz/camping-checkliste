@@ -625,14 +625,12 @@ export async function collectFloorplanCandidates(opts: {
   }
 }
 
-/** Ein gewähltes Bild laden, verarbeiten und in R2 legen. */
-export async function fetchProcessAndStoreFloorplan(opts: {
-  imageUrl: string
-  katalogId: string
-  bucket: R2Bucket
-  referer?: string | null
-}): Promise<{
-  r2Key: string
+/**
+ * Ein gewähltes Bild laden und verarbeiten – ohne zu speichern. Wohin es kommt (Kopie im Team bzw.
+ * Katalog, falls dort noch keins liegt), entscheidet die Route.
+ */
+export async function fetchAndProcessFloorplan(opts: { imageUrl: string; referer?: string | null }): Promise<{
+  data: Uint8Array
   contentType: string
   sourceUrl: string
   warning: string | null
@@ -647,31 +645,15 @@ export async function fetchProcessAndStoreFloorplan(opts: {
   }
   const processed = await processGrundrissImage(fetched.bytes, fetched.mime)
   if (processed.ok) {
-    const r2Key = buildWohnwagenKatalogImageKey(opts.katalogId, processed.mime)
-    await opts.bucket.put(r2Key, processed.data, {
-      httpMetadata: { contentType: processed.mime },
-    })
-    await deleteStaleKatalogImages(opts.bucket, opts.katalogId, r2Key)
     return {
-      r2Key,
+      data: processed.data,
       contentType: processed.mime,
       sourceUrl: fetched.finalUrl,
       warning: processed.cropped ? 'Weißer Rand automatisch beschnitten.' : null,
     }
   }
   // Sollte selten sein – processGrundrissImage passt gültige Formate durch
-  const origMime = fetched.mime || 'image/jpeg'
-  const r2Key = buildWohnwagenKatalogImageKey(opts.katalogId, origMime)
-  await opts.bucket.put(r2Key, fetched.bytes, {
-    httpMetadata: { contentType: origMime },
-  })
-  await deleteStaleKatalogImages(opts.bucket, opts.katalogId, r2Key)
-  return {
-    r2Key,
-    contentType: origMime,
-    sourceUrl: fetched.finalUrl,
-    warning: null,
-  }
+  return { data: fetched.bytes, contentType: fetched.mime || 'image/jpeg', sourceUrl: fetched.finalUrl, warning: null }
 }
 
 export function buildWohnwagenKatalogImageKey(katalogId: string, contentType: string): string {
@@ -903,8 +885,9 @@ grundriss_bild_url / grundriss_bild_urls: direkte .jpg/.png/.webp des 2D-Grundri
     sourceNotes: entry.notes ?? null,
     massKlarheit,
     imageCandidates,
-    existingImageUrl: entry.r2_object_key
-      ? `/api/transport-vehicles/katalog/${encodeURIComponent(entry.id)}/image`
-      : transportExistingImageUrl,
+    // Eigenes Bild des Fahrzeugs (Kopie im Team) vor dem Katalog-Bild
+    existingImageUrl:
+      transportExistingImageUrl ??
+      (entry.r2_object_key ? `/api/transport-vehicles/katalog/${encodeURIComponent(entry.id)}/image` : null),
   }
 }

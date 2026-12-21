@@ -1,22 +1,19 @@
 import { NextResponse } from 'next/server'
-import { getCampingPhotosR2 } from '@/lib/db/client'
+import type { R2Bucket } from '@cloudflare/workers-types'
+import { getCampingPhotosR2, getTeamR2 } from '@/lib/db/client'
 import { getTransportVehicleById } from '@/lib/db/transport'
 import {
-  clearKatalogGrundrissImage,
   clearTransportGrundrissImage,
   getWohnwagenKatalogById,
-  setKatalogGrundrissImage,
+  setKatalogGrundrissImageFallsLeer,
   setTransportGrundrissImage,
 } from '@/lib/wohnwagen-katalog-db'
-import {
-  buildWohnwagenKatalogImageKey,
-  deleteStaleKatalogImages,
-  fetchProcessAndStoreFloorplan,
-} from '@/lib/wohnwagen-katalog-research'
+import { buildWohnwagenKatalogImageKey, fetchAndProcessFloorplan } from '@/lib/wohnwagen-katalog-research'
 import { processGrundrissImage } from '@/lib/grundriss-image-process'
-import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
+import { loescheTeamGrundrisse, teamGrundrissKey } from '@/lib/grundriss-team'
+import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
 import { z } from 'zod'
-import { grundrissSchluesselZulaessig } from '@/lib/r2-team'
+import { grundrissSchluesselZulaessig, KATALOG_R2_PRAEFIX, type TeamBucket } from '@/lib/r2-team'
 
 const applySchema = z.object({
   katalogId: zOptId.nullish().transform(legacyNull),
@@ -25,11 +22,10 @@ const applySchema = z.object({
   imageUrl: zText(2000).nullish(),
 })
 
+/** Katalog-Bilder ersetzt oder löscht kein Team – das Fahrzeug bekommt eine eigene Kopie */
+const KATALOG_NUR_ERGAENZEN = 'Das Katalog-Bild bleibt unverändert. Zum Ändern zuerst das Fahrzeug speichern.'
 
-function imageResponseUrl(opts: {
-  katalogId: string
-  transportId: string | null
-}): string {
+function imageResponseUrl(opts: { katalogId: string; transportId: string | null }): string {
   const t = Date.now()
   if (opts.transportId) {
     return `/api/transport-vehicles/${encodeURIComponent(opts.transportId)}/grundriss-image?t=${t}`
@@ -37,34 +33,52 @@ function imageResponseUrl(opts: {
   return `/api/transport-vehicles/katalog/${encodeURIComponent(opts.katalogId)}/image?t=${t}`
 }
 
-async function persistImageKeys(opts: {
+interface Bild {
+  data: Uint8Array | ArrayBuffer
+  contentType: string
+  sourceUrl: string | null
+}
+
+/**
+ * Bild speichern (Sicherheitsreview #417):
+ * - Fahrzeug angegeben → Kopie unter `m/<team>/grundriss/<fahrzeug>/…`, ältere Kopien weg
+ * - Katalog → nur ergänzen, solange er für das Modell noch kein Bild hat
+ * `false`, wenn nichts gespeichert wurde (kein Fahrzeug und der Katalog hat schon ein Bild).
+ */
+async function speichereBild(opts: {
   db: D1Database
+  bucket: R2Bucket
+  teamBucket: TeamBucket
   mandantId: string
   katalogId: string
+  katalogHatBild: boolean
   transportId: string | null
-  r2Key: string
-  contentType: string
-  sourceUrl?: string | null
-}): Promise<void> {
-  const katalogOk = await setKatalogGrundrissImage(opts.db, opts.katalogId, {
-    r2Key: opts.r2Key,
-    contentType: opts.contentType,
-    sourceUrl: opts.sourceUrl ?? null,
-  })
-  if (!katalogOk) {
-    throw new Error('Katalog-Bild konnte nicht gespeichert werden')
-  }
+  bild: Bild
+}): Promise<boolean> {
+  const { db, bucket, bild } = opts
+  let gespeichert = false
   if (opts.transportId) {
-    const transportOk = await setTransportGrundrissImage(opts.db, opts.mandantId, opts.transportId, {
-      r2Key: opts.r2Key,
-      contentType: opts.contentType,
+    const key = teamGrundrissKey(opts.mandantId, opts.transportId, bild.contentType)
+    await opts.teamBucket.put(key, bild.data, { httpMetadata: { contentType: bild.contentType } })
+    const ok = await setTransportGrundrissImage(db, opts.mandantId, opts.transportId, {
+      r2Key: key,
+      contentType: bild.contentType,
     })
-    if (!transportOk) {
-      throw new Error(
-        'Bild im Katalog gespeichert, aber Fahrzeug-Bild konnte nicht überschrieben werden'
-      )
+    if (!ok) {
+      await opts.teamBucket.delete(key)
+      throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
     }
+    await loescheTeamGrundrisse(bucket, opts.mandantId, opts.transportId, key)
+    gespeichert = true
   }
+  if (!opts.katalogHatBild) {
+    const key = buildWohnwagenKatalogImageKey(opts.katalogId, bild.contentType)
+    await bucket.put(key, bild.data, { httpMetadata: { contentType: bild.contentType } })
+    // Gleichzeitig hat ein anderes Team ergänzt → unsere Datei wieder weg, der Katalog bleibt
+    if (await setKatalogGrundrissImageFallsLeer(db, opts.katalogId, { ...bild, r2Key: key })) gespeichert = true
+    else await bucket.delete(key)
+  }
+  return gespeichert
 }
 
 /**
@@ -81,7 +95,8 @@ export const POST = withAuth(
     const transportId = body.applyToTransportId?.trim() || null
 
     const bucket = await getCampingPhotosR2(env)
-    if (!bucket) {
+    const team = await getTeamR2(env, tenant.id)
+    if (!bucket || !team) {
       return apiErrorResponse(503, 'not_configured', 'R2 nicht verfügbar')
     }
 
@@ -89,133 +104,81 @@ export const POST = withAuth(
     if (!entry) {
       return apiErrorResponse(404, 'not_found', 'Katalogeintrag nicht gefunden')
     }
+    // Fahrzeug nur aus dem eigenen Team; fremde wie unbekannte
+    const vehicle = transportId ? await getTransportVehicleById(db, tenant.id, transportId) : null
+    if (transportId && !vehicle) {
+      return apiErrorResponse(404, 'not_found', 'Fahrzeug nicht gefunden')
+    }
+    const katalogKey =
+      entry.r2_object_key && entry.r2_object_key.startsWith(KATALOG_R2_PRAEFIX) ? entry.r2_object_key : null
+    const fahrzeugKey =
+      vehicle?.grundriss_bild_r2_key && grundrissSchluesselZulaessig(vehicle.grundriss_bild_r2_key, tenant.id)
+        ? vehicle.grundriss_bild_r2_key
+        : null
+    const antwort = (data: { imageUrl: string | null; warning: string | null; kept: boolean; skipped: boolean; cleared: boolean }) =>
+      NextResponse.json({ success: true, data })
+    const ziel = { db, bucket, teamBucket: team, mandantId: tenant.id, katalogId, katalogHatBild: !!katalogKey, transportId }
 
     if (mode === 'skip') {
-      return NextResponse.json({
-        success: true,
-        data: {
-          imageUrl: null,
-          warning: null as string | null,
-          kept: true,
-          skipped: true,
-          cleared: false,
-        },
-      })
+      return antwort({ imageUrl: null, warning: null, kept: true, skipped: true, cleared: false })
     }
 
     if (mode === 'clear') {
-      await clearKatalogGrundrissImage(db, katalogId)
-      if (transportId) {
-        await clearTransportGrundrissImage(db, tenant.id, transportId)
-      }
-      try {
-        const listed = await bucket.list({ prefix: `wwk/${katalogId}/` })
-        for (const obj of listed.objects) {
-          if (obj.key) await bucket.delete(obj.key)
-        }
-      } catch {
-        /* orphan ok */
-      }
-      return NextResponse.json({
-        success: true,
-        data: {
-          imageUrl: null,
-          warning: 'Gespeichertes Grundriss-Bild entfernt.',
-          kept: false,
-          skipped: false,
-          cleared: true,
-        },
-      })
+      // Nur das Bild des Fahrzeugs (samt Kopien im Team) – nie das Katalog-Bild
+      if (!transportId) throw new ApiError(409, 'conflict', KATALOG_NUR_ERGAENZEN)
+      await clearTransportGrundrissImage(db, tenant.id, transportId)
+      await loescheTeamGrundrisse(bucket, tenant.id, transportId)
+      return antwort({ imageUrl: null, warning: 'Gespeichertes Grundriss-Bild entfernt.', kept: false, skipped: false, cleared: true })
     }
 
     if (mode === 'keep') {
-      const r2Key = entry.r2_object_key
-      const contentType = entry.content_type || 'image/webp'
-      if (!r2Key && transportId) {
-        const vehicle = await getTransportVehicleById(db, tenant.id, transportId)
-        if (vehicle?.grundriss_bild_r2_key) {
-          return NextResponse.json({
-            success: true,
-            data: {
-              imageUrl: imageResponseUrl({ katalogId, transportId }),
-              warning: null as string | null,
-              kept: true,
-              skipped: false,
-              cleared: false,
-            },
-          })
-        }
-      }
-      if (!r2Key) {
+      if (transportId && katalogKey && !fahrzeugKey) {
+        // Fahrzeug ohne eigenes Bild: Katalog-Bild als Kopie ins Team übernehmen
+        const obj = await bucket.get(katalogKey)
+        if (!obj) return apiErrorResponse(404, 'not_found', 'Bilddatei fehlt in R2')
+        await speichereBild({
+          ...ziel,
+          bild: {
+            data: await obj.arrayBuffer(),
+            contentType: obj.httpMetadata?.contentType || entry.content_type || 'image/webp',
+            sourceUrl: entry.grundriss_bild_url ?? null,
+          },
+        })
+      } else if (!katalogKey && !fahrzeugKey) {
         return apiErrorResponse(400, 'validation', 'Kein bestehendes Bild zum Behalten')
       }
-      if (transportId) {
-        const ok = await setTransportGrundrissImage(db, tenant.id, transportId, { r2Key, contentType })
-        if (!ok) {
-          return apiErrorResponse(500, 'internal', 'Fahrzeug-Bild konnte nicht aktualisiert werden')
-        }
-      }
-      return NextResponse.json({
-        success: true,
-        data: {
-          imageUrl: imageResponseUrl({ katalogId, transportId }),
-          warning: null as string | null,
-          kept: true,
-          skipped: false,
-          cleared: false,
-        },
-      })
+      return antwort({ imageUrl: imageResponseUrl({ katalogId, transportId }), warning: null, kept: true, skipped: false, cleared: false })
     }
 
     if (mode === 'reprocess-existing') {
-      let sourceKey = entry.r2_object_key
-      let sourceMime = entry.content_type || 'image/jpeg'
-      if (!sourceKey && transportId) {
-        const vehicle = await getTransportVehicleById(db, tenant.id, transportId)
-        // Nur Katalog-Bilder oder Dateien des Teams in den gemeinsamen Katalog übernehmen
-        if (vehicle?.grundriss_bild_r2_key && grundrissSchluesselZulaessig(vehicle.grundriss_bild_r2_key, tenant.id)) {
-          sourceKey = vehicle.grundriss_bild_r2_key
-          sourceMime = vehicle.grundriss_bild_content_type || sourceMime
-        }
-      }
-      if (!sourceKey) {
+      // Quelle: eigenes Fahrzeug-Bild, sonst das Katalog-Bild
+      const quelle = fahrzeugKey ?? katalogKey
+      if (!quelle) {
         return apiErrorResponse(400, 'validation', 'Kein bestehendes Bild zum Neuverarbeiten')
       }
-      const obj = await bucket.get(sourceKey)
+      if (!transportId) throw new ApiError(409, 'conflict', KATALOG_NUR_ERGAENZEN)
+      const obj = await bucket.get(quelle)
       if (!obj) {
         return apiErrorResponse(404, 'not_found', 'Bilddatei fehlt in R2')
       }
-      const bytes = new Uint8Array(await obj.arrayBuffer())
-      const mime = obj.httpMetadata?.contentType || sourceMime
-      const processed = await processGrundrissImage(bytes, mime)
+      const mime =
+        obj.httpMetadata?.contentType ||
+        (quelle === fahrzeugKey ? vehicle?.grundriss_bild_content_type : entry.content_type) ||
+        'image/jpeg'
+      const processed = await processGrundrissImage(new Uint8Array(await obj.arrayBuffer()), mime)
       if (!processed.ok) {
         return apiErrorResponse(422, 'unprocessable', `Neuverarbeitung fehlgeschlagen: ${processed.reason}`)
       }
-      const r2Key = buildWohnwagenKatalogImageKey(katalogId, processed.mime)
-      await bucket.put(r2Key, processed.data, {
-        httpMetadata: { contentType: processed.mime },
+      await speichereBild({
+        ...ziel,
+        bild: { data: processed.data, contentType: processed.mime, sourceUrl: entry.grundriss_bild_url ?? null },
       })
-      await deleteStaleKatalogImages(bucket, katalogId, r2Key)
-      await persistImageKeys({
-        db,
-        mandantId: tenant.id,
-        katalogId,
-        transportId,
-        r2Key,
-        contentType: processed.mime,
-        sourceUrl: entry.grundriss_bild_url,
-      })
-      return NextResponse.json({
-        success: true,
-        data: {
-          imageUrl: imageResponseUrl({ katalogId, transportId }),
-          warning: processed.cropped
-            ? 'Bestehendes Bild neu zugeschnitten.'
-            : 'Bestehendes Bild neu gespeichert.',
-          kept: false,
-          skipped: false,
-          cleared: false,
-        },
+      return antwort({
+        imageUrl: imageResponseUrl({ katalogId, transportId }),
+        warning: processed.cropped ? 'Bestehendes Bild neu zugeschnitten.' : 'Bestehendes Bild neu gespeichert.',
+        kept: false,
+        skipped: false,
+        cleared: false,
       })
     }
 
@@ -224,6 +187,8 @@ export const POST = withAuth(
     if (!imageUrl) {
       return apiErrorResponse(400, 'validation', 'imageUrl erforderlich')
     }
+    // Ohne Fahrzeug ginge das Bild nur in den Katalog – der hat aber schon eins
+    if (!transportId && katalogKey) throw new ApiError(409, 'conflict', KATALOG_NUR_ERGAENZEN)
 
     let referer = entry.source_url
     if (!referer || /\.pdf(\?|$)/i.test(referer)) {
@@ -234,31 +199,15 @@ export const POST = withAuth(
       }
     }
 
-    const stored = await fetchProcessAndStoreFloorplan({
-      imageUrl,
-      katalogId,
-      bucket,
-      referer,
-    })
-    await persistImageKeys({
-      db,
-      mandantId: tenant.id,
-      katalogId,
-      transportId,
-      r2Key: stored.r2Key,
-      contentType: stored.contentType,
-      sourceUrl: stored.sourceUrl,
-    })
+    const geladen = await fetchAndProcessFloorplan({ imageUrl, referer })
+    await speichereBild({ ...ziel, bild: geladen })
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        imageUrl: imageResponseUrl({ katalogId, transportId }),
-        warning: stored.warning,
-        kept: false,
-        skipped: false,
-        cleared: false,
-      },
+    return antwort({
+      imageUrl: imageResponseUrl({ katalogId, transportId }),
+      warning: geladen.warning,
+      kept: false,
+      skipped: false,
+      cleared: false,
     })
   },
   { route: 'POST /api/transport-vehicles/katalog-apply-image', schema: applySchema, role: 'admin' }

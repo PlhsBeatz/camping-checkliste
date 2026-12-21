@@ -213,8 +213,12 @@ export async function setTransportGrundrissImage(
   }
 }
 
-/** Katalog-R2-Key + Metadaten am Eintrag setzen (überschreibt). */
-export async function setKatalogGrundrissImage(
+/**
+ * Grundriss-Bild des Katalogeintrags setzen – nur, solange er noch keins hat. Der Katalog ist
+ * teamübergreifend: Teams ergänzen ihn, ersetzen aber keine Bilder (Sicherheitsreview #417).
+ * `false`, wenn der Eintrag fehlt oder schon ein Bild hat.
+ */
+export async function setKatalogGrundrissImageFallsLeer(
   db: D1Database,
   katalogId: string,
   opts: { r2Key: string; contentType: string; sourceUrl?: string | null }
@@ -227,29 +231,17 @@ export async function setKatalogGrundrissImage(
           content_type = ?,
           grundriss_bild_url = ?,
           refreshed_at = ?
-         WHERE id = ?`
+         WHERE id = ? AND (r2_object_key IS NULL OR r2_object_key = '')`
       )
-      .bind(
-        opts.r2Key,
-        opts.contentType,
-        opts.sourceUrl ?? null,
-        new Date().toISOString(),
-        katalogId
-      )
+      .bind(opts.r2Key, opts.contentType, opts.sourceUrl ?? null, new Date().toISOString(), katalogId)
       .run()
-    const changes = Number(result.meta?.changes ?? 0)
-    if (changes < 1) {
-      console.error('Katalog grundriss update affected 0 rows:', katalogId)
-      return false
-    }
-    return true
+    return Number(result.meta?.changes ?? 0) > 0
   } catch (error) {
     console.error('Error setting katalog grundriss image:', error)
     return false
   }
 }
 
-/** Grundriss-Bild am Transportmittel entfernen. */
 export async function clearTransportGrundrissImage(
   db: D1Database,
   mandantId: string,
@@ -268,30 +260,6 @@ export async function clearTransportGrundrissImage(
     return true
   } catch (error) {
     console.error('Error clearing transport grundriss image:', error)
-    return false
-  }
-}
-
-/** Grundriss-Bild am Katalogeintrag entfernen. */
-export async function clearKatalogGrundrissImage(
-  db: D1Database,
-  katalogId: string
-): Promise<boolean> {
-  try {
-    await db
-      .prepare(
-        `UPDATE wohnwagen_katalog SET
-          r2_object_key = NULL,
-          content_type = NULL,
-          grundriss_bild_url = NULL,
-          refreshed_at = ?
-         WHERE id = ?`
-      )
-      .bind(new Date().toISOString(), katalogId)
-      .run()
-    return true
-  } catch (error) {
-    console.error('Error clearing katalog grundriss image:', error)
     return false
   }
 }

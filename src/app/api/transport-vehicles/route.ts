@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { getCampingPhotosR2 } from '@/lib/db/client'
+import { loescheTeamGrundrisse } from '@/lib/grundriss-team'
 import { ApiError, withAuth, zJsonObject, zOptId, apiErrorResponse } from '@/lib/api-handler'
 import { hasAnyMitreisendenGruppe, mitreisendenGruppeExists } from '@/lib/db/mitreisende'
 import {
@@ -253,7 +255,7 @@ export const PUT = withAuth(
  * DELETE /api/transport-vehicles
  */
 export const DELETE = withAuth(
-  async ({ db, query, tenant }) => {
+  async ({ db, env, query, tenant }) => {
     const id = query.id
 
     if (!id) {
@@ -262,6 +264,9 @@ export const DELETE = withAuth(
 
     const success = await deleteTransportVehicle(db, tenant.id, id)
     if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+    // Grundriss-Kopien des Fahrzeugs im Team mitnehmen (Katalog-Bilder bleiben)
+    const bucket = await getCampingPhotosR2(env)
+    if (bucket) await loescheTeamGrundrisse(bucket, tenant.id, id)
 
     return NextResponse.json({ success: true })
   },
