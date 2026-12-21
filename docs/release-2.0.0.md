@@ -74,12 +74,15 @@ Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-
 ## 2. Vor dem Release
 
 - [ ] Generalprobe ohne Abweichungen (oben)
-- [ ] Sicherheitsreview der Team-Trennung: Routen, DO, R2, Crons, Tokens, Betriebsbereich ([architektur-mandanten.md](architektur-mandanten.md))
+- [x] Sicherheitsreview der Team-Trennung: Routen, DO, R2, Crons, Tokens, Betriebsbereich ([architektur-mandanten.md](architektur-mandanten.md)). Funde behoben in #486–#489
+- [ ] Auf Staging nach den Fixes: Fotos und Grundriss-Bilder werden angezeigt, Datensicherung mit Bildern (Export und Import), Grundriss-Bild aus dem Katalog am Fahrzeug übernehmen
 - [ ] Webhook-Nachtest auf Staging (#403 / #442): „Test senden“ und ein Pack-Ereignis an einen beliebigen Webhook-Empfänger
 - [ ] Release-Notizen `docs/releases/v2.0.0.md` über `pnpm release` bzw. den Workflow „Release vorbereiten“. Enthalten:
   - Betreiber setzen (Schritt 3)
   - Dateien-Umzug (Schritt 4)
   - Hinweis: Alle sollten vor dem Update online synchronisieren
+  - Einladungslinks gelten 14 Tage. Offene ältere Einladungen verfallen mit dem Update und müssen neu verschickt werden
+  - Webhooks: neue und geänderte Ziel-URLs nur noch mit `https://`
 - [ ] Alle Geräte des Testkreises einmal online öffnen, damit keine Änderungen in einer Offline-Warteschlange liegen. 2.0 legt die Offline-Daten je Team neu an (`camping-<userId>-<mandantId>`)
 
 ## 3. Deploy der Produktion
@@ -90,7 +93,7 @@ Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-
    pnpm exec wrangler d1 time-travel info camping-db
    ```
 
-   Zusätzlich das jüngste R2-Backup (`d1-backups/…`) herunterladen ([backup.md](backup.md)).
+   Zusätzlich das jüngste R2-Backup (`backups/d1/…`) herunterladen ([backup.md](backup.md)).
 2. **Release-PR mergen.** Der Workflow „Deploy“ baut, wendet `0083`–`0098` an und deployt.
    - Schlägt eine Migration fehl, wird nicht deployt.
    - Die Datenbank kann dann teilweise migriert sein: Rückfallplan (unten).

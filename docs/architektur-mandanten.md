@@ -55,12 +55,14 @@ Routen, Durable Object, Push und Druckansicht fragen nur dort. Ein späteres „
 | Stelle | Regel |
 |---|---|
 | **Durable Object** (Packlisten-Sync) | Name `<team>:<urlaub>` (`packingSyncDoName`); Verbindung nur nach `resolveUrlaubZugriff` |
-| **R2** | Schlüssel `m/<team>/…` über `teamBucket`/`getTeamR2` (`src/lib/r2-team.ts`) mit Präfixprüfung; Auslieferung nur nach DB-Lookup mit `mandant_id`. Ohne Präfix nur `wwk/…` (Katalog) und `d1-backups/…` |
+| **R2** | Schlüssel `m/<team>/…` über `teamBucket`/`getTeamR2` (`src/lib/r2-team.ts`) mit Präfixprüfung; Auslieferung nur nach DB-Lookup mit `mandant_id`. Altschlüssel vor dem Umzug nur mit `cp/`, `opt/`, `booking-eml/` (`ALT_TEAM_PRAEFIXE`, bis `R2_ALTSCHLUESSEL_ERLAUBT = false`). Plattformpfade (`wwk/…` Katalog, `backups/d1/…` Sicherungen) sind für Teams nie zulässig, auch nicht über einen Datensatz |
+| **Wohnwagen-Katalog** | Teamübergreifend; Teams ergänzen nur ein fehlendes Bild, ersetzen oder löschen aber keins. Das gewählte Grundriss-Bild eines Fahrzeugs ist eine Kopie im Team (`m/<team>/grundriss/<fahrzeug>/…`, `src/lib/grundriss-team.ts`); die Grundriss-Route liefert nur Katalog-Bilder oder eigene Dateien (`grundrissSchluesselZulaessig`) |
 | **Crons** | Stündlich: Tageslauf je Team ab 05:00 Ortszeit, in Portionen (`tageslauf_stand`); Plattform-Aufgaben um 05:00 UTC; Backup 02:30 UTC plattformweit. Urlaubsbezogene Pushes nur an Mitglieder mit Urlaubszugriff |
 | **Push** | Empfänger je Team; Texte in der Sprache des Empfängers (`sendePushJeSprache`) |
 | **Buchungsmail** | Adresse je Team (`+<token>`), angenommen nur von Absendern dieses Teams |
-| **Integrationen** | Tokens (Home Assistant, iCal, Webhooks) tragen `mandant_id`, Ereignisse nur aus diesem Team |
-| **Datensicherung** | Export/Import nur des aktiven Teams; Import schreibt jede Zeile ins Team und überschreibt keine fremden Zeilen |
+| **Integrationen** | Tokens (Home Assistant, iCal, Webhooks) tragen `mandant_id`, Ereignisse nur aus diesem Team. `requireIntegrationAuth` prüft wie `withAuth` den Teamstatus (403 `tenant_locked`) und per `modul` das Modul (403 `module_disabled`). Webhook-URLs nur `https:` |
+| **Einladungen** | Gelten 14 Tage (`EINLADUNG_GUELTIG_TAGE`) und nur für aktive Teams; ohne `ablauf` zählt `eingeladen_am` |
+| **Datensicherung** | Export/Import nur des aktiven Teams; Import schreibt jede Zeile ins Team und überschreibt keine fremden Zeilen. Datei-Verweise (`r2_object_key`, `grundriss_bild_r2_key`), die das Team nicht halten darf, leert der Import; Dateien aus dem ZIP und der Export nur für zulässige Schlüssel |
 | **Offline** | IndexedDB je Konto und Team (`camping-<userId>-<mandantId>`); Abmelden und Teamwechsel leeren Outbox und Caches |
 
 ## Absicherung durch Tests
@@ -73,6 +75,8 @@ Routen, Durable Object, Push und Druckansicht fragen nur dort. Ein späteres „
 | `api-routes-withauth.test.ts`, `getdb-freigaben.test.ts` | Alle Routen über `withAuth`; `getDB` nur an freigegebenen Stellen |
 | `e2e/isolation.spec.ts` | Jede API-Route mit `[id]` aus Team A mit IDs aus Team B → 404 (Betrieb 403), Daten von B bleiben unverändert. Eine neue Route ohne Zuordnung lässt den Test scheitern |
 | `e2e/team-wechsel.spec.ts`, `betrieb.spec.ts` | Teamwechsel, gesperrte Teams, Betreiberbereich |
+| `r2-team.test.ts`, `datensicherung-mandanten.test.ts`, `katalog-kopie-im-team.test.ts` | R2-Schlüsselregeln; präparierte Datei-Verweise im Import; Katalog bleibt unverändert, Fahrzeuge bekommen Kopien |
+| `integration-auth-teamstatus.test.ts`, `einladung-ablauf.test.ts` | Token bei gesperrtem Team bzw. ausgeschaltetem Modul; Ablauf der Einladungen |
 
 **Checkliste für neue Tabellen und Routen**
 
@@ -80,4 +84,5 @@ Routen, Durable Object, Push und Druckansicht fragen nur dort. Ein späteres „
 - [ ] Route über `withAuth`; Team aus `tenant`, nie aus der Anfrage.
 - [ ] Verweise im selben Team geprüft.
 - [ ] Isolationstest ergänzt; neue `[id]`-Route in `isolation.spec.ts` zugeordnet.
-- [ ] Datensicherung (`backup-tabellen.test.ts`) bedacht.
+- [ ] Datensicherung (`backup-tabellen.test.ts`) bedacht; neue Spalten mit R2-Schlüsseln im Import prüfen.
+- [ ] Dateien in R2 nur über `getTeamR2` bzw. mit `r2KeyGehoertZumTeam`/`grundrissSchluesselZulaessig` geprüft.
