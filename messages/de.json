@@ -2089,7 +2089,7 @@
     "tokenNamePlaceholder": "Home Assistant",
     "webhookCreated": "Webhook erstellt",
     "secretCopyHint": "Signing-Secret einmalig kopieren (optional für HMAC-Prüfung).",
-    "webhookUrlHint": "Nabu-Casa- oder andere Webhook-URL aus dem Zielsystem.",
+    "webhookUrlHint": "Nabu-Casa- oder andere Webhook-URL aus dem Zielsystem (nur https://).",
     "copySecret": "Secret kopieren",
     "webhookUrl": "Webhook-URL",
     "eventsLabel": "Events",

@@ -1367,6 +1367,11 @@ test('Integrations-Verwaltung nach Umstellung auf withAuth (#346)', async ({ req
   // Webhooks: anlegen, ändern, löschen (Test-Versand nur validiert – er schickte eine echte Anfrage)
   await status(await request.post('/api/integrations/webhooks', { data: { name: 'x' } }), 400, 'Webhook ohne url')
   await status(
+    await request.post('/api/integrations/webhooks', { data: { name: 'x', url: 'http://hook.example.test' } }),
+    400,
+    'Webhook ohne https'
+  )
+  await status(
     await request.post('/api/integrations/webhooks', { data: { name: 'x', url: 'https://hook.example.test', enabled_events: 'alle' } }),
     400,
     'Webhook events kein Array'

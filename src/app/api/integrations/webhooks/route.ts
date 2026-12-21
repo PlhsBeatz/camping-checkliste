@@ -16,16 +16,28 @@ import { legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api
 import { requireManageIntegrations } from '@/lib/api-auth'
 import { z } from 'zod'
 
+/** Ziel-URL eines Webhooks: nur `https:` – Ereignisse und Signatur nicht im Klartext übertragen */
+const zWebhookUrl = zText(2000).refine(
+  (v) => {
+    try {
+      return v === '' || new URL(v).protocol === 'https:'
+    } catch {
+      return false
+    }
+  },
+  { message: 'Die URL muss mit https:// beginnen' }
+)
+
 const createSchema = z.object({
   name: zText(100).nullish().transform(legacyNull),
-  url: zText(2000).nullish().transform(legacyNull),
+  url: zWebhookUrl.nullish().transform(legacyNull),
   enabled_events: z.array(z.string().max(100)).max(50).nullish().transform(legacyNull),
 })
 
 const updateSchema = z.object({
   id: zOptId.nullish().transform(legacyNull),
   name: zText(100).nullish().transform(legacyNull),
-  url: zText(2000).nullish().transform(legacyNull),
+  url: zWebhookUrl.nullish().transform(legacyNull),
   enabled: z.boolean().nullish().transform(legacyNull),
   enabled_events: z.array(z.string().max(100)).max(50).nullish().transform(legacyNull),
 })

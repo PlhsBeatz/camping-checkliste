@@ -4,6 +4,7 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { protokollAnweisung, type Betreiber } from './protokoll'
+import { EINLADUNG_GUELTIG_TAGE } from '@/lib/db/users'
 
 export type MandantStatus = 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
 
@@ -146,8 +147,8 @@ export async function ladeInhaberEin(
       .bind(mitreisenderId, name.trim(), team.gruppe_id, mandantId),
     db
       .prepare(
-        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von, als_inhaber)
-         VALUES (?, ?, ?, ?, 'admin', ?, 1)`
+        `INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von, als_inhaber, ablauf)
+         VALUES (?, ?, ?, ?, 'admin', ?, 1, datetime('now', '+${EINLADUNG_GUELTIG_TAGE} days'))`
       )
       .bind(crypto.randomUUID(), token, mandantId, mitreisenderId, betreiber.userId),
     protokollAnweisung(db, betreiber, 'inhaber_eingeladen', mandantId, { name: name.trim() }),
