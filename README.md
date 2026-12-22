@@ -130,7 +130,7 @@ Funktionen mit Fremd-APIs sind optional; fehlt der Schlüssel, meldet die jeweil
 | `BUCHUNGSMAIL_ADRESSE` | optional | Basis der Buchungsimport-Adresse (Variable in `wrangler.jsonc`), je Team `basis+<token>@…` | kein Buchungsimport per Mail |
 | `INTEGRATION_CRON_SECRET` | empfohlen | Täglicher Cron-Lauf (Erinnerungen, iCal, Home-Assistant-Events) | Tageslauf wird übersprungen |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | Web-Push-Benachrichtigungen (`VAPID_SUBJECT` z. B. `mailto:…`) | keine Push-Nachrichten |
-| `GOOGLE_MAPS_API_KEY` | optional | Serverseitig: Routen/Fahrzeiten, Places-Details und -Fotos | Luftlinien-Schätzung, keine Platzdaten aus Google |
+| `GOOGLE_MAPS_API_KEY` | optional | Serverseitig: Routen/Fahrzeiten, Places-Details und -Fotos. In der Google Cloud Console muss **Places API (New)** aktiviert und beim Schlüssel erlaubt sein, ohne Beschränkung auf Websites/Referrer; Ablehnungen stehen als „Google-API lehnt Aufruf ab“ im Worker-Log | Luftlinien-Schätzung, keine Platzdaten aus Google |
 | `GOOGLE_DISTANCE_MATRIX_API_KEY` | optional | Ersatz für `GOOGLE_MAPS_API_KEY` nur für Routen | – |
 | `OPENROUTER_API_KEY` | optional | KI: Buchungsanalyse, Kategorievorschläge, Platzplan-Recherche, Wohnwagen-Katalog | KI-Funktionen nicht verfügbar |
 | `GITHUB_TOKEN` | optional | Feedback als GitHub-Issue, Release-Anzeige (fine-grained, Issues R/W) | Feedback und Releases-Anzeige aus |
