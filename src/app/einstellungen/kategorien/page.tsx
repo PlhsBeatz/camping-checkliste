@@ -65,6 +65,8 @@ export default function KategorienPage() {
         mainCategories={mainCategories}
         transportVehicles={transportVehicles}
         onRefresh={handleRefresh}
+        onCategoriesChange={categoriesQuery.setDataAndCache}
+        onMainCategoriesChange={mainCategoriesQuery.setDataAndCache}
         openNewMainCategoryTrigger={openNewMainCategoryTrigger}
         onOpenNewMainCategoryConsumed={() => setOpenNewMainCategoryTrigger(false)}
         openNewCategoryTrigger={openNewCategoryTrigger}

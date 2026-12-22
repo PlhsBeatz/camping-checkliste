@@ -193,6 +193,9 @@ interface CategoryManagerProps {
   mainCategories: MainCategory[]
   transportVehicles: TransportVehicle[]
   onRefresh: () => void
+  /** Gespeicherte Änderung sofort anzeigen und offline ablegen; danach folgt `onRefresh` (#431) */
+  onCategoriesChange: (update: (prev: CategoryWithMain[]) => CategoryWithMain[]) => Promise<void>
+  onMainCategoriesChange: (update: (prev: MainCategory[]) => MainCategory[]) => Promise<void>
   /** Wenn true, wird der Dialog für neue Hauptkategorie geöffnet (z.B. von FAB); nach Öffnen wird onOpenNewMainCategoryConsumed aufgerufen */
   openNewMainCategoryTrigger?: boolean
   onOpenNewMainCategoryConsumed?: () => void
@@ -206,6 +209,8 @@ export function CategoryManager({
   mainCategories,
   transportVehicles,
   onRefresh,
+  onCategoriesChange,
+  onMainCategoriesChange,
   openNewMainCategoryTrigger,
   onOpenNewMainCategoryConsumed,
   openNewCategoryTrigger,
@@ -303,10 +308,20 @@ export function CategoryManager({
               : null
         })
       })
-      const data = (await res.json()) as ApiResponse<unknown>
+      const data = (await res.json()) as ApiResponse<unknown> & { id?: string }
       if (data.success) {
         setShowMainCategoryDialog(false)
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
+        const id = data.id
+        const neu = {
+          titel: mainCategoryForm.titel,
+          pauschalgewicht: pauschalgewichtNum,
+          pauschal_pro_person: pauschalgewichtNum != null && mainCategoryForm.pauschal_pro_person,
+          pauschal_transport_id:
+            pauschalgewichtNum != null && mainCategoryForm.pauschal_transport_id ? mainCategoryForm.pauschal_transport_id : null,
+          reihenfolge: nextReihenfolge,
+        }
+        if (id) await onMainCategoriesChange((prev) => [...prev, { id, ...neu }])
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
@@ -351,6 +366,15 @@ export function CategoryManager({
         setShowMainCategoryDialog(false)
         setEditingMainCategory(null)
         setMainCategoryForm({ titel: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
+        const { id } = editingMainCategory
+        const neu = {
+          titel: mainCategoryForm.titel,
+          pauschalgewicht: pauschalgewichtNum,
+          pauschal_pro_person: pauschalgewichtNum != null && mainCategoryForm.pauschal_pro_person,
+          pauschal_transport_id:
+            pauschalgewichtNum != null && mainCategoryForm.pauschal_transport_id ? mainCategoryForm.pauschal_transport_id : null,
+        }
+        await onMainCategoriesChange((prev) => prev.map((m) => (m.id === id ? { ...m, ...neu } : m)))
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
@@ -378,6 +402,7 @@ export function CategoryManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (data.success) {
+        await onMainCategoriesChange((prev) => prev.filter((m) => m.id !== id))
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
@@ -420,10 +445,23 @@ export function CategoryManager({
             pauschalgewichtNum != null && categoryForm.pauschal_transport_id ? categoryForm.pauschal_transport_id : null
         })
       })
-      const data = (await res.json()) as ApiResponse<unknown>
+      const data = (await res.json()) as ApiResponse<unknown> & { id?: string }
       if (data.success) {
         setShowCategoryDialog(false)
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
+        const id = data.id
+        const { hauptkategorieId } = categoryForm
+        const neu = {
+          titel: categoryForm.titel,
+          pauschalgewicht: pauschalgewichtNum,
+          pauschal_pro_person: pauschalgewichtNum != null && categoryForm.pauschal_pro_person,
+          pauschal_transport_id:
+            pauschalgewichtNum != null && categoryForm.pauschal_transport_id ? categoryForm.pauschal_transport_id : null,
+          hauptkategorie_id: hauptkategorieId,
+          hauptkategorie_titel: mainCategories.find((m) => m.id === hauptkategorieId)?.titel ?? '',
+          reihenfolge: nextReihenfolge,
+        }
+        if (id) await onCategoriesChange((prev) => [...prev, { id, ...neu }])
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
@@ -467,6 +505,18 @@ export function CategoryManager({
         setShowCategoryDialog(false)
         setEditingCategory(null)
         setCategoryForm({ titel: '', hauptkategorieId: '', pauschalgewicht: '', pauschal_pro_person: false, pauschal_transport_id: '' })
+        const { id } = editingCategory
+        const hauptkategorieId = categoryForm.hauptkategorieId || editingCategory.hauptkategorie_id
+        const neu = {
+          titel: categoryForm.titel,
+          pauschalgewicht: pauschalgewichtNum,
+          pauschal_pro_person: pauschalgewichtNum != null && categoryForm.pauschal_pro_person,
+          pauschal_transport_id:
+            pauschalgewichtNum != null && categoryForm.pauschal_transport_id ? categoryForm.pauschal_transport_id : null,
+          hauptkategorie_id: hauptkategorieId,
+          hauptkategorie_titel: mainCategories.find((m) => m.id === hauptkategorieId)?.titel ?? '',
+        }
+        await onCategoriesChange((prev) => prev.map((c) => (c.id === id ? { ...c, ...neu } : c)))
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
@@ -494,6 +544,7 @@ export function CategoryManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (data.success) {
+        await onCategoriesChange((prev) => prev.filter((c) => c.id !== id))
         onRefresh()
       } else {
         alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
