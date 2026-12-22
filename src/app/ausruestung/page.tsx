@@ -67,7 +67,7 @@ import {
 } from '@/hooks/use-stammdaten-queries'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { showQueuedToast } from '@/lib/offline-toast'
-import { useCategorySuggestion } from '@/hooks/use-category-suggestion'
+import { useCategorySuggestion, useGepacktFuerVorschlag } from '@/hooks/use-category-suggestion'
 import {
   formatXorChoice,
   groupsForGegenstand,
@@ -179,14 +179,21 @@ function AusruestungPageContent() {
   const [formData, setFormData] = useState<EquipmentFormValues>(createDefaultEquipmentFormValues())
   const { suggestion: addCategorySuggestion, loading: addCategoryLoading } = useCategorySuggestion(
     formData.was,
-    showAddDialog
+    showAddDialog,
+    { gepacktFuer: !replacingItem }
   )
+  const handleAddFormChange = useGepacktFuerVorschlag({
+    active: showAddDialog && !replacingItem,
+    suggestion: addCategorySuggestion,
+    setForm: setFormData,
+    mitreisende,
+    onWeitereZeigen: setIndividuelleMitreisendeExtraOffen,
+  })
 
   useEffect(() => {
-    if (!showAddDialog || !addCategorySuggestion || formData.kategorie_id) return
-    setFormData((prev) =>
-      prev.kategorie_id ? prev : { ...prev, kategorie_id: addCategorySuggestion.kategorie_id }
-    )
+    const kategorieId = addCategorySuggestion?.kategorie_id
+    if (!showAddDialog || !kategorieId || formData.kategorie_id) return
+    setFormData((prev) => (prev.kategorie_id ? prev : { ...prev, kategorie_id: kategorieId }))
   }, [showAddDialog, addCategorySuggestion, formData.kategorie_id])
 
   const loadAlternativeGroups = useCallback(async (force = false) => {
@@ -720,7 +727,7 @@ function AusruestungPageContent() {
         title={replacingItem ? t('replaceTitle', { name: replacingItem.was }) : t('newItem')}
         description={replacingItem ? t('replaceDescription') : undefined}
         value={formData}
-        onChange={setFormData}
+        onChange={handleAddFormChange}
         categories={categories}
         mainCategories={mainCategories}
         transportVehicles={transportVehicles}
@@ -778,8 +785,11 @@ function AusruestungPageContent() {
                 {tf('similarTo', { name: addCategorySuggestion.duplicate.was })}
               </p>
             )}
-            {addCategorySuggestion && !addCategorySuggestion.duplicate && (
+            {addCategorySuggestion?.kategorie_id && !addCategorySuggestion.duplicate && (
               <p className="text-xs text-muted-foreground">{addCategorySuggestion.begruendung}</p>
+            )}
+            {addCategorySuggestion?.gepackt_fuer && (
+              <p className="text-xs text-muted-foreground">{tf('gepacktFuerVorschlag')}</p>
             )}
           </>
         }

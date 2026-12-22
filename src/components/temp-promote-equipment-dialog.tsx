@@ -9,6 +9,7 @@ import type { TempPromoteEquipmentDialogState } from '@/hooks/use-temp-promote-e
 /** Identischer Drawer/Dialog wie auf der Vorschläge-Seite – nur Darstellung, State im Hook. */
 export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipmentDialogState }) {
   const t = useTranslations('vorschlaege.promote')
+  const tf = useTranslations('equipment.form')
   const {
     open,
     onOpenChange,
@@ -89,6 +90,9 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
           )}
           {categorySuggestion && !categorySuggestion.duplicate && !form.kategorie_id && (
             <p className="text-xs text-muted-foreground">{categorySuggestion.begruendung}</p>
+          )}
+          {categorySuggestion?.gepackt_fuer && (
+            <p className="text-xs text-muted-foreground">{tf('gepacktFuerVorschlag')}</p>
           )}
         </>
       }

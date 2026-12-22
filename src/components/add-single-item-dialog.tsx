@@ -220,8 +220,8 @@ export function AddSingleItemDialog({
       appliedCategoryName.current = ''
       return
     }
-    if (!categorySuggestion) return
-    const kat = categorySuggestion.kategorie_id
+    const kat = categorySuggestion?.kategorie_id
+    if (!kat) return
     setPackForm((prev) => {
       if (prev.kategorie_id) return prev
       const key = prev.was.trim()

@@ -16,7 +16,7 @@ import type { SmartSuggestion } from '@/lib/smart-suggestions'
 import type { TempPromotePrefillHint } from '@/lib/temp-promote-prefill'
 import type { CategorySelectScrollTarget } from '@/components/category-select-grouped'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
-import { useCategorySuggestion } from '@/hooks/use-category-suggestion'
+import { useCategorySuggestion, useGepacktFuerVorschlag } from '@/hooks/use-category-suggestion'
 import { showQueuedToast } from '@/lib/offline-toast'
 import { postSmartSuggestionAction } from '@/lib/smart-suggestion-client'
 import {
@@ -117,14 +117,21 @@ export function useTempPromoteEquipment(opts?: {
   const open = Boolean(suggestion)
   const { suggestion: categorySuggestion, loading: categoryLoading } = useCategorySuggestion(
     form.was,
-    open
+    open,
+    { gepacktFuer: true }
   )
+  const handleFormChange = useGepacktFuerVorschlag({
+    active: open,
+    suggestion: categorySuggestion,
+    setForm,
+    mitreisende,
+    onWeitereZeigen: setIndividuelleMitreisendeExtraOpen,
+  })
 
   useEffect(() => {
-    if (!open || !categorySuggestion || form.kategorie_id) return
-    setForm((prev) =>
-      prev.kategorie_id ? prev : { ...prev, kategorie_id: categorySuggestion.kategorie_id }
-    )
+    const kategorieId = categorySuggestion?.kategorie_id
+    if (!open || !kategorieId || form.kategorie_id) return
+    setForm((prev) => (prev.kategorie_id ? prev : { ...prev, kategorie_id: kategorieId }))
   }, [open, categorySuggestion, form.kategorie_id])
 
   const tagGroups = useMemo(
@@ -378,7 +385,7 @@ export function useTempPromoteEquipment(opts?: {
     onOpenChange: close,
     suggestion,
     form,
-    setForm,
+    setForm: handleFormChange,
     hints,
     categories,
     mainCategories,
