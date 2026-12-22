@@ -14,7 +14,8 @@ vi.mock('next-intl/server', () => ({
 
 import { COOKIE_NAME, createToken } from '@/lib/auth'
 import { GET as teamsLesen, POST as teamAnlegen } from '@/app/api/betrieb/mandanten/route'
-import { PATCH as teamAendern } from '@/app/api/betrieb/mandanten/[id]/route'
+import { GET as teamLesen, PATCH as teamAendern } from '@/app/api/betrieb/mandanten/[id]/route'
+import { POST as teamsSuchen } from '@/app/api/betrieb/mandanten/suche/route'
 import { GET as protokollLesen } from '@/app/api/betrieb/protokoll/route'
 
 let raw: DatabaseSync
@@ -59,6 +60,76 @@ describe('Zugriff', () => {
     const res = await teamsLesen(await anfrage('u-betreiber', '/api/betrieb/mandanten'), leer)
     const json = (await res.json()) as { data: Array<{ id: string; mitglieder: number }> }
     expect(json.data.find((m) => m.id === A)?.mitglieder).toBe(1)
+  })
+})
+
+describe('Suche und Detail (#502)', () => {
+  type Treffer = { id: string; treffer?: Array<{ email: string; rolle: string }> }
+
+  beforeEach(() => {
+    raw.exec(`
+      UPDATE mandanten SET name = 'Familie Muster' WHERE id = '${A}';
+      INSERT INTO mandanten (id, name) VALUES ('m-b', 'Übersee 100%'), ('m-c', 'Leeres Team');
+      INSERT INTO users (id, email, password_hash, role) VALUES
+        ('u-gast', 'gast_1@beispiel.test', 'x', 'standard'),
+        ('u-gast2', 'gastx1@beispiel.test', 'x', 'standard');
+      INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle) VALUES
+        ('u-gast', '${A}', 'guest'), ('u-gast2', '${A}', 'member'), ('u-gast', 'm-b', 'owner');
+    `)
+  })
+
+  const suchen = async (suche: string, userId = 'u-betreiber') =>
+    teamsSuchen(await anfrage(userId, '/api/betrieb/mandanten/suche', { method: 'POST', body: { suche } }), leer)
+  const treffer = async (suche: string) => ((await (await suchen(suche)).json()) as { data: Treffer[] }).data
+
+  it('findet nach Teamname, auch mit Umlaut und anderer Schreibweise – ohne Adressen zu nennen', async () => {
+    expect(await treffer('  übersee ')).toEqual([expect.objectContaining({ id: 'm-b' })])
+    expect((await treffer('MUSTER'))[0]).not.toHaveProperty('treffer')
+  })
+
+  it('findet nach E-Mail des Inhabers und jedes anderen Mitglieds', async () => {
+    expect((await treffer('Inhaber@example')).map((m) => m.id)).toEqual([A])
+    const gast = await treffer('gast_1@')
+    expect(gast.map((m) => m.id).sort()).toEqual([A, 'm-b'].sort())
+    expect(gast.find((m) => m.id === A)?.treffer).toEqual([
+      { id: 'u-gast', email: 'gast_1@beispiel.test', rolle: 'guest' },
+    ])
+  })
+
+  it('nennt ein Team mit mehreren passenden Mitgliedern nur einmal', async () => {
+    const r = (await treffer('beispiel.test')).filter((m) => m.id === A)
+    expect(r).toHaveLength(1)
+    expect(r[0]?.treffer).toHaveLength(2)
+  })
+
+  it('nimmt % und _ wörtlich, verträgt lange Adressen und liefert ohne Treffer nichts', async () => {
+    expect((await treffer('%')).map((m) => m.id)).toEqual(['m-b'])
+    expect(await treffer('inhaber_example')).toEqual([])
+    expect(await treffer(`${'a'.repeat(80)}@example.test`)).toEqual([])
+  })
+
+  it('nur für den Betreiber, leere Suche 400', async () => {
+    expect((await suchen('gast', 'u-inhaber')).status).toBe(403)
+    expect((await suchen('  ')).status).toBe(400)
+    const res = await teamLesen(await anfrage('u-inhaber', `/api/betrieb/mandanten/${A}`), ctx({ id: A }))
+    expect(res.status).toBe(403)
+  })
+
+  it('Detail nennt nur Mitglieder dieses Teams, Inhaber zuerst; unbekanntes Team 404', async () => {
+    const lesen = async (id: string) =>
+      teamLesen(await anfrage('u-betreiber', `/api/betrieb/mandanten/${id}`), ctx({ id }))
+    const { data } = (await (await lesen(A)).json()) as {
+      data: { mandant: { name: string; mitglieder: number }; mitglieder: Array<{ id: string; rolle: string }> }
+    }
+    expect(data.mandant).toMatchObject({ name: 'Familie Muster', mitglieder: 3 })
+    expect(data.mitglieder.map((m) => [m.id, m.rolle])).toEqual([
+      ['u-inhaber', 'owner'],
+      ['u-gast2', 'member'],
+      ['u-gast', 'guest'],
+    ])
+    const leeresTeam = (await (await lesen('m-c')).json()) as { data: { mitglieder: unknown[] } }
+    expect(leeresTeam.data.mitglieder).toEqual([])
+    expect((await lesen('gibt-es-nicht')).status).toBe(404)
   })
 })
 

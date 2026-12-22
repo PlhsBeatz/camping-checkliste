@@ -58,6 +58,41 @@ test('Teams: Aktionen im Menü, Löschen mit App-Dialog', async ({ page, request
   await expect(page.getByRole('menuitem', { name: 'Entsperren' })).toHaveCount(0)
 })
 
+/** Übersicht und Detailseite (#502): anlegen über den Button, suchen, Detail öffnen, umbenennen */
+test('Teams: anlegen, suchen und auf der Detailseite verwalten', async ({ page }) => {
+  const name = unique('Suchteam')
+  await gotoHydrated(page, '/betrieb')
+  await expect(page.getByLabel('Name des Teams')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Neues Team' }).click()
+  const anlegen = page.getByRole('dialog', { name: 'Neues Team' })
+  await anlegen.getByLabel('Name des Teams').fill(name)
+  await anlegen.getByRole('button', { name: 'Anlegen' }).click()
+
+  // Danach direkt die Detailseite mit den wichtigsten Funktionen
+  await page.waitForURL(/\/betrieb\/teams\//)
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  for (const aktion of ['Inhaber einladen', 'Lizenz bearbeiten', 'Umbenennen', 'Sperren', 'Löschen …']) {
+    await expect(page.getByRole('button', { name: aktion })).toBeVisible()
+  }
+
+  await page.getByRole('link', { name: 'Zurück zu den Teams' }).click()
+  const suche = page.getByRole('searchbox', { name: 'Team oder E-Mail suchen' })
+  // Der E2E-Admin gehört zum Bestandsteam, nicht zum neuen
+  await suche.fill(ADMIN.email)
+  await expect(page.getByText(ADMIN.email, { exact: false }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
+  await suche.fill('gibt-es-nicht@example.test')
+  await expect(page.getByText('Kein Team gefunden', { exact: false })).toBeVisible()
+  await suche.fill(name.toUpperCase())
+  await page.getByRole('link', { name, exact: true }).click()
+
+  await page.getByRole('button', { name: 'Umbenennen' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Umbenennen' })
+  await dialog.getByLabel('Name des Teams').fill(`${name} neu`)
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: `${name} neu` })).toBeVisible()
+})
+
 /**
  * Onboarding (#256): Der eingeladene Inhaber eines neuen Teams bekommt beim ersten Start die
  * Starter-Ausrüstung angeboten und übernimmt sie; danach erscheint das Angebot nicht mehr.

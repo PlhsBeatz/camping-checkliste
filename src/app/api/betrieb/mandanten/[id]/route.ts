@@ -1,7 +1,17 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { ApiError, withAuth, zText } from '@/lib/api-handler'
-import { aendereMandant } from '@/lib/betrieb/mandanten'
+import { aendereMandant, ladeMandantDetail } from '@/lib/betrieb/mandanten'
+
+/** Betriebsbereich (#502): Team mit Mitgliedern (E-Mail, Rolle) für die Detailseite */
+export const GET = withAuth<{ id: string }>(
+  async ({ db, params }) => {
+    const detail = await ladeMandantDetail(db, params.id)
+    if (!detail) throw new ApiError(404, 'not_found', 'Team nicht gefunden')
+    return NextResponse.json({ success: true, data: detail })
+  },
+  { route: 'GET /api/betrieb/mandanten/[id]', operator: true }
+)
 
 const schema = z
   .object({

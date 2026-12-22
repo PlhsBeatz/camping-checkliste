@@ -1,10 +1,12 @@
 /**
- * Mandantenverwaltung des Betreibers (#410). Nur Stammdaten der Teams (Name, Status, Lizenz,
- * Mitgliederzahl) – nie Inhalte eines Teams. Kann später in einen eigenen Worker umziehen.
+ * Mandantenverwaltung des Betreibers (#410). Nur Stammdaten der Teams (Name, Status, Lizenz) und
+ * E-Mail/Rolle der Mitglieder (#502) – nie Inhalte eines Teams. Kann später in einen eigenen Worker umziehen.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { protokollAnweisung, type Betreiber } from './protokoll'
 import { EINLADUNG_GUELTIG_TAGE } from '@/lib/db/users'
+import { normalizeUserRole } from '@/lib/mandanten/legacy-rollen'
+import type { UserRole } from '@/lib/user-roles'
 
 export type MandantStatus = 'aktiv' | 'gesperrt' | 'loeschung_angefordert'
 
@@ -27,21 +29,90 @@ export interface BetriebMandant {
   mitglieder: number
 }
 
-export async function listeMandanten(db: D1Database): Promise<BetriebMandant[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT m.id, m.name, m.status, m.zeitzone, m.lizenz, m.lizenz_bis, m.erstellt_am, m.loeschen_ab,
+/** Mitglied eines Teams aus Sicht des Betreibers: nur Konto und Rolle, keine Personendaten des Teams */
+export interface BetriebMitglied {
+  id: string
+  email: string
+  rolle: UserRole
+}
+
+/** Suchergebnis: Team mit den Mitgliedern, deren E-Mail-Adresse zur Suche passt */
+export interface BetriebMandantTreffer extends BetriebMandant {
+  treffer?: BetriebMitglied[]
+}
+
+const MANDANT_SQL = `SELECT m.id, m.name, m.status, m.zeitzone, m.lizenz, m.lizenz_bis, m.erstellt_am, m.loeschen_ab,
               m.zuletzt_aktiv, m.speicher_bytes, m.speicher_dateien, m.speicher_stand,
               (SELECT COUNT(*) FROM mandant_mitglieder mm WHERE mm.mandant_id = m.id) AS mitglieder
-       FROM mandanten m
-       ORDER BY m.name COLLATE NOCASE, m.id`
-    )
+       FROM mandanten m`
+
+/** Inhaber zuerst, danach nach Rang und Adresse */
+const MITGLIEDER_SORTIERUNG = `CASE mm.rolle WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'member' THEN 2 ELSE 3 END, u.email`
+
+function zuMitglied(r: { id: string; email: string; rolle: string }): BetriebMitglied[] {
+  const rolle = normalizeUserRole(r.rolle)
+  return rolle ? [{ id: r.id, email: r.email, rolle }] : []
+}
+
+export async function listeMandanten(db: D1Database): Promise<BetriebMandant[]> {
+  const { results } = await db
+    .prepare(`${MANDANT_SQL} ORDER BY m.name COLLATE NOCASE, m.id`)
     .all<BetriebMandant>()
   return results ?? []
 }
 
 export async function ladeMandant(db: D1Database, id: string): Promise<BetriebMandant | null> {
-  return (await listeMandanten(db)).find((m) => m.id === id) ?? null
+  return db.prepare(`${MANDANT_SQL} WHERE m.id = ?`).bind(id).first<BetriebMandant>()
+}
+
+/**
+ * Teams nach Name oder E-Mail-Adresse eines Mitglieds suchen – unabhängig von dessen Rolle (#502).
+ * Namen vergleicht JS (SQLite kennt Groß-/Kleinschreibung nur für ASCII, nicht für Umlaute); Adressen
+ * per `instr` statt `LIKE`: keine Platzhalter zu maskieren und kein 50-Byte-Limit für Muster in D1.
+ */
+export async function sucheMandanten(db: D1Database, suche: string): Promise<BetriebMandantTreffer[]> {
+  const q = suche.trim().toLowerCase()
+  if (!q) return listeMandanten(db)
+  const [teams, { results }] = await Promise.all([
+    listeMandanten(db),
+    db
+      .prepare(
+        `SELECT mm.mandant_id, u.id, u.email, mm.rolle
+         FROM mandant_mitglieder mm JOIN users u ON u.id = mm.user_id
+         WHERE instr(lower(u.email), ?) > 0
+         ORDER BY ${MITGLIEDER_SORTIERUNG}`
+      )
+      .bind(q)
+      .all<{ mandant_id: string; id: string; email: string; rolle: string }>(),
+  ])
+  const treffer = new Map<string, BetriebMitglied[]>()
+  for (const r of results ?? []) {
+    treffer.set(r.mandant_id, [...(treffer.get(r.mandant_id) ?? []), ...zuMitglied(r)])
+  }
+  return teams.flatMap((m) => {
+    const mitglieder = treffer.get(m.id)
+    if (mitglieder?.length) return [{ ...m, treffer: mitglieder }]
+    return m.name.toLowerCase().includes(q) ? [m] : []
+  })
+}
+
+/** Team mit seinen Mitgliedern für die Detailseite (#502); `null`, wenn es das Team nicht gibt */
+export async function ladeMandantDetail(
+  db: D1Database,
+  id: string
+): Promise<{ mandant: BetriebMandant; mitglieder: BetriebMitglied[] } | null> {
+  const mandant = await ladeMandant(db, id)
+  if (!mandant) return null
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.email, mm.rolle
+       FROM mandant_mitglieder mm JOIN users u ON u.id = mm.user_id
+       WHERE mm.mandant_id = ?
+       ORDER BY ${MITGLIEDER_SORTIERUNG}`
+    )
+    .bind(id)
+    .all<{ id: string; email: string; rolle: string }>()
+  return { mandant, mitglieder: (results ?? []).flatMap(zuMitglied) }
 }
 
 /**
