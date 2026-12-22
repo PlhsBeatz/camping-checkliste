@@ -104,12 +104,17 @@ Ziel: die echte Migration einmal auf einer Kopie der Produktion laufen lassen, m
 
 Danach Staging wie gewohnt weiter nutzen; neuere Migrationen spielt der Staging-Deploy ein.
 
+**Stand 21.12.2026: Generalprobe abgeschlossen.** Migration in rund 7 s, Vergleich ohne Abweichungen, Schritte 1–8
+erledigt. Ergebnis und Auffälligkeiten in #417.
+
 ## 2. Vor dem Release
 
-- [ ] Generalprobe ohne Abweichungen (oben)
+- [x] Generalprobe ohne Abweichungen (oben, 21.12.2026)
 - [x] Sicherheitsreview der Team-Trennung: Routen, DO, R2, Crons, Tokens, Betriebsbereich ([architektur-mandanten.md](architektur-mandanten.md)). Funde behoben in #486–#489
-- [ ] Auf Staging nach den Fixes: Fotos und Grundriss-Bilder werden angezeigt, Datensicherung mit Bildern (Export und Import), Grundriss-Bild aus dem Katalog am Fahrzeug übernehmen
-- [ ] Webhook-Nachtest auf Staging (#403 / #442): „Test senden“ und ein Pack-Ereignis an einen beliebigen Webhook-Empfänger
+- [x] Auf Staging nach den Fixes: Fotos und Grundriss-Bilder werden angezeigt, Datensicherung mit Bildern (Export und Import), Grundriss-Bild aus dem Katalog am Fahrzeug übernehmen (21.12.2026)
+  - Export: Einzelne Dateien können mit Cloudflare-Fehler 1102 (CPU-Limit, `HTTP 503` in `export-meta.json`) fehlen. Ein zweiter Export war vollständig.
+  - Katalog: Die lokale Suche braucht dieselbe Schreibweise wie der Eintrag, Leerzeichen inklusive (z. B. „Vivo 522 K“, nicht „Vivo 522k“).
+- [x] Webhook-Nachtest auf Staging (#403 / #442): „Test senden“ und ein Pack-Ereignis an einen beliebigen Webhook-Empfänger (22.12.2026)
 - [ ] Release-Notizen `docs/releases/v2.0.0.md` über `pnpm release` bzw. den Workflow „Release vorbereiten“. Enthalten:
   - Betreiber setzen (Schritt 3)
   - Dateien-Umzug (Schritt 4)
