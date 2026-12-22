@@ -92,6 +92,13 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
 })
 
 test('Urlaubsliste: neue Buchungsmails als Hinweis', async ({ page }) => {
+  // Ohne OPENROUTER_API_KEY (CI) ist das Modul aus – hier unabhängig von der Umgebung einschalten
+  await page.route('**/api/auth/me', async (r) => {
+    const res = await r.fetch()
+    const json = (await res.json()) as { user: { module: string[] } }
+    json.user.module = ['buchungsimport']
+    await r.fulfill({ response: res, json })
+  })
   await page.route('**/api/booking-import?count=1', (r) => r.fulfill({ json: { success: true, data: { count: 2 } } }))
   await gotoHydrated(page, '/urlaube')
   const hinweis = page.getByRole('region', { name: '2 neue Buchungsmails' })
