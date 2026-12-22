@@ -5,6 +5,10 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
+## 2.0.0 – Teams: eine App für mehrere Familien
+
+[Release-Notizen](docs/releases/v2.0.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.0.0)
+
 ## 1.8.1 – Weitere Bereiche bereit für mehrere Sprachen
 
 [Release-Notizen](docs/releases/v1.8.1.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v1.8.1)
