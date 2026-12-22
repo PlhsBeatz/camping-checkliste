@@ -436,6 +436,15 @@ export interface PushSubscriptionRow {
  * Eine konkrete Zuordnung eines Campingplatzes zu einem Urlaub inkl. Aufenthaltsdauer.
  * Ein Campingplatz kann einem Urlaub mehrfach zugeordnet sein (jeweils eigene `id`).
  */
+/** Campingplatz in der Urlaubsliste: zusammengefasst über alle Aufenthalte auf diesem Platz im Urlaub */
+export interface UrlaubCampingplatz extends Campingplatz {
+  /** Frühester Beginn / spätestes Ende der Aufenthalte (YYYY-MM-DD) */
+  aufenthalt_von: string | null
+  aufenthalt_bis: string | null
+  /** Der Status, der am ehesten Aufmerksamkeit braucht; `null` = mindestens ein Aufenthalt ohne Buchung */
+  buchungsstatus: string | null
+}
+
 export interface VacationCampingStay {
   id: string
   urlaub_id: string

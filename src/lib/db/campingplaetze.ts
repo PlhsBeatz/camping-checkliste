@@ -5,7 +5,16 @@
 import type { D1Database } from '@cloudflare/workers-types'
 import { normalisiereLand } from '@/lib/laender'
 import { recalculateOptimierungFaelligkeitenFuerUrlaub } from './optimierungen'
-import type { Campingplatz, CampingplatzFoto, CampingplatzTyp, VacationCampingStay } from './types'
+import type {
+  Campingplatz,
+  CampingplatzFoto,
+  CampingplatzTyp,
+  UrlaubCampingplatz,
+  VacationCampingStay,
+} from './types'
+
+/** Rang aus `getCampingplaetzeForVacationsBatch`: kleinster Wert braucht am ehesten Aufmerksamkeit */
+const STATUS_NACH_RANG = ['storniert', null, 'angefragt', 'gebucht', 'bezahlt'] as const
 
 function mapCampingplatzRow(row: Record<string, unknown>): Campingplatz {
   return {
@@ -1029,8 +1038,8 @@ export async function getCampingplaetzeForVacationsBatch(
   db: D1Database,
   mandantId: string,
   vacationIds: string[]
-): Promise<Record<string, Campingplatz[]>> {
-  const out: Record<string, Campingplatz[]> = {}
+): Promise<Record<string, UrlaubCampingplatz[]>> {
+  const out: Record<string, UrlaubCampingplatz[]> = {}
   for (const id of vacationIds) {
     out[id] = []
   }
@@ -1044,7 +1053,9 @@ export async function getCampingplaetzeForVacationsBatch(
       const placeholders = chunk.map(() => '?').join(',')
       const sql = `SELECT uc.urlaub_id AS urlaub_id, c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
          cf.google_photo_name AS cover_google_photo_name,
-         MIN(uc.start_datum) AS first_start,
+         MIN(uc.start_datum) AS first_start, MAX(uc.end_datum) AS last_end,
+         MIN(CASE uc.buchungsstatus WHEN 'storniert' THEN 0 WHEN 'angefragt' THEN 2 WHEN 'gebucht' THEN 3
+           WHEN 'bezahlt' THEN 4 ELSE 1 END) AS status_rang,
          MIN(COALESCE(uc.sort_index, 999999)) AS min_sort
          FROM urlaub_campingplaetze uc
          JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
@@ -1063,7 +1074,12 @@ export async function getCampingplaetzeForVacationsBatch(
         if (!uid || out[uid] === undefined) continue
         const cpRow = { ...row }
         delete cpRow.urlaub_id
-        out[uid].push(mapCampingplatzRow(cpRow))
+        out[uid].push({
+          ...mapCampingplatzRow(cpRow),
+          aufenthalt_von: row.first_start != null ? String(row.first_start).slice(0, 10) : null,
+          aufenthalt_bis: row.last_end != null ? String(row.last_end).slice(0, 10) : null,
+          buchungsstatus: STATUS_NACH_RANG[Number(row.status_rang)] ?? null,
+        })
       }
     }
     return out

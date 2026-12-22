@@ -296,6 +296,11 @@ gmp-place-autocomplete::part(prediction-item) {
     background-color: hsl(var(--brand-green) / 0.1);
   }
 
+  /* Balken in Zeitstreifen: Markengrün, im Dark Mode hell genug auf dunkler Fläche */
+  .bg-brand-band {
+    background-color: hsl(var(--brand-green-heading));
+  }
+
   .nav-item-active {
     background-color: hsl(var(--brand-green));
     color: #fff;

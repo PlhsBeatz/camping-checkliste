@@ -9,6 +9,7 @@ import {
   deleteCampingplatzFoto,
   getCampingplaetze,
   getCampingplaetzeForVacation,
+  getCampingplaetzeForVacationsBatch,
   getCampingplatzById,
   getCampingplatzFotos,
   getCampingStaysForVacation,
@@ -286,5 +287,25 @@ describe('Cron über alle Teams', () => {
     `)
     expect(await listUsersWithRestzahlungPush(db, A)).toEqual(['u-owner-a'])
     expect(await listUsersWithRestzahlungPush(db, B)).toEqual(['u-admin-b'])
+  })
+})
+
+describe('Plätze der Urlaubsliste', () => {
+  it('fasst Zeitraum und dringlichsten Buchungsstatus je Platz zusammen, nur im eigenen Team', async () => {
+    const [vA, cp] = [await urlaub(A), await platz(A)]
+    await setCampingplaetzeForVacation(db, A, vA, [
+      { campingplatz_id: cp, start_datum: '2027-07-01', end_datum: '2027-07-03' },
+      { campingplatz_id: cp, start_datum: '2027-07-05', end_datum: '2027-07-08' },
+    ])
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = 'gebucht'")
+    const lade = async () => (await getCampingplaetzeForVacationsBatch(db, A, [vA]))[vA]!
+    expect(await lade()).toMatchObject([
+      { id: cp, aufenthalt_von: '2027-07-01', aufenthalt_bis: '2027-07-08', buchungsstatus: 'gebucht' },
+    ])
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = 'angefragt' WHERE start_datum = '2027-07-05'")
+    expect((await lade())[0]!.buchungsstatus).toBe('angefragt')
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = NULL WHERE start_datum = '2027-07-05'")
+    expect((await lade())[0]!.buchungsstatus).toBeNull()
+    expect(await getCampingplaetzeForVacationsBatch(db, B, [vA])).toEqual({ [vA]: [] })
   })
 })

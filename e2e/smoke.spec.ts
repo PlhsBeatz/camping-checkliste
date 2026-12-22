@@ -59,7 +59,7 @@ test('Urlaub anlegen', async ({ page }) => {
   await page.locator('#titel').fill(titel)
 
   await page.getByRole('button', { name: /Start- und Enddatum wählen/ }).click()
-  // Zeitraum im zweiten angezeigten Monat (immer in der Zukunft – die Liste zeigt nur kommende Reisen)
+  // Zeitraum im zweiten angezeigten Monat (immer in der Zukunft)
   const naechsterMonat = page.getByRole('grid').nth(1)
   const tag = (n: number) =>
     naechsterMonat.locator('button[name="day"]:not(.day-outside)', { hasText: new RegExp(`^${n}$`) })

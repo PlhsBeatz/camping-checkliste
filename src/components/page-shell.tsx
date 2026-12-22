@@ -12,9 +12,31 @@ import {
 import { NavigationSidebar } from '@/components/navigation-sidebar'
 import { cn } from '@/lib/utils'
 
+/**
+ * Begrenzte, zentrierte Inhaltsbreite am PC. Der Seitenkopf bleibt als Fläche voll breit, sein Inhalt
+ * fluchtet mit der Spalte. Ohne Angabe volle Breite (bisheriges Verhalten).
+ */
+export type PageBreite = 'standard' | 'liste-detail'
+
+/** Klassen für die Kopfzeile bzw. alle direkten Kinder des Containers außer dem Seitenkopf */
+const BREITE_KLASSEN: Record<PageBreite, { kopf: string; inhalt: string }> = {
+  standard: {
+    kopf: 'mx-auto w-full max-w-[1040px]',
+    inhalt:
+      '[&>:not([data-page-header])]:mx-auto [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1040px]',
+  },
+  'liste-detail': {
+    kopf: 'mx-auto w-full max-w-[1180px]',
+    inhalt:
+      '[&>:not([data-page-header])]:mx-auto [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1180px]',
+  },
+}
+
 type PageShellContextValue = {
   openNav: () => void
   closeNav: () => void
+  /** Klassen für die innere Zeile von `PageHeader` */
+  kopfKlassen?: string
 }
 
 const PageShellContext = createContext<PageShellContextValue | null>(null)
@@ -36,6 +58,8 @@ interface PageShellProps {
   contentClassName?: string
   /** Klassen auf dem inneren `container` */
   containerClassName?: string
+  /** Inhaltsbreite begrenzen; FAB und Dialoge dann in `afterContent` */
+  breite?: PageBreite
   /** Kein container-Wrapper – Content füllt die Spalte selbst */
   bare?: boolean
   /** Eigene Seitenleiste statt der App-Navigation (Betriebsbereich, #410) */
@@ -51,6 +75,7 @@ export function PageShell({
   afterContent,
   contentClassName,
   containerClassName,
+  breite,
   bare = false,
   sidebar,
 }: PageShellProps) {
@@ -73,8 +98,8 @@ export function PageShell({
   }, [showNav])
 
   const ctx = useMemo(
-    () => ({ openNav, closeNav }),
-    [openNav, closeNav]
+    () => ({ openNav, closeNav, kopfKlassen: breite && BREITE_KLASSEN[breite].kopf }),
+    [openNav, closeNav, breite]
   )
 
   return (
@@ -97,6 +122,7 @@ export function PageShell({
             <div
               className={cn(
                 'container mx-auto p-4 md:p-6 max-w-full',
+                breite && BREITE_KLASSEN[breite].inhalt,
                 containerClassName
               )}
             >

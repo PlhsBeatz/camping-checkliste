@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test'
+import { apiJson, gotoHydrated, unique } from './helpers'
+
+/** Urlaubsliste: nächster Urlaub groß, weitere als Kachel, vergangene je Jahr, Filter auf einen Platz. */
+const JAHR = new Date().getFullYear()
+
+test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, request }) => {
+  const anlegen = async (titel: string, startdatum: string, enddatum: string) =>
+    (await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', { titel, startdatum, enddatum })).data.id
+
+  const spaet = unique('Weit weg')
+  // Eigene Jahre, damit Urlaube anderer Tests nicht stören
+  const alt1 = unique('Alte Bretagne')
+  const alt2 = unique('Alte Ostsee')
+  const spaetId = await anlegen(spaet, `${JAHR + 3}-08-01`, `${JAHR + 3}-08-10`)
+  await anlegen(unique('Noch weiter weg'), `${JAHR + 4}-08-01`, `${JAHR + 4}-08-10`)
+  const altId = await anlegen(alt1, `${JAHR - 8}-08-02`, `${JAHR - 8}-08-23`)
+  await anlegen(alt2, `${JAHR - 9}-05-17`, `${JAHR - 9}-05-25`)
+  const platz = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/campingplaetze', {
+    name: unique('Platz am Meer'),
+    land: 'FR',
+    ort: 'Crozon',
+    platz_typ: 'Urlaubsplatz',
+  })
+  await apiJson(request, 'PUT', '/api/vacations/campingplaetze', {
+    urlaubId: altId,
+    stays: [{ campingplatzId: platz.data.id, startDatum: `${JAHR - 8}-08-02`, endDatum: `${JAHR - 8}-08-23` }],
+  })
+
+  await gotoHydrated(page, '/urlaube')
+  await expect(page.getByRole('link', { name: 'Reiseplan' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Danach' })).toBeVisible()
+
+  // Jahre klappen einzeln auf
+  const jahr1 = page.getByRole('button', { name: new RegExp(`^${JAHR - 8} 1 Reise · 21 Nächte`) })
+  const jahr2 = page.getByRole('button', { name: new RegExp(`^${JAHR - 9} 1 Reise · 8 Nächte`) })
+  await jahr2.click()
+  await expect(page.getByRole('link', { name: new RegExp(alt2) })).toBeVisible()
+  await jahr1.click()
+  await expect(page.getByRole('link', { name: new RegExp(alt1) })).toBeVisible()
+  await expect(jahr2).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('link', { name: new RegExp(alt2) })).toHaveCount(0)
+
+  // Inhalt ist am PC begrenzt, der Kopf fluchtet damit
+  await page.setViewportSize({ width: 1700, height: 900 })
+  const karte = (await page.getByRole('region', { name: 'Vergangene Urlaube' }).boundingBox())!
+  const titel = (await page.getByRole('heading', { name: 'Meine Urlaube' }).boundingBox())!
+  expect(karte.width).toBe(1040)
+  expect(Math.abs(karte.x - titel.x)).toBeLessThan(1)
+
+  // Anlegen läuft auch am PC über den FAB unten rechts, nicht über den Seitenkopf
+  const fab = page.getByRole('button', { name: 'Neuer Urlaub' })
+  await expect(fab).toHaveCount(1)
+  const fabBox = (await fab.boundingBox())!
+  expect(fabBox.x).toBeGreaterThan(1550)
+  expect(fabBox.y).toBeGreaterThan(750)
+
+  // Filter vom Campingplatz aus: nur dessen Urlaube, Jahr bereits offen
+  await gotoHydrated(page, `/urlaube?campingplatz=${platz.data.id}`)
+  await expect(page.getByRole('link', { name: new RegExp(alt1) })).toBeVisible()
+  await expect(page.getByText(spaet)).toHaveCount(0)
+
+  // Löschen auf der Detailseite entfernt den Urlaub sofort aus der Liste
+  await gotoHydrated(page, '/urlaube')
+  await page.getByRole('link', { name: new RegExp(spaet) }).first().click()
+  await expect(page).toHaveURL(new RegExp(`/urlaube/${spaetId}`))
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+  await page.getByRole('menuitem', { name: 'Löschen' }).click()
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /Löschen|Bestätigen/ }).click()
+  await expect(page).toHaveURL(/\/urlaube$/)
+  await expect(page.getByRole('heading', { name: 'Vergangene Urlaube' })).toBeVisible()
+  await expect(page.getByText(spaet)).toHaveCount(0)
+})

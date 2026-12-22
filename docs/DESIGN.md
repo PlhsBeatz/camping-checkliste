@@ -11,6 +11,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | Komponente | Pfad | Wann nutzen |
 |------------|------|-------------|
 | **PageShell** | [`page-shell.tsx`](../src/components/page-shell.tsx) | Neue/überarbeitete App-Seiten mit Hauptnav (Listen, Tools, Hub) |
+| **NaechsterUrlaubCard** / **UrlaubTile** / **JahresStreifen** | [`components/urlaube/`](../src/components/urlaube/) | Urlaubsliste: laufender/nächster Urlaub groß, weitere als Kachel, vergangene als ein Streifen je Jahr |
 | **PageHeader** | [`page-header.tsx`](../src/components/page-header.tsx) | Sticky-Titelzeile innerhalb von `PageShell` (Menu, h1, Actions) |
 | **BackLink** | [`back-link.tsx`](../src/components/back-link.tsx) | Zurück auf Detail-/Unterseiten (`labeled` oder `icon`) |
 | **ConfigPageLayout** | [`config-page-layout.tsx`](../src/components/config-page-layout.tsx) | Einstellungen & Stammdaten (Auth, Subnav, Mobile-Picker) |
@@ -78,6 +79,18 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - Menu-Button: `outline` / `icon`, nur `< lg`
 
 `PageShell` übernimmt Sidebar, `lg:ml-[280px]`, Body-Scroll-Lock, Mindesthöhe `min-h-dvh` (nicht `min-h-screen` – vermeidet Geister-Scroll im Mobile-Browser bei wenig Content). Kein manuelles Kopieren dieses Skeletts.
+
+### Inhaltsbreite am PC
+
+`PageShell breite="…"` begrenzt den Inhalt und zentriert ihn; die Kopfzeile bleibt als Fläche voll breit, Titel und Aktionen fluchten mit der Spalte. Am Smartphone ändert sich nichts.
+
+| Wert | Breite | Wofür |
+|------|--------|-------|
+| `standard` | 1040 px | Listen und normale Seiten |
+| `liste-detail` | 1180 px | Seiten mit Liste und Detail nebeneinander |
+| ohne Angabe | voll | noch nicht umgestellte Seiten, breite Tabellen |
+
+Bisher nur in der Urlaubsliste; weitere Seiten einzeln umstellen. FAB und Dialoge gehören dann in `afterContent`. Anlegen läuft auch am PC über den FAB unten rechts, nicht über einen Button im Seitenkopf.
 
 ### Detail-Seiten
 
@@ -147,10 +160,14 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 | Fläche | Verhalten |
 |--------|-----------|
 | **Heute** – Urlaub-Überblickskachel | Kleines Cover (enger Mittelausschnitt) vom Haupt-Stay; sonst `BrandIconWell` mit `event`. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
-| **Urlaub-Liste** | Cover-Streifen oben auf der Karte, wenn ein zugeordneter Platz ein Cover hat. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. |
-| **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaub-Listen-Stays, `VacationStayCard`. |
+| **Urlaub-Liste** | Großes Cover nur beim laufenden/nächsten Urlaub (`NaechsterUrlaubCard`), Text immer daneben bzw. darunter, nie auf dem Foto. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. Alle anderen Urlaube mit `EntityThumb`. |
+| **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaubsliste (geplant und vergangen), `VacationStayCard`. |
 
 **Bewusst nicht:** Cover/Foto-Overlay am Countdown der Urlaubs-**Detail**seite (ausprobiert, verworfen – der Reiseplan-Kopf `TripSummaryCard` bleibt textbasiert mit `BrandIconWell`).
+
+### Urlaubsliste
+
+Reihenfolge überall gleich: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
 
 ### Urlaubs-Detail (Reiseplan)
 
