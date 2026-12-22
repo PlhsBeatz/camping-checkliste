@@ -9,6 +9,13 @@ const PIXEL = Buffer.from(
 test('Google-Fotos, die nicht laden, werden erklärt und nicht zum Übernehmen angeboten (#472)', async ({ page }, info) => {
   // Kein echter Google-Aufruf: ohne Maps-Skript bietet der Dialog direkt den Link-Import an
   await page.route('https://maps.googleapis.com/**', (r) => r.abort())
+  // Ohne GOOGLE_MAPS_API_KEY (wie in der CI) gilt das Modul Google-Dienste als aus – für den Test einschalten
+  await page.route('**/api/auth/me', async (r) => {
+    const antwort = await r.fetch()
+    const json = (await antwort.json()) as { user: { module: string[] } }
+    json.user.module = [...new Set([...json.user.module, 'google_dienste'])]
+    await r.fulfill({ response: antwort, json })
+  })
   await page.route('**/api/campingplaetze/research-preview**', (r) => r.fulfill({ status: 503, body: '' }))
   await page.route('**/api/google-place-from-link', (r) =>
     r.fulfill({
