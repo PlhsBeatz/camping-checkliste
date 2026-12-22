@@ -121,7 +121,10 @@ erledigt. Ergebnis und Auffälligkeiten in #417.
   - Hinweis: Alle sollten vor dem Update online synchronisieren
   - Einladungslinks gelten 14 Tage. Offene ältere Einladungen verfallen mit dem Update und müssen neu verschickt werden
   - Webhooks: neue und geänderte Ziel-URLs nur noch mit `https://`
-- [ ] Alle Geräte des Testkreises einmal online öffnen, damit keine Änderungen in einer Offline-Warteschlange liegen. 2.0 legt die Offline-Daten je Team neu an (`camping-<userId>-<mandantId>`)
+- [ ] Alle Geräte des Testkreises möglichst einmal online öffnen, damit keine Änderungen in einer Offline-Warteschlange liegen. Empfehlung, keine Voraussetzung:
+  2.0 übernimmt beim ersten Start die bisherigen Offline-Daten samt noch nicht gesendeter Änderungen in die Datenbank
+  des Teams (`camping-<userId>` → `camping-<userId>-<mandantId>`) und sendet sie danach wie gewohnt. Lehnt der Server
+  eine alte Änderung ab, bleibt sie im Offline-Banner stehen und lässt sich erneut senden oder verwerfen
 
 ## 3. Deploy der Produktion
 
@@ -155,9 +158,9 @@ erledigt. Ergebnis und Auffälligkeiten in #417.
   - Damit warten, bis 2.0 stabil läuft (Empfehlung: eine Woche). Nach dem Umzug findet ein Rücksprung auf 1.8.x die
     Fotos nicht mehr.
   - Danach `R2_ALTSCHLUESSEL_ERLAUBT = false` in `src/lib/r2-team.ts` (eigener PR).
-- **Alte Migrationsdateien archivieren** (`0001`–`0098` nach `docs/archive/migrations/`, Fixtures vor 2.0.0 und Tests
-  einzelner Migrationen entfernen, [migrations/README.md](../migrations/README.md)). Eigener PR, erst wenn die
-  Produktion `0098` angewendet hat.
+- [x] **Alte Migrationsdateien archivieren** (`0001`–`0098` nach `docs/archive/migrations/`, Fixtures vor 2.0.0 und
+  Tests einzelner Migrationen entfernt, [migrations/README.md](../migrations/README.md)). Erledigt am 22.12.2026, nachdem
+  die Produktion `0098` angewendet hatte.
 
 ## Rückfallplan
 

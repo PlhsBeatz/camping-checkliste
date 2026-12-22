@@ -15,24 +15,20 @@ function eingetrageneMigrationen(sql: string): Set<string> {
 /**
  * Schema wie in den E2E-Tests in einer SQLite-DB im Speicher: Basisschema (#356) + neuere Migrationen.
  *
- * `bis`: Migrationen ab dieser Datei weglassen (zum Testen einer Migration mit Altdaten). Liegt sie im
- * Basisschema, baut der Helfer den Stand vor 2.0.0 aus dem alten Snapshot (`fixtures/*-vor-2.0.0.sql`)
- * und der Kette auf – entfällt, sobald die Migrationen bis 2.0.0 archiviert sind.
+ * `bis`: Migrationen ab dieser Datei weglassen (zum Testen einer Migration mit Altdaten). Nur für
+ * Migrationen nach dem Basisschema; die Kette bis 2.0.0 liegt im Archiv (`docs/archive/migrations/`).
  */
 export function schemaDb(opts?: { bis?: string }): DatabaseSync {
   const root = process.cwd();
   const db = new DatabaseSync(":memory:");
   const basis = readFileSync(join(root, BASISSCHEMA), "utf8");
-  let angewendet = eingetrageneMigrationen(basis);
+  const angewendet = eingetrageneMigrationen(basis);
   if (opts?.bis && angewendet.has(opts.bis)) {
-    const fixtures = join(root, "src/lib/__tests__/fixtures");
-    db.exec(readFileSync(join(fixtures, "schema-vor-2.0.0.sql"), "utf8"));
-    angewendet = eingetrageneMigrationen(
-      readFileSync(join(fixtures, "migrations-vor-2.0.0.sql"), "utf8"),
+    throw new Error(
+      `${opts.bis} ist im Basisschema enthalten – Tests einzelner Migrationen gibt es nur für neuere`,
     );
-  } else {
-    db.exec(basis);
   }
+  db.exec(basis);
   const neuere = readdirSync(join(root, "migrations"))
     .filter((f) => f.endsWith(".sql") && !angewendet.has(f))
     .sort()

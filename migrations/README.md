@@ -12,7 +12,8 @@ Wrangler wendet die Dateien in diesem Ordner in Namensreihenfolge an und merkt s
 3. **Bereits angewendete Dateien nie umbenennen oder inhaltlich ändern** – Wrangler würde eine
    umbenannte Datei erneut anwenden. Korrekturen immer als neue Migration.
 4. Nur Anweisungen, die D1 kann: kein `ALTER TABLE … ADD CONSTRAINT`, kein `PRAGMA foreign_keys = OFF`
-   (wird ignoriert). Spaltentyp oder Constraint ändern = Tabelle neu aufbauen (Muster: `0026_users_einladungen_rollen.sql`).
+   (wird ignoriert). Spaltentyp oder Constraint ändern = Tabelle neu aufbauen (Muster im Archiv:
+   [`0086_kategorien_vorlagen_titel_je_team.sql`](../docs/archive/migrations/0086_kategorien_vorlagen_titel_je_team.sql)).
 5. Lokal anwenden: `npx wrangler d1 migrations apply camping-db --local`. Remote wendet nur der
    Deploy-Workflow an (`.github/workflows/deploy.yml` bzw. `deploy-staging.yml`).
 
@@ -38,41 +39,16 @@ Stattdessen gibt es das **Basisschema** [`baseline/2.0.0.sql`](baseline/2.0.0.sq
 |---|---|
 | Neue Datenbank (Produktion, Staging, lokal) | `node scripts/db-neu-aufsetzen.mjs <datenbank> [--env <umgebung>] [--remote]` – bricht ab, wenn die DB nicht leer ist |
 | E2E-Tests | automatisch über `e2e/prepare-db.mjs` (nutzt dasselbe Skript) |
-| Unit-Tests | `schemaDb()` in `src/lib/__tests__/helpers/sqlite-d1.ts`; nur Tests einer Migration vor 2.0.0 (`schemaDb({ bis })`) bauen noch den alten Stand aus `src/lib/__tests__/fixtures/*-vor-2.0.0.sql` auf |
+| Unit-Tests | `schemaDb()` in `src/lib/__tests__/helpers/sqlite-d1.ts`; Tests einer neuen Migration mit Altdaten über `schemaDb({ bis: '<datei>' })` |
 
-**Alte Migrationsdateien:** Sie bleiben hier, bis die Produktion sie mit dem Release 2.0.0 angewendet hat (der
-Deploy führt `migrations apply` aus). Danach wandern die Dateien bis `0098` nach `docs/archive/migrations/` – Wrangler
-ignoriert fehlende, bereits angewendete Dateien (in #248 mit `add_tags_system.sql` geprüft). Mit ihnen entfallen
-die Fixtures vor 2.0.0 und die Tests der einzelnen Migrationen.
+**Alte Migrationsdateien:** Die Kette `0001`–`0098` liegt seit dem 22.12.2026 in
+[`docs/archive/migrations/`](../docs/archive/migrations/), nachdem die Produktion sie mit dem Release 2.0.0 angewendet
+hatte. Wrangler ignoriert fehlende, bereits angewendete Dateien (in #248 mit `add_tags_system.sql` geprüft). Die
+Fixtures vor 2.0.0 und die Tests der einzelnen Migrationen sind mit entfallen; der Test in `migrations.test.ts`
+prüft, dass das Basisschema genau die archivierten Dateien als angewendet führt und neue Nummern bei `0099` beginnen.
 
-## Abgleich mit den echten Datenbanken (03.12.2026)
+## Historie
 
-Verglichen wurden Tabellen, Spalten (Typ, `NOT NULL`, Default, Primärschlüssel), Indizes und Trigger.
-
-| Quelle | Ergebnis gegen Produktion |
-|---|---|
-| **Produktion** (`camping-db`) | 84 Einträge in `d1_migrations`, entspricht genau den 84 Dateien (inkl. der Doppelungen und `add_tags_system.sql`). 67 Tabellen, 94 Indizes, 16 Trigger |
-| **E2E-Fixture + Migrationen** | Inhaltlich identisch. Nur die Spaltenreihenfolge weicht in `mitreisende`, `packlisten_eintrag_mitreisende`, `transportmittel` ab (Tabellen wurden unterschiedlich neu aufgebaut; der Code greift über Spaltennamen zu) |
-| **Staging** | Zusätzlich Tabelle `packliste_share_links` + Index aus der nie gemergten Migration `0080_packliste_share_links.sql` (Nur-Lese-Link, im Code wieder entfernt) |
-| **Lokale Dev-DB** | Wie Staging (`packliste_share_links`); `0080_ausruestung_importe.sql` noch nicht lokal angewendet |
-| **`schema.sql`** (Root, gelöscht) | Veraltet: 34 Tabellen und zahlreiche Spalten fehlten |
-
-### Bereinigung (von Hand, nicht Teil des Deploys)
-
-Staging und lokale Dev-DB von der verwaisten Tabelle befreien. Beide Datenbanken führen
-`0080_packliste_share_links.sql` in `d1_migrations`; der Eintrag kann bleiben oder mit entfernt werden.
-
-```sql
-DROP INDEX IF EXISTS idx_packliste_share_links_urlaub;
-DROP TABLE IF EXISTS packliste_share_links;
-DELETE FROM d1_migrations WHERE name = '0080_packliste_share_links.sql';
-```
-
-## Altlasten in diesem Ordner
-
-| Datei | Status |
-|---|---|
-| `0002_transport_mitreisenden.sql` / `0002_transport_mitreisenden_v2.sql` | Doppelte Nummer; die erste Fassung läuft in D1 nicht. Beide überall als angewendet geführt – nicht umbenennen |
-| `0026_mitreisende_spalten.sql`, `0026_mitreisenden_gruppen_rollen.sql`, `0026_users_einladungen_rollen.sql` | Dreifache Nummer, gehören als Schritt 1–3 zusammen. Überall angewendet – nicht umbenennen |
-| `add_tags_system.sql` | Unnummeriert, wäre bei einer frischen Kette nach `0080` gelaufen. In allen DBs angewendet, deshalb nach [`docs/archive/migrations/`](../docs/archive/migrations/) verschoben – Wrangler ignoriert fehlende, bereits angewendete Dateien |
-| `scripts/baseline-d1-migrations-*.sql` | Einmalige Reparaturen von `d1_migrations` (bereits ausgeführt), bleiben als Nachweis |
+Der Abgleich mit den echten Datenbanken vom 03.12.2026, die Bereinigung der verwaisten Tabelle
+`packliste_share_links` und die Altlasten der Kette (doppelte Nummern `0002`/`0026`, `add_tags_system.sql`) betreffen
+nur die archivierten Dateien. Sie stehen in der Git-Historie dieser Datei (vor dem Archivieren) und in #248.

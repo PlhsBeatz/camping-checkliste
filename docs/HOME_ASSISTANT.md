@@ -4,14 +4,13 @@ Diese Anleitung beschreibt die Anbindung der Camping-Packlisten-App an **Home As
 
 ## Voraussetzungen
 
-1. Migration `0024_integrations.sql` auf D1 ausgeführt
-2. In der App unter **Konfiguration → Integrationen**:
+1. Datenbank auf aktuellem Stand (die Integrations-Tabellen sind im Basisschema enthalten)
+2. In der App unter **Einstellungen → Integrationen**:
    - API-Token erstellt
    - Webhook mit Nabu-Casa-URL angelegt
 3. Cloudflare Secret `INTEGRATION_CRON_SECRET` gesetzt (für tägliche Events)
 
 ```bash
-wrangler d1 execute camping-db --remote --file=./migrations/0024_integrations.sql
 wrangler secret put INTEGRATION_CRON_SECRET
 ```
 
