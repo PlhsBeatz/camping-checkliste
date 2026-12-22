@@ -96,7 +96,10 @@ export const queryKeys = {
     list: ['module'] as const,
   },
   betrieb: {
+    /** Präfix von Suche und Detail – ein Invalidate frischt alle Team-Ansichten auf */
     mandanten: ['betrieb', 'mandanten'] as const,
+    mandantenSuche: (suche: string) => ['betrieb', 'mandanten', 'suche', suche] as const,
+    mandant: (id: string) => ['betrieb', 'mandanten', 'detail', id] as const,
     protokoll: ['betrieb', 'protokoll'] as const,
     plattform: ['betrieb', 'plattform'] as const,
     nutzung: ['betrieb', 'nutzung'] as const,

@@ -19,7 +19,7 @@ function BetriebSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const t = useTranslations('betrieb')
   const { betreiberOhneTeam, logout } = useAuth()
   const items = [
-    { href: '/betrieb', label: t('navTeams'), icon: Building2, active: pathname === '/betrieb' },
+    { href: '/betrieb', label: t('navTeams'), icon: Building2, active: pathname === '/betrieb' || pathname.startsWith('/betrieb/teams') },
     { href: '/betrieb/nutzung', label: t('navNutzung'), icon: BarChart3, active: pathname.startsWith('/betrieb/nutzung') },
     { href: '/betrieb/plattform', label: t('navPlattform'), icon: Server, active: pathname.startsWith('/betrieb/plattform') },
     { href: '/betrieb/protokoll', label: t('navProtokoll'), icon: ScrollText, active: pathname.startsWith('/betrieb/protokoll') },

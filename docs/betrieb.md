@@ -10,7 +10,7 @@ dazukommt: mehrere **Teams** (intern „Mandanten“), die Rolle **Betreiber** u
 |---|---|
 | **Team** | Eigentümer aller Daten: Ausrüstung, Kategorien, Urlaube, Campingplätze, Einstellungen, Module, Lizenz, Kontingente. Teams sehen sich gegenseitig nicht. |
 | **Inhaber / Admin / Mitglied** | Rollen innerhalb eines Teams (`mandant_mitglieder.rolle`: `owner`/`admin`/`member`). Mindestens ein Inhaber je Team. Ein Konto kann zu mehreren Teams gehören und wechselt über den Teamwechsler. |
-| **Betreiber** | Wer die Installation betreibt (`users.ist_betreiber = 1`). Verwaltet Teams, Lizenzen, Module und Kontingente – **ohne** Zugriff auf deren Inhalte. Wer selbst packen will, braucht wie alle eine Mitgliedschaft in einem Team. |
+| **Betreiber** | Wer die Installation betreibt (`users.ist_betreiber = 1`). Verwaltet Teams, Lizenzen, Module und Kontingente – **ohne** Zugriff auf deren Inhalte; von den Mitgliedern sieht er nur E-Mail-Adresse und Rolle. Wer selbst packen will, braucht wie alle eine Mitgliedschaft in einem Team. |
 
 Rollen und Fähigkeiten im Code: `src/lib/user-roles.ts`, `src/lib/faehigkeiten.ts`; Begriffe: [glossar.md](glossar.md).
 
@@ -32,7 +32,8 @@ Jede Aktion landet im Protokoll (`betrieb_protokoll`, Seite *Protokoll*).
 
 | Seite | Inhalt |
 |---|---|
-| **Teams** (`/betrieb`) | Teams anlegen (mit Standard-Haushalt), umbenennen, sperren/entsperren; Übersicht mit Mitgliedern, letzter Aktivität und Speicher (auf Knopfdruck) |
+| **Teams** (`/betrieb`) | Teams anlegen (Button unten rechts, mit Standard-Haushalt), umbenennen, sperren/entsperren; Übersicht mit Mitgliederzahl, letzter Aktivität und Speicher (auf Knopfdruck). Suche nach Teamname oder E-Mail-Adresse eines Mitglieds, unabhängig von dessen Rolle |
+| **Team** (`/betrieb/teams/<id>`) | Detailseite: Überblick, Mitglieder (E-Mail und Rolle), Lizenz, Module, Speicher und Verwaltung |
 | Team → **Inhaber einladen** | Einladungslink, dessen Annahme die Rolle Inhaber vergibt – so bekommt ein neues Team seinen ersten Inhaber. Der Link gilt 14 Tage |
 | Team → **Lizenz** | Lizenzstufe und `lizenz_bis`. In 2.0 nur zur Anzeige und Planung, schaltet selbst nichts frei |
 | Team → **Module** | Module sperren und Monatskontingente setzen (siehe unten) |
