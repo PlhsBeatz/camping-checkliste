@@ -1,3 +1,4 @@
+import type { GepacktFuerVorschlag } from '@/lib/category-suggest-types'
 import type {
   Category,
   EquipmentItem,
@@ -114,6 +115,27 @@ export function isFestInstalliertStatus(status: string): boolean {
 
 export function isAusgemustertStatus(status: string): boolean {
   return String(status || '').trim() === EQUIPMENT_STATUS_AUSGEMUSTERT
+}
+
+/** Vorschlag für „Gepackt für“ übernehmen; ohne sicheren Vorschlag „Alle“ (#473) */
+export function applyGepacktFuerVorschlag(
+  prev: EquipmentFormValues,
+  vorschlag: GepacktFuerVorschlag | null | undefined
+): EquipmentFormValues {
+  if (getEquipmentStatusFieldLocks(prev.status).gepacktFuerLocked) return prev
+  const next = vorschlag ?? { mitreisenden_typ: 'alle' as const, standard_mitreisende: [] }
+  if (!gepacktFuerGeaendert(prev, next)) return prev
+  return { ...prev, mitreisenden_typ: next.mitreisenden_typ, standard_mitreisende: next.standard_mitreisende }
+}
+
+export function gepacktFuerGeaendert(
+  a: Pick<EquipmentFormValues, 'mitreisenden_typ' | 'standard_mitreisende'>,
+  b: Pick<EquipmentFormValues, 'mitreisenden_typ' | 'standard_mitreisende'>
+): boolean {
+  return (
+    a.mitreisenden_typ !== b.mitreisenden_typ ||
+    a.standard_mitreisende.join(',') !== b.standard_mitreisende.join(',')
+  )
 }
 
 /** UI/Payload: Felder, die bei diesem Status nicht bearbeitbar bzw. erzwungen sind. */
