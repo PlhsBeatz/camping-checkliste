@@ -9,6 +9,7 @@ import { ListChecks, MapPin, Route } from 'lucide-react'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { firstCampingplatzCoverSrc } from '@/lib/campingplatz-photo-url'
 import type { UrlaubCampingplatz, Vacation } from '@/lib/db/types'
 import { formatDate, formatDateRange, formatLand, formatNumber } from '@/lib/i18n/format'
@@ -29,14 +30,26 @@ type Props = {
   today: string
   /** `undefined` = noch nicht geladen */
   plaetze: UrlaubCampingplatz[] | undefined
-  /** Anfahrt von zu Hause zum ersten Platz, falls bekannt */
-  anfahrtKm: number | null
+  /** Plätze bzw. Packstand laden gerade → Platz freihalten, damit die Karte nicht springt */
+  plaetzeLaden: boolean
   packstand: Packstand | undefined
+  packstandLaedt: boolean
   onOpenPackliste: () => void
 }
 
-/** Kopf der Urlaubsliste: laufender bzw. nächster Urlaub mit Foto, Countdown und Direktzugriff. */
-export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packstand, onOpenPackliste }: Props) {
+/**
+ * Kopf der Urlaubsliste: laufender bzw. nächster Urlaub mit Foto, Countdown und Direktzugriff.
+ * Die ganze Karte öffnet die Detailseite (Fläche des Titel-Links); die Buttons liegen darüber.
+ */
+export function NaechsterUrlaubCard({
+  vacation,
+  today,
+  plaetze,
+  plaetzeLaden,
+  packstand,
+  packstandLaedt,
+  onOpenPackliste,
+}: Props) {
   const t = useTranslations('urlaube.liste')
   const laufend = istLaufend(vacation, today)
   const tag = laufend ? reisetag(vacation, today) : null
@@ -48,6 +61,8 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
 
   const eckdaten = [t('naechte', { anzahl: stayNights(vacation.startdatum, vacation.enddatum) })]
   if (plaetze?.length) eckdaten.push(t('plaetze', { anzahl: plaetze.length }))
+  /** Anfahrt von zu Hause zum ersten Platz, falls bekannt */
+  const anfahrtKm = plaetze?.[0]?.anfahrt_km ?? null
   if (anfahrtKm != null && !laufend) eckdaten.push(t('anfahrt', { km: formatNumber(Math.round(anfahrtKm)) }))
 
   const aktuellerPlatz = laufend && plaetze ? platzHeute(plaetze, today) : null
@@ -63,7 +78,7 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
   return (
     <section
       aria-labelledby="naechster-urlaub-titel"
-      className="overflow-hidden rounded-xl border border-subtle bg-card shadow-sm md:flex"
+      className="relative overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted md:flex"
     >
       {coverUrl && coverUrl !== defektesCover ? (
         <div className="relative h-44 bg-muted md:h-auto md:min-h-[15rem] md:w-[47%] md:shrink-0">
@@ -77,6 +92,8 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
             className="absolute inset-0 h-full w-full object-cover"
           />
         </div>
+      ) : plaetzeLaden ? (
+        <Skeleton className="h-44 rounded-none md:h-auto md:min-h-[15rem] md:w-[47%] md:shrink-0" />
       ) : null}
 
       <div className="min-w-0 flex-1 space-y-4 p-4 md:p-6">
@@ -87,7 +104,12 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
               id="naechster-urlaub-titel"
               className="text-balance break-words text-xl font-bold leading-tight text-brand-heading md:text-2xl"
             >
-              <Link href={href} className="hover:underline">
+              <Link
+                href={href}
+                prefetch={false}
+                data-kartenlink
+                className="after:absolute after:inset-0 after:z-[1] after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+              >
                 {vacation.titel}
               </Link>
             </h2>
@@ -162,6 +184,8 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
               </li>
             ) : null}
           </ul>
+        ) : plaetzeLaden ? (
+          <Skeleton className="h-[59px] rounded-lg" />
         ) : plaetze ? (
           <p className="text-[13px] text-muted-foreground">{t('keineCampingplaetze')}</p>
         ) : null}
@@ -176,10 +200,12 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
             </p>
             <Progress value={packstand.percent} aria-label={t('packfortschritt')} className="h-1.5" />
           </div>
+        ) : !laufend && packstandLaedt ? (
+          <Skeleton className="h-8" />
         ) : null}
 
         {/* Unterwegs zählt der Reiseplan mehr als die Packliste */}
-        <div className={cn('flex gap-2', laufend && 'flex-row-reverse')}>
+        <div className={cn('relative z-[2] flex gap-2', laufend && 'flex-row-reverse')}>
           <Button
             type="button"
             variant={laufend ? 'outline' : 'default'}
@@ -190,7 +216,7 @@ export function NaechsterUrlaubCard({ vacation, today, plaetze, anfahrtKm, packs
             {t('packliste')}
           </Button>
           <Button asChild variant={laufend ? 'default' : 'outline'} className="h-11 flex-1">
-            <Link href={href}>
+            <Link href={href} prefetch={false}>
               <Route className="mr-2 h-4 w-4" aria-hidden />
               {t('reiseplan')}
             </Link>

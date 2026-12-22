@@ -30,7 +30,7 @@ export function campingplatzListThumbnailSrc(cp: Campingplatz): string | null {
 
 /** Erstes verfügbares Cover aus einer Platz-Liste (Urlaub-Karten-Streifen). */
 export function firstCampingplatzCoverSrc(
-  places: Campingplatz[] | null | undefined,
+  places: CoverPhotoFields[] | null | undefined,
   maxWidthPx = 640
 ): string | null {
   if (!places?.length) return null

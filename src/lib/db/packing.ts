@@ -750,6 +750,76 @@ export async function getPackingItemsForHub(
 }
 
 /**
+ * Packfortschritt eines Urlaubs, in einer Abfrage gezählt. Gleiche Regeln wie `getPackingItemsForHub` +
+ * `computePackingProgress` (Gleichstand im Test), aber ohne alle Einträge in den Worker zu laden (CPU, 1102).
+ */
+export async function getPackstand(
+  db: D1Database,
+  mandantId: string,
+  vacationId: string,
+  /** Teile „erst am Abreisetag“ zählen erst dann mit */
+  { istAbreisetag }: { istAbreisetag: boolean }
+): Promise<{ packed: number; total: number; percent: number }> {
+  const gruppenModus = `COALESCE(e.pauschal_gruppen_modus, 'einmal') IN ('pro_gruppe', 'ausgewaehlte_gruppen')`
+  const row = await db
+    .prepare(
+      `WITH liste AS (SELECT id, mandant_id FROM packlisten WHERE urlaub_id = ? AND mandant_id = ?),
+       e AS (
+         SELECT pe.id, pe.gepackt, pe.pauschal_gruppen_modus,
+                COALESCE(NULLIF(ag.mitreisenden_typ, ''), 'pauschal') = 'pauschal' AS pauschal
+         FROM packlisten_eintraege pe
+         JOIN liste l ON pe.packliste_id = l.id AND pe.mandant_id = l.mandant_id
+         LEFT JOIN ausruestungsgegenstaende ag ON ag.id = pe.gegenstand_id
+         WHERE TRIM(COALESCE(ag.status, 'Normal')) NOT IN ('Fest Installiert', 'Immer gepackt')
+           AND (? = 1 OR COALESCE(ag.erst_abreisetag_gepackt, 0) = 0)
+       ),
+       t AS (
+         SELECT pet.id, pet.gepackt, pet.pauschal_gruppen_modus,
+                NOT EXISTS (
+                  SELECT 1 FROM packlisten_eintrag_mitreisende_temporaer pem
+                  JOIN mitreisende m ON m.id = pem.mitreisender_id
+                  WHERE pem.packlisten_eintrag_id = pet.id AND pem.mandant_id = pet.mandant_id
+                ) AS pauschal
+         FROM packlisten_eintraege_temporaer pet
+         JOIN liste l ON pet.packliste_id = l.id AND pet.mandant_id = l.mandant_id
+         JOIN kategorien k ON k.id = pet.kategorie_id
+         JOIN hauptkategorien hk ON hk.id = k.hauptkategorie_id
+       ),
+       -- Zwei Zähl-Teile, weil D1 höchstens fünf UNION-Glieder je Abfrage erlaubt
+       ze AS (
+         SELECT e.gepackt FROM e WHERE e.pauschal AND NOT ${gruppenModus}
+         UNION ALL
+         SELECT g.gepackt FROM e JOIN packlisten_eintrag_gruppen g ON g.packlisten_eintrag_id = e.id
+           JOIN liste l ON g.mandant_id = l.mandant_id JOIN mitreisenden_gruppe mg ON mg.id = g.gruppe_id
+           WHERE e.pauschal AND ${gruppenModus}
+         UNION ALL
+         SELECT pem.gepackt FROM e JOIN packlisten_eintrag_mitreisende pem ON pem.packlisten_eintrag_id = e.id
+           JOIN liste l ON pem.mandant_id = l.mandant_id JOIN mitreisende m ON m.id = pem.mitreisender_id
+           WHERE NOT e.pauschal
+       ),
+       zt AS (
+         SELECT t.gepackt FROM t WHERE t.pauschal AND NOT ${gruppenModus.replace('e.', 't.')}
+         UNION ALL
+         SELECT g.gepackt FROM t JOIN packlisten_eintrag_gruppen_temporaer g ON g.packlisten_eintrag_id = t.id
+           JOIN liste l ON g.mandant_id = l.mandant_id JOIN mitreisenden_gruppe mg ON mg.id = g.gruppe_id
+           WHERE t.pauschal AND ${gruppenModus.replace('e.', 't.')}
+         UNION ALL
+         SELECT pem.gepackt FROM t JOIN packlisten_eintrag_mitreisende_temporaer pem ON pem.packlisten_eintrag_id = t.id
+           JOIN liste l ON pem.mandant_id = l.mandant_id JOIN mitreisende m ON m.id = pem.mitreisender_id
+           WHERE NOT t.pauschal
+       )
+       SELECT a.total + b.total AS total, a.packed + b.packed AS packed
+       FROM (SELECT COUNT(*) AS total, COUNT(CASE WHEN gepackt THEN 1 END) AS packed FROM ze) a,
+            (SELECT COUNT(*) AS total, COUNT(CASE WHEN gepackt THEN 1 END) AS packed FROM zt) b`
+    )
+    .bind(vacationId, mandantId, istAbreisetag ? 1 : 0)
+    .first<{ total: number; packed: number }>()
+  const total = row?.total ?? 0
+  const packed = row?.packed ?? 0
+  return { packed, total, percent: total > 0 ? Math.round((packed / total) * 100) : 0 }
+}
+
+/**
  * Nur Ausrüstungs-IDs der Packliste – für Verbrauch-Relevanz ohne Hub-Volljoin.
  */
 export async function getPackingGegenstandIdsForVacation(

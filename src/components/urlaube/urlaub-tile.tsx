@@ -23,9 +23,10 @@ export function UrlaubTile({
   plaetze: UrlaubCampingplatz[] | undefined
 }) {
   const t = useTranslations('urlaube.liste')
+  // Kein Link-Prefetch: sonst rendert der Worker beim Öffnen der Liste jede sichtbare Detailseite vor (1102)
   return (
     <ListTile asChild className="flex min-w-0 items-center gap-3 px-3 transition-colors hover:bg-muted">
-      <Link href={`/urlaube/${vacation.id}`}>
+      <Link href={`/urlaube/${vacation.id}`} prefetch={false}>
         <EntityThumb src={firstCampingplatzCoverSrc(plaetze, 160)} size="md" fallbackIcon="event" />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="truncate text-[15px] font-semibold leading-5">{vacation.titel}</p>

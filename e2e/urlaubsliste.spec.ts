@@ -4,6 +4,9 @@ import { apiJson, gotoHydrated, unique } from './helpers'
 /** Urlaubsliste: nächster Urlaub groß, weitere als Kachel, vergangene je Jahr, Filter auf einen Platz. */
 const JAHR = new Date().getFullYear()
 
+// Sonst laufen Anfragen im gebauten Worker am Mitschnitt und an `page.route` vorbei
+test.use({ serviceWorkers: 'block' })
+
 test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, request }) => {
   const anlegen = async (titel: string, startdatum: string, enddatum: string) =>
     (await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', { titel, startdatum, enddatum })).data.id
@@ -27,8 +30,15 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
     stays: [{ campingplatzId: platz.data.id, startDatum: `${JAHR - 8}-08-02`, endDatum: `${JAHR - 8}-08-23` }],
   })
 
+  // Im gebauten Worker: keine Detailseite vorab rendern, keine komplette Campingplatz-Liste (1102)
+  const teuer: string[] = []
+  page.on('request', (r) => {
+    const url = new URL(r.url())
+    if (/^\/urlaube\/./.test(url.pathname) || url.pathname === '/api/campingplaetze') teuer.push(r.url())
+  })
   await gotoHydrated(page, '/urlaube')
   await expect(page.getByRole('link', { name: 'Reiseplan' })).toBeVisible()
+  expect(teuer).toEqual([])
   await expect(page.getByRole('heading', { name: 'Danach' })).toBeVisible()
 
   // Jahre klappen einzeln auf
@@ -60,6 +70,15 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   await expect(page.getByRole('link', { name: new RegExp(alt1) })).toBeVisible()
   await expect(page.getByText(spaet)).toHaveCount(0)
 
+  // Die große Karte öffnet auch neben dem Titel die Detailseite; ihre Buttons bleiben eigenständig
+  await gotoHydrated(page, '/urlaube')
+  const hero = page.locator('section[aria-labelledby="naechster-urlaub-titel"]')
+  await hero.click({ position: { x: 12, y: 12 } })
+  await expect(page).toHaveURL(/\/urlaube\/[^/?]+$/)
+  await gotoHydrated(page, '/urlaube')
+  await hero.getByRole('button', { name: 'Packliste' }).click()
+  await expect(page).toHaveURL(/\/packliste\?vacation=/)
+
   // Löschen auf der Detailseite entfernt den Urlaub sofort aus der Liste
   await gotoHydrated(page, '/urlaube')
   await page.getByRole('link', { name: new RegExp(spaet) }).first().click()
@@ -70,4 +89,13 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   await expect(page).toHaveURL(/\/urlaube$/)
   await expect(page.getByRole('heading', { name: 'Vergangene Urlaube' })).toBeVisible()
   await expect(page.getByText(spaet)).toHaveCount(0)
+})
+
+test('Urlaubsliste: neue Buchungsmails als Hinweis', async ({ page }) => {
+  await page.route('**/api/booking-import?count=1', (r) => r.fulfill({ json: { success: true, data: { count: 2 } } }))
+  await gotoHydrated(page, '/urlaube')
+  const hinweis = page.getByRole('region', { name: '2 neue Buchungsmails' })
+  await expect(hinweis).toBeVisible()
+  await hinweis.getByRole('button', { name: 'Jetzt prüfen' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
 })

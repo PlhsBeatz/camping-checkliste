@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MailPlus, MoreVertical } from 'lucide-react'
 import { useAuth, useModulAktiv } from '@/components/auth-provider'
@@ -19,24 +19,26 @@ import {
   LazyBookingImportDialog as BookingImportDialog,
   LazyVacationEditModal as VacationEditModal,
 } from '@/components/lazy-dialogs'
-import { ListSkeleton } from '@/components/list-skeleton'
 import { PageHeader } from '@/components/page-header'
 import { PageShell } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { BuchungsmailHinweis } from '@/components/urlaube/buchungsmail-hinweis'
 import { JahresStreifen } from '@/components/urlaube/jahres-streifen'
 import { NaechsterUrlaubCard, type Packstand } from '@/components/urlaube/naechster-urlaub-card'
 import { UrlaubTile } from '@/components/urlaube/urlaub-tile'
+import { UrlaubslisteSkeleton } from '@/components/urlaube/urlaubsliste-skeleton'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
-import { useCampingplaetzeQuery, useVacationsQuery } from '@/hooks/use-stammdaten-queries'
+import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { fetchApiData } from '@/lib/api-query'
-import type { UrlaubCampingplatz } from '@/lib/db/types'
+import type { Campingplatz, UrlaubCampingplatz } from '@/lib/db/types'
 import { queryKeys } from '@/lib/query-keys'
 import { gliedereUrlaube, istLaufend } from '@/lib/urlaubsliste'
 
@@ -55,14 +57,16 @@ function UrlaubePageContent() {
 
   const vacationsQuery = useVacationsQuery()
   const { data: vacations, setData: setVacations, refetch: refetchVacations } = vacationsQuery
-  const { data: allCampingplaetze, refetch: refetchCampingplaetze } = useCampingplaetzeQuery()
+  const queryClient = useQueryClient()
   // Bei jedem Öffnen frisch: Plätze und Buchungen ändern sich auf der Detailseite
   const plaetzeQuery = useQuery({
     queryKey: queryKeys.vacations.plaetze,
     queryFn: () => fetchApiData<Record<string, UrlaubCampingplatz[]>>('/api/vacations/campingplaetze'),
     staleTime: 0,
   })
+  /** Nur Urlaube mit Plätzen kommen vom Server; `undefined` = noch nicht geladen */
   const plaetze = plaetzeQuery.data
+  const plaetzeVon = (id: string) => plaetze && (plaetze[id] ?? [])
 
   useEffect(() => {
     if (searchParams.get('bookingImport') === '1' && canAccessConfig && buchungsimportAn) {
@@ -121,7 +125,7 @@ function UrlaubePageContent() {
 
   // Packstand nur für den nächsten Urlaub – unterwegs wird er nicht angezeigt
   const packstandId = naechster && !istLaufend(naechster, today) ? naechster.id : null
-  const { data: packstand } = useQuery({
+  const { data: packstand, isLoading: packstandLaedt } = useQuery({
     queryKey: queryKeys.vacations.packstand(packstandId ?? ''),
     queryFn: () =>
       fetchApiData<Packstand>(`/api/vacations/packstand?vacationId=${encodeURIComponent(packstandId ?? '')}`),
@@ -129,9 +133,13 @@ function UrlaubePageContent() {
     staleTime: 0,
   })
 
-  const ersterPlatzId = naechster ? plaetze?.[naechster.id]?.[0]?.id : undefined
-  const anfahrtKm = allCampingplaetze.find((c) => c.id === ersterPlatzId)?.route_from_home?.distanceKm ?? null
-  const filterCampingplatzName = allCampingplaetze.find((c) => c.id === filterCampingplatzId)?.name ?? null
+  // Name aus den geladenen Plätzen; ohne Treffer aus der Campingplatz-Liste, falls schon im Cache
+  const filterCampingplatzName = filterCampingplatzId
+    ? [
+        ...Object.values(plaetze ?? {}).flat(),
+        ...(queryClient.getQueryData<Campingplatz[]>(queryKeys.campingplaetze.list) ?? []),
+      ].find((p) => p.id === filterCampingplatzId)?.name
+    : null
 
   const openPackliste = (vacationId: string) => {
     sessionStorage.setItem('packlistVacationId', vacationId)
@@ -169,7 +177,7 @@ function UrlaubePageContent() {
               pendingCount={bookingImportCount}
               onConfirmed={() => {
                 void refetchVacations()
-                void refetchCampingplaetze()
+                void queryClient.invalidateQueries({ queryKey: queryKeys.campingplaetze.list })
                 void plaetzeQuery.refetch()
               }}
             />
@@ -189,7 +197,7 @@ function UrlaubePageContent() {
     >
       <PageHeader
         title={t('titel')}
-        subtitle={laedt || leer ? undefined : zaehler.join(' · ')}
+        subtitle={laedt ? <KopfzeileSkeleton /> : leer ? undefined : zaehler.join(' · ')}
         actions={
           canAccessConfig && buchungsimportAn ? (
             <DropdownMenu modal={false}>
@@ -236,7 +244,11 @@ function UrlaubePageContent() {
         </div>
       )}
 
-      {laedt ? <ListSkeleton rows={4} thumb label={t('laden')} /> : null}
+      {canAccessConfig && buchungsimportAn && bookingImportCount > 0 ? (
+        <BuchungsmailHinweis anzahl={bookingImportCount} onPruefen={() => setBookingImportOpen(true)} />
+      ) : null}
+
+      {laedt ? <UrlaubslisteSkeleton label={t('laden')} /> : null}
 
       {leer ? (
         <BrandEmptyState
@@ -263,9 +275,10 @@ function UrlaubePageContent() {
         <NaechsterUrlaubCard
           vacation={naechster}
           today={today}
-          plaetze={plaetze?.[naechster.id]}
-          anfahrtKm={anfahrtKm}
+          plaetze={plaetzeVon(naechster.id)}
+          plaetzeLaden={plaetzeQuery.isLoading}
           packstand={packstand}
+          packstandLaedt={packstandLaedt}
           onOpenPackliste={() => openPackliste(naechster.id)}
         />
       ) : null}
@@ -287,7 +300,7 @@ function UrlaubePageContent() {
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
             {danach.map((v) => (
-              <UrlaubTile key={v.id} vacation={v} today={today} plaetze={plaetze?.[v.id]} />
+              <UrlaubTile key={v.id} vacation={v} today={today} plaetze={plaetzeVon(v.id)} />
             ))}
           </div>
         </section>
@@ -321,10 +334,20 @@ function UrlaubePageGate() {
 }
 
 function UrlaubeLoadingFallback() {
-  const tc = useTranslations('common')
+  const t = useTranslations('urlaube.liste')
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-      {tc('loading')}
+    <PageShell breite="standard" containerClassName="space-y-6">
+      <PageHeader title={t('titel')} subtitle={<KopfzeileSkeleton />} />
+      <UrlaubslisteSkeleton label={t('laden')} />
+    </PageShell>
+  )
+}
+
+/** Gleiche Höhe wie die Zähler-Zeile, damit der Seitenkopf nicht springt */
+function KopfzeileSkeleton() {
+  return (
+    <div className="py-0.5" aria-hidden>
+      <Skeleton className="h-3 w-36 sm:h-4" />
     </div>
   )
 }

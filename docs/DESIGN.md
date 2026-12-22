@@ -24,6 +24,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
 | **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Auth-Gates, Suspense-Fallbacks) – **nicht** für Listen |
 | **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
+| **SkeletonBereich** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Rahmen für seitennahe Skeletons (Vorbild: [`UrlaubslisteSkeleton`](../src/components/urlaube/urlaubsliste-skeleton.tsx)): Screenreader-Ansage, eine gemeinsame Animation |
 | **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
 | **StayDateRangePicker** | [`stay-date-range-picker.tsx`](../src/components/stay-date-range-picker.tsx) | Zeitraum eines Aufenthalts (An-/Abreise) |
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
@@ -168,6 +169,12 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 ### Urlaubsliste
 
 Reihenfolge überall gleich: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
+
+Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute after:inset-0`), Buttons liegen mit `z-[2]` darüber. Unverarbeitete Buchungsmails stehen als `BuchungsmailHinweis` ganz oben. Links in Listen immer mit `prefetch={false}` – sonst rendert der Worker jede sichtbare Detailseite vor (1102).
+
+### Seitennahe Skeletons
+
+Skeletons laufen nur im Browser und kosten weder Requests noch D1; sie dürfen also das echte Layout nachbilden. Muster: eigene Datei neben den Komponenten der Seite, `SkeletonBereich` als Rahmen, dieselben Umbruch-Klassen und Höhen wie der Inhalt (auch `sm`/`md`/`xl`). Lädt ein Teil später (Foto, Plätze, Packstand), hält ein einzelner `Skeleton` in der Karte den Platz frei. Einfache Listen bleiben bei `ListSkeleton`.
 
 ### Urlaubs-Detail (Reiseplan)
 

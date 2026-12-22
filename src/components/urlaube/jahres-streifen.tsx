@@ -45,6 +45,7 @@ function VergangenerUrlaub({ vacation, plaetze }: { vacation: Vacation; plaetze:
     <li className="min-w-0">
       <Link
         href={`/urlaube/${vacation.id}`}
+        prefetch={false}
         className="-mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted"
       >
         <EntityThumb src={firstCampingplatzCoverSrc(plaetze, 160)} size="md" fallbackIcon="event" />

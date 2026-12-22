@@ -1,5 +1,29 @@
+import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+
+/**
+ * Rahmen für seitennahe Skeletons (z. B. `UrlaubslisteSkeleton`): Ansage für Screenreader und eine
+ * gemeinsame Puls-Animation statt einer je Balken. Reines Markup – kostet weder Requests noch D1.
+ */
+export function SkeletonBereich({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <div role="status" aria-label={label} aria-busy="true">
+      <div aria-hidden className={cn('animate-pulse [&_.animate-pulse]:animate-none', className)}>
+        {children}
+      </div>
+      <span className="sr-only">{label}…</span>
+    </div>
+  )
+}
 
 export type ListSkeletonProps = {
   /** Anzahl Platzhalter-Zeilen */

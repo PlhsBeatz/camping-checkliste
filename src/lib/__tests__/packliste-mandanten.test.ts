@@ -11,6 +11,7 @@ import {
   getPackingItems,
   getPackingItemsForHub,
   getPacklisteId,
+  getPackstand,
   getVacationIdFromPackingItem,
   getVacationIdsFromPackingItems,
   setPauschalGruppenAssignment,
@@ -32,6 +33,7 @@ import {
   listXorIgnoredGroupIds,
 } from '@/lib/packing-alternatives'
 import { BESTAND_MANDANT_ID as A } from '@/lib/mandanten/bestand'
+import { computePackingProgress } from '@/lib/trip-readiness'
 import { asD1, schemaDb } from './helpers/sqlite-d1'
 
 /** Team-Trennung der Packliste (#403) gegen das echte Schema */
@@ -175,5 +177,49 @@ describe('Packliste je Team', () => {
     expect(await listXorIgnoredGroupIds(db, B, a.packlisteId)).toEqual([])
     await clearXorIgnoreForPackliste(db, B, a.packlisteId, 'alt1')
     expect(await listXorIgnoredGroupIds(db, A, a.packlisteId)).toEqual(['alt1'])
+  })
+})
+
+describe('getPackstand', () => {
+  it('zählt genauso wie computePackingProgress über alle Einträge', async () => {
+    const a = await packliste(A, 'Sommer A')
+    const b = await packliste(B, 'Sommer B')
+    const p = a.packlisteId
+    raw.exec(`
+      INSERT INTO mitreisenden_gruppe (id, name, mandant_id) VALUES ('g-2', 'Haushalt 2', '${A}');
+      INSERT INTO mitreisende (id, name, gruppe_id) VALUES ('m2', 'Ben', 'g-2');
+      INSERT INTO ausruestungsgegenstaende (id, was, kategorie_id, status, mitreisenden_typ, erst_abreisetag_gepackt) VALUES
+        ('fest', 'Markise', 'k1', 'Fest Installiert', 'pauschal', 0),
+        ('immer', 'Keile', 'k1', 'Immer gepackt', 'pauschal', 0),
+        ('spaet', 'Kissen', 'k1', 'Normal', 'pauschal', 1),
+        ('person', 'Jacke', 'k1', 'Normal', 'alle', 0),
+        ('niemand', 'Schuhe', 'k1', 'Normal', 'ausgewaehlte', 0);
+      INSERT INTO packlisten_eintraege (id, packliste_id, gegenstand_id, anzahl, gepackt, pauschal_gruppen_modus) VALUES
+        ('i1', '${p}', 'e1', 1, 1, 'einmal'), ('i2', '${p}', 'e2', 1, 0, 'pro_gruppe'),
+        ('i3', '${p}', 'fest', 1, 0, 'einmal'), ('i4', '${p}', 'immer', 1, 0, 'einmal'),
+        ('i5', '${p}', 'spaet', 1, 0, NULL), ('i6', '${p}', 'person', 1, 0, 'einmal'),
+        ('i7', '${p}', 'niemand', 1, 0, 'einmal');
+      INSERT INTO packlisten_eintrag_gruppen (id, packlisten_eintrag_id, gruppe_id, gepackt) VALUES
+        ('pg1', 'i2', 'g-a', 1), ('pg2', 'i2', 'g-2', 0);
+      INSERT INTO packlisten_eintrag_mitreisende (packlisten_eintrag_id, mitreisender_id, gepackt) VALUES
+        ('i6', 'm1', 1), ('i6', 'm2', 0);
+      INSERT INTO packlisten_eintraege_temporaer (id, packliste_id, was, kategorie_id, anzahl, gepackt, pauschal_gruppen_modus) VALUES
+        ('t1', '${p}', 'Kuchen', 'k1', 1, 1, 'einmal'), ('t2', '${p}', 'Buch', 'k1', 1, 0, 'einmal'),
+        ('t3', '${p}', 'Spiel', 'k1', 1, 0, 'ausgewaehlte_gruppen');
+      INSERT INTO packlisten_eintrag_mitreisende_temporaer (packlisten_eintrag_id, mitreisender_id, gepackt) VALUES
+        ('t2', 'm1', 1), ('t2', 'm2', 0);
+      INSERT INTO packlisten_eintrag_gruppen_temporaer (id, packlisten_eintrag_id, gruppe_id, gepackt) VALUES
+        ('tg1', 't3', 'g-a', 1);
+    `)
+    const items = await getPackingItemsForHub(db, A, a.vacationId)
+    for (const istAbreisetag of [false, true]) {
+      const jetzt = new Date(istAbreisetag ? '2027-07-01T10:00:00Z' : '2027-06-01T10:00:00Z')
+      const { packed, total, percent } = computePackingProgress(items, '2027-07-01', jetzt)
+      expect(await getPackstand(db, A, a.vacationId, { istAbreisetag })).toEqual({ packed, total, percent })
+      expect({ packed, total }).toEqual({ packed: 6, total: istAbreisetag ? 10 : 9 })
+    }
+    const leer = { packed: 0, total: 0, percent: 0 }
+    expect(await getPackstand(db, B, a.vacationId, { istAbreisetag: true })).toEqual(leer)
+    expect(await getPackstand(db, B, b.vacationId, { istAbreisetag: true })).toEqual(leer)
   })
 })

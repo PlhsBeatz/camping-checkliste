@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import {
   getCampingplaetzeForVacation,
-  getCampingplaetzeForVacationsBatch,
+  getPlaetzeDerUrlaube,
   setCampingplaetzeForVacation,
   type CampingStayInput,
 } from '@/lib/db/campingplaetze'
-import { getVacations, getVacation } from '@/lib/db/vacations'
+import { getVacation } from '@/lib/db/vacations'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
 import { sichtbareUrlaube, requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
@@ -46,11 +46,12 @@ export const GET = withAuth(
     if (!vacationId) {
       // Ohne verknüpften Mitreisenden keine Urlaube (vorher sah man dann alle in der Liste)
       const sichtbar = sichtbareUrlaube(userContext)
-      const vacations = sichtbar
-        ? await getVacations(db, tenant.id, 'mitreisenderId' in sichtbar ? sichtbar.mitreisenderId : undefined)
-        : []
-      const ids = vacations.map((v) => v.id)
-      const byVacation = await getCampingplaetzeForVacationsBatch(db, tenant.id, ids)
+      const byVacation = sichtbar
+        ? await getPlaetzeDerUrlaube(db, tenant.id, {
+            userId: userContext.userId,
+            mitreisenderId: 'mitreisenderId' in sichtbar ? sichtbar.mitreisenderId : undefined,
+          })
+        : {}
       return NextResponse.json({ success: true, data: byVacation })
     }
 

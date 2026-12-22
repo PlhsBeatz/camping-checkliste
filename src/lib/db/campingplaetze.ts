@@ -13,7 +13,7 @@ import type {
   VacationCampingStay,
 } from './types'
 
-/** Rang aus `getCampingplaetzeForVacationsBatch`: kleinster Wert braucht am ehesten Aufmerksamkeit */
+/** Rang aus `getPlaetzeDerUrlaube`: kleinster Wert braucht am ehesten Aufmerksamkeit */
 const STATUS_NACH_RANG = ['storniert', null, 'angefragt', 'gebucht', 'bezahlt'] as const
 
 function mapCampingplatzRow(row: Record<string, unknown>): Campingplatz {
@@ -1033,60 +1033,65 @@ export async function getRestzahlungAttentionStays(
   }
 }
 
-/** Alle Campingplätze für mehrere Urlaube in wenigen Datenbank-Runden (eine Query pro Chunk). */
-export async function getCampingplaetzeForVacationsBatch(
+/**
+ * Plätze aller sichtbaren Urlaube für die Urlaubsliste, je Urlaub in Reihenfolge der Aufenthalte.
+ * Eine Abfrage, nur die angezeigten Spalten – läuft bei jedem Öffnen der Liste (CPU, 1102).
+ * Urlaube ohne Platz fehlen im Ergebnis.
+ */
+export async function getPlaetzeDerUrlaube(
   db: D1Database,
   mandantId: string,
-  vacationIds: string[]
+  { userId, mitreisenderId }: { userId: string; mitreisenderId?: string }
 ): Promise<Record<string, UrlaubCampingplatz[]>> {
-  const out: Record<string, UrlaubCampingplatz[]> = {}
-  for (const id of vacationIds) {
-    out[id] = []
-  }
-  if (vacationIds.length === 0) return out
-
-  const CHUNK = 400
-
-  try {
-    for (let i = 0; i < vacationIds.length; i += CHUNK) {
-      const chunk = vacationIds.slice(i, i + CHUNK)
-      const placeholders = chunk.map(() => '?').join(',')
-      const sql = `SELECT uc.urlaub_id AS urlaub_id, c.*, cf.id AS cover_foto_id, cf.r2_object_key AS cover_r2_object_key,
-         cf.google_photo_name AS cover_google_photo_name,
-         MIN(uc.start_datum) AS first_start, MAX(uc.end_datum) AS last_end,
-         MIN(CASE uc.buchungsstatus WHEN 'storniert' THEN 0 WHEN 'angefragt' THEN 2 WHEN 'gebucht' THEN 3
-           WHEN 'bezahlt' THEN 4 ELSE 1 END) AS status_rang,
-         MIN(COALESCE(uc.sort_index, 999999)) AS min_sort
-         FROM urlaub_campingplaetze uc
-         JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
-         LEFT JOIN campingplatz_fotos cf
-           ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
-         WHERE uc.mandant_id = ? AND uc.urlaub_id IN (${placeholders})
-         GROUP BY uc.urlaub_id, c.id
-         ORDER BY uc.urlaub_id, (first_start IS NULL), first_start, min_sort, c.land, c.bundesland, c.ort, c.name`
-      const result = await db
-        .prepare(sql)
-        .bind(mandantId, ...chunk)
-        .all<Record<string, unknown>>()
-      const rows = result.results || []
-      for (const row of rows) {
-        const uid = String(row.urlaub_id ?? '')
-        if (!uid || out[uid] === undefined) continue
-        const cpRow = { ...row }
-        delete cpRow.urlaub_id
-        out[uid].push({
-          ...mapCampingplatzRow(cpRow),
-          aufenthalt_von: row.first_start != null ? String(row.first_start).slice(0, 10) : null,
-          aufenthalt_bis: row.last_end != null ? String(row.last_end).slice(0, 10) : null,
-          buchungsstatus: STATUS_NACH_RANG[Number(row.status_rang)] ?? null,
-        })
+  const sql = `SELECT uc.urlaub_id, c.id, c.name, c.land, c.ort, c.photo_name,
+       cf.id AS cover_foto_id, cf.google_photo_name AS cover_google_photo_name,
+       r.distance_km AS anfahrt_km,
+       MIN(uc.start_datum) AS first_start, MAX(uc.end_datum) AS last_end,
+       MIN(CASE uc.buchungsstatus WHEN 'storniert' THEN 0 WHEN 'angefragt' THEN 2 WHEN 'gebucht' THEN 3
+         WHEN 'bezahlt' THEN 4 ELSE 1 END) AS status_rang,
+       MIN(COALESCE(uc.sort_index, 999999)) AS min_sort
+     FROM urlaub_campingplaetze uc
+     JOIN campingplaetze c ON uc.campingplatz_id = c.id AND c.mandant_id = uc.mandant_id
+     LEFT JOIN campingplatz_fotos cf
+       ON cf.campingplatz_id = c.id AND cf.is_cover = 1 AND cf.mandant_id = c.mandant_id
+     LEFT JOIN users u ON u.id = ? AND u.heimat_lat IS NOT NULL AND u.heimat_lng IS NOT NULL
+     LEFT JOIN campingplatz_routen_cache r ON r.user_id = u.id AND r.campingplatz_id = c.id
+     WHERE uc.mandant_id = ?${
+       mitreisenderId
+         ? ` AND uc.urlaub_id IN (SELECT um.urlaub_id FROM urlaub_mitreisende um
+           WHERE um.mitreisender_id = ? AND um.mandant_id = uc.mandant_id)`
+         : ''
+     }
+     GROUP BY uc.urlaub_id, c.id
+     ORDER BY uc.urlaub_id, (first_start IS NULL), first_start, min_sort, c.land, c.bundesland, c.ort, c.name`
+  const { results } = await db
+    .prepare(sql)
+    .bind(userId, mandantId, ...(mitreisenderId ? [mitreisenderId] : []))
+    .all<
+      Omit<UrlaubCampingplatz, 'aufenthalt_von' | 'aufenthalt_bis' | 'buchungsstatus'> & {
+        urlaub_id: string
+        first_start: string | null
+        last_end: string | null
+        status_rang: number
       }
-    }
-    return out
-  } catch (error) {
-    console.error('Error batch-fetching campingplaetze for vacations:', error)
-    return out
+    >()
+  const out: Record<string, UrlaubCampingplatz[]> = {}
+  for (const row of results ?? []) {
+    ;(out[row.urlaub_id] ??= []).push({
+      id: row.id,
+      name: row.name,
+      land: row.land,
+      ort: row.ort,
+      photo_name: row.photo_name,
+      cover_foto_id: row.cover_foto_id,
+      cover_google_photo_name: row.cover_google_photo_name,
+      anfahrt_km: row.anfahrt_km,
+      aufenthalt_von: row.first_start?.slice(0, 10) ?? null,
+      aufenthalt_bis: row.last_end?.slice(0, 10) ?? null,
+      buchungsstatus: STATUS_NACH_RANG[row.status_rang] ?? null,
+    })
   }
+  return out
 }
 
 export type CampingStayInput = {
