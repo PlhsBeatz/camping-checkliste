@@ -1006,7 +1006,58 @@ export const EquipmentTable = React.memo(({
                       )
                     }
                     const item = row.item
+                    const leftMenuId = `links:${item.id}`
+                    const leftMenuOpen = openMenuId === leftMenuId
                     const longPressHandlers = !readOnly ? getLongPressHandlers(item.id) : {}
+
+                    /** Einträge des Drei-Punkte-Menüs – identisch links (Hover) und rechts */
+                    const menuItems = (
+                      <>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setOpenMenuId(null)
+                            onEdit(item)
+                          }}
+                        >
+                          <Pencil className="h-4 w-4 mr-2" />
+                          {tc('edit')}
+                        </DropdownMenuItem>
+                        {onAddFaelligkeit && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setOpenMenuId(null)
+                              onAddFaelligkeit(item)
+                            }}
+                          >
+                            <Wrench className="h-4 w-4 mr-2" />
+                            {faelligkeitIdByEquipmentId?.has(item.id)
+                              ? te('editWartung')
+                              : te('addWartung')}
+                          </DropdownMenuItem>
+                        )}
+                        {onReplace && item.status !== 'Ausgemustert' && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setOpenMenuId(null)
+                              onReplace(item)
+                            }}
+                          >
+                            <RefreshCw className="h-4 w-4 mr-2" />
+                            {te('replace')}
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setOpenMenuId(null)
+                            onDelete(item.id)
+                          }}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          {tc('delete')}
+                        </DropdownMenuItem>
+                      </>
+                    )
 
                     const rowInner = (
                       <div
@@ -1026,14 +1077,43 @@ export const EquipmentTable = React.memo(({
                         {...longPressHandlers}
                       >
                         <div className={`px-4 py-2 text-sm flex items-center gap-2 ${colAlign.was}`}>
-                          {item.is_standard ? (
-                            <Star
-                              className="h-4 w-4 flex-shrink-0"
-                              style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
-                            />
-                          ) : (
-                            <span className="w-4" />
-                          )}
+                          {/* Fester Platz für den Stern; bei Hover überlagert ihn das Menü (#476) – kein Layout-Sprung */}
+                          <span className="relative flex h-4 w-4 flex-shrink-0 items-center justify-center">
+                            {item.is_standard && (
+                              <Star
+                                className={cn(
+                                  'h-4 w-4',
+                                  !readOnly && '[@media(hover:hover)]:group-hover:invisible',
+                                  leftMenuOpen && 'invisible'
+                                )}
+                                style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
+                              />
+                            )}
+                            {!readOnly && (
+                              <DropdownMenu
+                                open={leftMenuOpen}
+                                onOpenChange={(o) => setOpenMenuId(o ? leftMenuId : null)}
+                              >
+                                <DropdownMenuTrigger asChild>
+                                  {/* Maus-Abkürzung; per Tastatur ist das Menü rechts erreichbar */}
+                                  <Button
+                                    data-testid="zeilenmenue-links"
+                                    aria-label={te('moreActionsFor', { name: item.was })}
+                                    tabIndex={-1}
+                                    variant="ghost"
+                                    size="sm"
+                                    className={cn(
+                                      'absolute left-1/2 top-1/2 h-7 w-7 min-w-7 -translate-x-1/2 -translate-y-1/2 p-0',
+                                      leftMenuOpen ? 'visible' : 'invisible [@media(hover:hover)]:group-hover:visible'
+                                    )}
+                                  >
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start">{menuItems}</DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
+                          </span>
                           <span>{item.was}</span>
                           {(() => {
                             const ampel = faelligkeitAmpelByEquipmentId?.get(item.id)
@@ -1140,49 +1220,7 @@ export const EquipmentTable = React.memo(({
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onSelect={() => {
-                                  setOpenMenuId(null)
-                                  onEdit(item)
-                                }}
-                              >
-                                <Pencil className="h-4 w-4 mr-2" />
-                                {tc('edit')}
-                              </DropdownMenuItem>
-                              {onAddFaelligkeit && (
-                                <DropdownMenuItem
-                                  onSelect={() => {
-                                    setOpenMenuId(null)
-                                    onAddFaelligkeit(item)
-                                  }}
-                                >
-                                  <Wrench className="h-4 w-4 mr-2" />
-                                  {faelligkeitIdByEquipmentId?.has(item.id)
-                                    ? te('editWartung')
-                                    : te('addWartung')}
-                                </DropdownMenuItem>
-                              )}
-                              {onReplace && item.status !== 'Ausgemustert' && (
-                                <DropdownMenuItem
-                                  onSelect={() => {
-                                    setOpenMenuId(null)
-                                    onReplace(item)
-                                  }}
-                                >
-                                  <RefreshCw className="h-4 w-4 mr-2" />
-                                  {te('replace')}
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem
-                                onSelect={() => {
-                                  setOpenMenuId(null)
-                                  onDelete(item.id)
-                                }}
-                                className="text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                {tc('delete')}
-                              </DropdownMenuItem>
+                              {menuItems}
                             </DropdownMenuContent>
                           </DropdownMenu>
                           )}
