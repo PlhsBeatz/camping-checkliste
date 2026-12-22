@@ -62,5 +62,24 @@ export function useOfflineApiQuery<T>(opts: {
     [queryClient, keyHash, empty]
   )
 
-  return { ...query, data: query.data ?? empty, setData }
+  const cacheWriteRef = useRef(cacheWrite)
+  cacheWriteRef.current = cacheWrite
+  /**
+   * Wie `setData`, schreibt den neuen Stand aber auch in den Offline-Cache (#431). Nach Schreibzugriffen
+   * vor einem `refetch` nutzen: Scheitert das Nachladen, liefert der Cache sonst den alten Stand zurück.
+   */
+  const setDataAndCache = useCallback(
+    async (update: (prev: T) => T): Promise<void> => {
+      const next = update(queryClient.getQueryData<T>(JSON.parse(keyHash) as QueryKey) ?? empty)
+      setData(next)
+      try {
+        await cacheWriteRef.current(next)
+      } catch (err) {
+        console.warn('Offline-Cache nicht aktualisiert:', err)
+      }
+    },
+    [queryClient, keyHash, empty, setData]
+  )
+
+  return { ...query, data: query.data ?? empty, setData, setDataAndCache }
 }
