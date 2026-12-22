@@ -2,7 +2,7 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Button } from '@/components/ui/button'
-import { ChevronLeft, ChevronRight, RefreshCw, Star, Trash2, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImageOff, RefreshCw, Star, Trash2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -168,6 +168,8 @@ export function CampingplatzEditModal({
   /** Google-Picker: je GOOGLE_PHOTOS_PAGE_SIZE Fotos pro Seite (Pfeile springen entsprechend) */
   const [googlePickerPageStart, setGooglePickerPageStart] = useState(0)
   const [savedFotos, setSavedFotos] = useState<CampingplatzFoto[]>([])
+  /** Google-Bilder, die nicht laden (z. B. Schlüssel abgelehnt) – nicht zum Übernehmen anbieten (#472) */
+  const [defekteGoogleFotos, setDefekteGoogleFotos] = useState<ReadonlySet<string>>(new Set())
   const [pendingGoogle, setPendingGoogle] = useState<PlacePhotoForPicker[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [fotoBusy, setFotoBusy] = useState(false)
@@ -219,6 +221,7 @@ export function CampingplatzEditModal({
 
   useEffect(() => {
     setGooglePickerPageStart(0)
+    setDefekteGoogleFotos(new Set())
   }, [placePhotos])
 
   const initialKey =
@@ -1142,25 +1145,38 @@ export function CampingplatzEditModal({
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
+                  {placePhotos.some((p) => defekteGoogleFotos.has(p.name)) && (
+                    <p className="text-sm text-destructive" role="status">
+                      {t('googleFehler')}
+                    </p>
+                  )}
                   <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     {placePhotos
                       .slice(googlePickerPageStart, googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE)
                       .map((photo, idx) => {
                         const photoUrl = photo.name ? placesPhotoProxyUrl(photo.name, 400) : null
                         const added = photo.name ? googlePickerAlreadyAdded(photo.name) : true
+                        const defekt = defekteGoogleFotos.has(photo.name)
                         return (
                           <div
                             key={photo.name || `${googlePickerPageStart}-${idx}`}
                             className="flex min-w-0 flex-col gap-1"
                           >
                             <div className="aspect-square overflow-hidden rounded-lg border bg-muted">
-                              {photoUrl ? (
+                              {defekt ? (
+                                <span className="flex h-full items-center justify-center text-muted-foreground">
+                                  <ImageOff className="h-5 w-5" aria-hidden />
+                                </span>
+                              ) : photoUrl ? (
                                 <Image
                                   src={photoUrl}
                                   alt=""
                                   width={400}
                                   height={400}
                                   unoptimized
+                                  onError={() =>
+                                    setDefekteGoogleFotos((prev) => new Set(prev).add(photo.name))
+                                  }
                                   className="h-full w-full object-cover"
                                 />
                               ) : (
@@ -1173,7 +1189,7 @@ export function CampingplatzEditModal({
                               type="button"
                               size="sm"
                               variant={added ? 'secondary' : 'default'}
-                              disabled={fotoBusy || added || !photo.name}
+                              disabled={fotoBusy || added || defekt || !photo.name}
                               className="h-7 w-full px-1 text-[10px] leading-tight sm:h-8 sm:text-xs"
                               onClick={() => void addGoogleFromPicker(photo)}
                             >

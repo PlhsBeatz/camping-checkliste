@@ -296,6 +296,7 @@
       "dateiWaehlen": "Datei wählen…",
       "ausGoogleMaps": "Aus Google Maps hinzufügen",
       "googlePage": "{from}–{to} von {total}",
+      "googleFehler": "Google liefert gerade nicht alle Bilder. Später erneut versuchen oder oben ein eigenes Foto hochladen.",
       "foto": "Foto",
       "bereitsHinzugefuegt": "Bereits hinzugefügt",
       "hinzufuegen": "Hinzufügen",
