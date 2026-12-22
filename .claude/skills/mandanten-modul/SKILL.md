@@ -50,7 +50,7 @@ Bei Unklarheit den passenden Vorgänger-Commit mit `git show <sha>` ansehen.
 Ein `UNIQUE(titel)`/`UNIQUE(schluessel)` verhindert, dass zwei Teams denselben Namen nutzen.
 
 - Index-basiertes UNIQUE: Index löschen, `CREATE UNIQUE INDEX … ON t(mandant_id, titel)`.
-- Eingebautes UNIQUE in `CREATE TABLE`: **Neuaufbau** nötig. Muster `migrations/0085_…` und `0086_…`:
+- Eingebautes UNIQUE in `CREATE TABLE`: **Neuaufbau** nötig. Muster `docs/archive/migrations/0085_…` und `0086_…`:
   - Kopfkommentar: warum, welche Verweise betroffen, was gesichert wird.
   - `PRAGMA defer_foreign_keys = true;` (`foreign_keys=OFF` wirkt in D1 nicht; Migration läuft in einer Transaktion).
   - Kindtabellen mit `ON DELETE CASCADE` werden beim `DROP` mitgelöscht → vorher in `*_sicherung` kopieren,

@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { D1Database } from "@cloudflare/workers-types";
 import { describe, expect, it, vi } from "vitest";
 import { countOpenSmartSuggestions } from "@/lib/smart-suggestions";
+import { schemaDb } from "./helpers/sqlite-d1";
 
 // Heuristik ausblenden: Ein XOR-Kandidat zählt hier genau dann, wenn das aus `payload_json`
 // gelesene Objekt `related: true` trägt – so prüft der Test, dass die Spalte wirklich gelesen wird.
@@ -15,24 +14,15 @@ vi.mock("@/lib/xor-relatedness", () => ({
  * `countOpenSmartSuggestions` liefert die Badge-Zahl offener Vorschläge (`GET /api/suggestions?count=1`).
  * Früher las die XOR-Abfrage die nicht existierende Spalte `payload` statt `payload_json` – D1 brach den
  * ganzen Batch mit „no such column“ ab, der catch lieferte 0. Der Mock unten verhält sich wie D1:
- * unbekannte Spalten in der SELECT-Liste werfen, die Spalten kommen aus der Migration.
+ * unbekannte Spalten in der SELECT-Liste werfen, die Spalten kommen aus dem aktuellen Schema.
  */
-const SCHEMA_SQL = readFileSync(
-  join(process.cwd(), "migrations", "0054_smart_features.sql"),
-  "utf8",
-);
-
 function schemaColumns(): Set<string> {
-  const m = SCHEMA_SQL.match(
-    /CREATE TABLE IF NOT EXISTS smart_vorschlaege \(([\s\S]*?)\n\);/,
-  );
-  if (!m?.[1]) throw new Error("Schema von smart_vorschlaege nicht gefunden");
-  return new Set(
-    m[1]
-      .split("\n")
-      .map((line) => line.trim().split(/\s+/)[0])
-      .filter((name): name is string => !!name && /^[a-z_]+$/.test(name)),
-  );
+  const spalten = schemaDb()
+    .prepare("PRAGMA table_info(smart_vorschlaege)")
+    .all() as Array<{ name: string }>;
+  if (spalten.length === 0)
+    throw new Error("Schema von smart_vorschlaege nicht gefunden");
+  return new Set(spalten.map((c) => c.name));
 }
 
 const COLUMNS = schemaColumns();
