@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Map } from 'lucide-react'
+import { CAMPINGPLATZ_KARTE } from '@/components/campingplatz-detail/campingplatz-detail-skeleton'
 import { Button } from '@/components/ui/button'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
 import { useSmartSuggestionAct } from '@/hooks/use-smart-suggestion-act'
 import { useSuggestionFocusFlash, useSuggestionFocusId } from '@/hooks/use-suggestion-focus-flash'
+import { cn } from '@/lib/utils'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import type { SmartSuggestion } from '@/lib/smart-suggestions'
@@ -86,20 +88,20 @@ export function CampingplatzPlatzplanSection({
   const hint = platzplanHinweis?.trim() ?? ''
 
   return (
-    <section id={PLATZPLAN_SECTION_ID} className="space-y-2 scroll-mt-28">
-      <h2 className="text-sm font-semibold text-brand-heading">{tPlan('title')}</h2>
+    <section id={PLATZPLAN_SECTION_ID} className={cn(CAMPINGPLATZ_KARTE, 'space-y-3 p-4 scroll-mt-28 md:p-5')}>
+      <h2 className="text-base font-semibold text-brand-heading">{tPlan('title')}</h2>
       {platzplanUrl ? (
         <div className="space-y-2">
           <Button
             type="button"
             variant="outline"
-            className="h-7 gap-1.5 bg-card px-2.5 text-xs hover:bg-neutral-50"
+            className="gap-2 max-md:h-11"
             asChild
           >
             <a href={platzplanUrl} target="_blank" rel="noopener noreferrer">
-              <Map className="h-3.5 w-3.5 shrink-0" />
+              <Map className="h-4 w-4 shrink-0" aria-hidden />
               {tPlan('open')}
-              <ExternalLink className="h-3 w-3 shrink-0" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </a>
           </Button>
           {hint ? (

@@ -3,7 +3,6 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
@@ -12,23 +11,15 @@ import { BackLink } from '@/components/back-link'
 import { peekCampingplaetzeListHref } from '@/lib/campingplaetze-list-navigation'
 import {
   MoreVertical,
-  Route,
-  Globe2,
-  PlayCircle,
   Pencil,
   RefreshCw,
   Trash2,
-  Star,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import type { ApiResponse } from '@/lib/api-types'
 import { Campingplatz, type CampingplatzFoto } from '@/lib/db/types'
-import Image from 'next/image'
-import { campingplatzFotoImageSrc } from '@/lib/campingplatz-photo-url'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Card, CardContent } from '@/components/ui/card'
-import { PhotoLightbox } from '@/components/photo-lightbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +28,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CampingplatzEditModal } from '@/components/campingplatz-edit-modal'
-import { CampingplatzOverviewMap } from '@/components/campingplatz-overview-map'
+import { CampingplatzFotos } from '@/components/campingplatz-detail/campingplatz-fotos'
+import { LageUndAnfahrt, UrlaubeAmPlatz } from '@/components/campingplatz-detail/lage-und-anfahrt'
+import { VorUndNachteile } from '@/components/campingplatz-detail/vor-und-nachteile'
+import {
+  CAMPINGPLATZ_RANDSPALTE,
+  CAMPINGPLATZ_RASTER,
+  CampingplatzDetailSkeleton,
+} from '@/components/campingplatz-detail/campingplatz-detail-skeleton'
 import { buildAdacRouteUrl, formatAdacPlace } from '@/lib/adac-maps'
 import {
   getCachedCampingplatz,
@@ -53,7 +51,7 @@ import {
 } from '@/lib/offline-db'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { formatNumber, formatLand } from '@/lib/i18n/format'
+import { formatLand } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 import {
   cacheEntryToRouteInfo,
@@ -161,7 +159,6 @@ export default function CampingplatzDetailPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [homeCoords, setHomeCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [homeCoordsLoaded, setHomeCoordsLoaded] = useState(false)
-  const [lightboxFotoId, setLightboxFotoId] = useState<string | null>(null)
   const [checkBusy, setCheckBusy] = useState(false)
   const [listHref, setListHref] = useState('/campingplaetze')
 
@@ -387,53 +384,67 @@ export default function CampingplatzDetailPage() {
     }
   }
 
-  const attributions = fotos.flatMap((f) => {
-    try {
-      return f.google_attributions_json ? (JSON.parse(f.google_attributions_json) as string[]) : []
-    } catch {
-      return []
-    }
-  })
-  const uniqueAttr = [...new Set(attributions.filter(Boolean))]
-
   const subtitle =
     campingplatz != null
-      ? [campingplatz.ort, formatLand(campingplatz.land)].filter(Boolean).join(', ') +
-        (campingplatz.bundesland ? ` (${campingplatz.bundesland})` : '')
+      ? [
+          [campingplatz.ort, formatLand(campingplatz.land)].filter(Boolean).join(', ') +
+            (campingplatz.bundesland ? ` (${campingplatz.bundesland})` : ''),
+          t(`platzTypen.${campingplatz.platz_typ}`),
+          campingplatz.is_archived ? t('archived') : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : '—'
 
   if (!id) {
     return null
   }
 
-  const webseiteLink = (() => {
-    const raw = campingplatz?.webseite?.trim()
-    if (!raw) return null
-    const href =
-      raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`
-    const label = raw.replace(/^https?:\/\//i, '')
-    return { href, label }
-  })()
   const platzplanUrl = campingplatz ? buildPlatzplanUrl(campingplatz, null) : null
 
-  const coverBadge = (
-    <span
-      className="pointer-events-none absolute top-2 left-2 inline-flex h-5 w-5 items-center justify-center rounded bg-primary text-white shadow-sm"
-      aria-label="Standardbild für die Liste"
-      title="Standardbild für die Liste"
-    >
-      <Star className="h-3.5 w-3.5 shrink-0 fill-white stroke-white" strokeWidth={1.25} />
-    </span>
+  const dialoge = (
+    <>
+      <Suspense fallback={null}>
+        <CampingplatzDetailEditModalGate
+          detailId={id}
+          campingplatz={campingplatz}
+          onSaved={(saved) => setCampingplatz(saved)}
+          onRefreshCampingplatz={async (cid) => {
+            if (cid === id) await load()
+          }}
+        />
+      </Suspense>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+        title="Campingplatz löschen"
+        description="Möchten Sie diesen Campingplatz wirklich löschen? Falls er Urlaubsreisen zugeordnet ist, werden Sie ggf. zum Archivieren aufgefordert."
+        onConfirm={executeDelete}
+        isLoading={deleteBusy}
+      />
+
+      <ConfirmDialog
+        open={!!archivePrompt}
+        onOpenChange={(open) => {
+          if (!open) setArchivePrompt(null)
+        }}
+        title="Campingplatz archivieren"
+        description="Dieser Campingplatz ist bereits Urlaubsreisen zugeordnet. Statt ihn zu löschen, kann er archiviert werden. Möchten Sie ihn archivieren?"
+        onConfirm={executeArchive}
+        isLoading={deleteBusy}
+      />
+    </>
   )
 
   return (
-    <PageShell
-      contentClassName="flex flex-col min-h-0 max-md:h-dvh max-md:min-h-dvh"
-      containerClassName="flex flex-col flex-1 min-h-0 min-w-0 space-y-6"
-    >
+    <PageShell rahmen containerClassName="space-y-6" afterContent={dialoge}>
       <PageHeader
-        title={campingplatz?.name ?? 'Campingplatz'}
+        title={campingplatz?.name ?? t('title')}
         subtitle={subtitle}
+        leading={<BackLink href={listHref} variant="icon" label={t('backToList')} className="-mx-1.5" />}
         actions={
           canAccessConfig && campingplatz ? (
             <DropdownMenu>
@@ -442,8 +453,8 @@ export default function CampingplatzDetailPage() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-                  aria-label="Weitere Aktionen"
+                  className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/30"
+                  aria-label={tc('moreActions')}
                 >
                   <MoreVertical className="h-5 w-5" />
                 </Button>
@@ -483,249 +494,39 @@ export default function CampingplatzDetailPage() {
         }
       />
 
-          {loadError && (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">
-              {loadError}
-            </div>
-          )}
+      {loadError && (
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">{loadError}</div>
+      )}
 
-          {!campingplatz && !loadError && (
-            <div className="flex justify-center py-16 text-muted-foreground">{tc('loading')}</div>
-          )}
+      {!campingplatz && !loadError && <CampingplatzDetailSkeleton label={t('loading')} />}
 
-          {campingplatz && (
-            <>
-              <div>
-                <BackLink
-                  href={listHref}
-                  visible="always"
-                  variant="labeled"
-                  label="Zur Liste"
-                />
-              </div>
-
-              <Card>
-                <CardContent className="p-6 space-y-6">
-                  {campingplatz.is_archived && (
-                    <span className="inline-flex text-xs rounded-full bg-gray-200 text-gray-700 px-2 py-0.5">
-                      {t('archived')}
-                    </span>
-                  )}
-
-                  {(routeInfo != null || (campingplatz.urlaube_zuordnungen ?? 0) > 0) && (
-                    <div className="flex w-full items-center justify-between gap-3 text-sm">
-                      <div className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
-                        {routeInfo && (
-                          <>
-                            <Route className="h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
-                            <span>
-                              {t('routeFromHome', {
-                                distance: formatNumber(Math.round(routeInfo.distanceKm)),
-                                duration: (() => {
-                                  const hours = Math.floor(routeInfo.durationMinutes / 60)
-                                  const minutes = Math.round(routeInfo.durationMinutes % 60)
-                                  const parts: string[] = []
-                                  if (hours > 0) parts.push(`${hours} h`)
-                                  if (minutes > 0 || hours === 0) parts.push(`${minutes} min`)
-                                  return parts.join(' ')
-                                })(),
-                              })}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      {(campingplatz.urlaube_zuordnungen ?? 0) > 0 && (
-                        <Link
-                          href={`/urlaube?campingplatz=${encodeURIComponent(campingplatz.id)}`}
-                          className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 px-2 text-xs font-semibold tabular-nums text-white hover:bg-orange-600"
-                          aria-label={`${campingplatz.urlaube_zuordnungen} Urlaube anzeigen`}
-                        >
-                          {campingplatz.urlaube_zuordnungen}
-                        </Link>
-                      )}
-                    </div>
-                  )}
-
-                  <section className="space-y-2">
-                    <h2 className="text-sm font-semibold text-brand-heading">{t('photos')}</h2>
-                    {fotos.length === 0 && !campingplatz.video_link ? (
-                      <p className="text-sm text-muted-foreground">{t('noPhotos')}</p>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {fotos.map((f) => (
-                          <button aria-label="Foto vergrößern"
-                            key={f.id}
-                            type="button"
-                            className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border bg-muted text-left outline-none ring-offset-2 transition hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary"
-                            onClick={() => setLightboxFotoId(f.id)}
-                          >
-                            <Image
-                              src={campingplatzFotoImageSrc(f.id, 800)}
-                              alt=""
-                              width={800}
-                              height={600}
-                              unoptimized
-                              className="h-full w-full object-cover"
-                            />
-                            {f.is_cover && coverBadge}
-                          </button>
-                        ))}
-                        {campingplatz.video_link ? (
-                          <a
-                            href={campingplatz.video_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-input bg-muted px-2 text-center outline-none ring-offset-2 transition hover:bg-muted/90 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary"
-                          >
-                            <PlayCircle
-                              className="h-8 w-8 shrink-0 text-brand-heading sm:h-9 sm:w-9"
-                              strokeWidth={1.5}
-                              aria-hidden
-                            />
-                            <span className="text-xs font-medium text-brand-heading">{t('video')}</span>
-                          </a>
-                        ) : null}
-                      </div>
-                    )}
-                    {uniqueAttr.length > 0 && (
-                      <p className="text-[11px] text-muted-foreground leading-snug">
-                        {uniqueAttr.join(' · ')}
-                      </p>
-                    )}
-                  </section>
-
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-brand-heading">{t('address')}</h2>
-                    {webseiteLink && (
-                      <div className="flex flex-wrap items-start gap-2 text-sm">
-                        <Globe2
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                          aria-hidden
-                        />
-                        <a
-                          href={webseiteLink.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-w-0 break-all text-brand-heading underline underline-offset-2 hover:opacity-90"
-                          title={webseiteLink.href}
-                        >
-                          {webseiteLink.label}
-                        </a>
-                      </div>
-                    )}
-                    <p className="text-sm whitespace-pre-wrap">{campingplatz.adresse || '—'}</p>
-                    <div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-7 gap-1.5 bg-card px-2.5 text-xs hover:bg-neutral-50"
-                        onClick={() => void openInAdacMaps(campingplatz)}
-                      >
-                        <Route className="h-3.5 w-3.5 shrink-0" />
-                        {t('navigationAdac')}
-                      </Button>
-                    </div>
-                    {campingplatz.lat != null && campingplatz.lng != null && (
-                      <div className="space-y-2">
-                        <CampingplatzOverviewMap
-                          lat={campingplatz.lat}
-                          lng={campingplatz.lng}
-                          title={campingplatz.name}
-                        />
-                      </div>
-                    )}
-                  </section>
-
-                  <Suspense fallback={
-                    <section className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">{t('platzplan')}</h2>
-                      <p className="text-sm text-muted-foreground">{tc('loading')}</p>
-                    </section>
-                  }>
-                    <CampingplatzPlatzplanSection
-                      campingplatzId={campingplatz.id}
-                      platzplanUrl={platzplanUrl}
-                      platzplanHinweis={campingplatz.platzplan_hinweis}
-                      canManage={canAccessConfig}
-                      onRefresh={load}
-                    />
-                  </Suspense>
-
-                  <section className="space-y-2">
-                    <h2 className="text-sm font-semibold text-brand-heading">{t('platzTyp')}</h2>
-                    <p className="text-sm">{campingplatz.platz_typ}</p>
-                  </section>
-
-                  <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">{t('pros')}</h2>
-                      {campingplatz.pros.filter((p) => p.trim()).length === 0 ? (
-                        <p className="text-sm text-muted-foreground">—</p>
-                      ) : (
-                        <ul className="list-disc space-y-1 pl-5 text-sm">
-                          {campingplatz.pros.filter((p) => p.trim()).map((p, i) => (
-                            <li key={i}>{p}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <h2 className="text-sm font-semibold text-brand-heading">{t('cons')}</h2>
-                      {campingplatz.cons.filter((c) => c.trim()).length === 0 ? (
-                        <p className="text-sm text-muted-foreground">—</p>
-                      ) : (
-                        <ul className="list-disc space-y-1 pl-5 text-sm">
-                          {campingplatz.cons.filter((c) => c.trim()).map((c, i) => (
-                            <li key={i}>{c}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </section>
-                </CardContent>
-              </Card>
-            </>
-          )}
-
-      <PhotoLightbox
-        fotos={fotos}
-        openId={lightboxFotoId}
-        onOpenIdChange={setLightboxFotoId}
-        imageSrc={(fotoId) => campingplatzFotoImageSrc(fotoId, 2400)}
-      />
-
-      <Suspense fallback={null}>
-        <CampingplatzDetailEditModalGate
-          detailId={id}
-          campingplatz={campingplatz}
-          onSaved={(saved) => setCampingplatz(saved)}
-          onRefreshCampingplatz={async (cid) => {
-            if (cid === id) await load()
-          }}
-        />
-      </Suspense>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null)
-        }}
-        title="Campingplatz löschen"
-        description="Möchten Sie diesen Campingplatz wirklich löschen? Falls er Urlaubsreisen zugeordnet ist, werden Sie ggf. zum Archivieren aufgefordert."
-        onConfirm={executeDelete}
-        isLoading={deleteBusy}
-      />
-
-      <ConfirmDialog
-        open={!!archivePrompt}
-        onOpenChange={(open) => {
-          if (!open) setArchivePrompt(null)
-        }}
-        title="Campingplatz archivieren"
-        description="Dieser Campingplatz ist bereits Urlaubsreisen zugeordnet. Statt ihn zu löschen, kann er archiviert werden. Möchten Sie ihn archivieren?"
-        onConfirm={executeArchive}
-        isLoading={deleteBusy}
-      />
+      {campingplatz && (
+        <div className={CAMPINGPLATZ_RASTER}>
+          <CampingplatzFotos fotos={fotos} videoLink={campingplatz.video_link} />
+          <div className={CAMPINGPLATZ_RANDSPALTE}>
+            <LageUndAnfahrt
+              campingplatz={campingplatz}
+              route={routeInfo}
+              onNavigation={() => void openInAdacMaps(campingplatz)}
+            />
+            {(campingplatz.urlaube_zuordnungen ?? 0) > 0 && (
+              <UrlaubeAmPlatz campingplatzId={campingplatz.id} anzahl={campingplatz.urlaube_zuordnungen ?? 0} />
+            )}
+          </div>
+          <div className="min-w-0 space-y-6">
+            <VorUndNachteile vorteile={campingplatz.pros} nachteile={campingplatz.cons} />
+            <Suspense fallback={null}>
+              <CampingplatzPlatzplanSection
+                campingplatzId={campingplatz.id}
+                platzplanUrl={platzplanUrl}
+                platzplanHinweis={campingplatz.platzplan_hinweis}
+                canManage={canAccessConfig}
+                onRefresh={load}
+              />
+            </Suspense>
+          </div>
+        </div>
+      )}
     </PageShell>
   )
 }

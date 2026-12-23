@@ -35,7 +35,16 @@ test('Hauptseiten ohne schwere Barrierefreiheits-Verstöße', async ({ page, req
     was: unique('Laterne'),
     kategorieId: kat.id,
   })
-  const pages = [...PAGES, `/urlaube/${vac.data.id}`]
+  const platz = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/campingplaetze', {
+    name: unique('A11y-Platz'),
+    land: 'Deutschland',
+    ort: 'Kassel',
+    platz_typ: 'Stellplatz',
+    pros: ['ruhig'],
+    lat: 51.3,
+    lng: 9.5,
+  })
+  const pages = [...PAGES, `/urlaube/${vac.data.id}`, `/campingplaetze/${platz.data.id}`]
   const schwer: string[] = []
 
   for (const url of pages) {

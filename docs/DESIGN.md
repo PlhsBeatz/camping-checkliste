@@ -91,7 +91,7 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
 - **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Noch nicht umgestellt (#508): Heute, Urlaubs-Detail, Campingplatz-Detail.
+Noch nicht umgestellt (#508): Heute, Urlaubs-Detail.
 
 ### Detail-Seiten
 
@@ -185,6 +185,10 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 ### Pack-Status
 
 Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je Transportmittel eine Karte (ab `md` zwei nebeneinander), die **Reserve** ist die größte Zahl: grün, unter 10 % orange, überladen rot – immer auch als Text. Der Balken zeigt die Zusammensetzung, die helle Fläche ist frei. Packfortschritt in der Randspalte; am Smartphone steht er vor den Einträgen ohne Gewicht.
+
+### Campingplatz-Detail
+
+Bausteine unter [`components/campingplatz-detail/`](../src/components/campingplatz-detail/). Hauptspalte: Fotos, Vor- und Nachteile, Platzplan. Randspalte „Lage und Anfahrt“: Landkarte mit fester Höhe (220 px), Adresse, Fahrt, Webseite, ADAC, darunter die Urlaube an diesem Platz. Am Smartphone steht sie direkt nach den Fotos. Fotos: Standardbild groß, höchstens fünf Felder inklusive Video, weitere über „+N“ in der Vollbildansicht. Zurück als Pfeil im Seitenkopf.
 
 ### Packprofil (Packliste)
 

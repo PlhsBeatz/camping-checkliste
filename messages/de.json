@@ -215,16 +215,29 @@
       "dataChecking": "Prüfe Daten…",
       "dataCheck": "Daten prüfen",
       "archived": "Archiviert",
-      "routeFromHome": "{distance} km · {duration} von der Heimatadresse",
+      "title": "Campingplatz",
+      "loading": "Campingplatz wird geladen",
+      "backToList": "Zur Liste",
+      "location": "Lage und Anfahrt",
+      "route": "{distance} km · {duration}",
+      "fromHome": "von zu Hause",
+      "noAddress": "Keine Adresse hinterlegt.",
+      "vacationsHere": "{count, plural, one {# Urlaub} other {# Urlaube}} an diesem Platz",
+      "photoOpen": "Foto vergrößern",
+      "photoOpenMore": "Foto vergrößern, {count, plural, one {# weiteres Foto} other {# weitere Fotos}}",
+      "coverPhoto": "Standardbild für die Liste",
       "photos": "Fotos",
       "noPhotos": "Keine Fotos gespeichert.",
       "video": "Video",
-      "address": "Adresse",
       "navigationAdac": "Navigation (ADAC)",
-      "platzplan": "Platzplan",
-      "platzTyp": "Platz-Typ",
-      "pros": "Pros",
-      "cons": "Cons"
+      "platzTypen": {
+        "Durchreise": "Durchreise",
+        "Urlaubsplatz": "Urlaubsplatz",
+        "Stellplatz": "Stellplatz"
+      },
+      "prosAndCons": "Vor- und Nachteile",
+      "pros": "Vorteile",
+      "cons": "Nachteile"
     },
     "table": {
       "keinWunschziel": "Kein Wunschziel",
@@ -301,15 +314,15 @@
       "bereitsHinzugefuegt": "Bereits hinzugefügt",
       "hinzufuegen": "Hinzufügen",
       "googleHint": "Wählen Sie einen Platz aus der Namenssuche oder per Google-Maps-Link – dann können Sie alle von Google gelieferten Bilder durchblättern und übernehmen.",
-      "pros": "Pros",
-      "cons": "Cons",
+      "pros": "Vorteile",
+      "cons": "Nachteile",
       "punktHinzufuegen": "Punkt hinzufügen",
       "speichert": "Speichert…",
       "aktualisieren": "Campingplatz aktualisieren",
       "anlegen": "Campingplatz anlegen"
     },
     "map": {
-      "tapInteractive": "Antippen · interaktiv",
+      "enlarge": "Karte vergrößern",
       "srDescription": "Verschiebbare OpenStreetMap-Karte mit Zoom und Markierung für den Campingplatz. Schließen über die Schaltfläche oben rechts oder per Zurück / Wischen."
     },
     "platzplan": {
