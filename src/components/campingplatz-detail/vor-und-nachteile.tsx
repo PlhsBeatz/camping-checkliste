@@ -1,10 +1,21 @@
 'use client'
 
+import { CircleMinus, CirclePlus, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { CAMPINGPLATZ_KARTE } from './campingplatz-detail-skeleton'
 
-function Liste({ titel, punkte }: { titel: string; punkte: string[] }) {
+function Liste({
+  titel,
+  punkte,
+  icon: Icon,
+  iconClassName,
+}: {
+  titel: string
+  punkte: string[]
+  icon: LucideIcon
+  iconClassName: string
+}) {
   const gefuellt = punkte.filter((p) => p.trim())
   return (
     <div className="min-w-0 space-y-2">
@@ -12,9 +23,12 @@ function Liste({ titel, punkte }: { titel: string; punkte: string[] }) {
       {gefuellt.length === 0 ? (
         <p className="text-sm text-muted-foreground">—</p>
       ) : (
-        <ul className="list-disc space-y-1.5 break-words pl-5 text-sm">
+        <ul className="space-y-2 text-sm">
           {gefuellt.map((p, i) => (
-            <li key={i}>{p}</li>
+            <li key={i} className="flex items-start gap-2.5">
+              <Icon className={cn('h-5 w-5 shrink-0', iconClassName)} aria-hidden />
+              <span className="min-w-0 break-words">{p}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -29,8 +43,8 @@ export function VorUndNachteile({ vorteile, nachteile }: { vorteile: string[]; n
       aria-label={t('prosAndCons')}
       className={cn(CAMPINGPLATZ_KARTE, 'grid grid-cols-1 gap-5 p-4 md:grid-cols-2 md:p-5')}
     >
-      <Liste titel={t('pros')} punkte={vorteile} />
-      <Liste titel={t('cons')} punkte={nachteile} />
+      <Liste titel={t('pros')} punkte={vorteile} icon={CirclePlus} iconClassName="text-brand-heading" />
+      <Liste titel={t('cons')} punkte={nachteile} icon={CircleMinus} iconClassName="text-accent-orange" />
     </section>
   )
 }
