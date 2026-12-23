@@ -37,15 +37,15 @@ export function PageHeader({
   className,
   rowClassName,
 }: PageHeaderProps) {
-  const { openNav, kopfKlassen } = usePageShell()
+  const { openNav, rahmen } = usePageShell()
   const t = useTranslations('nav')
 
   return (
-    <div data-page-header className={cn(sticky && stickyClasses, className)}>
+    <div data-page-header className={cn(sticky && stickyClasses, sticky && rahmen && 'lg:-mx-8 lg:px-8', className)}>
       <div
         className={cn(
           'flex items-center justify-between gap-3 min-w-0',
-          kopfKlassen,
+          rahmen && 'max-w-[1280px]',
           rowClassName
         )}
       >

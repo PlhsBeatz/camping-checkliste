@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Plus } from 'lucide-react'
+import { useImSeitenrahmen } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,7 @@ export type BrandFabProps = {
 
 /**
  * Einzelner Floating Action Button (56×56, Brand/Primary).
+ * Im gemeinsamen Seitenrahmen sitzt er rechts neben dem Inhalt, bei wenig Platz in der Fensterecke.
  * Multi-Action: weiterhin `FabMenuM3`.
  */
 export function BrandFab({
@@ -31,10 +33,13 @@ export function BrandFab({
   buttonClassName,
   offsetPackSidebar = false,
 }: BrandFabProps) {
+  const imRahmen = useImSeitenrahmen()
   return (
     <div
       className={cn(
         'fixed bottom-6 right-6 z-30',
+        // 1672 px = Navigation 280 + Abstand 32 + Rahmen 1280 + Abstand 24 + Button 56
+        imRahmen && 'lg:right-[max(2rem,calc(100%-1672px))]',
         offsetPackSidebar && 'lg:right-[calc(20rem+1.5rem)]',
         className
       )}

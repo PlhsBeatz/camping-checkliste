@@ -5,14 +5,13 @@ import { parseISO } from 'date-fns'
 import { useTranslations } from 'next-intl'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
 import { EntityThumb } from '@/components/entity-thumb'
-import { ListTile } from '@/components/list-tile'
 import { firstCampingplatzCoverSrc } from '@/lib/campingplatz-photo-url'
 import type { UrlaubCampingplatz, Vacation } from '@/lib/db/types'
 import { formatDateRange } from '@/lib/i18n/format'
 import { buchungsstatusGesamt, istLaufend, tageBisAbfahrt } from '@/lib/urlaubsliste'
 
-/** Weiterer geplanter Urlaub in der Urlaubsliste („Danach“). */
-export function UrlaubTile({
+/** Weiterer geplanter Urlaub als Zeile in der Karte „Danach“. */
+export function UrlaubZeile({
   vacation,
   today,
   plaetze,
@@ -25,8 +24,12 @@ export function UrlaubTile({
   const t = useTranslations('urlaube.liste')
   // Kein Link-Prefetch: sonst rendert der Worker beim Öffnen der Liste jede sichtbare Detailseite vor (1102)
   return (
-    <ListTile asChild className="flex min-w-0 items-center gap-3 px-3 transition-colors hover:bg-muted">
-      <Link href={`/urlaube/${vacation.id}`} prefetch={false}>
+    <li className="py-1">
+      <Link
+        href={`/urlaube/${vacation.id}`}
+        prefetch={false}
+        className="-mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted"
+      >
         <EntityThumb src={firstCampingplatzCoverSrc(plaetze, 160)} size="md" fallbackIcon="event" />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="truncate text-[15px] font-semibold leading-5">{vacation.titel}</p>
@@ -53,6 +56,6 @@ export function UrlaubTile({
           </div>
         </div>
       </Link>
-    </ListTile>
+    </li>
   )
 }

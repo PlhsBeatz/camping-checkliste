@@ -32,8 +32,8 @@ import {
 import { BuchungsmailHinweis } from '@/components/urlaube/buchungsmail-hinweis'
 import { JahresStreifen } from '@/components/urlaube/jahres-streifen'
 import { NaechsterUrlaubCard, type Packstand } from '@/components/urlaube/naechster-urlaub-card'
-import { UrlaubTile } from '@/components/urlaube/urlaub-tile'
-import { UrlaubslisteSkeleton } from '@/components/urlaube/urlaubsliste-skeleton'
+import { UrlaubZeile } from '@/components/urlaube/urlaub-zeile'
+import { URLAUBE_RASTER, UrlaubslisteSkeleton } from '@/components/urlaube/urlaubsliste-skeleton'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
@@ -41,6 +41,7 @@ import { fetchApiData } from '@/lib/api-query'
 import type { Campingplatz, UrlaubCampingplatz } from '@/lib/db/types'
 import { queryKeys } from '@/lib/query-keys'
 import { gliedereUrlaube, istLaufend } from '@/lib/urlaubsliste'
+import { cn } from '@/lib/utils'
 
 function UrlaubePageContent() {
   const t = useTranslations('urlaube.liste')
@@ -162,7 +163,7 @@ function UrlaubePageContent() {
 
   return (
     <PageShell
-      breite="standard"
+      rahmen
       // Unten Platz für den FAB
       containerClassName="space-y-6 pb-24 md:pb-24"
       afterContent={
@@ -271,18 +272,6 @@ function UrlaubePageContent() {
         />
       ) : null}
 
-      {!laedt && naechster ? (
-        <NaechsterUrlaubCard
-          vacation={naechster}
-          today={today}
-          plaetze={plaetzeVon(naechster.id)}
-          plaetzeLaden={plaetzeQuery.isLoading}
-          packstand={packstand}
-          packstandLaedt={packstandLaedt}
-          onOpenPackliste={() => openPackliste(naechster.id)}
-        />
-      ) : null}
-
       {!laedt && !naechster && jahre.length > 0 && !filterCampingplatzId ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-subtle bg-card px-5 py-7 text-center shadow-sm">
           <BrandIconWell icon="event" className="h-14 w-14 rounded-xl" iconClassName="text-3xl" />
@@ -293,34 +282,52 @@ function UrlaubePageContent() {
         </section>
       ) : null}
 
-      {!laedt && danach.length > 0 ? (
-        <section aria-labelledby="urlaube-danach" className="space-y-3">
-          <h2 id="urlaube-danach" className="text-base font-bold text-brand-heading">
-            {t('danach')}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 xl:gap-4">
-            {danach.map((v) => (
-              <UrlaubTile key={v.id} vacation={v} today={today} plaetze={plaetzeVon(v.id)} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {!laedt && jahre.length > 0 ? (
-        <section aria-labelledby="urlaube-vergangen" className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="urlaube-vergangen" className="text-base font-bold text-brand-heading">
-              {t('vergangeneUrlaube')}
-            </h2>
-            <span className="text-[13px] text-muted-foreground">
-              {t('reisenNaechte', {
-                reisen: anzahl.vergangen,
-                naechte: jahre.reduce((summe, j) => summe + j.naechte, 0),
-              })}
-            </span>
-          </div>
-          <JahresStreifen jahre={jahre} plaetze={plaetze} alleOffen={filterCampingplatzId != null} />
-        </section>
+      {/* Am PC steht „Danach“ in der Randspalte; ohne weitere Urlaube nutzt der Inhalt den ganzen Rahmen */}
+      {!laedt && (naechster || jahre.length > 0) ? (
+        <div className={cn('grid grid-cols-1 items-start gap-6', danach.length > 0 && URLAUBE_RASTER)}>
+          {naechster ? (
+            <NaechsterUrlaubCard
+              vacation={naechster}
+              today={today}
+              plaetze={plaetzeVon(naechster.id)}
+              plaetzeLaden={plaetzeQuery.isLoading}
+              packstand={packstand}
+              packstandLaedt={packstandLaedt}
+              onOpenPackliste={() => openPackliste(naechster.id)}
+            />
+          ) : null}
+          {danach.length > 0 ? (
+            <section
+              aria-labelledby="urlaube-danach"
+              className="rounded-xl border border-subtle bg-card px-4 pb-1 pt-3.5 shadow-sm xl:col-start-2 xl:row-span-2 xl:row-start-1"
+            >
+              <h2 id="urlaube-danach" className="pb-3 text-base font-bold text-brand-heading">
+                {t('danach')}
+              </h2>
+              <ul className="divide-y divide-border border-t border-border">
+                {danach.map((v) => (
+                  <UrlaubZeile key={v.id} vacation={v} today={today} plaetze={plaetzeVon(v.id)} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {jahre.length > 0 ? (
+            <section aria-labelledby="urlaube-vergangen" className="min-w-0 space-y-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="urlaube-vergangen" className="text-base font-bold text-brand-heading">
+                  {t('vergangeneUrlaube')}
+                </h2>
+                <span className="text-[13px] text-muted-foreground">
+                  {t('reisenNaechte', {
+                    reisen: anzahl.vergangen,
+                    naechte: jahre.reduce((summe, j) => summe + j.naechte, 0),
+                  })}
+                </span>
+              </div>
+              <JahresStreifen jahre={jahre} plaetze={plaetze} alleOffen={filterCampingplatzId != null} />
+            </section>
+          ) : null}
+        </div>
       ) : null}
     </PageShell>
   )
@@ -336,7 +343,7 @@ function UrlaubePageGate() {
 function UrlaubeLoadingFallback() {
   const t = useTranslations('urlaube.liste')
   return (
-    <PageShell breite="standard" containerClassName="space-y-6">
+    <PageShell rahmen containerClassName="space-y-6">
       <PageHeader title={t('titel')} subtitle={<KopfzeileSkeleton />} />
       <UrlaubslisteSkeleton label={t('laden')} />
     </PageShell>

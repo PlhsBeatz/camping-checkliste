@@ -11,7 +11,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | Komponente | Pfad | Wann nutzen |
 |------------|------|-------------|
 | **PageShell** | [`page-shell.tsx`](../src/components/page-shell.tsx) | Neue/überarbeitete App-Seiten mit Hauptnav (Listen, Tools, Hub) |
-| **NaechsterUrlaubCard** / **UrlaubTile** / **JahresStreifen** | [`components/urlaube/`](../src/components/urlaube/) | Urlaubsliste: laufender/nächster Urlaub groß, weitere als Kachel, vergangene als ein Streifen je Jahr |
+| **NaechsterUrlaubCard** / **UrlaubZeile** / **JahresStreifen** | [`components/urlaube/`](../src/components/urlaube/) | Urlaubsliste: laufender/nächster Urlaub groß, weitere als Zeilen in der Karte „Danach“, vergangene als ein Streifen je Jahr |
 | **PageHeader** | [`page-header.tsx`](../src/components/page-header.tsx) | Sticky-Titelzeile innerhalb von `PageShell` (Menu, h1, Actions) |
 | **BackLink** | [`back-link.tsx`](../src/components/back-link.tsx) | Zurück auf Detail-/Unterseiten (`labeled` oder `icon`) |
 | **ConfigPageLayout** | [`config-page-layout.tsx`](../src/components/config-page-layout.tsx) | Einstellungen & Stammdaten (Auth, Subnav, Mobile-Picker) |
@@ -81,17 +81,15 @@ Soll-Klassen (in `PageHeader` gekapselt):
 
 `PageShell` übernimmt Sidebar, `lg:ml-[280px]`, Body-Scroll-Lock, Mindesthöhe `min-h-dvh` (nicht `min-h-screen` – vermeidet Geister-Scroll im Mobile-Browser bei wenig Content). Kein manuelles Kopieren dieses Skeletts.
 
-### Inhaltsbreite am PC
+### Seitenrahmen am PC
 
-`PageShell breite="…"` begrenzt den Inhalt und zentriert ihn; die Kopfzeile bleibt als Fläche voll breit, Titel und Aktionen fluchten mit der Spalte. Am Smartphone ändert sich nichts.
+`PageShell rahmen` legt den Inhalt in den gemeinsamen Rahmen: Er beginnt 32 px neben der Navigation und ist höchstens 1280 px breit, freier Platz liegt nur rechts. Es gibt bewusst nur diese eine Breite – beim Seitenwechsel bleiben Titel, Aktionen und Kanten stehen. Die Kopfzeile bleibt als Fläche voll breit. Am Smartphone ändert sich nichts.
 
-| Wert | Breite | Wofür |
-|------|--------|-------|
-| `standard` | 1040 px | Listen und normale Seiten |
-| `liste-detail` | 1180 px | Seiten mit Liste und Detail nebeneinander |
-| ohne Angabe | voll | noch nicht umgestellte Seiten, breite Tabellen |
+- **Randspalte:** immer 320 px mit 24 px Abstand, ab `xl` (1280 px Fensterbreite): `xl:grid-cols-[minmax(0,1fr)_320px] gap-6`. Darunter steht sie im normalen Lesefluss; die Reihenfolge im Markup ist die am Smartphone.
+- **Karten:** wachsen nicht mit dem Fenster. Buttons in Karten am PC in normaler Breite (`md:h-9 md:flex-none`), am Smartphone 44 px hoch.
+- **FAB und Dialoge** gehören in `afterContent`. `BrandFab` steht im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Bisher nur in der Urlaubsliste; weitere Seiten einzeln umstellen. FAB und Dialoge gehören dann in `afterContent`. Anlegen läuft auch am PC über den FAB unten rechts, nicht über einen Button im Seitenkopf.
+Bisher nur in der Urlaubsliste; die übrigen Seiten folgen einzeln (#508).
 
 ### Detail-Seiten
 
@@ -168,7 +166,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 
 ### Urlaubsliste
 
-Reihenfolge überall gleich: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
+Reihenfolge: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“; am PC steht „Danach“ in der Randspalte. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
 
 Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute after:inset-0`), Buttons liegen mit `z-[2]` darüber. Unverarbeitete Buchungsmails stehen als `BuchungsmailHinweis` ganz oben. Links in Listen immer mit `prefetch={false}` – sonst rendert der Worker jede sichtbare Detailseite vor (1102).
 

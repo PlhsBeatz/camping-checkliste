@@ -13,33 +13,26 @@ import { NavigationSidebar } from '@/components/navigation-sidebar'
 import { cn } from '@/lib/utils'
 
 /**
- * Begrenzte, zentrierte Inhaltsbreite am PC. Der Seitenkopf bleibt als Fläche voll breit, sein Inhalt
- * fluchtet mit der Spalte. Ohne Angabe volle Breite (bisheriges Verhalten).
+ * Gemeinsamer Seitenrahmen am PC: Inhalt beginnt 32 px neben der Navigation und ist höchstens
+ * 1280 px breit. Freier Platz liegt nur rechts – so bleiben Titel und Kanten beim Seitenwechsel stehen.
+ * Die Maße stecken auch in `PageHeader` (Kopfzeile) und `BrandFab` (Position neben dem Rahmen).
  */
-export type PageBreite = 'standard' | 'liste-detail'
-
-/** Klassen für die Kopfzeile bzw. alle direkten Kinder des Containers außer dem Seitenkopf */
-const BREITE_KLASSEN: Record<PageBreite, { kopf: string; inhalt: string }> = {
-  standard: {
-    kopf: 'mx-auto w-full max-w-[1040px]',
-    inhalt:
-      '[&>:not([data-page-header])]:mx-auto [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1040px]',
-  },
-  'liste-detail': {
-    kopf: 'mx-auto w-full max-w-[1180px]',
-    inhalt:
-      '[&>:not([data-page-header])]:mx-auto [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1180px]',
-  },
-}
+const RAHMEN_KLASSEN =
+  'lg:px-8 [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1280px]'
 
 type PageShellContextValue = {
   openNav: () => void
   closeNav: () => void
-  /** Klassen für die innere Zeile von `PageHeader` */
-  kopfKlassen?: string
+  /** Seite nutzt den gemeinsamen Seitenrahmen */
+  rahmen: boolean
 }
 
 const PageShellContext = createContext<PageShellContextValue | null>(null)
+
+/** `true`, wenn die umgebende Seite den gemeinsamen Rahmen nutzt; außerhalb von PageShell `false`. */
+export function useImSeitenrahmen(): boolean {
+  return useContext(PageShellContext)?.rahmen ?? false
+}
 
 /** Nav-Öffnen für PageHeader (nur innerhalb von PageShell). */
 export function usePageShell(): PageShellContextValue {
@@ -58,8 +51,8 @@ interface PageShellProps {
   contentClassName?: string
   /** Klassen auf dem inneren `container` */
   containerClassName?: string
-  /** Inhaltsbreite begrenzen; FAB und Dialoge dann in `afterContent` */
-  breite?: PageBreite
+  /** Gemeinsamer Seitenrahmen (linksbündig, höchstens 1280 px); FAB und Dialoge dann in `afterContent` */
+  rahmen?: boolean
   /** Kein container-Wrapper – Content füllt die Spalte selbst */
   bare?: boolean
   /** Eigene Seitenleiste statt der App-Navigation (Betriebsbereich, #410) */
@@ -75,7 +68,7 @@ export function PageShell({
   afterContent,
   contentClassName,
   containerClassName,
-  breite,
+  rahmen = false,
   bare = false,
   sidebar,
 }: PageShellProps) {
@@ -98,8 +91,8 @@ export function PageShell({
   }, [showNav])
 
   const ctx = useMemo(
-    () => ({ openNav, closeNav, kopfKlassen: breite && BREITE_KLASSEN[breite].kopf }),
-    [openNav, closeNav, breite]
+    () => ({ openNav, closeNav, rahmen }),
+    [openNav, closeNav, rahmen]
   )
 
   return (
@@ -122,7 +115,7 @@ export function PageShell({
             <div
               className={cn(
                 'container mx-auto p-4 md:p-6 max-w-full',
-                breite && BREITE_KLASSEN[breite].inhalt,
+                rahmen && RAHMEN_KLASSEN,
                 containerClassName
               )}
             >

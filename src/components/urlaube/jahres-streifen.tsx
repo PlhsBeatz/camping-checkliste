@@ -93,7 +93,7 @@ export function JahresStreifen({
 
   return (
     <div className="divide-y divide-border overflow-hidden rounded-xl border border-subtle bg-card shadow-sm">
-      <div className="grid grid-cols-12 px-4 pb-2 pt-3 text-xs text-muted-foreground md:pl-60 md:pr-[50px]" aria-hidden>
+      <div className="grid grid-cols-12 px-4 pb-2 pt-3 text-xs text-muted-foreground md:pl-[200px] md:pr-[50px]" aria-hidden>
         {MONATE.map((m) => (
           <span key={m.getMonth()}>
             <span className="md:hidden">{formatDate(m, { month: 'narrow' })}</span>
@@ -112,7 +112,7 @@ export function JahresStreifen({
                 aria-expanded={istOffen}
                 aria-controls={istOffen ? panelId : undefined}
                 onClick={() => umschalten(jahr)}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid-cols-[12.5rem_minmax(0,1fr)_auto] md:pl-6"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid-cols-[10rem_minmax(0,1fr)_auto] md:pl-6"
               >
                 <span className="flex items-baseline gap-2 md:block">
                   <span className="text-base font-bold tabular-nums text-brand-heading">{jahr}</span>{' '}
@@ -130,7 +130,7 @@ export function JahresStreifen({
               </button>
             </h3>
             {istOffen ? (
-              <ul id={panelId} className="grid gap-x-6 px-4 pb-3 sm:grid-cols-2 md:px-6 xl:grid-cols-3">
+              <ul id={panelId} className="grid gap-x-6 px-4 pb-3 sm:grid-cols-2 md:px-6 2xl:grid-cols-3">
                 {urlaube.map((v) => (
                   <VergangenerUrlaub key={v.id} vacation={v} plaetze={plaetze?.[v.id]} />
                 ))}
