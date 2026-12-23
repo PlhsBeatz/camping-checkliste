@@ -91,8 +91,6 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
 - **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Noch nicht umgestellt (#508): Urlaubs-Detail.
-
 ### Detail-Seiten
 
 Gleicher `PageShell` + `PageHeader`. Zurück über `BackLink` (`visible="always"` neu; Legacy `mdUp` nur bei Migration). Hover: `hover:bg-muted`.
@@ -180,7 +178,7 @@ Skeletons laufen nur im Browser und kosten weder Requests noch D1; sie dürfen a
 
 Chronologische Zeitleiste statt Abschnitts-Karte: Abfahrt → Anreise → Platz → Weiterfahrt → … → Heimfahrt → Ankunft. Erledigtes kompakt und gedämpft (ohne `opacity`, wegen Kontrast), „Heute“ orange markiert, nächster Fahrtabschnitt mit Rastplätzen aufgeklappt. Wetter direkt an laufenden/künftigen Plätzen: volle Tagesleiste nur an der laufenden bzw. nächsten Station (`StayWeather variant="compact"`), alle weiteren als eine Zeile (`variant="line"`). Bei laufenden Reisen mit mehr als drei erledigten Einträgen werden diese eingeklappt. Buchung nur lesend; Bearbeiten im `ResponsiveModal` – häufige Felder oben, Rest unter „Weitere Felder“ (mit Zähler der ausgefüllten). Die Station ist über die URL adressierbar (`?auswahl=station:<stayId>&tab=wetter|buchung|emails`).
 
-Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend Karte + Detail der Auswahl (Station oder Fahrtabschnitt `?auswahl=abschnitt:<segmentId>` mit `LegDetailView`). Ohne Auswahl die laufende/nächste Station. Auswahl in der Karte hervorgehoben (größerer Pin mit orangem Rand bzw. orange Route), in der Zeitleiste mit Rahmen/Fläche markiert. Unter `lg` öffnen Station und Abschnitt als eigene Ansicht. Keine geschachtelten Scrollleisten: Die Detailspalte scrollt mit der Seite (`useAdaptiveStickyTop`), Wetter-Tage brechen um statt seitlich zu scrollen.
+Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend Karte + Detail der Auswahl (Station oder Fahrtabschnitt `?auswahl=abschnitt:<segmentId>` mit `LegDetailView`). Ohne Auswahl die laufende/nächste Station. Auswahl in der Karte hervorgehoben (größerer Pin mit orangem Rand bzw. orange Route), in der Zeitleiste mit Rahmen/Fläche markiert. Die Landkarte hat ab `md` eine feste Höhe (240 px), die große Ansicht öffnet im Dialog. Zurück als Pfeil im Seitenkopf. Unter `lg` öffnen Station und Abschnitt als eigene Ansicht. Keine geschachtelten Scrollleisten: Die Detailspalte scrollt mit der Seite (`useAdaptiveStickyTop`), Wetter-Tage brechen um statt seitlich zu scrollen.
 
 ### Pack-Status
 
