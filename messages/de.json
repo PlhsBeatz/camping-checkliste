@@ -79,6 +79,8 @@
   },
   "heute": {
     "title": "Heute",
+    "loading": "Heute wird geladen",
+    "quickLinks": "Direkt zu",
     "redirectToPackliste": "Weiter zur Packliste…",
     "kind": {
       "wartung": "Wartung",
@@ -95,6 +97,7 @@
     },
     "countdown": {
       "today": "heute",
+      "noch": "noch",
       "lastDayTop": "letzter",
       "lastDayBottom": "Tag",
       "ariaToday": "Urlaub beginnt heute",
@@ -103,13 +106,8 @@
       "ariaUntilStart": "{count, plural, one {Noch # Tag bis zum Start} other {Noch # Tage bis zum Start}}"
     },
     "weight": {
-      "overTitle": "Zuladung überschritten",
-      "lowTitle": "Wenig Gewichtsreserve",
-      "overAria": "Zuladung überschritten, {kg} kg über",
-      "reserveAria": "{kg} kg Reserve",
-      "kg": "{kg} kg",
-      "over": "über",
-      "reserve": "Reserve"
+      "lowText": "Nur noch {kg} kg Reserve",
+      "overText": "{kg} kg überladen"
     },
     "snoozed": {
       "hide": "Zurückgestellte ausblenden",
@@ -117,13 +115,24 @@
       "heading": "Zurückgestellt",
       "until": "Bis {date}"
     },
-    "overview": "Überblick",
     "packliste": "Packliste",
-    "packed": " gepackt",
+    "packedLabel": "gepackt",
+    "gepacktVon": "<zahl>{gepackt}</zahl> von {gesamt} gepackt",
+    "nochEinpacken": "Noch {count} einpacken",
+    "allesGepackt": "Alles gepackt",
+    "packlisteLeer": "Noch nichts auf der Packliste",
+    "packlisteLeerText": "Gegenstände fügst du in der Packliste hinzu.",
+    "weiterPacken": "Weiter packen",
+    "packStatus": "Pack-Status",
     "packProgress": "Packfortschritt",
     "percent": "{percent} %",
     "openPackliste": "Packliste öffnen",
     "urlaub": "Urlaub",
+    "naechsterUrlaub": "Nächster Urlaub",
+    "aktuellerUrlaub": "Aktueller Urlaub",
+    "openReiseplan": "Reiseplan öffnen",
+    "keinUrlaub": "Noch kein Urlaub geplant",
+    "keinUrlaubText": "Lege einen Urlaub an, dann siehst du hier Countdown und Packfortschritt.",
     "createUrlaub": "Urlaub anlegen",
     "nowImportant": "Jetzt wichtig",
     "packlisteFor": "Packliste: {titel}",
@@ -138,8 +147,7 @@
     "snoozeFailed": "Zurückstellen fehlgeschlagen",
     "moreInAreas": "+{count} weitere in den jeweiligen Bereichen",
     "allDoneTitle": "Alles aktuell",
-    "nextVacation": "Nächster Urlaub: {titel}",
-    "noOpenTasks": "Keine offenen Aufgaben im Hub.",
+    "noOpenTasks": "Keine offenen Aufgaben.",
     "travel": {
       "label": "Fahrt",
       "googleMaps": "Google Maps",

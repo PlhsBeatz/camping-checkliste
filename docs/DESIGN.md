@@ -91,7 +91,7 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
 - **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Noch nicht umgestellt (#508): Heute, Urlaubs-Detail.
+Noch nicht umgestellt (#508): Urlaubs-Detail.
 
 ### Detail-Seiten
 
@@ -160,7 +160,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 
 | Fläche | Verhalten |
 |--------|-----------|
-| **Heute** – Urlaub-Überblickskachel | Kleines Cover (enger Mittelausschnitt) vom Haupt-Stay; sonst `BrandIconWell` mit `event`. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
+| **Heute** – Urlaubskachel | Großes Cover vom Haupt-Stay oben in der Kachel, Text darunter, nie auf dem Foto. Ohne Cover kein Ersatzstreifen. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
 | **Urlaub-Liste** | Großes Cover nur beim laufenden/nächsten Urlaub (`NaechsterUrlaubCard`), Text immer daneben bzw. darunter, nie auf dem Foto. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. Alle anderen Urlaube mit `EntityThumb`. |
 | **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaubsliste (geplant und vergangen), `VacationStayCard`. |
 
@@ -185,6 +185,10 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 ### Pack-Status
 
 Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je Transportmittel eine Karte (ab `md` zwei nebeneinander), die **Reserve** ist die größte Zahl: grün, unter 10 % orange, überladen rot – immer auch als Text. Der Balken zeigt die Zusammensetzung, die helle Fläche ist frei. Packfortschritt in der Randspalte; am Smartphone steht er vor den Einträgen ohne Gewicht.
+
+### Heute
+
+Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Am Smartphone alles untereinander in derselben Reihenfolge.
 
 ### Campingplatz-Detail
 

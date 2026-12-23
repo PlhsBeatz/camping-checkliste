@@ -64,3 +64,37 @@ test('Zeilenmenü links überlagert bei Hover den Stern ohne Layout-Sprung (#476
   await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test.describe('Smartphone', () => {
+  test.use({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true })
+
+  test('Stern für Standard ist sichtbar (#505)', async ({ page }) => {
+    const was = unique('Mit Stern')
+    const { id: haupt } = await apiJson<{ id: string }>(page.request, 'POST', '/api/main-categories', {
+      titel: unique('Tabelle'),
+    })
+    const { id: kategorie } = await apiJson<{ id: string }>(page.request, 'POST', '/api/categories', {
+      titel: unique('Tabelle'),
+      hauptkategorieId: haupt,
+    })
+    await apiJson(page.request, 'POST', '/api/equipment-items', {
+      was,
+      is_standard: true,
+      kategorie_id: kategorie,
+      standard_anzahl: 1,
+      status: 'Normal',
+      mitreisenden_typ: 'alle',
+    })
+
+    await gotoHydrated(page, '/ausruestung')
+    const zeile = page.locator('div.group', { hasText: was })
+    const stern = zeile.locator('svg.lucide-star')
+    await expect(stern).toBeVisible()
+    // Das unsichtbare Zeilenmenü darf dem Stern keinen Platz wegnehmen
+    expect((await stern.boundingBox())!.width).toBe(16)
+    await expect(zeile.getByTestId('zeilenmenue-links')).toBeHidden()
+    if (process.env.E2E_SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/stern.png` })
+    }
+  })
+})
