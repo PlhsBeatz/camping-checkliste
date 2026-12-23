@@ -6,7 +6,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { PageShell, usePageShell } from '@/components/page-shell'
+import { seitenkopfKlassen } from '@/components/page-header'
+import { PageShell, RAHMEN_BREITE, usePageShell } from '@/components/page-shell'
 import { BackLink } from '@/components/back-link'
 import { ConfigSubnav } from '@/components/config-subnav'
 import { ConfigMobileSectionPicker } from '@/components/config-mobile-section-picker'
@@ -42,8 +43,8 @@ function ConfigPageChrome({
   const tNav = useTranslations('nav')
 
   return (
-    <div className="sticky top-0 z-20 bg-card shadow pb-4 -mx-4 px-4 -mt-4 pt-4 md:-mx-6 md:px-6 md:-mt-6 md:pt-6 space-y-3">
-      <div className="flex items-center justify-between gap-4">
+    <div data-page-header className={cn(seitenkopfKlassen(true), 'space-y-3')}>
+      <div className={cn('flex items-center justify-between gap-4', RAHMEN_BREITE)}>
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="outline"
@@ -146,6 +147,7 @@ export function ConfigPageLayout({
 
   return (
     <PageShell
+      rahmen
       afterContent={afterContent}
       containerClassName="flex flex-col gap-4 lg:gap-6"
     >

@@ -62,6 +62,7 @@ function VorschlaegePageContent() {
 
   return (
     <PageShell
+      rahmen
       containerClassName="flex flex-col min-h-screen gap-6"
       afterContent={
         canAccessConfig ? <TempPromoteEquipmentDialog state={dialogState} /> : null

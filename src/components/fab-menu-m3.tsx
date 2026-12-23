@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { RAHMEN_FAB, useImSeitenrahmen } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
 
 /**
@@ -31,6 +32,7 @@ export type FabMenuM3Props = {
 
 export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }: FabMenuM3Props) {
   const tc = useTranslations('common')
+  const imRahmen = useImSeitenrahmen()
   const menuId = `fab-menu-${useId().replace(/:/g, '_')}`
   const fabRef = useRef<HTMLButtonElement>(null)
 
@@ -53,6 +55,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
         <button
           type="button"
           tabIndex={-1}
+          data-rahmenlos
           className="fixed inset-0 z-20 cursor-default bg-black/[0.32] motion-reduce:animate-none"
           aria-hidden
           onClick={() => onOpenChange(false)}
@@ -60,8 +63,10 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
       ) : null}
 
       <div
+        data-rahmenlos
         className={cn(
           'pointer-events-none fixed bottom-6 right-6 z-30 flex flex-col-reverse items-end gap-4',
+          imRahmen && RAHMEN_FAB,
           className
         )}
       >

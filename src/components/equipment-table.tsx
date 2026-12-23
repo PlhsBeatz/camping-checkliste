@@ -40,6 +40,7 @@ import { FaelligkeitAmpelBadge } from '@/components/wartung/faelligkeit-ampel-ba
 import { useTranslations } from 'next-intl'
 import { useEquipmentStatusLabel, useRegelKurzLabel } from '@/hooks/use-equipment-labels'
 import { formatNumber } from '@/lib/i18n/format'
+import { RAHMEN_BREITE } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -605,10 +606,11 @@ export const EquipmentTable = React.memo(({
   }, [stickyState.main?.name, stickyState.category?.categoryId, onVisibleSectionChange])
 
   // Feste Spaltenbreiten: was, transport, gewicht, anzahl, status, abreise, gepacktFuer, details, tags, links, jahr, actions
+  // Details und Tags teilen sich freien Platz in breiten Fenstern
   // Auf dem Smartphone etwas breitere Tags-Spalte und genügend Platz für Links
   const gridCols = isMobile
     ? '220px 110px 90px 48px 135px 48px 130px 260px 220px 56px 52px 48px'
-    : '220px 120px 90px 48px 135px 48px 130px 260px 220px 48px 52px 44px'
+    : '220px 120px 90px 48px 135px 48px 130px minmax(260px,2fr) minmax(220px,1fr) 48px 52px 44px'
 
   // Spalten-Ausrichtung für saubere vertikale Linien (Header und Body identisch)
   const colAlign = {
@@ -655,6 +657,7 @@ export const EquipmentTable = React.memo(({
       {/* Search and Filters - overflow-x-auto auf Mobile falls Filter zu breit */}
       <div className={cn(
         "space-y-4 bg-card border rounded-lg p-4 min-w-0 overflow-x-auto shadow-sm",
+        RAHMEN_BREITE,
         dynamicHeight && "flex-shrink-0"
       )}>
         {/* Search Bar */}
@@ -1164,8 +1167,8 @@ export const EquipmentTable = React.memo(({
                             <span title={tmt('ausgewaehlte.title')}>{tmt('ausgewaehlte.label')}</span>
                           )}
                         </div>
-                        <div className={`px-4 py-2 text-sm text-muted-foreground max-w-[320px] truncate flex items-center ${colAlign.details}`} title={item.details || ''}>
-                          {item.details || '-'}
+                        <div className={`px-4 py-2 text-sm text-muted-foreground min-w-0 flex items-center ${colAlign.details}`} title={item.details || ''}>
+                          <span className="truncate">{item.details || '-'}</span>
                         </div>
                         <div className={`px-4 py-2 flex items-center ${colAlign.tags}`}>
                           <div className="flex flex-wrap gap-1.5 pb-2">

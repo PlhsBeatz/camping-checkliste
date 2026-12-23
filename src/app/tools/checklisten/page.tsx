@@ -2,12 +2,13 @@
 
 import { Suspense, useState, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { PageShell } from '@/components/page-shell'
-import { PageHeader } from '@/components/page-header'
+import { PageShell, RAHMEN_BREITE } from '@/components/page-shell'
+import { PageHeader, seitenkopfKlassen } from '@/components/page-header'
 import {
   ChecklistenTool,
   type ChecklistenHeaderContext,
 } from '@/components/checklisten-tool'
+import { cn } from '@/lib/utils'
 
 export default function ChecklistenPage() {
   const t = useTranslations('checklisten')
@@ -38,8 +39,8 @@ export default function ChecklistenPage() {
       : 0
 
   return (
-    <PageShell containerClassName="flex flex-col gap-0">
-      <div className="sticky top-0 z-20 bg-card shadow pb-4 -mx-4 px-4 -mt-4 pt-4 md:-mx-6 md:px-6 md:-mt-6 md:pt-6">
+    <PageShell rahmen containerClassName="flex flex-col gap-0">
+      <div data-page-header className={seitenkopfKlassen(true)}>
         <PageHeader
           sticky={false}
           title={t('title')}
@@ -52,7 +53,7 @@ export default function ChecklistenPage() {
           }
         />
         {headerContext.progress && headerContext.progress.total > 0 ? (
-          <div className="mt-3 space-y-2 px-1">
+          <div className={cn('mt-3 space-y-2 px-1', RAHMEN_BREITE)}>
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0 h-2.5 bg-muted rounded-full overflow-hidden">
                 <div

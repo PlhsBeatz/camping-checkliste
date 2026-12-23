@@ -87,9 +87,11 @@ Soll-Klassen (in `PageHeader` gekapselt):
 
 - **Randspalte:** immer 320 px mit 24 px Abstand, ab `xl` (1280 px Fensterbreite): `xl:grid-cols-[minmax(0,1fr)_320px] gap-6`. Darunter steht sie im normalen Lesefluss; die Reihenfolge im Markup ist die am Smartphone.
 - **Landkarten** (Leaflet) sollen am PC kompakt bleiben und nicht mit dem Fenster wachsen (#508).
-- **FAB und Dialoge** gehören in `afterContent`. `BrandFab` steht im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
+- **Listenzeilen:** wiederkehrende Angaben (Entfernung, Links, Fälligkeit, Merkmale) stehen ab `lg` in festen Spalten, am Smartphone untereinander.
+- **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
+- **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Bisher nur in der Urlaubsliste; die übrigen Seiten folgen einzeln (#508).
+Noch nicht umgestellt (#508): Heute, Packliste, Pack-Status, Urlaubs-Detail, Campingplatz-Detail.
 
 ### Detail-Seiten
 

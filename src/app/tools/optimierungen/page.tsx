@@ -61,7 +61,7 @@ function OptimierungenPageContent() {
   }
 
   return (
-    <PageShell containerClassName="flex flex-col gap-0">
+    <PageShell rahmen containerClassName="flex flex-col gap-0">
       <PageHeader
         title={t('title')}
         subtitle={t('subtitle')}
