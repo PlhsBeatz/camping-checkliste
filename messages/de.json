@@ -2807,6 +2807,9 @@
       "vorgemerkt": "Vorgemerkt"
     },
     "profile": {
+      "all": "Alle",
+      "persons": "Einzelne Personen",
+      "packstand": "{gepackt} / {gesamt}",
       "ownGroup": "Mein Haushalt",
       "otherGroups": "Weitere Haushalte"
     },
@@ -2939,7 +2942,7 @@
       "noMatchesHint": "Ausgeblendete Einträge und Filtergründe finden Sie in der Seitenleiste.",
       "searchChange": "Suchbegriff ändern",
       "searchClose": "Suche schließen",
-      "searchSidebarHint": "Den Suchbegriff können Sie rechts in der Seitenleiste ändern oder leeren."
+      "searchSidebarHint": "Den Suchbegriff können Sie rechts unter „Ansicht“ ändern oder leeren."
     },
     "sidebar": {
       "hideReason": {
@@ -2953,11 +2956,11 @@
         "offen": "{count} nicht zugeordnet – Badge tippen zum Zuweisen",
         "keineOffen": "Keine nicht zugeordneten Einträge"
       },
-      "title": "WER PACKT?",
+      "title": "Packprofil",
+      "drawerTitle": "Profil und Ansicht",
       "overview": "Übersicht",
       "profilesLoading": "Profile werden geladen…",
       "view": "Ansicht",
-      "search": "Suche",
       "noHit": "Kein Eintrag gefunden",
       "visible": "sichtbar · {kategorie}",
       "hidden": "ausgeblendet",

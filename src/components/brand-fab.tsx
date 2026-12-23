@@ -14,10 +14,10 @@ export type BrandFabProps = {
   /** Button-Klassen (zusätzlich zum Standard) */
   buttonClassName?: string
   /**
-   * Packliste: FAB nach links versetzen, wenn die Packprofil-Sidebar offen ist
-   * (`lg:right-[calc(20rem+1.5rem)]`)
+   * Seite mit bedienbarer Randspalte (Packliste): Passt der FAB nicht neben den Rahmen,
+   * steht er über der Liste statt über der Randspalte.
    */
-  offsetPackSidebar?: boolean
+  nebenRandspalte?: boolean
 }
 
 /**
@@ -31,7 +31,7 @@ export function BrandFab({
   children,
   className,
   buttonClassName,
-  offsetPackSidebar = false,
+  nebenRandspalte = false,
 }: BrandFabProps) {
   const imRahmen = useImSeitenrahmen()
   return (
@@ -40,7 +40,7 @@ export function BrandFab({
       className={cn(
         'fixed bottom-6 right-6 z-30',
         imRahmen && RAHMEN_FAB,
-        offsetPackSidebar && 'lg:right-[calc(20rem+1.5rem)]',
+        nebenRandspalte && 'xl:right-[calc(2rem+344px)] min-[1700px]:right-[max(1rem,calc(100%-1672px))]',
         className
       )}
     >

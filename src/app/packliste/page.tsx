@@ -9,7 +9,12 @@ import { PackingListGenerator } from '@/components/packing-list-generator'
 import { AddSingleItemDialog } from '@/components/add-single-item-dialog'
 import { PackingXorBanner } from '@/components/packing-xor-banner'
 import { PageShell } from '@/components/page-shell'
-import { PackingSettingsSidebar } from '@/components/packing-settings-sidebar'
+import {
+  PackingSettingsCards,
+  PackingSettingsSidebar,
+  type PackingSettingsCardsProps,
+} from '@/components/packing-settings-sidebar'
+import { berechnePackstaende } from '@/components/packing-list/packstand'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { PacklistEmptyIllustration, EMPTY_ILLUSTRATION_CLASS } from '@/components/brand-empty-illustrations'
 import { Sparkles } from 'lucide-react'
@@ -197,6 +202,7 @@ function HomeContent() {
   
   // UI state
   const [showPackSettings, setShowPackSettings] = useState(false)
+  const closePackSettings = useCallback(() => setShowPackSettings(false), [])
   const [showAddItemDialog, setShowAddItemDialog] = useState(false)
   const [showEditItemDialog, setShowEditItemDialog] = useState(false)
   const [showGeneratorDialog, setShowGeneratorDialog] = useState(false)
@@ -331,7 +337,7 @@ function HomeContent() {
 
   // Packprofil-Sidebar mobil: Body-Scroll sperren (Nav-Lock übernimmt PageShell)
   useEffect(() => {
-    const isNarrow = () => window.matchMedia('(max-width: 1023px)').matches
+    const isNarrow = () => window.matchMedia('(max-width: 1279px)').matches
     if (showPackSettings && isNarrow()) {
       document.body.style.overflow = 'hidden'
       document.documentElement.style.overflow = 'hidden'
@@ -803,6 +809,41 @@ function HomeContent() {
     if (!hasRealMeta) return true
     return !isVacationInPastForEquipmentReplace(currentVacation)
   }, [currentVacation, vacations])
+
+  /** Packstand für die Karten im Packprofil – dieselben Filter wie in der Liste */
+  const packstaende = useMemo(
+    () =>
+      berechnePackstaende(
+        packingItemsForDisplay,
+        sidebarVacationMitreisende,
+        packProfileScopeMitreisende,
+        {
+          listDisplayMode,
+          abreiseDatum: abreiseDatumForPacklist,
+          keepAusgemustertVisible: highlightAusgemustert,
+          canEditPauschalEntries,
+          vacationMitreisende,
+          pauschalGruppenFilter,
+          multiGroupActive: multiGroupVacation,
+          ownGruppeId,
+        },
+        canSelectOtherProfiles
+      ),
+    [
+      packingItemsForDisplay,
+      sidebarVacationMitreisende,
+      packProfileScopeMitreisende,
+      listDisplayMode,
+      abreiseDatumForPacklist,
+      highlightAusgemustert,
+      canEditPauschalEntries,
+      vacationMitreisende,
+      pauschalGruppenFilter,
+      multiGroupVacation,
+      ownGruppeId,
+      canSelectOtherProfiles,
+    ]
+  )
 
   const packlistSearchHits = useMemo(() => {
     if (packlistSearchQuery.trim().length < 1) return [] as PacklistSearchHit[]
@@ -2936,15 +2977,37 @@ function HomeContent() {
     return () => clearTimeout(id)
   }, [showAddItemDialog])
 
+  const packEinstellungen: PackingSettingsCardsProps = {
+    vacationMitreisende: sidebarVacationMitreisende,
+    ownGruppeId,
+    selectedProfile: selectedPackProfile,
+    onProfileChange: handlePackProfileChange,
+    hidePackedItems,
+    onHidePackedChange: handleHidePackedChange,
+    listDisplayMode,
+    onListDisplayModeChange: handleListDisplayModeChange,
+    showAlleOption: canSelectOtherProfiles,
+    alleOptionHint,
+    profilesLoading: !!selectedVacationId && vacationMitreisende.length === 0,
+    showPauschalGruppenFilter: multiGroupVacation && canEditPauschalEntries,
+    pauschalGruppenFilter,
+    onPauschalGruppenFilterChange: handlePauschalGruppenFilterChange,
+    unassignedPauschalCount,
+    searchQuery: packlistSearchQuery,
+    onSearchQueryChange: setPacklistSearchQuery,
+    searchHits: packlistSearchHits,
+    onSearchHitSelect: handlePacklistSearchHitSelect,
+    packstaende,
+  }
+
   const packlisteContentClassName = cn(
     'min-w-0 bg-scroll-pattern',
-    currentVacation && 'lg:mr-80',
     currentVacation ? 'h-dvh overflow-hidden flex flex-col' : 'h-full'
   )
 
   if (!storageHydrated) {
     return (
-      <PageShell bare contentClassName={packlisteContentClassName}>
+      <PageShell bare rahmen contentClassName={packlisteContentClassName}>
         <Card>
           <CardContent className="pt-6">
             <p className="text-muted-foreground text-center">{t('loading')}</p>
@@ -2957,35 +3020,15 @@ function HomeContent() {
   return (
     <PageShell
       bare
+      rahmen
       contentClassName={packlisteContentClassName}
       afterContent={
         <>
-          {/* Pack Settings Sidebar (Rechts) – Kind/Gast nur eigenes Profil; am PC bei Urlaub dauerhaft sichtbar */}
+          {/* Unter xl als Schublade, am PC stehen die Karten neben der Liste – Kind/Gast nur eigenes Profil */}
           <PackingSettingsSidebar
             isOpen={showPackSettings}
-            onClose={() => setShowPackSettings(false)}
-            pinnedOnDesktop={!!currentVacation}
-            vacationMitreisende={sidebarVacationMitreisende}
-            ownGruppeId={ownGruppeId}
-            selectedProfile={selectedPackProfile}
-            onProfileChange={handlePackProfileChange}
-            hidePackedItems={hidePackedItems}
-            onHidePackedChange={handleHidePackedChange}
-            listDisplayMode={listDisplayMode}
-            onListDisplayModeChange={handleListDisplayModeChange}
-            showAlleOption={canSelectOtherProfiles}
-            alleOptionHint={alleOptionHint}
-            profilesLoading={
-              !!selectedVacationId && vacationMitreisende.length === 0
-            }
-            showPauschalGruppenFilter={multiGroupVacation && canEditPauschalEntries}
-            pauschalGruppenFilter={pauschalGruppenFilter}
-            onPauschalGruppenFilterChange={handlePauschalGruppenFilterChange}
-            unassignedPauschalCount={unassignedPauschalCount}
-            searchQuery={packlistSearchQuery}
-            onSearchQueryChange={setPacklistSearchQuery}
-            searchHits={packlistSearchHits}
-            onSearchHitSelect={handlePacklistSearchHitSelect}
+            onClose={closePackSettings}
+            {...packEinstellungen}
           />
 
           {/* FAB: Gegenstände hinzufügen – Admin/Erwachsene (Kinder: nur abhaken, nicht Struktur ändern) */}
@@ -2993,7 +3036,7 @@ function HomeContent() {
             <BrandFab
               onClick={() => setShowAddItemDialog(true)}
               aria-label={tae('title')}
-              offsetPackSidebar
+              nebenRandspalte
             />
           )}
         </>
@@ -3127,6 +3170,7 @@ function HomeContent() {
                   onToggleGruppe={canEditPauschalEntries ? handleToggleGruppe : undefined}
                   isAdmin={!!user && canPackForAll(user)}
                   showUndoToastRef={packListUndoRef}
+                  randspalte={<PackingSettingsCards {...packEinstellungen} />}
               />
                 </>
               )}

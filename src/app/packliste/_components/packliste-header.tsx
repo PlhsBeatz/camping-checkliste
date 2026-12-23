@@ -9,6 +9,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { MoreVertical, Navigation, Printer, Users } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
+import { RAHMEN_BREITE } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Mitreisender, Rastplatz, Vacation } from '@/lib/db/types'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
+import { cn } from '@/lib/utils'
 
 export type PacklisteHeaderProps = {
   vacation: Vacation
@@ -57,7 +59,7 @@ export function PacklisteHeader({
     <div className="flex-shrink-0 z-20 bg-card min-w-0">
       <PageHeader
         sticky={false}
-        className="py-3 px-4"
+        className="py-3 px-4 lg:px-8 lg:pt-6"
         title={vacation.titel}
         subtitle={
           <>
@@ -91,11 +93,18 @@ export function PacklisteHeader({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="flex-shrink-0 p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full"
+                className={cn(
+                  'flex-shrink-0 p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 xl:hidden',
+                  selectedPackProfile ? 'rounded-full' : 'rounded-lg'
+                )}
                 aria-label={t('profile')}
               >
                 <div
-                  className="h-8 w-8 rounded-full text-white flex items-center justify-center text-xs font-bold bg-primary"
+                  className={cn(
+                    'h-9 w-9 text-white flex items-center justify-center text-xs font-bold bg-primary',
+                    // Wie im Packprofil: „Alle“ eckig, Personen rund
+                    selectedPackProfile ? 'rounded-full' : 'rounded-lg'
+                  )}
                   style={
                     selectedPackProfile && selectedProfileMitreisender
                       ? profileAvatarStyle
@@ -112,7 +121,7 @@ export function PacklisteHeader({
                       />
                     )
                   ) : (
-                    <Users className="h-4 w-4" />
+                    <Users className="h-5 w-5" />
                   )}
                 </div>
               </button>
@@ -122,13 +131,14 @@ export function PacklisteHeader({
       />
 
       {gpsError && (
-        <div className="px-4 pb-2 border-b border-border/60">
+        <div className="px-4 lg:px-8 pb-2 border-b border-border/60">
           <span className="text-xs text-destructive">{gpsError}</span>
         </div>
       )}
 
       {nearbyEmpfehlung && (
-        <div className="mx-4 mb-2 p-2 rounded-lg bg-green-50 border border-green-200 text-sm flex items-center gap-2">
+        <div className="px-4 pb-2 lg:px-8">
+        <div className={cn('p-2 rounded-lg bg-green-50 border border-green-200 text-sm flex items-center gap-2', RAHMEN_BREITE)}>
           <Navigation className="h-4 w-4 text-green-700 shrink-0" />
           <span className="truncate">
             {t.rich('recommendation', {
@@ -138,6 +148,7 @@ export function PacklisteHeader({
               strong: (chunks) => <strong>{chunks}</strong>,
             })}
           </span>
+        </div>
         </div>
       )}
     </div>
