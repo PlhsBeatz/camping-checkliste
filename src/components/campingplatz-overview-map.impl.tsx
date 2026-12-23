@@ -164,24 +164,25 @@ export type CampingplatzOverviewMapProps = {
   lat: number
   lng: number
   title?: string
+  /** Höhe der Vorschau; Rand und Rundung kommen von der umgebenden Karte */
+  className?: string
 }
 
-export function CampingplatzOverviewMap({ lat, lng, title }: CampingplatzOverviewMapProps) {
+export function CampingplatzOverviewMap({ lat, lng, title, className }: CampingplatzOverviewMapProps) {
   const t = useTranslations('campingplaetze.map')
   const [interactiveOpen, setInteractiveOpen] = useState(false)
 
-  const previewLabel = title ? `Interaktive Karte zu „${title}“ öffnen` : 'Interaktive Karte öffnen'
+  const previewLabel = title ? `${t('enlarge')}: ${title}` : t('enlarge')
   const modalTitle = title ? `Lage: ${title}` : 'Interaktive Karte'
   const pinLabel = title ?? 'Campingplatz'
   const pointsKey = `${lat},${lng}`
 
   return (
     <>
-      <div className="campingplatz-map-root w-full max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full">
+      <div className={cn('campingplatz-map-root w-full', className)}>
         <div
           className={cn(
-            'map-embed relative z-0 block w-full overflow-hidden border border-subtle bg-muted shadow-sm',
-            'aspect-[2/1] max-md:rounded-none md:aspect-[3/1] md:rounded-xl',
+            'map-embed relative z-0 block h-full w-full overflow-hidden bg-muted',
             interactiveOpen && 'invisible'
           )}
         >
@@ -199,15 +200,15 @@ export function CampingplatzOverviewMap({ lat, lng, title }: CampingplatzOvervie
             onClick={() => setInteractiveOpen(true)}
             className={cn(
               'absolute inset-0 z-10 cursor-pointer border-0 bg-transparent p-0 text-left outline-none',
-              'transition-opacity hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+              'transition-opacity hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
             )}
             aria-label={previewLabel}
           >
             <span
-              className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
+              className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
               aria-hidden
             >
-              {t('tapInteractive')}
+              {t('enlarge')}
             </span>
           </button>
         </div>

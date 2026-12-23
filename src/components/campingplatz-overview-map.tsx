@@ -2,26 +2,21 @@
 
 import dynamic from 'next/dynamic'
 import type { CampingplatzOverviewMapProps } from '@/components/campingplatz-overview-map.impl'
-
-function MapLoadingPlaceholder() {
-  return (
-    <div className="campingplatz-map-root w-full max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full">
-      <div
-        className="aspect-[2/1] animate-pulse border border-border bg-muted max-md:rounded-none md:aspect-[3/1] md:rounded-xl"
-        aria-hidden
-      />
-    </div>
-  )
-}
+import { cn } from '@/lib/utils'
 
 const CampingplatzOverviewMapImpl = dynamic(
   () =>
     import('@/components/campingplatz-overview-map.impl').then((m) => m.CampingplatzOverviewMap),
-  { ssr: false, loading: () => <MapLoadingPlaceholder /> }
+  { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-muted" aria-hidden /> }
 )
 
-export function CampingplatzOverviewMap(props: CampingplatzOverviewMapProps) {
-  return <CampingplatzOverviewMapImpl {...props} />
+export function CampingplatzOverviewMap({ className, ...props }: CampingplatzOverviewMapProps) {
+  return (
+    // Höhe schon hier, damit beim Nachladen der Karte nichts springt
+    <div className={cn('w-full', className)}>
+      <CampingplatzOverviewMapImpl {...props} className="h-full" />
+    </div>
+  )
 }
 
 export type { CampingplatzOverviewMapProps }
