@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { usePageShell } from '@/components/page-shell'
+import { RAHMEN_BREITE, usePageShell } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
 
 export type PageHeaderProps = {
@@ -24,6 +24,11 @@ export type PageHeaderProps = {
 const stickyClasses =
   'sticky top-0 z-20 bg-card shadow pb-4 -mx-4 px-4 -mt-4 pt-4 md:-mx-6 md:px-6 md:-mt-6 md:pt-6'
 
+/** Fläche eines eigenen Seitenkopfs (mit `data-page-header`), z. B. mit Fortschritt oder Bereichswahl darunter */
+export function seitenkopfKlassen(rahmen: boolean): string {
+  return cn(stickyClasses, rahmen && 'lg:-mx-8 lg:px-8')
+}
+
 /**
  * Kanonischer Seiten-Header: Menu (mobil) + h1 + optional Subtitle/Actions.
  * Muss innerhalb von PageShell gerendert werden.
@@ -41,11 +46,11 @@ export function PageHeader({
   const t = useTranslations('nav')
 
   return (
-    <div data-page-header className={cn(sticky && stickyClasses, sticky && rahmen && 'lg:-mx-8 lg:px-8', className)}>
+    <div data-page-header className={cn(sticky && seitenkopfKlassen(rahmen), className)}>
       <div
         className={cn(
           'flex items-center justify-between gap-3 min-w-0',
-          rahmen && 'max-w-[1280px]',
+          rahmen && RAHMEN_BREITE,
           rowClassName
         )}
       >

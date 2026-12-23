@@ -23,7 +23,7 @@ export function ModulGate({ modul, children }: { modul: Modul; children: ReactNo
   if (loading || an) return <>{children}</>
   const darfSchalten = !!user && canManageModule({ role: user.role })
   return (
-    <PageShell containerClassName="space-y-6">
+    <PageShell rahmen containerClassName="space-y-6">
       <PageHeader title={t(`name.${modul}`)} />
       <BrandEmptyState
         illustration={<BrandIconWell icon="extension_off" className="h-16 w-16" iconClassName="text-4xl" />}

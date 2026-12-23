@@ -88,7 +88,7 @@ export function BetriebShell({ children }: { children: ReactNode }) {
   const t = useTranslations('betrieb')
   if (loading) return <BrandSpinner />
   return (
-    <PageShell containerClassName="space-y-6" sidebar={(p) => <BetriebSidebar {...p} />}>
+    <PageShell rahmen containerClassName="space-y-6" sidebar={(p) => <BetriebSidebar {...p} />}>
       {user?.ist_betreiber || betreiberOhneTeam ? children : <p className="text-sm text-muted-foreground">{t('forbidden')}</p>}
     </PageShell>
   )

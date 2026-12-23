@@ -118,7 +118,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
   }
 
   return (
-    <PageShell containerClassName="space-y-6">
+    <PageShell rahmen containerClassName="space-y-6">
       <PageHeader
         title="Geteilten Inhalt übernehmen"
         subtitle="Wohin soll das gespeichert werden?"

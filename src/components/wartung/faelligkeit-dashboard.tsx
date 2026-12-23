@@ -71,16 +71,19 @@ function FaelligkeitCard({
     <ListTile className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <FaelligkeitStatusIndicator status={item.ampel_status ?? 'ok'} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-brand-heading">{item.name}</span>
+        {/* Am PC steht die Fälligkeit in einer eigenen Spalte */}
+        <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-center lg:gap-x-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-brand-heading">{item.name}</span>
+            </div>
+            {(item.equipment_was || item.transport_name) && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {[item.equipment_was, item.transport_name].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
-          {(item.equipment_was || item.transport_name) && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {[item.equipment_was, item.transport_name].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <div className="mt-1.5 text-sm text-muted-foreground">
+          <div className="mt-1.5 text-sm text-muted-foreground lg:mt-0">
             {item.naechste_faelligkeit && (
               <span>{t('faellig', { datum: item.naechste_faelligkeit.slice(0, 10) })}</span>
             )}

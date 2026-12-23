@@ -15,10 +15,19 @@ import { cn } from '@/lib/utils'
 /**
  * Gemeinsamer Seitenrahmen am PC: Inhalt beginnt 32 px neben der Navigation und ist höchstens
  * 1280 px breit. Freier Platz liegt nur rechts – so bleiben Titel und Kanten beim Seitenwechsel stehen.
- * Die Maße stecken auch in `PageHeader` (Kopfzeile) und `BrandFab` (Position neben dem Rahmen).
+ * Ausgenommen sind Seitenkopf und Elemente mit `data-rahmenlos` (FABs, Ausrüstungstabelle).
  */
 const RAHMEN_KLASSEN =
-  'lg:px-8 [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1280px]'
+  'lg:px-8 [&>:not([data-page-header],[data-rahmenlos])]:w-full [&>:not([data-page-header],[data-rahmenlos])]:max-w-[1280px]'
+
+/** Breite des Rahmens für Teile, die selbst in einer breiteren Fläche liegen (Kopfzeile, Tabellenfilter) */
+export const RAHMEN_BREITE = 'max-w-[1280px]'
+
+/**
+ * FAB rechts neben dem Rahmen, bei wenig Platz in der Fensterecke.
+ * 1672 px = Navigation 280 + Abstand 32 + Rahmen 1280 + Abstand 24 + Button 56
+ */
+export const RAHMEN_FAB = 'lg:right-[max(2rem,calc(100%-1672px))]'
 
 type PageShellContextValue = {
   openNav: () => void

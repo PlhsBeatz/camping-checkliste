@@ -468,11 +468,45 @@ export function CampingplaetzeTable({
     const route = mergedDistances[item.id]
     const aufWunsch = isAufWunschliste(item)
     const top = isTopFavorit(item)
+    // Am PC in eigener Spalte, sonst hinter dem Namen
+    const links = (className: string) =>
+      item.webseite || item.video_link ? (
+        <div className={cn('flex items-center gap-1 text-muted-foreground', className)}>
+          {item.webseite && (
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-muted hover:text-blue-600 transition-colors"
+              onClick={(e) => {
+                e.stopPropagation()
+                window.open(item.webseite!, '_blank')
+              }}
+              aria-label="Webseite öffnen"
+              title="Webseite öffnen"
+            >
+              <Globe2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {item.video_link && (
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-muted hover:text-blue-600 transition-colors"
+              onClick={(e) => {
+                e.stopPropagation()
+                window.open(item.video_link!, '_blank')
+              }}
+              aria-label="Video öffnen"
+              title="Video öffnen"
+            >
+              <PlayCircle className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      ) : null
     return (
       <ListTile
         key={item.id}
         className={cn(
-          'flex items-start justify-between gap-3',
+          'flex items-start justify-between gap-3 lg:items-center',
           item.is_archived && 'opacity-60 bg-muted/60'
         )}
       >
@@ -493,7 +527,7 @@ export function CampingplaetzeTable({
           }}
         >
           <EntityThumb src={campingplatzListThumbnailSrc(item)} size="sm" />
-          <div className="space-y-1 min-w-0 flex-1">
+          <div className="min-w-0 flex-1 space-y-1 lg:grid lg:grid-cols-[minmax(0,1fr)_11rem_3.5rem] lg:items-center lg:gap-x-6 lg:gap-y-1 lg:space-y-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               {top && (
                 <span
@@ -518,45 +552,14 @@ export function CampingplaetzeTable({
                   {item.urlaube_zuordnungen}
                 </span>
               )}
-              {(item.webseite || item.video_link) && (
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  {item.webseite && (
-                    <button
-                      type="button"
-                      className="p-1 rounded hover:bg-muted hover:text-blue-600 transition-colors"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        window.open(item.webseite!, '_blank')
-                      }}
-                      aria-label="Webseite öffnen"
-                      title="Webseite öffnen"
-                    >
-                      <Globe2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  {item.video_link && (
-                    <button
-                      type="button"
-                      className="p-1 rounded hover:bg-muted hover:text-blue-600 transition-colors"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        window.open(item.video_link!, '_blank')
-                      }}
-                      aria-label="Video öffnen"
-                      title="Video öffnen"
-                    >
-                      <PlayCircle className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
+              {links('lg:hidden')}
             </div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground lg:col-start-1">
               {`${item.ort}, ${formatLand(item.land)}`}
               {item.bundesland && ` (${item.bundesland})`}
             </div>
             {route && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:text-[13px]">
                 <Route className="h-3.5 w-3.5 text-brand-heading" />
                 <span>
                   {Math.round(route.distanceKm)} km
@@ -572,6 +575,7 @@ export function CampingplaetzeTable({
                 </span>
               </div>
             )}
+            {links('hidden lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:flex')}
           </div>
         </div>
         <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>

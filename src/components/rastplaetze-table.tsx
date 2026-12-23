@@ -251,26 +251,31 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
           <ThumbsDown className="h-5 w-5 text-red-700" />
         )}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="font-medium truncate">{r.name}</div>
-        <div className="text-sm text-muted-foreground">
-          {[rastplatzKategorieLabel(r.kategorie), r.ort, formatLand(r.land)].filter(Boolean).join(' · ')}
-        </div>
-        {r.merkmale.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1">
-            {r.merkmale.map((m) => (
-              <span
-                key={m}
-                className="text-xs bg-muted border border-subtle rounded px-1.5 py-0.5"
-              >
-                {merkmalLabel(m)}
-              </span>
-            ))}
+      {/* Am PC stehen Merkmale und Bemerkungen in einer eigenen Spalte */}
+      <div className="flex-1 min-w-0 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-6">
+        <div className="min-w-0">
+          <div className="font-medium truncate">{r.name}</div>
+          <div className="text-sm text-muted-foreground">
+            {[rastplatzKategorieLabel(r.kategorie), r.ort, formatLand(r.land)].filter(Boolean).join(' · ')}
           </div>
-        )}
-        {r.bemerkungen && (
-          <p className="text-sm mt-1 text-foreground/80 line-clamp-2">{r.bemerkungen}</p>
-        )}
+        </div>
+        <div className="min-w-0">
+          {r.merkmale.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {r.merkmale.map((m) => (
+                <span
+                  key={m}
+                  className="text-xs bg-muted border border-subtle rounded px-1.5 py-0.5"
+                >
+                  {merkmalLabel(m)}
+                </span>
+              ))}
+            </div>
+          )}
+          {r.bemerkungen && (
+            <p className="text-sm mt-1 text-foreground/80 line-clamp-2">{r.bemerkungen}</p>
+          )}
+        </div>
       </div>
       <div className="flex flex-col items-end gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
         {r.is_archived && (

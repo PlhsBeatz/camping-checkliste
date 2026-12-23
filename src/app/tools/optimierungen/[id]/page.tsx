@@ -285,7 +285,7 @@ export default function OptimierungDetailPage() {
   const showContentLoading = loading || authLoading || !canReadOptimierung
 
   return (
-    <PageShell containerClassName="space-y-6">
+    <PageShell rahmen containerClassName="space-y-6">
       <PageHeader
         title={item?.titel ?? t('itemFallbackTitle')}
         subtitle={subtitle}

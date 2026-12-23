@@ -145,7 +145,7 @@ function VerbrauchPageContent() {
   }
 
   return (
-    <PageShell containerClassName="space-y-4">
+    <PageShell rahmen containerClassName="space-y-4">
       <PageHeader title={t('title')} />
 
       {loading ? (

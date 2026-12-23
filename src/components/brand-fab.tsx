@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Plus } from 'lucide-react'
-import { useImSeitenrahmen } from '@/components/page-shell'
+import { RAHMEN_FAB, useImSeitenrahmen } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -36,10 +36,10 @@ export function BrandFab({
   const imRahmen = useImSeitenrahmen()
   return (
     <div
+      data-rahmenlos
       className={cn(
         'fixed bottom-6 right-6 z-30',
-        // 1672 px = Navigation 280 + Abstand 32 + Rahmen 1280 + Abstand 24 + Button 56
-        imRahmen && 'lg:right-[max(2rem,calc(100%-1672px))]',
+        imRahmen && RAHMEN_FAB,
         offsetPackSidebar && 'lg:right-[calc(20rem+1.5rem)]',
         className
       )}

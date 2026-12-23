@@ -652,13 +652,15 @@ function AusruestungPageContent() {
 
   return (
     <PageShell
+      rahmen
       contentClassName="flex flex-col min-h-0 h-dvh"
       containerClassName="flex flex-col flex-1 min-h-0 min-w-0"
     >
       <PageHeader title={t('title')} actions={headerActions} />
 
       {/* Equipment Table - füllt verfügbaren Platz, horizontales Scrollen in der Tabelle */}
-      <div className="flex-1 min-h-0 min-w-0 mt-4 md:mt-6 overflow-hidden">
+      {/* Nur die Tabelle darf breiter werden als der Seitenrahmen */}
+      <div data-rahmenlos className="flex-1 min-h-0 min-w-0 mt-4 md:mt-6 overflow-hidden">
         {isLoading ? (
           <ListSkeleton rows={8} label={t('loadingList')} />
         ) : (
@@ -701,6 +703,8 @@ function AusruestungPageContent() {
         <BrandFab
           onClick={handleAddEquipment}
           aria-label={t('addItem')}
+          // Die Tabelle reicht bis zum Fensterrand, der FAB bleibt deshalb in der Ecke
+          className="lg:right-8"
         />
       )}
 
