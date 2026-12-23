@@ -135,6 +135,12 @@ test('Urlaubs-Routen nach Umstellung auf withAuth (#346)', async ({ request }) =
   // vacations/campingplaetze: Liste, je Urlaub, Speichern (leer)
   await get('/api/vacations/campingplaetze')
   await get(`/api/vacations/campingplaetze?urlaubId=${id}`)
+
+  // vacations/packstand: Fortschritt der Packliste
+  expect((await get(`/api/vacations/packstand?vacationId=${id}`)).data).toMatchObject({ packed: 0, percent: 0 })
+  await get('/api/vacations/packstand?vacationId=gibt-es-nicht', 404)
+  await get('/api/vacations/packstand', 400)
+
   await apiJson(request, 'PUT', '/api/vacations/campingplaetze', { urlaubId: id, stays: [] })
   const ohneId = await request.put('/api/vacations/campingplaetze', { data: { stays: [] } })
   expect(ohneId.status()).toBe(400)

@@ -11,6 +11,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | Komponente | Pfad | Wann nutzen |
 |------------|------|-------------|
 | **PageShell** | [`page-shell.tsx`](../src/components/page-shell.tsx) | Neue/überarbeitete App-Seiten mit Hauptnav (Listen, Tools, Hub) |
+| **NaechsterUrlaubCard** / **UrlaubTile** / **JahresStreifen** / **ReiseStatistik** | [`components/urlaube/`](../src/components/urlaube/) | Urlaubsliste: laufender/nächster Urlaub groß, weitere als Kachel, vergangene als ein Streifen je Jahr, Statistik in der Randspalte |
 | **PageHeader** | [`page-header.tsx`](../src/components/page-header.tsx) | Sticky-Titelzeile innerhalb von `PageShell` (Menu, h1, Actions) |
 | **BackLink** | [`back-link.tsx`](../src/components/back-link.tsx) | Zurück auf Detail-/Unterseiten (`labeled` oder `icon`) |
 | **ConfigPageLayout** | [`config-page-layout.tsx`](../src/components/config-page-layout.tsx) | Einstellungen & Stammdaten (Auth, Subnav, Mobile-Picker) |
@@ -23,6 +24,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
 | **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Auth-Gates, Suspense-Fallbacks) – **nicht** für Listen |
 | **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
+| **SkeletonBereich** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Rahmen für seitennahe Skeletons (Vorbild: [`UrlaubslisteSkeleton`](../src/components/urlaube/urlaubsliste-skeleton.tsx)): Screenreader-Ansage, eine gemeinsame Animation |
 | **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
 | **StayDateRangePicker** | [`stay-date-range-picker.tsx`](../src/components/stay-date-range-picker.tsx) | Zeitraum eines Aufenthalts (An-/Abreise) |
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
@@ -78,6 +80,16 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - Menu-Button: `outline` / `icon`, nur `< lg`
 
 `PageShell` übernimmt Sidebar, `lg:ml-[280px]`, Body-Scroll-Lock, Mindesthöhe `min-h-dvh` (nicht `min-h-screen` – vermeidet Geister-Scroll im Mobile-Browser bei wenig Content). Kein manuelles Kopieren dieses Skeletts.
+
+### Seitenrahmen am PC
+
+`PageShell rahmen` legt den Inhalt in den gemeinsamen Rahmen: Er beginnt 32 px neben der Navigation und ist höchstens 1280 px breit, freier Platz liegt nur rechts. Es gibt bewusst nur diese eine Breite – beim Seitenwechsel bleiben Titel, Aktionen und Kanten stehen. Die Kopfzeile bleibt als Fläche voll breit. Am Smartphone ändert sich nichts.
+
+- **Randspalte:** immer 320 px mit 24 px Abstand, ab `xl` (1280 px Fensterbreite): `xl:grid-cols-[minmax(0,1fr)_320px] gap-6`. Darunter steht sie im normalen Lesefluss; die Reihenfolge im Markup ist die am Smartphone.
+- **Landkarten** (Leaflet) sollen am PC kompakt bleiben und nicht mit dem Fenster wachsen (#508).
+- **FAB und Dialoge** gehören in `afterContent`. `BrandFab` steht im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
+
+Bisher nur in der Urlaubsliste; die übrigen Seiten folgen einzeln (#508).
 
 ### Detail-Seiten
 
@@ -147,10 +159,20 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 | Fläche | Verhalten |
 |--------|-----------|
 | **Heute** – Urlaub-Überblickskachel | Kleines Cover (enger Mittelausschnitt) vom Haupt-Stay; sonst `BrandIconWell` mit `event`. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
-| **Urlaub-Liste** | Cover-Streifen oben auf der Karte, wenn ein zugeordneter Platz ein Cover hat. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. |
-| **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaub-Listen-Stays, `VacationStayCard`. |
+| **Urlaub-Liste** | Großes Cover nur beim laufenden/nächsten Urlaub (`NaechsterUrlaubCard`), Text immer daneben bzw. darunter, nie auf dem Foto. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. Alle anderen Urlaube mit `EntityThumb`. |
+| **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaubsliste (geplant und vergangen), `VacationStayCard`. |
 
 **Bewusst nicht:** Cover/Foto-Overlay am Countdown der Urlaubs-**Detail**seite (ausprobiert, verworfen – der Reiseplan-Kopf `TripSummaryCard` bleibt textbasiert mit `BrandIconWell`).
+
+### Urlaubsliste
+
+Reihenfolge: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“; am PC stehen Zahlen zu den vergangenen Urlauben in der Randspalte, sonst ganz unten. Kommende Urlaube haben Vorrang: große Karte und „Danach“ immer in der Hauptspalte. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
+
+Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute after:inset-0`), Buttons liegen mit `z-[2]` darüber. Unverarbeitete Buchungsmails stehen als `BuchungsmailHinweis` ganz oben. Links in Listen immer mit `prefetch={false}` – sonst rendert der Worker jede sichtbare Detailseite vor (1102).
+
+### Seitennahe Skeletons
+
+Skeletons laufen nur im Browser und kosten weder Requests noch D1; sie dürfen also das echte Layout nachbilden. Muster: eigene Datei neben den Komponenten der Seite, `SkeletonBereich` als Rahmen, dieselben Umbruch-Klassen und Höhen wie der Inhalt (auch `sm`/`md`/`xl`). Lädt ein Teil später (Foto, Plätze, Packstand), hält ein einzelner `Skeleton` in der Karte den Platz frei. Einfache Listen bleiben bei `ListSkeleton`.
 
 ### Urlaubs-Detail (Reiseplan)
 

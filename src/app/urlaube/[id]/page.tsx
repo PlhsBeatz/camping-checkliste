@@ -18,7 +18,7 @@ import {
 import { UrlaubOverviewMap } from '@/components/urlaub-overview-map'
 import { ArrowLeft, ChevronLeft, ChevronRight, MailPlus, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
-import type { Rastplatz, VacationCampingStay } from '@/lib/db/types'
+import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   DropdownMenu,
@@ -286,6 +286,9 @@ export default function UrlaubDetailPage() {
       if (!data.success) {
         alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
       } else {
+        queryClient.setQueryData<Vacation[]>(queryKeys.vacations.list, (prev) =>
+          prev?.filter((v) => v.id !== vacation.id)
+        )
         router.push('/urlaube')
       }
     } catch {
@@ -361,6 +364,7 @@ export default function UrlaubDetailPage() {
               campingplaetze: savedCamping,
               error: null,
             }))
+            void queryClient.invalidateQueries({ queryKey: queryKeys.vacations.list })
             void load()
           }}
         />

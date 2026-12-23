@@ -27,6 +27,9 @@ export const queryKeys = {
   vacations: {
     list: ['vacations', 'list'] as const,
     detail: (id: string) => ['vacations', 'detail', id] as const,
+    /** Campingplätze aller Urlaube (Urlaubsliste) */
+    plaetze: ['vacations', 'plaetze'] as const,
+    packstand: (id: string) => ['vacations', 'packstand', id] as const,
   },
   weather: {
     forecast: (lat: number, lng: number, start: string, end: string) =>

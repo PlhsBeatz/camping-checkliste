@@ -9,6 +9,7 @@ import {
   deleteCampingplatzFoto,
   getCampingplaetze,
   getCampingplaetzeForVacation,
+  getPlaetzeDerUrlaube,
   getCampingplatzById,
   getCampingplatzFotos,
   getCampingStaysForVacation,
@@ -286,5 +287,46 @@ describe('Cron über alle Teams', () => {
     `)
     expect(await listUsersWithRestzahlungPush(db, A)).toEqual(['u-owner-a'])
     expect(await listUsersWithRestzahlungPush(db, B)).toEqual(['u-admin-b'])
+  })
+})
+
+describe('Plätze der Urlaubsliste', () => {
+  it('fasst Zeitraum und dringlichsten Buchungsstatus je Platz zusammen, nur im eigenen Team', async () => {
+    const [vA, cp] = [await urlaub(A), await platz(A)]
+    await setCampingplaetzeForVacation(db, A, vA, [
+      { campingplatz_id: cp, start_datum: '2027-07-01', end_datum: '2027-07-03' },
+      { campingplatz_id: cp, start_datum: '2027-07-05', end_datum: '2027-07-08' },
+    ])
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = 'gebucht'")
+    const lade = async () => (await getPlaetzeDerUrlaube(db, A, { userId: 'u1' }))[vA]!
+    expect(await lade()).toMatchObject([
+      { id: cp, aufenthalt_von: '2027-07-01', aufenthalt_bis: '2027-07-08', buchungsstatus: 'gebucht' },
+    ])
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = 'angefragt' WHERE start_datum = '2027-07-05'")
+    expect((await lade())[0]!.buchungsstatus).toBe('angefragt')
+    raw.exec("UPDATE urlaub_campingplaetze SET buchungsstatus = NULL WHERE start_datum = '2027-07-05'")
+    expect((await lade())[0]!.buchungsstatus).toBeNull()
+    expect(await getPlaetzeDerUrlaube(db, B, { userId: 'u1' })).toEqual({})
+  })
+
+  it('liefert die Anfahrt der eigenen Person und nur Urlaube mit eigener Teilnahme', async () => {
+    const [v1, v2, cp] = [await urlaub(A), await urlaub(A), await platz(A)]
+    for (const v of [v1, v2]) {
+      await setCampingplaetzeForVacation(db, A, v, [{ campingplatz_id: cp, start_datum: '2027-07-01', end_datum: '2027-07-03' }])
+    }
+    raw.exec(`
+      INSERT INTO users (id, email, password_hash, role, heimat_lat, heimat_lng) VALUES
+        ('u1', 'u1@test.de', 'x', 'admin', 50, 8), ('u2', 'u2@test.de', 'x', 'admin', NULL, NULL);
+      INSERT INTO campingplatz_routen_cache (user_id, campingplatz_id, distance_km, duration_min, provider) VALUES
+        ('u1', '${cp}', 412.4, 300, 'google'), ('u2', '${cp}', 99, 60, 'google');
+      INSERT INTO mitreisenden_gruppe (id, name, mandant_id) VALUES ('g1', 'Haushalt', '${A}');
+      INSERT INTO mitreisende (id, name, gruppe_id) VALUES ('m1', 'Anna', 'g1');
+      INSERT INTO urlaub_mitreisende (urlaub_id, mitreisender_id) VALUES ('${v1}', 'm1');
+    `)
+    expect((await getPlaetzeDerUrlaube(db, A, { userId: 'u1' }))[v1]![0]!.anfahrt_km).toBe(412.4)
+    // Ohne Heimatadresse gilt ein alter Cache-Eintrag nicht
+    expect((await getPlaetzeDerUrlaube(db, A, { userId: 'u2' }))[v1]![0]!.anfahrt_km).toBeNull()
+    expect(Object.keys(await getPlaetzeDerUrlaube(db, A, { userId: 'u1' })).sort()).toEqual([v1, v2].sort())
+    expect(Object.keys(await getPlaetzeDerUrlaube(db, A, { userId: 'u1', mitreisenderId: 'm1' }))).toEqual([v1])
   })
 })

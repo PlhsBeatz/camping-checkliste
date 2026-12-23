@@ -7,9 +7,6 @@ import { isHomeRouteCacheComplete, isUsableRoutePolyline } from '@/lib/route-pol
 /** Max. API-Versuche pro Route-Schlüssel pro Browser-Session (gegen Retry-Schleifen). */
 export const MAX_ROUTE_FETCH_ATTEMPTS = 2
 
-/** Max. neue Routen-API-Calls pro Besuch der Urlaubs-Übersicht. */
-export const OVERVIEW_MAX_ROUTE_API_FETCHES = 4
-
 export type CampingplatzRouteInfo = {
   distanceKm: number
   durationMinutes: number

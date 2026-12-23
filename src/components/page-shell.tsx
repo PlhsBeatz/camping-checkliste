@@ -12,12 +12,27 @@ import {
 import { NavigationSidebar } from '@/components/navigation-sidebar'
 import { cn } from '@/lib/utils'
 
+/**
+ * Gemeinsamer Seitenrahmen am PC: Inhalt beginnt 32 px neben der Navigation und ist höchstens
+ * 1280 px breit. Freier Platz liegt nur rechts – so bleiben Titel und Kanten beim Seitenwechsel stehen.
+ * Die Maße stecken auch in `PageHeader` (Kopfzeile) und `BrandFab` (Position neben dem Rahmen).
+ */
+const RAHMEN_KLASSEN =
+  'lg:px-8 [&>:not([data-page-header])]:w-full [&>:not([data-page-header])]:max-w-[1280px]'
+
 type PageShellContextValue = {
   openNav: () => void
   closeNav: () => void
+  /** Seite nutzt den gemeinsamen Seitenrahmen */
+  rahmen: boolean
 }
 
 const PageShellContext = createContext<PageShellContextValue | null>(null)
+
+/** `true`, wenn die umgebende Seite den gemeinsamen Rahmen nutzt; außerhalb von PageShell `false`. */
+export function useImSeitenrahmen(): boolean {
+  return useContext(PageShellContext)?.rahmen ?? false
+}
 
 /** Nav-Öffnen für PageHeader (nur innerhalb von PageShell). */
 export function usePageShell(): PageShellContextValue {
@@ -36,6 +51,8 @@ interface PageShellProps {
   contentClassName?: string
   /** Klassen auf dem inneren `container` */
   containerClassName?: string
+  /** Gemeinsamer Seitenrahmen (linksbündig, höchstens 1280 px); FAB und Dialoge dann in `afterContent` */
+  rahmen?: boolean
   /** Kein container-Wrapper – Content füllt die Spalte selbst */
   bare?: boolean
   /** Eigene Seitenleiste statt der App-Navigation (Betriebsbereich, #410) */
@@ -51,6 +68,7 @@ export function PageShell({
   afterContent,
   contentClassName,
   containerClassName,
+  rahmen = false,
   bare = false,
   sidebar,
 }: PageShellProps) {
@@ -73,8 +91,8 @@ export function PageShell({
   }, [showNav])
 
   const ctx = useMemo(
-    () => ({ openNav, closeNav }),
-    [openNav, closeNav]
+    () => ({ openNav, closeNav, rahmen }),
+    [openNav, closeNav, rahmen]
   )
 
   return (
@@ -97,6 +115,7 @@ export function PageShell({
             <div
               className={cn(
                 'container mx-auto p-4 md:p-6 max-w-full',
+                rahmen && RAHMEN_KLASSEN,
                 containerClassName
               )}
             >
