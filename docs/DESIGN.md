@@ -91,7 +91,7 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
 - **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Noch nicht umgestellt (#508): Heute, Pack-Status, Urlaubs-Detail, Campingplatz-Detail.
+Noch nicht umgestellt (#508): Heute, Urlaubs-Detail, Campingplatz-Detail.
 
 ### Detail-Seiten
 
@@ -182,6 +182,10 @@ Chronologische Zeitleiste statt Abschnitts-Karte: Abfahrt → Anreise → Platz 
 
 Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend Karte + Detail der Auswahl (Station oder Fahrtabschnitt `?auswahl=abschnitt:<segmentId>` mit `LegDetailView`). Ohne Auswahl die laufende/nächste Station. Auswahl in der Karte hervorgehoben (größerer Pin mit orangem Rand bzw. orange Route), in der Zeitleiste mit Rahmen/Fläche markiert. Unter `lg` öffnen Station und Abschnitt als eigene Ansicht. Keine geschachtelten Scrollleisten: Die Detailspalte scrollt mit der Seite (`useAdaptiveStickyTop`), Wetter-Tage brechen um statt seitlich zu scrollen.
 
+### Pack-Status
+
+Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je Transportmittel eine Karte (ab `md` zwei nebeneinander), die **Reserve** ist die größte Zahl: grün, unter 10 % orange, überladen rot – immer auch als Text. Der Balken zeigt die Zusammensetzung, die helle Fläche ist frei. Packfortschritt in der Randspalte; am Smartphone steht er vor den Einträgen ohne Gewicht.
+
 ### Packprofil (Packliste)
 
 Zwei Karten „Packprofil“ und „Ansicht“ (`PackingSettingsCards`): ab `xl` als Randspalte direkt neben der Liste, darunter dieselben Karten in der Schublade von rechts (`PackingSettingsSidebar`). Die Spalte läuft beim Scrollen mit und hat keine eigene Scrollleiste (`useAdaptiveStickyTop` mit `scrollBereich`).
@@ -194,7 +198,7 @@ Zwei Karten „Packprofil“ und „Ansicht“ (`PackingSettingsCards`): ab `xl`
 
 | Muster | Wann |
 |--------|------|
-| **`BrandIconWell`** | Overview-/Einstiegs-Icons: Heute (Packliste, Urlaub-Fallback, Fahrt, Attention); Pack-Status-Card-Titel. Kritische Hinweise: `danger`. |
+| **`BrandIconWell`** | Overview-/Einstiegs-Icons: Heute (Packliste, Urlaub-Fallback, Fahrt, Attention). Kritische Hinweise: `danger`. |
 | **`.bg-brand-muted`** | Dezente Icon-/Placeholder-Flächen – nicht als Vollflächen-Banner auf Listen-Karten. |
 
 **Nicht:** satte `bg-brand`-Streifen als Foto-Ersatz auf Entity-Karten; Marketing-Heroes; Empty-State-SVGs auf befüllten Screens.
