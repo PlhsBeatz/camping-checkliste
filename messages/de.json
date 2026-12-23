@@ -3108,17 +3108,14 @@
   },
   "packStatus": {
     "keinUrlaub": "Kein Urlaub für die Packliste. Öffnen Sie die Packliste und wählen Sie einen Urlaub, oder legen Sie einen neuen Urlaub an.",
-    "gewichtTitel": "Gewichtsübersicht",
-    "gewichtBeschreibung": "Kapazität (Zuladung/Traglast) inkl. Personen, Anbauten und Reserve",
+    "titel": "Pack-Status",
+    "gewichtTitel": "Gewicht je Transportmittel",
     "keineTransportmittel": "Keine Transportmittel für diesen Urlaub ausgewählt. Bitte im Urlaub bearbeiten wählen.",
-    "ohneGewichtTitel": "Einträge ohne Gewichtsangabe",
-    "ohneGewichtBeschreibung": "Diese Gegenstände sind noch ohne Gewicht. Die Reserve sollte dafür ausreichen.",
-    "fortschrittTitel": "Packfortschritt je Hauptkategorie",
-    "fortschrittBeschreibung": "Gepackt vs. gesamt pro Kategorie",
     "laedt": "Lädt…",
+    "laedtLabel": "Pack-Status wird geladen",
     "transport": {
-      "traglast": "Traglast",
-      "zuladung": "Zuladung",
+      "traglastWert": "Traglast {weight}",
+      "zuladungWert": "Zuladung {weight}",
       "festInstalliert": "Fest installiert",
       "beladung": "Beladung",
       "personen": "Personen",
@@ -3131,7 +3128,11 @@
       "geringeReserve": "Geringe Reserve ({percent}%)"
     },
     "entry": {
-      "menge": "{count}x",
+      "menge": "{count}×",
+      "ungueltig": "Bitte ein gültiges Gewicht eingeben.",
+      "speichernFehler": "Speichern fehlgeschlagen.",
+      "netzwerkFehler": "Netzwerkfehler beim Speichern.",
+      "offlineGespeichert": "Gewicht wird synchronisiert, sobald Sie online sind.",
       "gewichtStueck": "Gewicht (Stück)",
       "nurUrlaub": "Nur für diesen Urlaub",
       "inAusruestung": "In Ausrüstung speichern",
@@ -3141,13 +3142,17 @@
       "rechnungPersonen": "({qty} × {weight} · {persons, plural, one {# Person} other {# Personen}})"
     },
     "list": {
+      "titel": "Einträge ohne Gewicht",
+      "beschreibung": "Die Reserve sollte auch für diese Gegenstände ausreichen.",
+      "anzahl": "{count, plural, one {# Eintrag} other {# Einträge}}",
       "ohneTransport": "Ohne Transport",
-      "ohneKategorie": "Ohne Kategorie",
       "alleMitGewicht": "Alle Packlisten-Einträge haben eine Gewichtsangabe."
     },
     "progress": {
       "leer": "Kein Packfortschritt verfügbar (leere Packliste?).",
-      "wert": "{gepackt} / {gesamt} ({prozent}%)"
+      "titel": "Packfortschritt",
+      "wert": "{gepackt} / {gesamt}",
+      "balken": "Packfortschritt {kategorie}"
     }
   },
   "photoLightbox": {
