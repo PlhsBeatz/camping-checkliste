@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCheck, Clock, ChevronRight, Search, X } from "lucide-react";
-import { useId, useMemo, useState, useEffect, useRef, useCallback, type MutableRefObject } from "react";
+import { useId, useMemo, useState, useEffect, useRef, useCallback, type MutableRefObject, type ReactNode } from "react";
 import {
   PackingItem as DBPackingItem,
   type Mitreisender,
@@ -65,6 +65,9 @@ import {
   filterVisibleItemsForProfile,
   type VisibleItemsFilterOpts,
 } from '@/components/packing-list/visible-items';
+import { zaehlePackstand } from '@/components/packing-list/packstand';
+import { RAHMEN_BREITE } from '@/components/page-shell';
+import { useAdaptiveStickyTop } from '@/hooks/use-adaptive-sticky-top';
 
 interface PackingListProps {
   items: DBPackingItem[];
@@ -137,6 +140,8 @@ interface PackingListProps {
   highlightAusgemustert?: boolean;
   /** Parent kann Undo-Toast auslösen (z. B. nach Löschen in page.tsx) */
   showUndoToastRef?: MutableRefObject<ShowPackListUndoToast | null>;
+  /** Karten rechts neben der Liste (ab `xl`), laufen beim Scrollen mit */
+  randspalte?: ReactNode;
 }
 
 export function PackingList({
@@ -188,6 +193,7 @@ export function PackingList({
   onToggleGruppe,
   isAdmin = false,
   highlightAusgemustert = true,
+  randspalte,
   showUndoToastRef,
 }: PackingListProps) {
   const [assignmentItemId, setAssignmentItemId] = useState<string | null>(null);
@@ -476,6 +482,10 @@ export function PackingList({
     [selectedProfile, packProfileScopeMitreisende, vacationMitreisende]
   );
 
+  const [scrollBereich, setScrollBereich] = useState<HTMLElement | null>(null);
+  const [randspalteEl, setRandspalteEl] = useState<HTMLElement | null>(null);
+  const randspalteTop = useAdaptiveStickyTop(randspalteEl, 24, 24, scrollBereich);
+
   const alleScopeIds = useMemo((): Set<string> | null | undefined => {
     if (selectedProfile !== null) return undefined;
     if (!packProfileScopeMitreisende) return null;
@@ -599,39 +609,15 @@ export function PackingList({
     [canConfirmVorgemerkt]
   );
   // Fortschritt: Im Packprofil einer Person nur Einträge, die der Person zugeordnet sind; im Alle-Profil alle sichtbaren.
-  const { packedCount, totalCount } = useMemo(() => {
-    return visibleItems.reduce((acc, item) => {
-      if (item.mitreisenden_typ === 'pauschal') {
-        if (!selectedProfile) {
-          const modus = item.pauschal_gruppen_modus ?? 'einmal';
-          if (multiGroupActive && (modus === 'pro_gruppe' || modus === 'ausgewaehlte_gruppen')) {
-            const gruppen = item.gruppen ?? [];
-            acc.totalCount += gruppen.length;
-            acc.packedCount += gruppen.filter((g) => countedAsPacked(g.gepackt, g.gepackt_vorgemerkt)).length;
-          } else {
-            acc.totalCount += 1;
-            if (countedAsPacked(item.gepackt, item.gepackt_vorgemerkt)) acc.packedCount += 1;
-          }
-        }
-      } else if (item.mitreisende) {
-        if (selectedProfile) {
-          const mine = item.mitreisende.find(m => m.mitreisender_id === selectedProfile);
-          if (mine) {
-            acc.totalCount += 1;
-            if (countedAsPacked(mine.gepackt, mine.gepackt_vorgemerkt)) acc.packedCount += 1;
-          }
-        } else {
-          const scopeSet = alleScopeIds;
-          const relevant = scopeSet
-            ? item.mitreisende.filter((m) => scopeSet.has(m.mitreisender_id))
-            : item.mitreisende;
-          acc.totalCount += relevant.length;
-          acc.packedCount += relevant.filter(m => countedAsPacked(m.gepackt, m.gepackt_vorgemerkt)).length;
-        }
-      }
-      return acc;
-    }, { packedCount: 0, totalCount: 0 });
-  }, [visibleItems, selectedProfile, countedAsPacked, alleScopeIds, multiGroupActive]);
+  const packstand = useMemo(
+    () =>
+      zaehlePackstand(visibleItems, selectedProfile, {
+        nurBestaetigt: !!canConfirmVorgemerkt,
+        multiGroupActive,
+        alleScopeIds,
+      }),
+    [visibleItems, selectedProfile, canConfirmVorgemerkt, alleScopeIds, multiGroupActive]
+  );
 
   // IntersectionObserver: erste sichtbare Kategorie im aktiven Tab ermitteln
   useEffect(() => {
@@ -928,7 +914,7 @@ export function PackingList({
 
   // Anzeige Fortschrittsbalken: Packprofil „Alle“ = alle sichtbaren; Packprofil Person mit Pauschal-Berechtigung = umschaltbar (alle / nur eigene); sonst nur eigene.
   const displayProgress = !selectedProfile
-    ? { packed: packedCount, total: totalCount }
+    ? { packed: packstand.gepackt, total: packstand.gesamt }
     : canEditPauschalEntries
       ? (progressBarMode === 'all' ? progressForAllVisible : progressForOwnOnly)
       : progressForOwnOnly;
@@ -1082,10 +1068,10 @@ export function PackingList({
     <Tabs value={activeMainCategory} onValueChange={setActiveMainCategory} className="flex flex-col flex-1 min-h-0 min-w-0 w-full max-w-full">
       {/* Sticky-Bereich: Progress + Tabs – scrollt nie. Schatten liegt nun sicher über dem Inhalt. */}
       <div className="flex-shrink-0 bg-card shadow relative z-10">
-        <div className="px-4 bg-card">
+        <div className="px-4 lg:px-8 bg-card">
           {/* Progress Bar */}
           {displayProgress.total > 0 && (
-            <div className="space-y-2 bg-card px-1">
+            <div className={cn("space-y-2 bg-card px-1 lg:px-0", RAHMEN_BREITE)}>
               <div className="flex items-center gap-2">
                 <div
                   role={isProgressBarClickable ? 'button' : undefined}
@@ -1117,7 +1103,7 @@ export function PackingList({
         <div
           ref={tabsScrollContainerRef}
           className={cn(
-            "tabs-scrollbar-auto bg-card overflow-x-auto overflow-y-hidden -mx-4 sm:-mx-6 pl-4 pr-4 sm:pl-6 sm:pr-6 pb-2",
+            "tabs-scrollbar-auto bg-card overflow-x-auto overflow-y-hidden -mx-4 sm:-mx-6 pl-4 pr-4 sm:pl-6 sm:pr-6 pb-2 lg:mx-0 lg:pl-2 lg:pr-8",
             tabsScrollbarVisible && "tabs-scrollbar-visible"
           )}
           style={{ WebkitOverflowScrolling: 'touch' }}
@@ -1148,6 +1134,7 @@ export function PackingList({
 
       {/* Scrollbarer Bereich: Inhalt oder "Alles gepackt"-Ansicht – Wischgeste wechselt Tab */}
       <div
+        ref={setScrollBereich}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-clip bg-scroll-pattern"
         onTouchStart={(e) => {
           const t = e.targetTouches[0];
@@ -1168,9 +1155,11 @@ export function PackingList({
           }
         }}
       >
+        <div className="flex min-h-full flex-col px-4 sm:px-6 lg:px-8">
+        <div className={cn("flex w-full flex-1 flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-6", RAHMEN_BREITE)}>
         <div
           className={cn(
-            "min-h-full px-4 sm:px-6 pt-6 pb-6 select-none [webkit-touch-callout:none]",
+            "min-w-0 flex-1 pt-6 pb-6 lg:pb-24 select-none [webkit-touch-callout:none]",
             bulkSelectionMode && "pb-24 touch-manipulation",
             tabSwipeDirection === 'left' && "animate-tab-swipe-in-from-right",
             tabSwipeDirection === 'right' && "animate-tab-swipe-in-from-left"
@@ -1285,7 +1274,7 @@ export function PackingList({
           >
             {/* Mobil / zugeklappte Sidebar: Suche hier anpassen oder schließen */}
             {onSearchQueryChange && (
-              <div className="w-full space-y-3 lg:hidden">
+              <div className="w-full space-y-3 xl:hidden">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -1317,7 +1306,7 @@ export function PackingList({
                 </Button>
               </div>
             )}
-            <p className="hidden text-xs text-muted-foreground lg:block">
+            <p className="hidden text-xs text-muted-foreground xl:block">
               {t('searchSidebarHint')}
             </p>
           </BrandEmptyState>
@@ -1425,16 +1414,25 @@ export function PackingList({
         </>
         )}
         </div>
+        {randspalte && (
+          <div className="hidden py-6 xl:block">
+            <div ref={setRandspalteEl} className="sticky" style={{ top: randspalteTop }}>
+              {randspalte}
+            </div>
+          </div>
+        )}
+        </div>
+        </div>
       </div>
       {undoToast && (
-        /* Am PC links von der Packprofil-Sidebar (w-80 + right-6) */
+        /* Am PC an der rechten Kante der Liste: Rahmenrand + Randspalte 320 + Abstand 24 */
         <UndoToast
           isVisible={undoToast.visible}
           itemName={undoToast.itemName}
           message={undoToast.message}
           onUndo={undoToast.action}
           onDismiss={() => setUndoToast(null)}
-          className="lg:right-[calc(20rem+1.5rem)]"
+          className="xl:right-[calc(max(2rem,100%-1592px)+344px)]"
         />
       )}
       {assignmentItem && onSetPauschalGruppen && (

@@ -2,46 +2,63 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
 import type { Mitreisender } from '@/lib/db/types'
 import type { PackProfileGroup } from '@/lib/pack-profile-groups'
+import type { Packstand } from '@/components/packing-list/packstand'
 
-function ProfileGridButton({
+/** Eine Person als Zeile: Avatar, Name, Packstand; gewählt als grüne Fläche mit Haken */
+function ProfilZeile({
   person,
   index,
   travelerNames,
-  selectedProfile,
+  selected,
+  stand,
   onSelect,
-  subdued = false,
 }: {
   person: Mitreisender
   index: number
   travelerNames: string[]
-  selectedProfile: string | null
+  selected: boolean
+  stand?: Packstand
   onSelect: (id: string) => void
-  subdued?: boolean
 }) {
+  const t = useTranslations('packliste.profile')
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={() => onSelect(person.id)}
       className={cn(
-        'p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2',
-        subdued && 'opacity-90',
-        selectedProfile === person.id
-          ? 'border-primary bg-primary/5 dark:bg-primary/15'
-          : 'border-border hover:border-muted-foreground/40'
+        'flex min-h-12 w-full items-center gap-3 rounded-lg border px-3 py-1.5 text-left text-sm transition-colors',
+        selected
+          ? 'border-primary bg-primary text-white dark:border-[hsl(var(--brand-green-heading))]'
+          : 'border-transparent hover:bg-muted'
       )}
     >
-      <div
-        className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold"
+      <span
+        aria-hidden
+        className={cn(
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+          selected && 'ring-2 ring-white'
+        )}
         style={getMitreisenderAvatarStyle(person, index)}
       >
         {getInitials(person.name, travelerNames)}
-      </div>
-      <span className="text-sm font-medium text-foreground text-center">{person.name}</span>
+      </span>
+      <span className={cn('min-w-0 flex-1 truncate', selected ? 'font-semibold' : 'font-medium')}>
+        {person.name}
+      </span>
+      {stand && stand.gesamt > 0 && (
+        <span
+          className={cn('shrink-0 text-[13px] tabular-nums', selected ? 'text-white/85' : 'text-muted-foreground')}
+        >
+          {t('packstand', stand)}
+        </span>
+      )}
+      {selected && <Check className="h-4 w-4 shrink-0" aria-hidden />}
     </button>
   )
 }
@@ -51,9 +68,7 @@ interface PackProfilePersonGroupsProps {
   otherGroups: PackProfileGroup[]
   selectedProfile: string | null
   onProfileSelect: (profileId: string) => void
-  /** Eigene Gruppe als Abschnitt betiteln (Sidebar) */
-  showOwnGroupLabel?: boolean
-  ownGroupLabel?: string
+  packstaende?: Record<string, Packstand>
 }
 
 export function PackProfilePersonGroups({
@@ -61,83 +76,58 @@ export function PackProfilePersonGroups({
   otherGroups,
   selectedProfile,
   onProfileSelect,
-  showOwnGroupLabel = false,
-  ownGroupLabel,
+  packstaende,
 }: PackProfilePersonGroupsProps) {
   const t = useTranslations('packliste.profile')
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const allNames = [...ownGroup, ...otherGroups.flatMap((g) => g.members)].map((m) => m.name)
 
-  const toggleGroup = (id: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }))
-  }
+  const zeilen = (members: Mitreisender[]) =>
+    members.map((person, index) => (
+      <ProfilZeile
+        key={person.id}
+        person={person}
+        index={index}
+        travelerNames={allNames}
+        selected={selectedProfile === person.id}
+        stand={packstaende?.[person.id]}
+        onSelect={onProfileSelect}
+      />
+    ))
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {ownGroup.length > 0 && (
-        <div className="space-y-2">
-          {showOwnGroupLabel && (
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-0.5">
-              {ownGroupLabel ?? t('ownGroup')}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            {ownGroup.map((person, index) => (
-              <ProfileGridButton
-                key={person.id}
-                person={person}
-                index={index}
-                travelerNames={allNames}
-                selectedProfile={selectedProfile}
-                onSelect={onProfileSelect}
-              />
-            ))}
-          </div>
+        <div className="space-y-0.5">
+          <p className="pb-1 text-[13px] font-medium text-muted-foreground">{t('persons')}</p>
+          {zeilen(ownGroup)}
         </div>
       )}
 
       {otherGroups.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide px-0.5">
-            {t('otherGroups')}
-          </p>
+        <div className="space-y-0.5 border-t border-subtle pt-3">
+          <p className="pb-1 text-[13px] font-medium text-muted-foreground">{t('otherGroups')}</p>
           {otherGroups.map((group) => {
-            const open = expandedGroups[group.id] ?? false
+            // Gewählte Person nie in einem zugeklappten Haushalt verstecken
+            const open = expandedGroups[group.id] ?? group.members.some((m) => m.id === selectedProfile)
             return (
-              <div
-                key={group.id}
-                className="rounded-lg border border-border/50 bg-muted/20 overflow-hidden"
-              >
+              <div key={group.id}>
                 <button
                   type="button"
-                  onClick={() => toggleGroup(group.id)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-muted/40 transition-colors"
+                  aria-expanded={open}
+                  onClick={() => setExpandedGroups((prev) => ({ ...prev, [group.id]: !open }))}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted"
                 >
-                  <span className="text-sm font-medium text-muted-foreground">
+                  <span className="min-w-0 truncate font-medium">
                     {group.name}
-                    <span className="ml-1.5 font-normal">({group.members.length})</span>
+                    <span className="ml-1.5 font-normal text-muted-foreground">({group.members.length})</span>
                   </span>
-                  {open ? (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
+                  <ChevronDown
+                    className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')}
+                    aria-hidden
+                  />
                 </button>
-                {open && (
-                  <div className="p-3 grid grid-cols-2 gap-3 border-t border-border/40 bg-card/50">
-                    {group.members.map((person, index) => (
-                      <ProfileGridButton
-                        key={person.id}
-                        person={person}
-                        index={index}
-                        travelerNames={allNames}
-                        selectedProfile={selectedProfile}
-                        onSelect={onProfileSelect}
-                        subdued
-                      />
-                    ))}
-                  </div>
-                )}
+                {open && <div className="space-y-0.5">{zeilen(group.members)}</div>}
               </div>
             )
           })}

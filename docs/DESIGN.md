@@ -91,7 +91,7 @@ Soll-Klassen (in `PageHeader` gekapselt):
 - **Breiter als der Rahmen** darf nur die Ausrüstungstabelle sein: Element mit `data-rahmenlos`, Filter darüber mit `RAHMEN_BREITE`. Eigene Seitenköpfe nutzen `data-page-header` + `seitenkopfKlassen(true)`.
 - **FAB und Dialoge** gehören in `afterContent`. `BrandFab` und `FabMenuM3` stehen im Rahmen automatisch neben dem Inhalt, bei wenig Platz in der Fensterecke. Anlegen läuft auch am PC über den FAB, nicht über einen Button im Seitenkopf.
 
-Noch nicht umgestellt (#508): Heute, Packliste, Pack-Status, Urlaubs-Detail, Campingplatz-Detail.
+Noch nicht umgestellt (#508): Heute, Pack-Status, Urlaubs-Detail, Campingplatz-Detail.
 
 ### Detail-Seiten
 
@@ -114,7 +114,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 
 | Bereich | Warum abweichend |
 |---------|------------------|
-| **Packliste** | `PageShell bare` + `PageHeader sticky={false}`; Dual-Sidebar Packprofil; `h-dvh`-Scroll |
+| **Packliste** | `PageShell bare rahmen` + `PageHeader sticky={false}`; `h-dvh`-Scroll, Packprofil als Randspalte (siehe unten) |
 | **Ausrüstung** | `PageShell` mit `h-dvh` + internem Tabellen-Scroll |
 | **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline / Gmail-Suche** | Kein App-Menü, zentrierte Minimal-Layouts |
 | **Druckansichten** (`/packliste/druck`, `/tools/checklisten/druck`) | Kein App-Menü, Optionen + Live-Vorschau, druckfreundlich (`print:`-Varianten); gemeinsame `PrintDocumentView` |
@@ -181,6 +181,14 @@ Skeletons laufen nur im Browser und kosten weder Requests noch D1; sie dürfen a
 Chronologische Zeitleiste statt Abschnitts-Karte: Abfahrt → Anreise → Platz → Weiterfahrt → … → Heimfahrt → Ankunft. Erledigtes kompakt und gedämpft (ohne `opacity`, wegen Kontrast), „Heute“ orange markiert, nächster Fahrtabschnitt mit Rastplätzen aufgeklappt. Wetter direkt an laufenden/künftigen Plätzen: volle Tagesleiste nur an der laufenden bzw. nächsten Station (`StayWeather variant="compact"`), alle weiteren als eine Zeile (`variant="line"`). Bei laufenden Reisen mit mehr als drei erledigten Einträgen werden diese eingeklappt. Buchung nur lesend; Bearbeiten im `ResponsiveModal` – häufige Felder oben, Rest unter „Weitere Felder“ (mit Zähler der ausgefüllten). Die Station ist über die URL adressierbar (`?auswahl=station:<stayId>&tab=wetter|buchung|emails`).
 
 Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend Karte + Detail der Auswahl (Station oder Fahrtabschnitt `?auswahl=abschnitt:<segmentId>` mit `LegDetailView`). Ohne Auswahl die laufende/nächste Station. Auswahl in der Karte hervorgehoben (größerer Pin mit orangem Rand bzw. orange Route), in der Zeitleiste mit Rahmen/Fläche markiert. Unter `lg` öffnen Station und Abschnitt als eigene Ansicht. Keine geschachtelten Scrollleisten: Die Detailspalte scrollt mit der Seite (`useAdaptiveStickyTop`), Wetter-Tage brechen um statt seitlich zu scrollen.
+
+### Packprofil (Packliste)
+
+Zwei Karten „Packprofil“ und „Ansicht“ (`PackingSettingsCards`): ab `xl` als Randspalte direkt neben der Liste, darunter dieselben Karten in der Schublade von rechts (`PackingSettingsSidebar`). Die Spalte läuft beim Scrollen mit und hat keine eigene Scrollleiste (`useAdaptiveStickyTop` mit `scrollBereich`).
+
+- **„Alle“** ist eine eigene Kachel mit eckigem Symbol und Fortschrittsbalken, Personen sind Zeilen mit rundem Avatar. Der Profil-Knopf im Seitenkopf (unter `xl`) folgt derselben Form: eckig bzw. rund.
+- **Auswahl** immer als grüne Fläche mit weißer Schrift und Haken, nie nur über einen Rahmen.
+- **Packstand** („12 / 41“) kommt für Balken und Karten aus `packing-list/packstand.ts` – eine Zählweise, dieselben Filter wie die Liste.
 
 ### Brand-Akzente (ohne Fotos)
 
