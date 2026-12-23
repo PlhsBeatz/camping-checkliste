@@ -24,7 +24,7 @@ export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
 
   return (
     <Card>
-      <CardContent className="p-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <CardContent className="p-3 flex flex-col gap-3 sm:max-xl:flex-row sm:max-xl:items-center sm:max-xl:justify-between">
         <div className="flex items-start gap-3 min-w-0">
           <BrandIconWell icon="directions" className="mt-0.5" />
           <div className="min-w-0">
@@ -36,7 +36,7 @@ export function HeuteTravelNav({ nav }: { nav: HubTravelNav }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5 pl-8 sm:pl-0 sm:shrink-0">
+        <div className="flex flex-wrap gap-1.5 pl-11 sm:max-xl:shrink-0 sm:max-xl:pl-0">
           <Button
             type="button"
             variant="outline"

@@ -469,7 +469,8 @@ gmp-place-autocomplete::part(prediction-item) {
  */
 @layer utilities {
   @media (pointer: coarse) {
-    .touch-target {
+    /* :where hat keine Spezifität – `absolute`, `fixed` und `sticky` behalten Vorrang (#505) */
+    :where(.touch-target) {
       position: relative;
     }
     .touch-target::after {

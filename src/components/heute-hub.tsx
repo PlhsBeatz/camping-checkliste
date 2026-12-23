@@ -3,7 +3,6 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Clock } from 'lucide-react'
@@ -17,7 +16,6 @@ import {
   EMPTY_ILLUSTRATION_CLASS,
   SuccessEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
-import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import type { ApiResponse } from '@/lib/api-types'
 import {
@@ -26,8 +24,6 @@ import {
   type AttentionFeed,
   type AttentionItem,
   type AttentionKind,
-  type AttentionVacationTile,
-  type PackingWeightTone,
   type SnoozedAttentionItem,
 } from '@/lib/attention-feed'
 import { maxSnoozeUntilYmd, SNOOZE_PRESET_DAYS } from '@/lib/attention-snooze'
@@ -51,8 +47,10 @@ import {
   rememberAttentionPosition,
 } from '@/lib/attention-geo-client'
 import type { GeoPoint } from '@/lib/sonnen-hub-arrival'
-import { vacationTileCoverSrc } from '@/lib/campingplatz-photo-url'
 import { BrandIconWell } from '@/components/brand-icon-well'
+import { HEUTE_KACHELN, HEUTE_RASTER, HeuteSkeleton } from '@/components/heute/heute-skeleton'
+import { PacklisteKachel } from '@/components/heute/packliste-kachel'
+import { UrlaubKachel } from '@/components/heute/urlaub-kachel'
 
 const TempPromoteEquipmentHost = dynamic(
   () =>
@@ -89,94 +87,16 @@ const KIND_META: Record<AttentionKind, { labelKey: KindLabelKey; icon: string }>
   verbrauch_endstand: { labelKey: 'verbrauch', icon: 'local_gas_station' },
 }
 
-function formatHubDateRange(start: string, end: string): string {
-  const [ys, ms, ds] = start.slice(0, 10).split('-')
-  const [ye, me, de] = end.slice(0, 10).split('-')
-  if (!ys || !ms || !ds || !ye || !me || !de) return `${start} – ${end}`
-  return `${ds}.${ms}.${ys} – ${de}.${me}.${ye}`
-}
-
-function useVacationCountdownAria(): (tile: AttentionVacationTile) => string | undefined {
-  const t = useTranslations('heute.countdown')
-  return (tile) => {
-    const kind = tile.countdownKind
-    const count = tile.countdownDays ?? 0
-    if (!kind) return undefined
-    if (kind === 'today') return t('ariaToday')
-    if (kind === 'last_day') return t('ariaLastDay')
-    if (kind === 'remaining') return t('ariaRemaining', { count })
-    return t('ariaUntilStart', { count })
-  }
-}
-
-function VacationCountdown({ tile }: { tile: AttentionVacationTile }) {
-  const t = useTranslations('heute.countdown')
-  const tCommon = useTranslations('common')
-  const kind = tile.countdownKind
-  const days = tile.countdownDays
-  if (!kind) return null
-
-  if (kind === 'today') {
-    return (
-      <span className="text-[10px] font-medium leading-tight text-brand-heading shrink-0">
-        {t('today')}
-      </span>
-    )
-  }
-  if (kind === 'last_day') {
-    return (
-      <span className="text-[10px] font-medium leading-tight text-right text-brand-heading shrink-0">
-        {t('lastDayTop')}
-        <span className="block text-muted-foreground font-normal">{t('lastDayBottom')}</span>
-      </span>
-    )
-  }
-
+/** Titel und eine Zeile mit Bereich und Anlass */
+function AufgabeText({ label, item, children }: { label: string; item: AttentionItem; children?: ReactNode }) {
   return (
-    <span className="text-right shrink-0 leading-none">
-      <span className="block text-sm font-semibold tabular-nums text-brand-heading">{days}</span>
-      <span className="block text-[10px] text-muted-foreground mt-0.5">
-        {tCommon('dayWord', { count: days ?? 0 })}
-      </span>
-    </span>
-  )
-}
-
-function PackingWeightBadge({
-  tone,
-  reserveKg,
-}: {
-  tone: PackingWeightTone
-  reserveKg: number
-}) {
-  const t = useTranslations('heute.weight')
-  const kg = Math.round(Math.abs(reserveKg))
-  const over = tone === 'over'
-  return (
-    <span
-      className={cn(
-        'flex flex-col items-end shrink-0 leading-none',
-        over ? 'text-red-600' : 'text-amber-600'
-      )}
-      title={over ? t('overTitle') : t('lowTitle')}
-      aria-label={over ? t('overAria', { kg }) : t('reserveAria', { kg })}
-    >
-      <span className="material-icons text-lg leading-none block" aria-hidden>
-        {'monitor_weight'}
-      </span>
-      <span className="text-sm font-semibold tabular-nums mt-0.5">{t('kg', { kg })}</span>
-      <span className="text-[10px] mt-0.5">{over ? t('over') : t('reserve')}</span>
-    </span>
-  )
-}
-
-function OverviewTile({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="block min-w-0 h-full">
-      <Card className="h-full min-h-[8.75rem] transition-colors hover:border-primary/40">
-        <CardContent className="relative p-3 h-full flex flex-col gap-1.5">{children}</CardContent>
-      </Card>
-    </Link>
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold leading-snug text-brand-heading">{item.title}</p>
+      <p className="mt-0.5 text-[13px] text-muted-foreground">
+        {label} · {item.reason}
+      </p>
+      {children}
+    </div>
   )
 }
 
@@ -210,7 +130,6 @@ function HeuteHubContent() {
   const router = useRouter()
   const t = useTranslations('heute')
   const tCommon = useTranslations('common')
-  const countdownAria = useVacationCountdownAria()
   const { canAccessConfig } = useAuth()
   const pushSubscribe = usePushSubscribe()
   const { settings: pushSettings } = useUserPushSettings(pushSubscribe.subscribed)
@@ -388,6 +307,7 @@ function HeuteHubContent() {
 
   return (
     <PageShell
+      rahmen
       contentClassName="bg-scroll-pattern"
       containerClassName="space-y-6"
       afterContent={
@@ -417,7 +337,7 @@ function HeuteHubContent() {
           />
 
           {loading && !feed ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">{tCommon('loading')}</p>
+            <HeuteSkeleton label={t('loading')} />
           ) : null}
 
           {error && !feed ? (
@@ -426,402 +346,275 @@ function HeuteHubContent() {
 
           {feed ? (
             <>
-              <section className="space-y-3">
-                <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                  {t('overview')}
-                </h3>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <OverviewTile href={feed.packing?.href ?? '/packliste'}>
-                    {feed.packing?.weightTone && feed.packing.weightReserveKg != null ? (
-                      <span className="absolute top-3 right-3">
-                        <PackingWeightBadge
-                          tone={feed.packing.weightTone}
-                          reserveKg={feed.packing.weightReserveKg}
-                        />
-                      </span>
-                    ) : null}
-                    <BrandIconWell icon="checklist" />
-                    <p
-                      className={cn(
-                        'text-[11px] font-medium uppercase tracking-wide text-muted-foreground',
-                        feed.packing?.weightTone && 'pr-14'
-                      )}
-                    >
-                      {t('packliste')}
-                    </p>
-                    {feed.packing ? (
-                      <>
-                        <p
-                          className={cn(
-                            'text-sm font-medium text-brand-heading tabular-nums leading-snug',
-                            feed.packing.weightTone && 'pr-14'
-                          )}
-                        >
-                          {feed.packing.packed}/{feed.packing.total}
-                          <span className="text-muted-foreground font-normal">{t('packed')}</span>
-                        </p>
-                        <Progress
-                          value={feed.packing.percent}
-                          className="h-1.5 mt-auto"
-                          aria-label={t('packProgress')}
-                        />
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {t('percent', { percent: feed.packing.percent })}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-sm text-muted-foreground mt-auto">{t('openPackliste')}</p>
-                    )}
-                  </OverviewTile>
+              <div className={HEUTE_KACHELN}>
+                <UrlaubKachel tile={feed.vacationTile} />
+                <PacklisteKachel packing={feed.packing} />
+              </div>
 
-                  <OverviewTile href={feed.vacationTile?.href ?? '/urlaube'}>
-                    {feed.vacationTile?.countdownKind ? (
-                      <span
-                        className="absolute top-3 right-3"
-                        aria-label={countdownAria(feed.vacationTile)}
-                      >
-                        <VacationCountdown tile={feed.vacationTile} />
-                      </span>
-                    ) : null}
-                    {(() => {
-                      // Enger Mittelausschnitt statt Vollbild-Verkleinerung – Motiv bleibt erkennbar.
-                      const coverUrl = vacationTileCoverSrc(feed.vacationTile, 160)
-                      if (coverUrl) {
-                        return (
-                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted">
-                            <Image
-                              src={coverUrl}
-                              alt=""
-                              width={80}
-                              height={80}
-                              unoptimized
-                              className="h-full w-full scale-[1.85] object-cover object-center"
-                            />
-                          </div>
-                        )
-                      }
-                      return <BrandIconWell icon="event" />
-                    })()}
-                    <p
-                      className={cn(
-                        'text-[11px] font-medium uppercase tracking-wide text-muted-foreground',
-                        feed.vacationTile?.countdownKind && 'pr-10'
-                      )}
-                    >
-                      {t('urlaub')}
-                    </p>
-                    {feed.vacationTile ? (
-                      <>
-                        <p
-                          className={cn(
-                            'text-sm font-medium text-brand-heading leading-snug line-clamp-2',
-                            feed.vacationTile.countdownKind && 'pr-10'
-                          )}
-                        >
-                          {feed.vacationTile.titel}
-                        </p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {formatHubDateRange(
-                            feed.vacationTile.startdatum,
-                            feed.vacationTile.enddatum
-                          )}
-                        </p>
-                        {feed.vacationTile.campingplatzName ? (
-                          <p className="text-xs text-muted-foreground truncate mt-auto">
-                            {feed.vacationTile.campingplatzName}
-                            {feed.vacationTile.extraCampingCount > 0
-                              ? ` +${feed.vacationTile.extraCampingCount}`
-                              : ''}
-                          </p>
-                        ) : null}
-                      </>
-                    ) : (
-                      <p className="text-sm text-muted-foreground mt-auto">{t('createUrlaub')}</p>
-                    )}
-                  </OverviewTile>
-                </div>
-                {feed.travelNav ? <HeuteTravelNav nav={feed.travelNav} /> : null}
-              </section>
-
-              {items.length > 0 ? (
-                <section className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                      {t('nowImportant')}
-                    </h3>
-                    <SnoozedCountToggle
-                      count={feed.snoozedCount}
-                      showSnoozed={showSnoozed}
-                      onToggle={() => setShowSnoozed((v) => !v)}
-                    />
-                  </div>
-                  {error ? <p className="text-xs text-destructive">{error}</p> : null}
-                  <ul className="space-y-2">
-                    {items.map((item) => {
-                      const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
-                      const danger =
-                        item.kind === 'wartung_sicherheit' ||
-                        item.kind === 'packing_weight' ||
-                        item.verbrauchAmpel === 'kritisch'
-                      const canAddToPacklist =
-                        item.suggestionKind === 'packing_add' && Boolean(item.suggestionId)
-                      const canPromoteTemp =
-                        canAccessConfig &&
-                        item.suggestionKind === 'temp_promote' &&
-                        Boolean(item.suggestionId)
-                      const promotingThis =
-                        canPromoteTemp &&
-                        promoteRequestId === item.suggestionId
-                      const itemBusy =
-                        snoozingKey === item.key ||
-                        acceptingKey === item.key ||
-                        promotingThis
-                      const snoozeMaxYmd = maxSnoozeUntilYmd({
-                        todayYmd,
-                        dueYmd: item.dueYmd,
-                        sicherheitsrelevant: item.sicherheitsrelevant,
-                      })
-                      const customDateAllowed =
-                        !snoozeMaxYmd || snoozeMaxYmd >= snoozeMinYmd
-                      const bodyClassName = 'flex items-start gap-3 min-w-0 w-full text-left'
-                      const body = (
-                        <>
-                          <BrandIconWell
-                            icon={meta.icon}
-                            danger={danger}
-                            className="mt-0.5"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                              {t(`kind.${meta.labelKey}`)}
-                            </p>
-                            <p className="font-medium text-sm text-brand-heading leading-snug">
-                              {item.title}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{item.reason}</p>
-                            {canAddToPacklist && item.vacationTitel ? (
-                              <p className="text-xs font-medium text-brand-heading mt-1">
-                                {t('packlisteFor', { titel: item.vacationTitel })}
-                              </p>
-                            ) : null}
-                            {item.risk ? (
-                              <p className="text-xs text-destructive/80 mt-1 flex items-start gap-1">
-                                <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                                {item.risk}
-                              </p>
-                            ) : null}
-                          </div>
-                        </>
-                      )
-                      return (
-                        <li key={item.key}>
-                          <Card className={cn(danger && 'border-destructive/40')}>
-                            <CardContent className="p-3 space-y-2">
-                              {canPromoteTemp ? (
-                                <button
-                                  type="button"
-                                  className={bodyClassName}
-                                  disabled={itemBusy}
-                                  onClick={() => openTempPromote(item.suggestionId!)}
-                                >
-                                  {body}
-                                </button>
-                              ) : (
-                                <Link href={item.href} className={bodyClassName}>
-                                  {body}
-                                </Link>
-                              )}
-                              {canAddToPacklist || canPromoteTemp || item.snoozeAllowed ? (
-                                <div className="pl-8 flex flex-wrap gap-1.5 items-center">
-                                  {canAddToPacklist && snoozeOpenKey !== item.key ? (
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      className="h-8 bg-primary hover:bg-primary/90 text-white"
-                                      disabled={itemBusy}
-                                      onClick={() => void acceptPackingAdd(item)}
-                                    >
-                                      {acceptingKey === item.key ? t('adding') : t('addToPackliste')}
-                                    </Button>
-                                  ) : null}
-                                  {canPromoteTemp && snoozeOpenKey !== item.key ? (
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      className="h-8 bg-primary hover:bg-primary/90 text-white"
-                                      disabled={itemBusy}
-                                      onClick={() => openTempPromote(item.suggestionId!)}
-                                    >
-                                      {promotingThis ? t('opening') : t('createInEquipment')}
-                                    </Button>
-                                  ) : null}
-                                  {item.snoozeAllowed ? (
-                                    snoozeOpenKey === item.key ? (
-                                      <>
-                                        {SNOOZE_PRESET_DAYS.map((d) => (
-                                          <Button
-                                            key={d}
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={itemBusy}
-                                            onClick={() => void snooze(item, { days: d })}
-                                          >
-                                            {tCommon('days', { count: d })}
-                                          </Button>
-                                        ))}
-                                        {customDateAllowed ? (
-                                          <CalendarDatePicker
-                                            value=""
-                                            onChange={(until) => void snooze(item, { until })}
-                                            placeholder={t('snoozeDatePlaceholder')}
-                                            dialogTitle={t('snoozeUntilTitle')}
-                                            minDate={snoozeMinYmd}
-                                            maxDate={snoozeMaxYmd ?? undefined}
-                                            size="sm"
-                                            showIcon={false}
-                                            disabled={itemBusy}
-                                          />
-                                        ) : null}
-                                        <Button
-                                          type="button"
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={() => setSnoozeOpenKey(null)}
-                                        >
-                                          {tCommon('cancel')}
-                                        </Button>
-                                      </>
+              <div className={HEUTE_RASTER}>
+                <div className="min-w-0 space-y-6">
+                  {items.length > 0 ? (
+                    <section aria-label={t('nowImportant')} className="space-y-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="text-base font-bold text-brand-heading">{t('nowImportant')}</h2>
+                        <SnoozedCountToggle
+                          count={feed.snoozedCount}
+                          showSnoozed={showSnoozed}
+                          onToggle={() => setShowSnoozed((v) => !v)}
+                        />
+                      </div>
+                      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+                      <ul className="space-y-2">
+                        {items.map((item) => {
+                          const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
+                          const danger =
+                            item.kind === 'wartung_sicherheit' ||
+                            item.kind === 'packing_weight' ||
+                            item.verbrauchAmpel === 'kritisch'
+                          const canAddToPacklist =
+                            item.suggestionKind === 'packing_add' && Boolean(item.suggestionId)
+                          const canPromoteTemp =
+                            canAccessConfig &&
+                            item.suggestionKind === 'temp_promote' &&
+                            Boolean(item.suggestionId)
+                          const promotingThis =
+                            canPromoteTemp &&
+                            promoteRequestId === item.suggestionId
+                          const itemBusy =
+                            snoozingKey === item.key ||
+                            acceptingKey === item.key ||
+                            promotingThis
+                          const snoozeMaxYmd = maxSnoozeUntilYmd({
+                            todayYmd,
+                            dueYmd: item.dueYmd,
+                            sicherheitsrelevant: item.sicherheitsrelevant,
+                          })
+                          const customDateAllowed =
+                            !snoozeMaxYmd || snoozeMaxYmd >= snoozeMinYmd
+                          const bodyClassName = 'flex items-center gap-3 min-w-0 flex-1 text-left'
+                          const body = (
+                            <>
+                              <BrandIconWell
+                                icon={meta.icon}
+                                danger={danger}
+                              />
+                              <AufgabeText label={t(`kind.${meta.labelKey}`)} item={item}>
+                                {canAddToPacklist && item.vacationTitel ? (
+                                  <p className="text-xs font-medium text-brand-heading mt-1">
+                                    {t('packlisteFor', { titel: item.vacationTitel })}
+                                  </p>
+                                ) : null}
+                                {item.risk ? (
+                                  <p className="text-xs text-destructive mt-1 flex items-start gap-1">
+                                    <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+                                    {item.risk}
+                                  </p>
+                                ) : null}
+                              </AufgabeText>
+                            </>
+                          )
+                          return (
+                            <li key={item.key}>
+                              <Card className={cn(danger && 'border-destructive/40')}>
+                                <CardContent className="p-3 space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    {canPromoteTemp ? (
+                                      <button
+                                        type="button"
+                                        className={bodyClassName}
+                                        disabled={itemBusy}
+                                        onClick={() => openTempPromote(item.suggestionId!)}
+                                      >
+                                        {body}
+                                      </button>
                                     ) : (
+                                      <Link href={item.href} prefetch={false} className={bodyClassName}>
+                                        {body}
+                                      </Link>
+                                    )}
+                                    {item.snoozeAllowed && snoozeOpenKey !== item.key ? (
                                       <Button
                                         type="button"
                                         size="sm"
                                         variant="ghost"
-                                        className="h-8 px-2 text-muted-foreground"
+                                        className="-mr-1 shrink-0 px-2 text-muted-foreground"
                                         disabled={itemBusy}
                                         onClick={() => setSnoozeOpenKey(item.key)}
                                       >
-                                        <Clock className="h-3.5 w-3.5 mr-1" />
+                                        <Clock className="mr-1 h-3.5 w-3.5" aria-hidden />
                                         {t('later')}
                                       </Button>
-                                    )
+                                    ) : null}
+                                  </div>
+                                  {canAddToPacklist || canPromoteTemp || snoozeOpenKey === item.key ? (
+                                    <div className="pl-11 flex flex-wrap gap-1.5 items-center">
+                                      {canAddToPacklist && snoozeOpenKey !== item.key ? (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          className="h-8 bg-primary hover:bg-primary/90 text-white"
+                                          disabled={itemBusy}
+                                          onClick={() => void acceptPackingAdd(item)}
+                                        >
+                                          {acceptingKey === item.key ? t('adding') : t('addToPackliste')}
+                                        </Button>
+                                      ) : null}
+                                      {canPromoteTemp && snoozeOpenKey !== item.key ? (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          className="h-8 bg-primary hover:bg-primary/90 text-white"
+                                          disabled={itemBusy}
+                                          onClick={() => openTempPromote(item.suggestionId!)}
+                                        >
+                                          {promotingThis ? t('opening') : t('createInEquipment')}
+                                        </Button>
+                                      ) : null}
+                                      {snoozeOpenKey === item.key ? (
+                                          <>
+                                            {SNOOZE_PRESET_DAYS.map((d) => (
+                                              <Button
+                                                key={d}
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={itemBusy}
+                                                onClick={() => void snooze(item, { days: d })}
+                                              >
+                                                {tCommon('days', { count: d })}
+                                              </Button>
+                                            ))}
+                                            {customDateAllowed ? (
+                                              <CalendarDatePicker
+                                                value=""
+                                                onChange={(until) => void snooze(item, { until })}
+                                                placeholder={t('snoozeDatePlaceholder')}
+                                                dialogTitle={t('snoozeUntilTitle')}
+                                                minDate={snoozeMinYmd}
+                                                maxDate={snoozeMaxYmd ?? undefined}
+                                                size="sm"
+                                                showIcon={false}
+                                                disabled={itemBusy}
+                                              />
+                                            ) : null}
+                                            <Button
+                                              type="button"
+                                              size="sm"
+                                              variant="ghost"
+                                              onClick={() => setSnoozeOpenKey(null)}
+                                            >
+                                              {tCommon('cancel')}
+                                            </Button>
+                                          </>
+                                      ) : null}
+                                    </div>
                                   ) : null}
-                                </div>
-                              ) : null}
-                            </CardContent>
-                          </Card>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                  {feed.badgeCount > items.length ? (
-                    <p className="text-xs text-muted-foreground">
-                      {t('moreInAreas', { count: feed.badgeCount - items.length })}
-                    </p>
-                  ) : null}
-                </section>
-              ) : (
-                <BrandEmptyState
-                  className="py-10"
-                  illustration={
-                    <SuccessEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
-                  }
-                  title={t('allDoneTitle')}
-                  description={
-                    <>
-                      {feed.vacationTile
-                        ? t('nextVacation', { titel: feed.vacationTile.titel })
-                        : t('noOpenTasks')}
-                      {feed.snoozedCount > 0 ? (
-                        <span className="mt-2 block">
+                                </CardContent>
+                              </Card>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      {feed.badgeCount > items.length ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('moreInAreas', { count: feed.badgeCount - items.length })}
+                        </p>
+                      ) : null}
+                    </section>
+                  ) : (
+                    <BrandEmptyState
+                      className="py-10"
+                      illustration={
+                        <SuccessEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
+                      }
+                      title={t('allDoneTitle')}
+                      description={
+                        <>
+                          {t('noOpenTasks')}
+                          {feed.snoozedCount > 0 ? (
+                            <span className="mt-2 block">
+                              <SnoozedCountToggle
+                                count={feed.snoozedCount}
+                                showSnoozed={showSnoozed}
+                                onToggle={() => setShowSnoozed((v) => !v)}
+                              />
+                            </span>
+                          ) : null}
+                        </>
+                      }
+                    />
+                  )}
+
+                  {showSnoozed && snoozedItems.length > 0 ? (
+                    <section aria-label={t('snoozed.heading')} className="space-y-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="text-base font-bold text-brand-heading">{t('snoozed.heading')}</h2>
+                        {items.length === 0 ? (
                           <SnoozedCountToggle
                             count={feed.snoozedCount}
                             showSnoozed={showSnoozed}
                             onToggle={() => setShowSnoozed((v) => !v)}
                           />
-                        </span>
-                      ) : null}
-                    </>
-                  }
-                />
-              )}
-
-              {showSnoozed && snoozedItems.length > 0 ? (
-                <section className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-medium tracking-wide text-muted-foreground">
-                      {t('snoozed.heading')}
-                    </h3>
-                    {items.length === 0 ? (
-                      <SnoozedCountToggle
-                        count={feed.snoozedCount}
-                        showSnoozed={showSnoozed}
-                        onToggle={() => setShowSnoozed((v) => !v)}
-                      />
-                    ) : null}
-                  </div>
-                  <ul className="space-y-2">
-                    {snoozedItems.map((item: SnoozedAttentionItem) => {
-                      const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
-                      const danger =
-                        item.kind === 'wartung_sicherheit' ||
-                        item.kind === 'packing_weight' ||
-                        item.verbrauchAmpel === 'kritisch'
-                      return (
-                        <li key={item.key}>
-                          <Card
-                            className={cn(
-                              'opacity-70',
-                              danger && 'border-destructive/40'
-                            )}
-                          >
-                            <CardContent className="p-3">
-                              <Link
-                                href={item.href}
-                                className="flex items-start gap-3 min-w-0 w-full text-left"
+                        ) : null}
+                      </div>
+                      <ul className="space-y-2">
+                        {snoozedItems.map((item: SnoozedAttentionItem) => {
+                          const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
+                          const danger =
+                            item.kind === 'wartung_sicherheit' ||
+                            item.kind === 'packing_weight' ||
+                            item.verbrauchAmpel === 'kritisch'
+                          return (
+                            <li key={item.key}>
+                              <Card
+                                className={cn(
+                                  'opacity-70',
+                                  danger && 'border-destructive/40'
+                                )}
                               >
-                                <BrandIconWell
-                                  icon={meta.icon}
-                                  danger={danger}
-                                  className="mt-0.5"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    {t(`kind.${meta.labelKey}`)}
-                                  </p>
-                                  <p className="font-medium text-sm text-brand-heading leading-snug">
-                                    {item.title}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground mt-0.5">
-                                    {item.reason}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground mt-1">
-                                    {t('snoozed.until', { date: formatCalendarDateDe(item.snoozedUntil) })}
-                                  </p>
-                                </div>
-                              </Link>
-                            </CardContent>
-                          </Card>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              ) : null}
+                                <CardContent className="p-3">
+                                  <Link
+                                    href={item.href}
+                                    prefetch={false}
+                                    className="flex items-center gap-3 min-w-0 w-full text-left"
+                                  >
+                                    <BrandIconWell
+                                      icon={meta.icon}
+                                      danger={danger}
+                                    />
+                                    <AufgabeText label={t(`kind.${meta.labelKey}`)} item={item}>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {t('snoozed.until', { date: formatCalendarDateDe(item.snoozedUntil) })}
+                                      </p>
+                                    </AufgabeText>
+                                  </Link>
+                                </CardContent>
+                              </Card>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  ) : null}
+                </div>
 
-              <nav className="flex flex-wrap gap-2 pb-8">
-                {feed.quickLinks.map((link) => (
-                  <Button
-                    key={link.href}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => router.push(link.href)}
-                  >
-                    {link.label}
-                  </Button>
-                ))}
-              </nav>
+                <div className="min-w-0 space-y-4">
+                  {feed.travelNav ? <HeuteTravelNav nav={feed.travelNav} /> : null}
+                  <nav aria-label={t('quickLinks')} className="flex flex-wrap gap-2">
+                    {feed.quickLinks.map((link) => (
+                      <Button
+                        key={link.href}
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => router.push(link.href)}
+                      >
+                        {link.label}
+                      </Button>
+                    ))}
+                  </nav>
+                </div>
+              </div>
             </>
           ) : null}
     </PageShell>
