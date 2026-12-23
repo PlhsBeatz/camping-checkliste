@@ -4,6 +4,6 @@
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 
 export function usePacklisteVacations() {
-  const { data: vacations, isPending } = useVacationsQuery()
-  return { vacations, isPending }
+  const { data: vacations, isLoading } = useVacationsQuery()
+  return { vacations, isLoading }
 }

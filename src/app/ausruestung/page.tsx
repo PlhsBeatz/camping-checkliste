@@ -9,6 +9,7 @@ import { EquipmentItemFormFields } from '@/components/equipment/equipment-item-f
 import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
@@ -985,13 +986,15 @@ function AusruestungPageContent() {
 }
 
 export default function AusruestungPage() {
-  const tc = useTranslations('common')
+  const t = useTranslations('ausruestung')
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          {tc('loading')}
-        </div>
+        <SeiteLaedt title={t('title')} containerClassName="flex flex-col">
+          <div data-rahmenlos className="mt-4 min-w-0 md:mt-6">
+            <ListSkeleton rows={8} label={t('loadingList')} />
+          </div>
+        </SeiteLaedt>
       }
     >
       <AusruestungPageContent />

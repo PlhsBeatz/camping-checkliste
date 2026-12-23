@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { AlertTriangle, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
+import { KopfzeileSkeleton } from '@/components/list-skeleton'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -322,7 +323,7 @@ function HeuteHubContent() {
     >
       <PageHeader
         title={t('title')}
-        subtitle={feed?.headline ?? (loading ? tCommon('loading') : tCommon('emptyValue'))}
+        subtitle={feed?.headline ?? (loading ? <KopfzeileSkeleton /> : tCommon('emptyValue'))}
       />
 
           <PushDeviceActivatePrompt

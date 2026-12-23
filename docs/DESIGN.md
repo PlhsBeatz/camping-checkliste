@@ -22,7 +22,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
-| **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Auth-Gates, Suspense-Fallbacks) – **nicht** für Listen |
+| **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Druckansichten, Teilen, Betriebsbereich) – **nicht** für Listen und App-Seiten |
 | **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
 | **SkeletonBereich** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Rahmen für seitennahe Skeletons (Vorbild: [`UrlaubslisteSkeleton`](../src/components/urlaube/urlaubsliste-skeleton.tsx)): Screenreader-Ansage, eine gemeinsame Animation |
 | **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
@@ -173,6 +173,10 @@ Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute a
 ### Seitennahe Skeletons
 
 Skeletons laufen nur im Browser und kosten weder Requests noch D1; sie dürfen also das echte Layout nachbilden. Muster: eigene Datei neben den Komponenten der Seite, `SkeletonBereich` als Rahmen, dieselben Umbruch-Klassen und Höhen wie der Inhalt (auch `sm`/`md`/`xl`). Lädt ein Teil später (Foto, Plätze, Packstand), hält ein einzelner `Skeleton` in der Karte den Platz frei. Einfache Listen bleiben bei `ListSkeleton`.
+
+- **Leer-Meldung erst nach dem Laden:** Leerzustände nur zeigen, wenn die Daten da sind (`isLoading` prüfen, nicht nur `length === 0`; `isPending` bliebe offline ohne Cache dauerhaft wahr). `useOfflineApiQuery` liefert vorher `empty`.
+- **Öffnen einer Seite:** Suspense-Fallback und Rechteprüfung mit [`SeiteLaedt`](../src/components/seite-laedt.tsx) – Navigation, Titel und dasselbe Skeleton stehen sofort, kein zentrierter Text oder Spinner.
+- **Innerhalb einer Karte**, die schon steht: `ZeilenSkeleton`; Unterzeile im Seitenkopf: `KopfzeileSkeleton`.
 
 ### Urlaubs-Detail (Reiseplan)
 

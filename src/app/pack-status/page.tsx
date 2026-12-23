@@ -7,6 +7,8 @@ import { useSearchParams } from 'next/navigation'
 import { AlertTriangle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageShell } from '@/components/page-shell'
+import { KopfzeileSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { EintraegeOhneGewicht } from '@/components/pack-status/eintraege-ohne-gewicht'
 import { FahrzeugKarte } from '@/components/pack-status/fahrzeug-karte'
@@ -90,14 +92,14 @@ function PackStatusContent() {
   const queryClient = useQueryClient()
   /** Echtzeit-Nachladen ohne Lade-Anzeige */
   const silentRefreshRef = useRef(false)
-  const { data: vacations, isFetched: vacationsFetched } = useVacationsQuery()
+  const { data: vacations, isLoading: vacationsLoading } = useVacationsQuery()
   const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
   const lastPackStatusFetchAtRef = useRef(0)
   const appliedUrlVacationIdRef = useRef<string | null | undefined>(undefined)
 
   // Urlaub wählen: URL → zuletzt in der Packliste gewählter → nächster
   useEffect(() => {
-    if (!vacationsFetched || vacations.length === 0) return
+    if (vacationsLoading || vacations.length === 0) return
     // Nach einem Refetch der Urlaubsliste die Auswahl nicht neu bestimmen
     const urlChanged = appliedUrlVacationIdRef.current !== urlVacationId
     appliedUrlVacationIdRef.current = urlVacationId
@@ -116,7 +118,7 @@ function PackStatusContent() {
       const next = findNextVacation(vacations)
       if (next) setSelectedVacationId(next.id)
     }
-  }, [vacationsFetched, vacations, urlVacationId, selectedVacationId])
+  }, [vacationsLoading, vacations, urlVacationId, selectedVacationId])
 
   const statusKey = queryKeys.packStatus.detail(selectedVacationId ?? '')
   const statusQuery = useQuery({
@@ -167,14 +169,16 @@ function PackStatusContent() {
   usePackingSync(selectedVacationId, handlePackingSyncUpdate)
 
 
+  // Vor der Auswahl nicht „kein Urlaub“ melden: Liste lädt oder die Auswahl folgt gleich
+  const urlaubOffen = !selectedVacationId && (vacationsLoading || findNextVacation(vacations) != null)
   const currentVacation = vacations.find((v) => v.id === selectedVacationId)
 
   return (
     <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title={t('titel')} subtitle={currentVacation?.titel ?? '—'} />
+      <PageHeader title={t('titel')} subtitle={currentVacation?.titel ?? (urlaubOffen ? <KopfzeileSkeleton /> : '—')} />
       <PullToRefreshWrapper onRefresh={fetchPackStatus}>
         <div className="space-y-6">
-          {!selectedVacationId && (
+          {!selectedVacationId && !urlaubOffen && (
             <Card>
               <CardContent className="pt-6">
                 <p className="text-muted-foreground text-center">
@@ -195,7 +199,7 @@ function PackStatusContent() {
             </Card>
           )}
 
-          {selectedVacationId && isLoading && <PackStatusSkeleton label={t('laedtLabel')} />}
+          {(urlaubOffen || (selectedVacationId && isLoading)) && <PackStatusSkeleton label={t('laedtLabel')} />}
 
           {selectedVacationId && !isLoading && packStatus && (
             // Reihenfolge am Smartphone: Gewicht, Fortschritt, dann die womöglich lange Liste
@@ -244,12 +248,9 @@ function PackStatusContent() {
 function PackStatusLoadingFallback() {
   const t = useTranslations('packStatus')
   return (
-    <div className="min-h-screen bg-scroll-pattern flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
-        <p className="text-muted-foreground">{t('laedt')}</p>
-      </div>
-    </div>
+    <SeiteLaedt title={t('titel')} subtitle={<KopfzeileSkeleton />}>
+      <PackStatusSkeleton label={t('laedtLabel')} />
+    </SeiteLaedt>
   )
 }
 

@@ -25,6 +25,29 @@ export function SkeletonBereich({
   )
 }
 
+/** Platzhalter für die Unterzeile im Seitenkopf – gleiche Höhe, damit der Kopf nicht springt */
+export function KopfzeileSkeleton() {
+  return (
+    <div className="py-0.5" aria-hidden>
+      <Skeleton className="h-3 w-36 sm:h-4" />
+    </div>
+  )
+}
+
+/** Platzhalter für Text- oder Formularzeilen innerhalb einer Karte, die schon steht */
+export function ZeilenSkeleton({ rows = 3, label }: { rows?: number; label: string }) {
+  return (
+    <SkeletonBereich label={label} className="space-y-4">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className={cn('h-4', i % 2 === 0 ? 'w-1/2' : 'w-2/5')} />
+          <Skeleton className={cn('h-3', i % 2 === 0 ? 'w-4/5' : 'w-3/5')} />
+        </div>
+      ))}
+    </SkeletonBereich>
+  )
+}
+
 export type ListSkeletonProps = {
   /** Anzahl Platzhalter-Zeilen */
   rows?: number

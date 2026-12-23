@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { HomeAddressAutocomplete } from '@/components/home-address-autocomplete'
 import { offlineQueryFn } from '@/lib/api-query'
@@ -111,20 +112,24 @@ export function HomeAddressSettings() {
             {t('address')}
           </label>
           <div className="min-w-0 w-full">
-            <HomeAddressAutocomplete
-              value={homeAddress}
-              onChange={(v) => {
-                setHomeAddress(v)
-                setHomeSuccess(false)
-              }}
-              onResolve={(r) => {
-                setHomeAddress(r.address)
-                setHomeLat(r.lat)
-                setHomeLng(r.lng)
-                setHomeSuccess(false)
-              }}
-              placeholder={t('placeholder')}
-            />
+            {loading || homeQuery.isLoading ? (
+              <Skeleton className="h-10 w-full" />
+            ) : (
+              <HomeAddressAutocomplete
+                value={homeAddress}
+                onChange={(v) => {
+                  setHomeAddress(v)
+                  setHomeSuccess(false)
+                }}
+                onResolve={(r) => {
+                  setHomeAddress(r.address)
+                  setHomeLat(r.lat)
+                  setHomeLng(r.lng)
+                  setHomeSuccess(false)
+                }}
+                placeholder={t('placeholder')}
+              />
+            )}
           </div>
         </div>
         {homeError && <p className="text-sm text-red-600">{homeError}</p>}

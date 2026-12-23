@@ -4,6 +4,7 @@ import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { BrandFab } from '@/components/brand-fab'
 import { ListSkeleton } from '@/components/list-skeleton'
@@ -203,11 +204,10 @@ function RastplaetzePageContent() {
 }
 
 function RastplaetzeLoadingFallback() {
-  const tc = useTranslations('common')
   return (
-    <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-      {tc('loading')}
-    </div>
+    <SeiteLaedt title="Rastplätze">
+      <ListSkeleton label="Rastplätze werden geladen" />
+    </SeiteLaedt>
   )
 }
 

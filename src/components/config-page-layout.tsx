@@ -8,6 +8,7 @@ import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { seitenkopfKlassen } from '@/components/page-header'
 import { PageShell, RAHMEN_BREITE, usePageShell } from '@/components/page-shell'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { BackLink } from '@/components/back-link'
 import { ConfigSubnav } from '@/components/config-subnav'
 import { ConfigMobileSectionPicker } from '@/components/config-mobile-section-picker'
@@ -137,24 +138,16 @@ export function ConfigPageLayout({
     (needsConfig && !canAccessConfig) ||
     (requireSystemAdmin && !canAccessSystemAdmin)
 
-  if (blocked) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <p className="text-muted-foreground text-sm">{tc('pageLoading')}</p>
-      </div>
-    )
-  }
-
   return (
     <PageShell
       rahmen
-      afterContent={afterContent}
+      afterContent={blocked ? undefined : afterContent}
       containerClassName="flex flex-col gap-4 lg:gap-6"
     >
       <ConfigPageChrome
         isSettingsHub={isSettingsHub}
         pageTitle={pageTitle}
-        headerActions={headerActions}
+        headerActions={blocked ? undefined : headerActions}
       />
 
       <div className="flex flex-col lg:flex-row lg:gap-6 lg:items-start">
@@ -165,7 +158,8 @@ export function ConfigPageLayout({
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col gap-4 lg:gap-0">
-          <div>{children}</div>
+          {/* Rechte noch offen: Navigation und Titel stehen schon, der Inhalt folgt */}
+          <div>{blocked ? <ListSkeleton label={tc('laedt')} /> : children}</div>
         </div>
       </div>
     </PageShell>

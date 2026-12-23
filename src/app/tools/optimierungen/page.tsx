@@ -4,17 +4,21 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
+import { ListSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { OptimierungenTool } from '@/components/optimierungen-tool'
 import type { OptimierungCreatePrefill } from '@/components/optimierung-edit-dialog'
 import { useAuth } from '@/components/auth-provider'
 
 function LoadingFallback() {
-  const t = useTranslations('common')
+  const t = useTranslations('optimierungen')
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-muted-foreground text-sm">{t('loading')}</p>
-    </div>
+    <SeiteLaedt title={t('title')} subtitle={t('subtitle')} containerClassName="flex flex-col gap-0">
+      <div className="pt-4 md:pt-6">
+        <ListSkeleton label={t('loading')} />
+      </div>
+    </SeiteLaedt>
   )
 }
 

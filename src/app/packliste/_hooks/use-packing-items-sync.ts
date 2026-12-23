@@ -50,6 +50,8 @@ export function usePackingItemsSync({
   /** Einmal Inhalt für diesen Urlaub gehabt – leere Meldung nur dann, nicht während Hintergrund-Sync. */
   const packingHadContentRef = useRef(false)
   const packingListReadyVacationIdRef = useRef<string | null>(null)
+  /** Urlaub, dessen Einträge mindestens einmal geladen sind – vorher Skeleton statt Leer-Meldung (#516). */
+  const [geladenFuerUrlaub, setGeladenFuerUrlaub] = useState<string | null>(null)
   // Versionszähler: veraltete Fetch-Antworten ignorieren (verhindert Race bei schnellem Abhaken)
   const fetchPackingVersionRef = useRef(0)
   const packingRefreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -66,6 +68,7 @@ export function usePackingItemsSync({
     (next: PackingItem[]) => {
       if (!selectedVacationId) return
       packingListReadyVacationIdRef.current = selectedVacationId
+      setGeladenFuerUrlaub(selectedVacationId)
       setPackingItems((prev) => {
         // Leere Antwort während eigener laufender Mutation nicht übernehmen (Race).
         if (next.length === 0 && prev.length > 0 && pendingMutationsRef.current > 0) {
@@ -115,6 +118,7 @@ export function usePackingItemsSync({
       const local = await loadLocalPackingItems(vacationId)
       if (version !== fetchPackingVersionRef.current) return
       if (local) applyPackingItemsFromFetch(local)
+      setGeladenFuerUrlaub(vacationId)
     },
     [applyPackingItemsFromFetch, preservePackingSnapshot]
   )
@@ -159,6 +163,7 @@ export function usePackingItemsSync({
     } finally {
       if (myVersion === fetchPackingVersionRef.current) {
         packingListReadyVacationIdRef.current = vacationId
+        setGeladenFuerUrlaub(vacationId)
       }
     }
   }, [selectedVacationId, applyPackingItemsFromFetch, restorePackingFromLocal])
@@ -326,6 +331,7 @@ export function usePackingItemsSync({
     packingItemsRef,
     packingHadContentRef,
     packingListReadyVacationIdRef,
+    geladenFuerUrlaub,
     pendingMutationsRef,
     applyPackingItemsFromFetch,
     refetchPackingItemsFromServer,

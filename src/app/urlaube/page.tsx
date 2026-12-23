@@ -22,7 +22,6 @@ import {
 import { PageHeader } from '@/components/page-header'
 import { PageShell } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +33,8 @@ import { JahresStreifen } from '@/components/urlaube/jahres-streifen'
 import { NaechsterUrlaubCard, type Packstand } from '@/components/urlaube/naechster-urlaub-card'
 import { ReiseStatistik } from '@/components/urlaube/reise-statistik'
 import { UrlaubTile } from '@/components/urlaube/urlaub-tile'
+import { KopfzeileSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { URLAUBE_RASTER, UrlaubslisteSkeleton } from '@/components/urlaube/urlaubsliste-skeleton'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
@@ -343,19 +344,9 @@ function UrlaubePageGate() {
 function UrlaubeLoadingFallback() {
   const t = useTranslations('urlaube.liste')
   return (
-    <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title={t('titel')} subtitle={<KopfzeileSkeleton />} />
+    <SeiteLaedt title={t('titel')} subtitle={<KopfzeileSkeleton />}>
       <UrlaubslisteSkeleton label={t('laden')} />
-    </PageShell>
-  )
-}
-
-/** Gleiche Höhe wie die Zähler-Zeile, damit der Seitenkopf nicht springt */
-function KopfzeileSkeleton() {
-  return (
-    <div className="py-0.5" aria-hidden>
-      <Skeleton className="h-3 w-36 sm:h-4" />
-    </div>
+    </SeiteLaedt>
   )
 }
 

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { CategoryManager } from '@/components/category-manager'
 import { ConfigPageLayout } from '@/components/config-page-layout'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
 import { FolderPlus, Layers } from 'lucide-react'
 import { useState } from 'react'
@@ -14,6 +15,7 @@ import {
 
 export default function KategorienPage() {
   const t = useTranslations('kategorien')
+  const tc = useTranslations('common')
   const categoriesQuery = useCategoriesQuery()
   const mainCategoriesQuery = useMainCategoriesQuery()
   const transportQuery = useTransportVehiclesQuery()
@@ -60,18 +62,22 @@ export default function KategorienPage() {
         />
       }
     >
-      <CategoryManager
-        categories={categories}
-        mainCategories={mainCategories}
-        transportVehicles={transportVehicles}
-        onRefresh={handleRefresh}
-        onCategoriesChange={categoriesQuery.setDataAndCache}
-        onMainCategoriesChange={mainCategoriesQuery.setDataAndCache}
-        openNewMainCategoryTrigger={openNewMainCategoryTrigger}
-        onOpenNewMainCategoryConsumed={() => setOpenNewMainCategoryTrigger(false)}
-        openNewCategoryTrigger={openNewCategoryTrigger}
-        onOpenNewCategoryConsumed={() => setOpenNewCategoryTrigger(false)}
-      />
+      {mainCategoriesQuery.isLoading || categoriesQuery.isLoading ? (
+        <ListSkeleton label={tc('laedt')} />
+      ) : (
+        <CategoryManager
+          categories={categories}
+          mainCategories={mainCategories}
+          transportVehicles={transportVehicles}
+          onRefresh={handleRefresh}
+          onCategoriesChange={categoriesQuery.setDataAndCache}
+          onMainCategoriesChange={mainCategoriesQuery.setDataAndCache}
+          openNewMainCategoryTrigger={openNewMainCategoryTrigger}
+          onOpenNewMainCategoryConsumed={() => setOpenNewMainCategoryTrigger(false)}
+          openNewCategoryTrigger={openNewCategoryTrigger}
+          onOpenNewCategoryConsumed={() => setOpenNewCategoryTrigger(false)}
+        />
+      )}
     </ConfigPageLayout>
   )
 }

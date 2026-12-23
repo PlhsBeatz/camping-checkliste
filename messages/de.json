@@ -1,6 +1,7 @@
 {
   "common": {
     "loading": "Laden…",
+    "laedt": "Wird geladen",
     "loadFailed": "Laden fehlgeschlagen",
     "cancel": "Abbrechen",
     "emptyValue": "—",
@@ -1054,7 +1055,7 @@
     "limitedConnection": "Eingeschränkte Verbindung",
     "cached": "Checklisten werden aus dem lokalen Cache angezeigt.",
     "loadFailed": "Checklisten konnten nicht geladen werden.",
-    "loading": "Checklisten werden geladen…",
+    "loading": "Checklisten werden geladen",
     "sortSaveFailed": "Sortierung speichern fehlgeschlagen",
     "orderSaveFailed": "Reihenfolge speichern fehlgeschlagen",
     "error": "Fehler",
@@ -2140,7 +2141,7 @@
     "icalTitle": "Urlaubs-Kalender (iCal)",
     "icalDescription": "Fertige Abo-URLs mit eigenem Kalender-Token (automatisch angelegt, nur für iCal). Der Feed aktualisiert sich bei Urlaubs- und Campingplatz-Änderungen (plus täglicher Abgleich).",
     "rotateToken": "Token erneuern",
-    "icalLoading": "Kalender-URLs werden geladen…",
+    "icalLoading": "Kalender-URLs werden geladen",
     "icalEmpty": "Keine Kalender-URLs verfügbar.",
     "url": "URL",
     "webhooksTitle": "Webhooks",
@@ -3113,7 +3114,7 @@
       "pauschalOnlyInAll": "Pauschale Einträge können nur im Packprofil „Alle\" entfernt werden.",
       "removeError": "Fehler beim Entfernen",
       "addItemsError": "Fehler beim Hinzufügen der Gegenstände",
-      "loading": "Lädt…",
+      "loading": "Packliste wird geladen",
       "emptyTitle": "Packliste noch leer",
       "emptyDescriptionPlanner": "Startet mit automatischen Vorschlägen oder fügt Gegenstände manuell hinzu – dann könnt ihr entspannt abhaken.",
       "emptyDescription": "Sobald die Liste befüllt ist, erscheinen hier eure Gegenstände zum Abhaken.",
@@ -3134,7 +3135,6 @@
     "titel": "Pack-Status",
     "gewichtTitel": "Gewicht je Transportmittel",
     "keineTransportmittel": "Keine Transportmittel für diesen Urlaub ausgewählt. Bitte im Urlaub bearbeiten wählen.",
-    "laedt": "Lädt…",
     "laedtLabel": "Pack-Status wird geladen",
     "transport": {
       "traglastWert": "Traglast {weight}",
