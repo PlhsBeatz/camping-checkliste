@@ -160,7 +160,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 
 | Fläche | Verhalten |
 |--------|-----------|
-| **Heute** – Urlaubskachel | Großes Cover vom Haupt-Stay oben in der Kachel, Text darunter, nie auf dem Foto. Ohne Cover kein Ersatzstreifen. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
+| **Heute** – Urlaubskachel | Großes Cover vom Haupt-Stay oben in der Kachel, Text darunter (Smartphone: schmal links, Text daneben), nie auf dem Foto. Ohne Cover kein Ersatzstreifen. Cover-Felder im Attention-Feed (`coverFotoId` / `coverGooglePhotoName`). |
 | **Urlaub-Liste** | Großes Cover nur beim laufenden/nächsten Urlaub (`NaechsterUrlaubCard`), Text immer daneben bzw. darunter, nie auf dem Foto. **Ohne Cover:** kein Ersatzstreifen – Karte beginnt mit Titel/Daten. Alle anderen Urlaube mit `EntityThumb`. |
 | **Listen-Thumbs** | `EntityThumb` in Campingplatz-Liste, Urlaubsliste (geplant und vergangen), `VacationStayCard`. |
 
@@ -188,7 +188,7 @@ Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je 
 
 ### Heute
 
-Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Am Smartphone alles untereinander in derselben Reihenfolge.
+Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Am Smartphone alles untereinander in derselben Reihenfolge; die Kacheln sind dort flach (Foto schmal links, kein Reiseplan-Button – die ganze Kachel öffnet ihn), damit „Jetzt wichtig“ ohne Scrollen beginnt.
 
 ### Campingplatz-Detail
 

@@ -6,7 +6,7 @@ import { ListChecks, Scale } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { AttentionPackingCard } from '@/lib/attention-feed'
 import { cn } from '@/lib/utils'
-import { HEUTE_KACHEL, HEUTE_KACHEL_TITELLINK } from './heute-skeleton'
+import { HEUTE_KACHEL, HEUTE_KACHEL_INHALT, HEUTE_KACHEL_TITELLINK, HEUTE_PACK_INHALT, HEUTE_PACK_RING } from './heute-skeleton'
 
 const RADIUS = 51
 const UMFANG = 2 * Math.PI * RADIUS
@@ -21,7 +21,7 @@ function Fortschrittsring({ prozent }: { prozent: number }) {
       aria-valuenow={wert}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="relative h-[120px] w-[120px] shrink-0 xl:h-[196px] xl:w-[196px]"
+      className={cn('relative shrink-0', HEUTE_PACK_RING)}
     >
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" fill="none" strokeWidth={13} aria-hidden>
         <circle cx="60" cy="60" r={RADIUS} className="stroke-muted" />
@@ -38,10 +38,10 @@ function Fortschrittsring({ prozent }: { prozent: number }) {
         ) : null}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        <span className="text-2xl font-bold leading-tight text-brand-heading xl:text-[2.5rem]">
+        <span className="text-lg font-bold leading-tight text-brand-heading md:text-2xl xl:text-[2.5rem]">
           {t('percent', { percent: wert })}
         </span>
-        <span className="text-[13px] text-muted-foreground">{t('packedLabel')}</span>
+        <span className="text-[13px] text-muted-foreground max-md:hidden">{t('packedLabel')}</span>
       </span>
     </div>
   )
@@ -57,10 +57,10 @@ export function PacklisteKachel({ packing }: { packing: AttentionPackingCard | n
 
   return (
     <section aria-label={t('packliste')} className={HEUTE_KACHEL}>
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
-        <div className="space-y-1">
+      <div className={hatEintraege ? HEUTE_PACK_INHALT : HEUTE_KACHEL_INHALT}>
+        <div className={cn('md:space-y-1', hatEintraege && 'max-md:col-start-2 max-md:self-end')}>
           <p className="text-[13px] text-muted-foreground">{t('packliste')}</p>
-          <h2 className="text-xl font-bold leading-tight text-brand-heading xl:text-2xl">
+          <h2 className="text-lg font-bold leading-tight text-brand-heading md:text-xl xl:text-2xl">
             <Link href={href} prefetch={false} data-kartenlink className={HEUTE_KACHEL_TITELLINK}>
               {!hatEintraege
                 ? t('packlisteLeer')
@@ -71,15 +71,15 @@ export function PacklisteKachel({ packing }: { packing: AttentionPackingCard | n
           </h2>
         </div>
         {hatEintraege ? (
-          <div className="flex flex-1 items-center gap-5 xl:gap-9">
+          <div className="flex flex-1 items-center gap-5 max-md:contents xl:gap-9">
             <Fortschrittsring prozent={packing.percent} />
-            <div className="min-w-0 space-y-3">
+            <div className="min-w-0 space-y-1 max-md:col-start-2 md:space-y-3">
               <p className="text-sm text-muted-foreground xl:text-base">
                 {t.rich('gepacktVon', {
                   gepackt: packing.packed,
                   gesamt: packing.total,
                   zahl: (chunks) => (
-                    <span className="text-3xl font-bold leading-none text-brand-heading xl:text-[2.75rem]">
+                    <span className="font-bold leading-none text-brand-heading md:text-3xl xl:text-[2.75rem]">
                       {chunks}
                     </span>
                   ),
@@ -101,7 +101,7 @@ export function PacklisteKachel({ packing }: { packing: AttentionPackingCard | n
         ) : (
           <p className="text-sm text-muted-foreground">{t('packlisteLeerText')}</p>
         )}
-        <div className="relative z-[2] mt-auto flex flex-wrap gap-2">
+        <div className="relative z-[2] mt-auto flex flex-wrap gap-2 max-md:col-span-2 max-md:pt-2">
           <Button asChild className="max-xl:flex-1 max-xl:px-3 max-md:h-11">
             <Link href={href} prefetch={false}>
               <ListChecks className="mr-2 h-4 w-4" aria-hidden />

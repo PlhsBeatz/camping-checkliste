@@ -11,7 +11,7 @@ import type { AttentionVacationTile } from '@/lib/attention-feed'
 import { vacationTileCoverSrc } from '@/lib/campingplatz-photo-url'
 import { formatDateRange } from '@/lib/i18n/format'
 import { cn } from '@/lib/utils'
-import { HEUTE_KACHEL, HEUTE_KACHEL_FOTO, HEUTE_KACHEL_TITELLINK } from './heute-skeleton'
+import { HEUTE_KACHEL, HEUTE_KACHEL_FOTO, HEUTE_KACHEL_INHALT, HEUTE_KACHEL_TITELLINK } from './heute-skeleton'
 
 /** Große Zahl mit Einheit; für Screenreader als ganzer Satz */
 function Countdown({ tile }: { tile: AttentionVacationTile }) {
@@ -38,7 +38,7 @@ function Countdown({ tile }: { tile: AttentionVacationTile }) {
         ) : (
           <>
             {tile.countdownKind === 'remaining' ? <span className="block text-xs">{t('noch')}</span> : null}
-            <span className="block text-4xl font-bold leading-none xl:text-[2.75rem]">{tage}</span>
+            <span className="block text-3xl font-bold leading-none md:text-4xl xl:text-[2.75rem]">{tage}</span>
             <span className="text-[13px]">{tc('dayWord', { count: tage })}</span>
           </>
         )}
@@ -57,7 +57,7 @@ export function UrlaubKachel({ tile }: { tile: AttentionVacationTile | null }) {
   if (!tile) {
     return (
       <section aria-label={t('urlaub')} className={HEUTE_KACHEL}>
-        <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
+        <div className={HEUTE_KACHEL_INHALT}>
           <div className="space-y-1">
             <p className="text-[13px] text-muted-foreground">{t('urlaub')}</p>
             <h2 className="text-xl font-bold leading-tight text-brand-heading xl:text-2xl">{t('keinUrlaub')}</h2>
@@ -77,7 +77,7 @@ export function UrlaubKachel({ tile }: { tile: AttentionVacationTile | null }) {
   }
 
   return (
-    <section aria-label={t('urlaub')} className={HEUTE_KACHEL}>
+    <section aria-label={t('urlaub')} className={cn(HEUTE_KACHEL, 'max-md:flex-row')}>
       {coverUrl && coverUrl !== defektesCover ? (
         <div className={cn('relative shrink-0 bg-muted', HEUTE_KACHEL_FOTO)}>
           <Image
@@ -91,13 +91,13 @@ export function UrlaubKachel({ tile }: { tile: AttentionVacationTile | null }) {
           />
         </div>
       ) : null}
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1">
+      <div className={HEUTE_KACHEL_INHALT}>
+        <div className="flex items-start justify-between gap-3 md:gap-4">
+          <div className="min-w-0 md:space-y-1">
             <p className="text-[13px] text-muted-foreground">
               {!tile.countdownKind || tile.countdownKind === 'until_start' ? t('naechsterUrlaub') : t('aktuellerUrlaub')}
             </p>
-            <h2 className="text-balance break-words text-xl font-bold leading-tight text-brand-heading xl:text-2xl">
+            <h2 className="text-balance break-words text-lg font-bold leading-tight text-brand-heading md:text-xl xl:text-2xl">
               <Link href={tile.href} prefetch={false} data-kartenlink className={HEUTE_KACHEL_TITELLINK}>
                 {tile.titel}
               </Link>
@@ -105,7 +105,7 @@ export function UrlaubKachel({ tile }: { tile: AttentionVacationTile | null }) {
           </div>
           <Countdown tile={tile} />
         </div>
-        <div className="space-y-1.5 text-sm">
+        <div className="space-y-1 text-sm md:space-y-1.5">
           <p className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 shrink-0 text-brand-heading" aria-hidden />
             {formatDateRange(parseISO(tile.startdatum.slice(0, 10)), parseISO(tile.enddatum.slice(0, 10)), {
@@ -124,8 +124,9 @@ export function UrlaubKachel({ tile }: { tile: AttentionVacationTile | null }) {
             </p>
           ) : null}
         </div>
-        <div className="relative z-[2] mt-auto">
-          <Button asChild className="max-md:h-11 max-md:w-full">
+        {/* Am Smartphone öffnet die ganze Kachel den Reiseplan, der Button würde nur Höhe kosten */}
+        <div className="relative z-[2] mt-auto max-md:hidden">
+          <Button asChild>
             <Link href={tile.href} prefetch={false}>
               <Route className="mr-2 h-4 w-4" aria-hidden />
               {t('openReiseplan')}

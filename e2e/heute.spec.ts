@@ -137,6 +137,17 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   ]
   expect([...reihenfolge].sort((a, b) => a - b)).toEqual(reihenfolge)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  // Kompakte Kacheln: Auch bei wenig Höhe (Browserleisten) ist der erste Eintrag ohne Scrollen zu sehen
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 640 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    expect((await box('Urlaub')).height).toBeLessThanOrEqual(180)
+    expect((await box('Packliste')).height).toBeLessThanOrEqual(180)
+    await expect(bereich('Jetzt wichtig').getByRole('listitem').first().getByText('Gasprüfung')).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/mobil-${width}.png` })
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   await bild(page, 'mobil')
 
   // Unterwegs, ohne Foto, alles gepackt, überladen
@@ -152,11 +163,15 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   await expect(bereich('Packliste')).toContainText('12 kg überladen')
   if (process.env.E2E_SCREENSHOT_DIR) await page.evaluate(() => document.documentElement.classList.add('dark'))
   await bild(page, 'unterwegs-dunkel')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await bild(page, 'mobil-unterwegs')
 
   // Kein Urlaub geplant, nichts zu tun
   feed = { ...FEED, vacationTile: null, packing: null, travelNav: null, items: [], snoozedItems: [], snoozedCount: 0, badgeCount: 0 }
   await page.reload()
   await expect(page.getByText('Alles aktuell')).toBeVisible()
   await expect(bereich('Urlaub').getByRole('link', { name: 'Urlaub anlegen' })).toBeVisible()
+  await bild(page, 'mobil-leer')
+  await page.setViewportSize({ width: 1700, height: 900 })
   await bild(page, 'leer')
 })
