@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
+import { OptimierungDetailSkeleton } from '@/components/optimierung-detail-skeleton'
 import { PageHeader } from '@/components/page-header'
 import { BackLink } from '@/components/back-link'
 import { Button } from '@/components/ui/button'
@@ -326,7 +327,7 @@ export default function OptimierungDetailPage() {
       />
 
           {showContentLoading ? (
-            <div className="flex justify-center py-16 text-muted-foreground">{tCommon('loading')}</div>
+            <OptimierungDetailSkeleton label={tCommon('laedt')} />
           ) : notFound || !item ? (
             <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">
               {tDetail('notFound')}{' '}

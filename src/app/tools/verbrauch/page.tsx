@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
-import { BrandSpinner } from '@/components/brand-spinner'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { VerbrauchMessungSection } from '@/components/verbrauch/verbrauch-messung-section'
@@ -27,7 +27,6 @@ import {
 
 function VerbrauchPageContent() {
   const t = useTranslations('verbrauch')
-  const tCommon = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const mediumParam = searchParams.get('medium')?.trim() || ''
@@ -137,11 +136,7 @@ function VerbrauchPageContent() {
   }, [activeMedien, activeMediumKey, mediumParam])
 
   if (authLoading || !canReadWartung) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-sm">{tCommon('pageLoading')}</p>
-      </div>
-    )
+    return <VerbrauchLaedt />
   }
 
   return (
@@ -188,15 +183,18 @@ function VerbrauchPageContent() {
   )
 }
 
+function VerbrauchLaedt() {
+  const t = useTranslations('verbrauch')
+  return (
+    <SeiteLaedt title={t('title')} containerClassName="space-y-4">
+      <CardGridSkeleton cards={3} label={t('loading')} />
+    </SeiteLaedt>
+  )
+}
+
 export default function VerbrauchPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <BrandSpinner bare />
-        </div>
-      }
-    >
+    <Suspense fallback={<VerbrauchLaedt />}>
       <VerbrauchPageContent />
     </Suspense>
   )

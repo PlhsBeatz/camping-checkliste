@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { Bell } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
 import {
@@ -158,7 +159,7 @@ export function PushNotificationSettings() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
+          <ZeilenSkeleton rows={4} label={tc('laedt')} />
         </CardContent>
       </Card>
     )

@@ -3,6 +3,9 @@
 import { Suspense, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { HeuteSkeleton } from '@/components/heute/heute-skeleton'
+import { KopfzeileSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import dynamic from 'next/dynamic'
 import { HeuteHub } from '@/components/heute-hub'
 import { useAuth } from '@/components/auth-provider'
@@ -40,8 +43,12 @@ function HomeRedirect() {
 }
 
 function LoadingFallback() {
-  const t = useTranslations('common')
-  return <p className="text-sm text-muted-foreground p-6 text-center">{t('loading')}</p>
+  const t = useTranslations('heute')
+  return (
+    <SeiteLaedt title={t('title')} subtitle={<KopfzeileSkeleton />}>
+      <HeuteSkeleton label={t('loading')} />
+    </SeiteLaedt>
+  )
 }
 
 export default function HomePage() {

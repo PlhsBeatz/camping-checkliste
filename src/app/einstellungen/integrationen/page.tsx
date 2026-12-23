@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { BuchungsmailAbsenderCard } from '@/components/integrationen/buchungsmail-absender-card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -618,7 +619,7 @@ export default function IntegrationenPage() {
               </CardHeader>
               <CardContent>
                 {icalLoading ? (
-                  <p className="text-sm text-muted-foreground py-2">{ti('icalLoading')}</p>
+                  <ZeilenSkeleton label={ti('icalLoading')} />
                 ) : icalFeeds.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-2">
                     {ti('icalEmpty')}

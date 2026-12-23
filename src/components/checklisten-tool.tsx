@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ChecklistenSkeleton } from '@/components/checklisten-skeleton'
 import {
   DndContext,
   closestCenter,
@@ -983,9 +984,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const overviewIds = useMemo(() => sortedLists.map(c => clId(c.id)), [sortedLists])
 
   if (loading && data.length === 0) {
-    return (
-      <div className="text-muted-foreground py-12 text-center">{t('loading')}</div>
-    )
+    return <ChecklistenSkeleton label={t('loading')} liste={!!detailId} />
   }
 
   // Detail-Ansicht

@@ -75,6 +75,8 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   // Am Smartphone steht die Statistik ganz unten, kommende Urlaube bleiben oben
   await page.setViewportSize({ width: 390, height: 844 })
   const mobil = async (name: string) => (await page.getByRole('region', { name }).boundingBox())!
+  // Die Seitenleiste fährt animiert ein – erst messen, wenn die volle Breite frei ist
+  await expect.poll(async () => (await mobil('Danach')).width).toBe(390 - 32)
   expect((await mobil('Danach')).y).toBeLessThan((await mobil('Vergangene Urlaube')).y)
   expect((await mobil('Vergangene Urlaube')).y).toBeLessThan((await mobil('Bisher unterwegs')).y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)

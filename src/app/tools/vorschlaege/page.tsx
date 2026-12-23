@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
+import { CardGridSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
@@ -27,7 +29,7 @@ function VorschlaegePageContent() {
   const t = useTranslations('vorschlaege')
   const focusId = useSuggestionFocusId()
   const { canAccessConfig } = useAuth()
-  const { data: items = EMPTY_SUGGESTIONS, refetch } = useQuery({
+  const { data: items = EMPTY_SUGGESTIONS, isLoading, refetch } = useQuery({
     queryKey: queryKeys.suggestions.list,
     queryFn: async () => {
       const data = await fetchApiData<SmartSuggestion[]>('/api/suggestions', { cache: 'no-store' })
@@ -73,7 +75,9 @@ function VorschlaegePageContent() {
         subtitle={t('subtitle')}
       />
 
-      {items.length === 0 ? (
+      {isLoading ? (
+        <VorschlaegeSkeleton />
+      ) : items.length === 0 ? (
         <BrandEmptyState
           illustration={
             <SuggestionsEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
@@ -99,9 +103,23 @@ function VorschlaegePageContent() {
   )
 }
 
+function VorschlaegeSkeleton() {
+  const tc = useTranslations('common')
+  return <CardGridSkeleton label={tc('laedt')} className="sm:grid-cols-1 xl:grid-cols-2" />
+}
+
+function VorschlaegeLoadingFallback() {
+  const t = useTranslations('vorschlaege')
+  return (
+    <SeiteLaedt title={t('title')} subtitle={t('subtitle')} containerClassName="flex flex-col min-h-screen gap-6">
+      <VorschlaegeSkeleton />
+    </SeiteLaedt>
+  )
+}
+
 export default function VorschlaegePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<VorschlaegeLoadingFallback />}>
       <VorschlaegePageContent />
     </Suspense>
   )

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { MoreVertical, Navigation, Printer, Users } from 'lucide-react'
+import { KopfzeileSkeleton } from '@/components/list-skeleton'
 import { PageHeader } from '@/components/page-header'
 import { RAHMEN_BREITE } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,8 @@ import { formatDate, formatNumber } from '@/lib/i18n/format'
 import { cn } from '@/lib/utils'
 
 export type PacklisteHeaderProps = {
-  vacation: Vacation
+  /** Ohne Urlaub (noch nicht geladen) stehen nur Titel und Platzhalter */
+  vacation: Vacation | null
   /** Profil-Button nur, wenn die Packliste Einträge hat */
   showProfileButton: boolean
   onOpenSettings: () => void
@@ -53,6 +55,7 @@ export function PacklisteHeader({
   nearbyDistanceKm,
 }: PacklisteHeaderProps) {
   const t = useTranslations('packliste.header')
+  const tPage = useTranslations('packliste.page')
   const tc = useTranslations('common')
   const tp = useTranslations('print')
   return (
@@ -60,35 +63,41 @@ export function PacklisteHeader({
       <PageHeader
         sticky={false}
         className="py-3 px-4 lg:px-8 lg:pt-6"
-        title={vacation.titel}
+        title={vacation?.titel ?? tPage('fallbackTitle')}
         subtitle={
-          <>
-            {formatDate(new Date(vacation.startdatum))} -{' '}
-            {formatDate(new Date(vacation.enddatum))}
-          </>
+          vacation ? (
+            <>
+              {formatDate(new Date(vacation.startdatum))} -{' '}
+              {formatDate(new Date(vacation.enddatum))}
+            </>
+          ) : (
+            <KopfzeileSkeleton />
+          )
         }
         actions={
           <div className="flex items-center gap-1.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10"
-                  aria-label={tc('moreActions')}
-                >
-                  <MoreVertical className="h-5 w-5" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/packliste/druck?urlaub=${encodeURIComponent(vacation.id)}`}>
-                    <Printer className="h-4 w-4 mr-2" aria-hidden />
-                    {tp('print')}
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {vacation ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10"
+                    aria-label={tc('moreActions')}
+                  >
+                    <MoreVertical className="h-5 w-5" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/packliste/druck?urlaub=${encodeURIComponent(vacation.id)}`}>
+                      <Printer className="h-4 w-4 mr-2" aria-hidden />
+                      {tp('print')}
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
             {showProfileButton ? (
               <button
                 type="button"

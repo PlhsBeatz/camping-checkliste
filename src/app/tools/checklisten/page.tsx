@@ -8,6 +8,7 @@ import {
   ChecklistenTool,
   type ChecklistenHeaderContext,
 } from '@/components/checklisten-tool'
+import { ChecklistenSkeleton } from '@/components/checklisten-skeleton'
 import { cn } from '@/lib/utils'
 
 export default function ChecklistenPage() {
@@ -70,9 +71,7 @@ export default function ChecklistenPage() {
       </div>
 
       <Suspense
-        fallback={
-          <div className="text-muted-foreground py-12 text-center">{t('loading')}</div>
-        }
+        fallback={<ChecklistenSkeleton label={t('loading')} />}
       >
         <ChecklistenTool
           onHeaderContextChange={onHeaderContextChange}

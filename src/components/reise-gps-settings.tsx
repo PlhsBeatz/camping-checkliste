@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { MapPin } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
 import {
@@ -86,7 +87,7 @@ export function ReiseGpsSettings() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
+          <ZeilenSkeleton label={tc('laedt')} />
         </CardContent>
       </Card>
     )

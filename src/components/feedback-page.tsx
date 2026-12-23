@@ -1,5 +1,6 @@
 'use client'
 
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -343,7 +344,7 @@ export function FeedbackPage() {
             </Link>
           )}
 
-          {mineLoading && <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>}
+          {mineLoading && <ZeilenSkeleton label={tc('laedt')} />}
           {mineError && <p className="text-sm text-red-600">{mineError}</p>}
           {!mineLoading && !mineError && mine.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('mine.empty')}</p>

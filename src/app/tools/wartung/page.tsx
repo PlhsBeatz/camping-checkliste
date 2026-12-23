@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { BrandFab } from '@/components/brand-fab'
-import { BrandSpinner } from '@/components/brand-spinner'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import { X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -55,7 +55,6 @@ async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
 
 function WartungPageContent() {
   const t = useTranslations('wartung')
-  const tCommon = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canReadWartung, canWriteWartung, loading: authLoading } = useAuth()
@@ -188,11 +187,7 @@ function WartungPageContent() {
   }, [bearbeitenParam, loading, formOpen, canWriteWartung, dashboard, router])
 
   if (authLoading || !canReadWartung) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground text-sm">{tCommon('pageLoading')}</p>
-      </div>
-    )
+    return <WartungLaedt />
   }
 
   return (
@@ -281,15 +276,18 @@ function WartungPageContent() {
   )
 }
 
+function WartungLaedt() {
+  const t = useTranslations('wartung')
+  return (
+    <SeiteLaedt title={t('title')} containerClassName="space-y-6">
+      <CardGridSkeleton label={t('loading')} />
+    </SeiteLaedt>
+  )
+}
+
 export default function WartungPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <BrandSpinner bare />
-        </div>
-      }
-    >
+    <Suspense fallback={<WartungLaedt />}>
       <WartungPageContent />
     </Suspense>
   )

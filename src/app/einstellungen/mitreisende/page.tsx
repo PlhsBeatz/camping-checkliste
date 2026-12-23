@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { TravelersManager } from '@/components/travelers-manager'
+import { ListSkeleton } from '@/components/list-skeleton'
 import { FabMenuM3 } from '@/components/fab-menu-m3'
 import { UserPlus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
@@ -50,11 +51,12 @@ async function loadMitreisendeMitGruppen(): Promise<{
 
 export default function MitreisendePage() {
   const t = useTranslations('mitreisende')
+  const tc = useTranslations('common')
   const [fabMenuOpen, setFabMenuOpen] = useState(false)
   const [openNewTravelerTrigger, setOpenNewTravelerTrigger] = useState(false)
   const [openNewGroupTrigger, setOpenNewGroupTrigger] = useState(false)
 
-  const { data, refetch } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: queryKeys.mitreisende.withGruppen,
     queryFn: loadMitreisendeMitGruppen,
   })
@@ -95,15 +97,19 @@ export default function MitreisendePage() {
           <CardDescription>{t('pageDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <TravelersManager
-            travelers={allMitreisende}
-            gruppen={gruppen}
-            onRefresh={handleRefresh}
-            openNewTravelerTrigger={openNewTravelerTrigger}
-            onOpenNewTravelerConsumed={() => setOpenNewTravelerTrigger(false)}
-            openNewGroupTrigger={openNewGroupTrigger}
-            onOpenNewGroupConsumed={() => setOpenNewGroupTrigger(false)}
-          />
+          {isLoading ? (
+            <ListSkeleton label={tc('laedt')} />
+          ) : (
+            <TravelersManager
+              travelers={allMitreisende}
+              gruppen={gruppen}
+              onRefresh={handleRefresh}
+              openNewTravelerTrigger={openNewTravelerTrigger}
+              onOpenNewTravelerConsumed={() => setOpenNewTravelerTrigger(false)}
+              openNewGroupTrigger={openNewGroupTrigger}
+              onOpenNewGroupConsumed={() => setOpenNewGroupTrigger(false)}
+            />
+          )}
         </CardContent>
       </Card>
     </ConfigPageLayout>

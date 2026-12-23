@@ -15,6 +15,7 @@ import {
   type PackingSettingsCardsProps,
 } from '@/components/packing-settings-sidebar'
 import { berechnePackstaende } from '@/components/packing-list/packstand'
+import { PacklisteSkeleton } from '@/components/packing-list/packliste-skeleton'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import { PacklistEmptyIllustration, EMPTY_ILLUSTRATION_CLASS } from '@/components/brand-empty-illustrations'
 import { Sparkles } from 'lucide-react'
@@ -147,7 +148,7 @@ function HomeContent() {
 
   // Data state – ohne sessionStorage beim ersten Render (SSR/Hydration-kompatibel)
   const [storageHydrated, setStorageHydrated] = useState(false)
-  const { vacations } = usePacklisteVacations()
+  const { vacations, isLoading: vacationsLoading } = usePacklisteVacations()
   const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
   const { equipmentItems, refreshEquipmentItems, categories, mainCategories, rastplaetze } =
     usePacklisteStammdaten()
@@ -157,6 +158,7 @@ function HomeContent() {
     packingItemsRef,
     packingHadContentRef,
     packingListReadyVacationIdRef,
+    geladenFuerUrlaub,
     pendingMutationsRef,
     applyPackingItemsFromFetch,
     refetchPackingItemsFromServer,
@@ -3000,19 +3002,30 @@ function HomeContent() {
     packstaende,
   }
 
+  // Urlaub steht noch nicht fest: Liste lädt oder die Auswahl folgt gleich
+  const urlaubOffen =
+    !storageHydrated || (!currentVacation && (vacationsLoading || findNextVacation(vacations) != null))
+
   const packlisteContentClassName = cn(
     'min-w-0 bg-scroll-pattern',
-    currentVacation ? 'h-dvh overflow-hidden flex flex-col' : 'h-full'
+    currentVacation || urlaubOffen ? 'h-dvh overflow-hidden flex flex-col' : 'h-full'
   )
 
-  if (!storageHydrated) {
+  if (urlaubOffen) {
     return (
       <PageShell bare rahmen contentClassName={packlisteContentClassName}>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-muted-foreground text-center">{t('loading')}</p>
-          </CardContent>
-        </Card>
+        <PacklisteHeader
+          vacation={null}
+          showProfileButton={false}
+          onOpenSettings={closePackSettings}
+          selectedPackProfile={null}
+          selectedProfileMitreisender={null}
+          profileInitials={null}
+          gpsError={null}
+          nearbyEmpfehlung={null}
+          nearbyDistanceKm={null}
+        />
+        <PacklisteSkeleton label={t('loading')} />
       </PageShell>
     )
   }
@@ -3047,7 +3060,8 @@ function HomeContent() {
             <div className="flex-1 min-h-0 flex flex-col min-w-0">
               {/* Header - fix oben, scrollt nicht (Flex-Layout: Header+Progress+Tabs bleiben sichtbar) */}
               <PacklisteHeader
-                vacation={currentVacation}
+                // Ersatz-Urlaub trägt das heutige Datum – bis die Daten da sind, lieber Platzhalter
+                vacation={vacationsLoading ? null : currentVacation}
                 showProfileButton={packingItems.length > 0}
                 onOpenSettings={() => setShowPackSettings(true)}
                 selectedPackProfile={selectedPackProfile}
@@ -3074,7 +3088,9 @@ function HomeContent() {
               />
 
               {/* Packing List: Progress + Tabs fix oben, Inhalt scrollt */}
-              {packingItems.length === 0 && !packingHadContentRef.current ? (
+              {packingItems.length === 0 && !packingHadContentRef.current && geladenFuerUrlaub !== selectedVacationId ? (
+                <PacklisteSkeleton label={t('loading')} />
+              ) : packingItems.length === 0 && !packingHadContentRef.current ? (
                 <BrandEmptyState
                   className="min-h-0"
                   illustration={

@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { PageShell } from '@/components/page-shell'
+import { CardGridSkeleton } from '@/components/list-skeleton'
+import { SeiteLaedt } from '@/components/seite-laedt'
 import { PageHeader } from '@/components/page-header'
 import { SonnenAusrichtungCompass } from '@/components/sonnen-ausrichtung-compass'
 import { SonnenAusrichtungMap } from '@/components/sonnen-ausrichtung-map'
@@ -1296,13 +1298,14 @@ function SonnenAusrichtungContent() {
 }
 
 export default function SonnenAusrichtungPage() {
+  const t = useTranslations('sonnen')
   const tc = useTranslations('common')
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          {tc('loading')}
-        </div>
+        <SeiteLaedt title={t('title')} containerClassName="space-y-4">
+          <CardGridSkeleton cards={2} label={tc('laedt')} />
+        </SeiteLaedt>
       }
     >
       <SonnenAusrichtungContent />

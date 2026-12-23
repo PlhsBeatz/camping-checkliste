@@ -1,5 +1,6 @@
 'use client'
 
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -364,9 +365,7 @@ export function AppInfosPage() {
           <p className="text-sm text-muted-foreground">
             {t('roadmapIntro')}
           </p>
-          {roadmapLoading && (
-            <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
-          )}
+          {roadmapLoading && <ZeilenSkeleton label={tc('laedt')} />}
           {roadmapError && <p className="text-sm text-red-600">{roadmapError}</p>}
           {!roadmapLoading && !roadmapError && !hasActiveRoadmap && (
             <p className="text-sm text-muted-foreground">{t('noCurrentEntries')}</p>
