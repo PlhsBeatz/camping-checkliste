@@ -127,8 +127,11 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
     await bild(page, `breite-${width}`)
   }
 
-  // Smartphone: Urlaub, Packliste, Aufgaben, Direktlinks untereinander
+  // Smartphone: Urlaub, Packliste, Aufgaben, Direktlinks untereinander.
+  // Die Seitenleiste fährt beim Verkleinern animiert ein – erst messen, wenn die volle Breite frei ist
+  const volleBreite = (width: number) => expect.poll(async () => (await box('Urlaub')).width).toBe(width - 32)
   await page.setViewportSize({ width: 390, height: 844 })
+  await volleBreite(390)
   const reihenfolge = [
     (await box('Urlaub')).y,
     (await box('Packliste')).y,
@@ -140,6 +143,7 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   // Kompakte Kacheln: Auch bei wenig Höhe (Browserleisten) ist der erste Eintrag ohne Scrollen zu sehen
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 640 })
+    await volleBreite(width)
     await page.evaluate(() => window.scrollTo(0, 0))
     expect((await box('Urlaub')).height).toBeLessThanOrEqual(180)
     expect((await box('Packliste')).height).toBeLessThanOrEqual(180)
