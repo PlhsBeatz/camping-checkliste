@@ -81,7 +81,7 @@ export function NaechsterUrlaubCard({
       className="relative overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted md:flex"
     >
       {coverUrl && coverUrl !== defektesCover ? (
-        <div className="relative h-40 bg-muted md:h-auto md:min-h-[13rem] md:w-[31%] md:max-w-[18rem] md:shrink-0">
+        <div className="relative h-44 bg-muted md:h-auto md:min-h-[15rem] md:w-[47%] xl:max-[1399px]:w-[36%] md:shrink-0">
           <Image
             src={coverUrl}
             alt=""
@@ -93,16 +93,16 @@ export function NaechsterUrlaubCard({
           />
         </div>
       ) : plaetzeLaden ? (
-        <Skeleton className="h-40 rounded-none md:h-auto md:min-h-[13rem] md:w-[31%] md:max-w-[18rem] md:shrink-0" />
+        <Skeleton className="h-44 rounded-none md:h-auto md:min-h-[15rem] md:w-[47%] xl:max-[1399px]:w-[36%] md:shrink-0" />
       ) : null}
 
-      <div className="min-w-0 flex-1 space-y-3.5 p-4 md:px-5">
+      <div className="min-w-0 flex-1 space-y-4 p-4 md:p-6">
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-[13px] font-semibold leading-tight text-accent-orange">{eyebrow}</p>
             <h2
               id="naechster-urlaub-titel"
-              className="text-balance break-words text-xl font-bold leading-tight text-brand-heading"
+              className="text-balance break-words text-xl font-bold leading-tight text-brand-heading md:text-2xl"
             >
               <Link
                 href={href}
@@ -113,16 +113,14 @@ export function NaechsterUrlaubCard({
                 {vacation.titel}
               </Link>
             </h2>
-            <div className="md:flex md:flex-wrap md:items-baseline md:gap-x-2.5">
-              <p className="text-sm">
-                {formatDateRange(parseISO(vacation.startdatum), parseISO(vacation.enddatum), {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </p>
-              <p className="text-[13px] text-muted-foreground">{eckdaten.join(' · ')}</p>
-            </div>
+            <p className="text-sm">
+              {formatDateRange(parseISO(vacation.startdatum), parseISO(vacation.enddatum), {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </p>
+            <p className="text-[13px] text-muted-foreground">{eckdaten.join(' · ')}</p>
           </div>
           {tag ? (
             <p className="shrink-0 text-center text-xs font-semibold text-accent-orange">
@@ -158,69 +156,66 @@ export function NaechsterUrlaubCard({
           <Progress value={(tag.tag / tag.gesamt) * 100} aria-label={t('reisefortschritt')} className="h-1.5" />
         ) : null}
 
-        {/* Plätze und Packstand stehen nebeneinander, sobald beide passen */}
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          {gezeigtePlaetze.length > 0 ? (
-            <ul className="min-w-0 flex-1 basis-64 divide-y divide-border">
-              {gezeigtePlaetze.map((p) => (
-                <li key={p.id} className="flex items-center gap-2.5 py-2 first:pt-0 last:pb-0">
-                  <MapPin className="h-[18px] w-[18px] shrink-0 text-brand-heading" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{p.name}</p>
-                    <p className="truncate text-[13px] text-muted-foreground">
-                      {aktuellerPlatz?.aufenthalt_bis
-                        ? t('abreise', {
-                            datum: formatDate(parseISO(aktuellerPlatz.aufenthalt_bis), {
-                              weekday: 'short',
-                              day: 'numeric',
-                              month: 'long',
-                            }),
-                          })
-                        : [p.ort, formatLand(p.land)].filter(Boolean).join(', ')}
-                    </p>
-                  </div>
-                  {!laufend ? <BookingStatusBadge status={p.buchungsstatus} className="shrink-0" /> : null}
-                </li>
-              ))}
-              {weiterePlaetze > 0 ? (
-                <li className="py-2 text-[13px] text-muted-foreground">
-                  {t('weiterePlaetze', { anzahl: weiterePlaetze })}
-                </li>
-              ) : null}
-            </ul>
-          ) : plaetzeLaden ? (
-            <Skeleton className="h-[39px] flex-1 basis-64 rounded-lg" />
-          ) : plaetze ? (
-            <p className="flex-1 basis-64 text-[13px] text-muted-foreground">{t('keineCampingplaetze')}</p>
-          ) : null}
+        {gezeigtePlaetze.length > 0 ? (
+          <ul className="divide-y divide-border rounded-lg bg-muted/40 px-3">
+            {gezeigtePlaetze.map((p) => (
+              <li key={p.id} className="flex items-center gap-2.5 py-2.5">
+                <MapPin className="h-[18px] w-[18px] shrink-0 text-brand-heading" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{p.name}</p>
+                  <p className="truncate text-[13px] text-muted-foreground">
+                    {aktuellerPlatz?.aufenthalt_bis
+                      ? t('abreise', {
+                          datum: formatDate(parseISO(aktuellerPlatz.aufenthalt_bis), {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'long',
+                          }),
+                        })
+                      : [p.ort, formatLand(p.land)].filter(Boolean).join(', ')}
+                  </p>
+                </div>
+                {!laufend ? <BookingStatusBadge status={p.buchungsstatus} className="shrink-0" /> : null}
+              </li>
+            ))}
+            {weiterePlaetze > 0 ? (
+              <li className="py-2 text-[13px] text-muted-foreground">
+                {t('weiterePlaetze', { anzahl: weiterePlaetze })}
+              </li>
+            ) : null}
+          </ul>
+        ) : plaetzeLaden ? (
+          <Skeleton className="h-[59px] rounded-lg" />
+        ) : plaetze ? (
+          <p className="text-[13px] text-muted-foreground">{t('keineCampingplaetze')}</p>
+        ) : null}
 
-          {!laufend && packstand && packstand.total > 0 ? (
-            <div className="flex-1 basis-52 space-y-1.5">
-              <p className="flex justify-between gap-3 text-[13px] text-muted-foreground">
-                <span>{t('packliste')}</span>
-                <span className="tabular-nums">
-                  {t('gepackt', { gepackt: packstand.packed, gesamt: packstand.total })}
-                </span>
-              </p>
-              <Progress value={packstand.percent} aria-label={t('packfortschritt')} className="h-1.5" />
-            </div>
-          ) : !laufend && packstandLaedt ? (
-            <Skeleton className="h-8 flex-1 basis-52" />
-          ) : null}
-        </div>
+        {!laufend && packstand && packstand.total > 0 ? (
+          <div className="space-y-1.5">
+            <p className="flex justify-between gap-3 text-[13px] text-muted-foreground">
+              <span>{t('packliste')}</span>
+              <span className="tabular-nums">
+                {t('gepackt', { gepackt: packstand.packed, gesamt: packstand.total })}
+              </span>
+            </p>
+            <Progress value={packstand.percent} aria-label={t('packfortschritt')} className="h-1.5" />
+          </div>
+        ) : !laufend && packstandLaedt ? (
+          <Skeleton className="h-8" />
+        ) : null}
 
         {/* Unterwegs zählt der Reiseplan mehr als die Packliste */}
-        <div className={cn('relative z-[2] flex gap-2', laufend && 'flex-row-reverse md:justify-end')}>
+        <div className={cn('relative z-[2] flex gap-2', laufend && 'flex-row-reverse')}>
           <Button
             type="button"
             variant={laufend ? 'outline' : 'default'}
-            className="h-11 flex-1 md:h-9 md:flex-none"
+            className="h-11 flex-1"
             onClick={onOpenPackliste}
           >
             <ListChecks className="mr-2 h-4 w-4" aria-hidden />
             {t('packliste')}
           </Button>
-          <Button asChild variant={laufend ? 'default' : 'outline'} className="h-11 flex-1 md:h-9 md:flex-none">
+          <Button asChild variant={laufend ? 'default' : 'outline'} className="h-11 flex-1">
             <Link href={href} prefetch={false}>
               <Route className="mr-2 h-4 w-4" aria-hidden />
               {t('reiseplan')}

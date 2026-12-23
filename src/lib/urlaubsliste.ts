@@ -99,3 +99,47 @@ export function platzHeute(plaetze: UrlaubCampingplatz[], today: string): Urlaub
       .sort((a, b) => b.aufenthalt_von!.localeCompare(a.aufenthalt_von!))[0] ?? null
   )
 }
+
+export type ReiseStatistik = {
+  reisen: number
+  naechte: number
+  /** Verschiedene Campingplätze */
+  anzahlPlaetze: number
+  /** Reisen je Land, häufigstes zuerst; eine Reise durch zwei Länder zählt in beiden */
+  laender: { land: string; anzahl: number }[]
+  /** Platz mit den meisten Reisen, erst ab zwei */
+  stammplatz: { name: string; anzahl: number } | null
+  laengste: { vacation: Vacation; naechte: number } | null
+}
+
+/** Zahlen zu den übergebenen (abgeschlossenen) Urlauben; bei Gleichstand gewinnt der zuerst genannte. */
+export function reiseStatistik(
+  urlaube: Vacation[],
+  plaetze: Record<string, Pick<UrlaubCampingplatz, 'id' | 'name' | 'land'>[]>
+): ReiseStatistik {
+  const jePlatz = new Map<string, { name: string; anzahl: number }>()
+  const jeLand = new Map<string, number>()
+  let naechte = 0
+  let laengste: ReiseStatistik['laengste'] = null
+  for (const v of urlaube) {
+    const n = stayNights(start(v), ende(v))
+    naechte += n
+    if (n > (laengste?.naechte ?? 0)) laengste = { vacation: v, naechte: n }
+    const dieser = new Map((plaetze[v.id] ?? []).map((p) => [p.id, p]))
+    for (const p of dieser.values()) {
+      jePlatz.set(p.id, { name: p.name, anzahl: (jePlatz.get(p.id)?.anzahl ?? 0) + 1 })
+    }
+    for (const land of new Set([...dieser.values()].map((p) => p.land).filter(Boolean))) {
+      jeLand.set(land, (jeLand.get(land) ?? 0) + 1)
+    }
+  }
+  const stammplatz = [...jePlatz.values()].sort((a, b) => b.anzahl - a.anzahl)[0]
+  return {
+    reisen: urlaube.length,
+    naechte,
+    anzahlPlaetze: jePlatz.size,
+    laender: [...jeLand].map(([land, anzahl]) => ({ land, anzahl })).sort((a, b) => b.anzahl - a.anzahl),
+    stammplatz: stammplatz && stammplatz.anzahl > 1 ? stammplatz : null,
+    laengste,
+  }
+}

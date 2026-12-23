@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { apiJson, gotoHydrated, unique } from './helpers'
 
-/** Urlaubsliste: nächster Urlaub groß, weitere in der Randspalte, vergangene je Jahr, Filter auf einen Platz. */
+/** Urlaubsliste: nächster Urlaub groß, weitere als Kachel, vergangene je Jahr, Statistik, Filter auf einen Platz. */
 const JAHR = new Date().getFullYear()
 
 // Sonst laufen Anfragen im gebauten Worker am Mitschnitt und an `page.route` vorbei
@@ -51,16 +51,16 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   await expect(jahr2).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByRole('link', { name: new RegExp(alt2) })).toHaveCount(0)
 
-  // Seitenrahmen am PC: 32 px neben der Navigation (280 px), „Danach“ in der Randspalte, zusammen 1280 px
+  // Seitenrahmen am PC: 32 px neben der Navigation (280 px), Statistik in der Randspalte, zusammen 1280 px
   await page.setViewportSize({ width: 1700, height: 900 })
   const karte = (await page.getByRole('region', { name: 'Vergangene Urlaube' }).boundingBox())!
   const titel = (await page.getByRole('heading', { name: 'Meine Urlaube' }).boundingBox())!
-  const danach = (await page.getByRole('region', { name: 'Danach' }).boundingBox())!
+  const statistik = (await page.getByRole('region', { name: 'Bisher unterwegs' }).boundingBox())!
   expect(titel.x).toBe(312)
   expect(karte.x).toBe(312)
   expect(karte.width).toBe(936)
-  expect(danach.x + danach.width).toBe(312 + 1280)
-  expect(danach.width).toBe(320)
+  expect(statistik.x + statistik.width).toBe(312 + 1280)
+  expect(statistik.width).toBe(320)
 
   // Anlegen läuft auch am PC über den FAB, nicht über den Seitenkopf
   const fab = page.getByRole('button', { name: 'Neuer Urlaub' })
@@ -70,12 +70,13 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   expect(fabBox.y).toBeGreaterThan(750)
   // Im großen Fenster bleibt alles stehen, der FAB direkt neben dem Rahmen
   await page.setViewportSize({ width: 2560, height: 900 })
-  expect((await page.getByRole('region', { name: 'Danach' }).boundingBox())!.x).toBe(danach.x)
+  expect((await page.getByRole('region', { name: 'Bisher unterwegs' }).boundingBox())!.x).toBe(statistik.x)
   expect((await fab.boundingBox())!.x).toBe(312 + 1280 + 24)
-  // Am Smartphone steht „Danach“ zwischen dem nächsten und den vergangenen Urlauben
+  // Am Smartphone steht die Statistik ganz unten, kommende Urlaube bleiben oben
   await page.setViewportSize({ width: 390, height: 844 })
   const mobil = async (name: string) => (await page.getByRole('region', { name }).boundingBox())!
   expect((await mobil('Danach')).y).toBeLessThan((await mobil('Vergangene Urlaube')).y)
+  expect((await mobil('Vergangene Urlaube')).y).toBeLessThan((await mobil('Bisher unterwegs')).y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await page.setViewportSize({ width: 1700, height: 900 })
 
@@ -83,6 +84,7 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   await gotoHydrated(page, `/urlaube?campingplatz=${platz.data.id}`)
   await expect(page.getByRole('link', { name: new RegExp(alt1) })).toBeVisible()
   await expect(page.getByText(spaet)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Bisher unterwegs' })).toHaveCount(0)
 
   // Die große Karte öffnet auch neben dem Titel die Detailseite; ihre Buttons bleiben eigenständig
   await gotoHydrated(page, '/urlaube')

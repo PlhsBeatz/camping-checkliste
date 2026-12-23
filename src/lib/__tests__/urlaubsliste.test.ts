@@ -5,6 +5,7 @@ import {
   gliedereUrlaube,
   lageImJahr,
   platzHeute,
+  reiseStatistik,
   reisetag,
   tageBisAbfahrt,
 } from '@/lib/urlaubsliste'
@@ -76,6 +77,35 @@ describe('buchungsstatusGesamt', () => {
     expect(buchungsstatusGesamt([p('a', null, null, 'gebucht'), p('b', null, null, 'angefragt')])).toBe('angefragt')
     expect(buchungsstatusGesamt([p('a', null, null, 'gebucht'), p('b', null, null)])).toBeNull()
     expect(buchungsstatusGesamt([p('a', null, null, 'storniert'), p('b', null, null)])).toBe('storniert')
+  })
+})
+
+describe('reiseStatistik', () => {
+  const ort = (id: string, land: string) => ({ id, name: `Platz ${id}`, land })
+  const urlaube = [
+    v('a', '2026-07-25', '2026-08-15'),
+    v('b', '2025-08-02', '2025-08-16'),
+    v('c', '2024-05-01', '2024-05-04'),
+  ]
+
+  it('zählt Reisen, Nächte, Plätze und Länder', () => {
+    const s = reiseStatistik(urlaube, {
+      // Derselbe Platz zweimal in einer Reise zählt einmal
+      a: [ort('1', 'Frankreich'), ort('2', 'Frankreich'), ort('1', 'Frankreich')],
+      b: [ort('3', 'Deutschland'), ort('1', 'Frankreich')],
+    })
+    expect(s).toMatchObject({ reisen: 3, naechte: 38, anzahlPlaetze: 3 })
+    expect(s.laender).toEqual([
+      { land: 'Frankreich', anzahl: 2 },
+      { land: 'Deutschland', anzahl: 1 },
+    ])
+    expect(s.stammplatz).toEqual({ name: 'Platz 1', anzahl: 2 })
+    expect(s.laengste?.vacation.id).toBe('a')
+  })
+
+  it('nennt einen Stammplatz erst ab zwei Reisen', () => {
+    expect(reiseStatistik(urlaube, { a: [ort('1', 'Frankreich')] }).stammplatz).toBeNull()
+    expect(reiseStatistik([], {})).toMatchObject({ reisen: 0, laengste: null, stammplatz: null })
   })
 })
 

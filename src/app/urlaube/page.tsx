@@ -32,7 +32,8 @@ import {
 import { BuchungsmailHinweis } from '@/components/urlaube/buchungsmail-hinweis'
 import { JahresStreifen } from '@/components/urlaube/jahres-streifen'
 import { NaechsterUrlaubCard, type Packstand } from '@/components/urlaube/naechster-urlaub-card'
-import { UrlaubZeile } from '@/components/urlaube/urlaub-zeile'
+import { ReiseStatistik } from '@/components/urlaube/reise-statistik'
+import { UrlaubTile } from '@/components/urlaube/urlaub-tile'
 import { URLAUBE_RASTER, UrlaubslisteSkeleton } from '@/components/urlaube/urlaubsliste-skeleton'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
@@ -151,6 +152,8 @@ function UrlaubePageContent() {
   // Der Filter braucht die Zuordnungen; ohne sie sähe die Liste fälschlich leer aus
   const laedt =
     (vacations.length === 0 && vacationsQuery.isPending) || (filterCampingplatzId != null && plaetzeQuery.isPending)
+  /** Randspalte am PC; auf einen Platz gefiltert wären die Zahlen irreführend */
+  const mitStatistik = jahre.length > 0 && !filterCampingplatzId
   const leer = !laedt && !naechster && jahre.length === 0
 
   const zaehler = [
@@ -282,50 +285,47 @@ function UrlaubePageContent() {
         </section>
       ) : null}
 
-      {/* Am PC steht „Danach“ in der Randspalte; ohne weitere Urlaube nutzt der Inhalt den ganzen Rahmen */}
       {!laedt && (naechster || jahre.length > 0) ? (
-        <div className={cn('grid grid-cols-1 items-start gap-6', danach.length > 0 && URLAUBE_RASTER)}>
-          {naechster ? (
-            <NaechsterUrlaubCard
-              vacation={naechster}
-              today={today}
-              plaetze={plaetzeVon(naechster.id)}
-              plaetzeLaden={plaetzeQuery.isLoading}
-              packstand={packstand}
-              packstandLaedt={packstandLaedt}
-              onOpenPackliste={() => openPackliste(naechster.id)}
-            />
-          ) : null}
-          {danach.length > 0 ? (
-            <section
-              aria-labelledby="urlaube-danach"
-              className="rounded-xl border border-subtle bg-card px-4 pb-1 pt-3.5 shadow-sm xl:col-start-2 xl:row-span-2 xl:row-start-1"
-            >
-              <h2 id="urlaube-danach" className="pb-3 text-base font-bold text-brand-heading">
-                {t('danach')}
-              </h2>
-              <ul className="divide-y divide-border border-t border-border">
-                {danach.map((v) => (
-                  <UrlaubZeile key={v.id} vacation={v} today={today} plaetze={plaetzeVon(v.id)} />
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {jahre.length > 0 ? (
-            <section aria-labelledby="urlaube-vergangen" className="min-w-0 space-y-3">
-              <div className="flex items-baseline justify-between gap-3">
+        <div className={cn('grid grid-cols-1 items-start gap-6', mitStatistik && URLAUBE_RASTER)}>
+          <div className="min-w-0 space-y-6">
+            {naechster ? (
+              <NaechsterUrlaubCard
+                vacation={naechster}
+                today={today}
+                plaetze={plaetzeVon(naechster.id)}
+                plaetzeLaden={plaetzeQuery.isLoading}
+                packstand={packstand}
+                packstandLaedt={packstandLaedt}
+                onOpenPackliste={() => openPackliste(naechster.id)}
+              />
+            ) : null}
+            {danach.length > 0 ? (
+              <section aria-labelledby="urlaube-danach" className="space-y-3">
+                <h2 id="urlaube-danach" className="text-base font-bold text-brand-heading">
+                  {t('danach')}
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {danach.map((v) => (
+                    <UrlaubTile key={v.id} vacation={v} today={today} plaetze={plaetzeVon(v.id)} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {jahre.length > 0 ? (
+              <section aria-labelledby="urlaube-vergangen" className="space-y-3">
                 <h2 id="urlaube-vergangen" className="text-base font-bold text-brand-heading">
                   {t('vergangeneUrlaube')}
                 </h2>
-                <span className="text-[13px] text-muted-foreground">
-                  {t('reisenNaechte', {
-                    reisen: anzahl.vergangen,
-                    naechte: jahre.reduce((summe, j) => summe + j.naechte, 0),
-                  })}
-                </span>
-              </div>
-              <JahresStreifen jahre={jahre} plaetze={plaetze} alleOffen={filterCampingplatzId != null} />
-            </section>
+                <JahresStreifen jahre={jahre} plaetze={plaetze} alleOffen={filterCampingplatzId != null} />
+              </section>
+            ) : null}
+          </div>
+          {mitStatistik ? (
+            <ReiseStatistik
+              vergangene={jahre.flatMap((j) => j.urlaube)}
+              // Ohne Verbindung keine Plätze: 0 statt endlosem Platzhalter
+              plaetze={plaetze ?? (plaetzeQuery.isLoading ? undefined : {})}
+            />
           ) : null}
         </div>
       ) : null}
