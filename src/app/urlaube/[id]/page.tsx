@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { BackLink } from '@/components/back-link'
-import { ListSkeleton } from '@/components/list-skeleton'
+import { URLAUB_DETAIL_RASTER, UrlaubDetailSkeleton } from '@/components/urlaub-detail/urlaub-detail-skeleton'
 import {
   LazyBookingImportDialog as BookingImportDialog,
   LazyVacationEditModal as VacationEditModal,
@@ -305,7 +305,7 @@ export default function UrlaubDetailPage() {
   const prevStay = selectedIndex > 0 ? sortedStays[selectedIndex - 1] : undefined
   const nextStay = selectedIndex >= 0 ? sortedStays[selectedIndex + 1] : undefined
 
-  const renderMap = (opts: { frameClassName?: string; highlight: boolean }) =>
+  const renderMap = (opts: { highlight: boolean }) =>
     vacation && mapAvailable ? (
       <UrlaubOverviewMap
         home={homeCoords}
@@ -316,7 +316,6 @@ export default function UrlaubDetailPage() {
         highlightCampingplatzId={opts.highlight ? (selectedStay?.campingplatz.id ?? null) : null}
         highlightRoutePolylines={opts.highlight ? legHighlight.polylines : undefined}
         focusPoints={opts.highlight ? legHighlight.focus : undefined}
-        frameClassName={opts.frameClassName}
       />
     ) : null
 
@@ -405,7 +404,7 @@ export default function UrlaubDetailPage() {
   // ── Mobil: Station als eigene Seite ──
   if (!isDesktop && vacation && selectedStay && selectedTab && requestedStayId) {
     return (
-      <PageShell containerClassName="space-y-4">
+      <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
         <PageHeader
           title={selectedStay.campingplatz.name}
           subtitle={`Station ${selectedIndex + 1} von ${sortedStays.length} · ${vacation.titel}`}
@@ -421,7 +420,6 @@ export default function UrlaubDetailPage() {
           }
         />
         {renderStayDetail(selectedStay, selectedTab, true)}
-        {dialogs}
       </PageShell>
     )
   }
@@ -429,7 +427,7 @@ export default function UrlaubDetailPage() {
   // ── Mobil: Fahrtabschnitt als eigene Seite (z. B. aus einem Desktop-Link) ──
   if (!isDesktop && vacation && selectedLeg) {
     return (
-      <PageShell containerClassName="space-y-4">
+      <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
         <PageHeader
           title={LEG_LABEL[selectedLeg.legType]}
           subtitle={vacation.titel}
@@ -437,7 +435,6 @@ export default function UrlaubDetailPage() {
         />
         {renderMap({ highlight: true })}
         {renderLegDetail(selectedLeg)}
-        {dialogs}
       </PageShell>
     )
   }
@@ -445,6 +442,7 @@ export default function UrlaubDetailPage() {
   const header = (
     <PageHeader
       title={vacation?.titel ?? 'Urlaub'}
+      leading={<BackLink href="/urlaube" variant="icon" label={t('zurListe')} className="-mx-1.5" />}
       subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}
       actions={
         canAccessConfig && vacation ? (
@@ -489,10 +487,6 @@ export default function UrlaubDetailPage() {
 
   const planColumn = vacation ? (
     <>
-      <div>
-        <BackLink href="/urlaube" visible="always" variant="labeled" label="Zur Liste" />
-      </div>
-
       <TripSummaryCard
         vacation={vacation}
         today={today}
@@ -539,9 +533,9 @@ export default function UrlaubDetailPage() {
   // ── Desktop: Liste links, Karte + Detail rechts ──
   if (isDesktop && vacation && (selectedStay || selectedLeg || mapAvailable)) {
     return (
-      <PageShell containerClassName="space-y-4">
+      <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
         {header}
-        <div className="grid grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] items-start gap-6">
+        <div className={URLAUB_DETAIL_RASTER}>
           <div className="min-w-0 space-y-4">{planColumn}</div>
           <aside
             ref={setAsideEl}
@@ -549,7 +543,7 @@ export default function UrlaubDetailPage() {
             style={{ top: asideTop }}
             aria-label="Details zur Auswahl"
           >
-            {renderMap({ frameClassName: 'aspect-[16/9] rounded-xl', highlight: true })}
+            {renderMap({ highlight: true })}
             {selectedStay && selectedTab && (
               <div className="rounded-xl border border-subtle bg-card p-5 shadow-sm space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -579,25 +573,22 @@ export default function UrlaubDetailPage() {
             )}
           </aside>
         </div>
-        {dialogs}
       </PageShell>
     )
   }
 
   // ── Reiseplan (mobil bzw. ohne Detailbereich) ──
   return (
-    <PageShell containerClassName="space-y-4">
+    <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
       {header}
 
       {loadError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm">{loadError}</div>
       )}
 
-      {!vacation && !loadError && <ListSkeleton rows={4} thumb label="Reiseplan wird geladen" />}
+      {!vacation && !loadError && <UrlaubDetailSkeleton label={t('laden')} />}
 
-      {planColumn}
-
-      {dialogs}
+      {planColumn && <div className="space-y-4">{planColumn}</div>}
     </PageShell>
   )
 }

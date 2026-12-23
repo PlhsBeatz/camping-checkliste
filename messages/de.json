@@ -540,6 +540,8 @@
       "keineTrefferText": "Zu diesem Campingplatz gibt es keinen Urlaub."
     },
     "detail": {
+      "zurListe": "Zur Liste",
+      "laden": "Reiseplan wird geladen",
       "buchungImportieren": "Buchung importieren",
       "reiseplan": "Reiseplan",
       "keineCampingplaetze": "Noch keine Campingplätze zugeordnet.",
@@ -1144,7 +1146,7 @@
       "packliste": "Packliste"
     },
     "karte": {
-      "tapInteractive": "Antippen · interaktiv",
+      "vergroessern": "Karte vergrößern",
       "srDescription": "Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse, Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte."
     },
     "wetter": {

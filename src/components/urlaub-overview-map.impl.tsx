@@ -14,6 +14,7 @@ import {
 import { BRAND_GREEN_RGB, BRAND_ORANGE_RGB } from '@/lib/brand-colors'
 import { decodeGooglePolyline } from '@/lib/route-polyline'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { URLAUB_KARTE_HOEHE } from '@/components/urlaub-overview-map'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -330,7 +331,6 @@ function MapPreviewFrame({
   onOpenInteractive,
   previewLabel,
   hidden,
-  frameClassName,
 }: {
   points: MapPoint[]
   routePaths: RouteLatLng[][]
@@ -341,7 +341,6 @@ function MapPreviewFrame({
   onOpenInteractive: () => void
   previewLabel: string
   hidden?: boolean
-  frameClassName?: string
 }) {
   const tMap = useTranslations('reiseplan.karte')
   const pointsKey = points.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')
@@ -349,15 +348,12 @@ function MapPreviewFrame({
 
   return (
     <div
-      className={cn(
-        'urlaub-map-root w-full',
-        frameClassName ? 'mx-0' : 'max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:mx-0 md:w-full'
-      )}
+      className="urlaub-map-root w-full max-md:-mx-4 max-md:w-[calc(100%+2rem)]"
     >
       <div
         className={cn(
           'map-embed relative z-0 block w-full overflow-hidden border border-subtle bg-muted shadow-sm',
-          frameClassName ?? 'aspect-[2/1] max-md:rounded-none md:aspect-[3/1] md:rounded-xl',
+          URLAUB_KARTE_HOEHE,
           hidden && 'invisible'
         )}
       >
@@ -376,15 +372,15 @@ function MapPreviewFrame({
           onClick={onOpenInteractive}
           className={cn(
             'absolute inset-0 z-10 cursor-pointer border-0 bg-transparent p-0 text-left outline-none',
-            'transition-opacity hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+            'transition-opacity hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
           )}
           aria-label={previewLabel}
         >
           <span
-            className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
+            className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/55 px-2 py-1 text-[10px] font-medium text-white opacity-95 md:text-xs"
             aria-hidden
           >
-            {tMap('tapInteractive')}
+            {tMap('vergroessern')}
           </span>
         </button>
       </div>
@@ -413,8 +409,6 @@ export type UrlaubOverviewMapProps = {
   highlightRoutePolylines?: string[]
   /** Kartenausschnitt auf diese Punkte (z. B. Start/Ziel des gewählten Abschnitts) */
   focusPoints?: { lat: number; lng: number }[]
-  /** Eigene Größe/Rundung der Vorschau statt des Standard-Seitenverhältnisses */
-  frameClassName?: string
 }
 
 export function UrlaubOverviewMap({
@@ -426,7 +420,6 @@ export function UrlaubOverviewMap({
   highlightCampingplatzId = null,
   highlightRoutePolylines,
   focusPoints,
-  frameClassName,
 }: UrlaubOverviewMapProps) {
   const tMap = useTranslations('reiseplan.karte')
   const [interactiveOpen, setInteractiveOpen] = useState(false)
@@ -514,9 +507,7 @@ export function UrlaubOverviewMap({
     return null
   }
 
-  const previewLabel = title
-    ? `Interaktive Karte zu „${title}“ öffnen`
-    : 'Interaktive Karte öffnen'
+  const previewLabel = title ? `${tMap('vergroessern')}: ${title}` : tMap('vergroessern')
   const modalTitle = title ? `Route: ${title}` : 'Interaktive Karte'
 
   const interactiveKey = `${interactivePoints.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')}-${routesKey}-${highlightKey}`
@@ -533,7 +524,6 @@ export function UrlaubOverviewMap({
         onOpenInteractive={() => setInteractiveOpen(true)}
         previewLabel={previewLabel}
         hidden={interactiveOpen}
-        frameClassName={frameClassName}
       />
 
       <ResponsiveModal
