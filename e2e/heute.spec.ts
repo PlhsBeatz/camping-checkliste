@@ -99,6 +99,15 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   await expect(bereich('Packliste').getByRole('progressbar')).toHaveAttribute('aria-valuenow', '29')
   await bild(page, 'pc-2200')
 
+  // Mouseover: heller Kreis hebt sich vom Hintergrund ab (#520), Titel ohne Unterstreichung
+  const titelLink = bereich('Packliste').locator('[data-kartenlink]')
+  await titelLink.hover()
+  await expect(bereich('Packliste').locator('circle').first()).toHaveCSS('stroke', 'rgb(255, 255, 255)')
+  await expect(bereich('Packliste')).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(titelLink).toHaveCSS('text-decoration-line', 'none')
+  await bild(page, 'pc-mouseover')
+  await page.mouse.move(0, 0)
+
   // Zwei gleich große Kacheln über die ganze Rahmenbreite
   expect((await page.locator('[data-page-header] h1').boundingBox())!.x).toBe(312)
   const [urlaub, packliste] = [await box('Urlaub'), await box('Packliste')]
@@ -169,6 +178,20 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   await bild(page, 'unterwegs-dunkel')
   await page.setViewportSize({ width: 390, height: 844 })
   await bild(page, 'mobil-unterwegs')
+
+  // Packliste noch leer: leerer Kreis mit Hinweis statt freier Fläche (#520)
+  feed = { ...FEED, packing: { ...FEED.packing, packed: 0, total: 0, percent: 0, openCount: 0, weightTone: null, weightReserveKg: null } }
+  await page.reload()
+  await expect(bereich('Packliste')).toContainText('Noch nicht angelegt')
+  await expect(bereich('Packliste').locator('circle')).toHaveCount(1)
+  await expect(bereich('Packliste').getByRole('progressbar')).toHaveCount(0)
+  expect((await box('Packliste')).height).toBeLessThanOrEqual(180)
+  await bild(page, 'mobil-packliste-leer')
+  await page.setViewportSize({ width: 1700, height: 900 })
+  await bild(page, 'packliste-leer')
+  await page.setViewportSize({ width: 800, height: 900 })
+  await bild(page, 'packliste-leer-800')
+  await page.setViewportSize({ width: 390, height: 844 })
 
   // Kein Urlaub geplant, nichts zu tun
   feed = { ...FEED, vacationTile: null, packing: null, travelNav: null, items: [], snoozedItems: [], snoozedCount: 0, badgeCount: 0 }

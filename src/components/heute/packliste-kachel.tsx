@@ -6,10 +6,36 @@ import { ListChecks, Scale } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { AttentionPackingCard } from '@/lib/attention-feed'
 import { cn } from '@/lib/utils'
-import { HEUTE_KACHEL, HEUTE_KACHEL_INHALT, HEUTE_KACHEL_TITELLINK, HEUTE_PACK_INHALT, HEUTE_PACK_RING } from './heute-skeleton'
+import { HEUTE_KACHEL, HEUTE_KACHEL_TITELLINK, HEUTE_PACK_INHALT, HEUTE_PACK_RING } from './heute-skeleton'
 
 const RADIUS = 51
 const UMFANG = 2 * Math.PI * RADIUS
+
+/** Heller Kreis; beim Mouseover in Kartenfarbe, sonst ginge er im Hover-Hintergrund der Kachel unter */
+function Ringspur() {
+  return (
+    <circle
+      cx="60"
+      cy="60"
+      r={RADIUS}
+      className="stroke-muted transition-colors group-has-[[data-kartenlink]:hover]/kachel:stroke-card"
+    />
+  )
+}
+
+/** Platzhalter, solange nichts auf der Packliste steht */
+function LeererRing() {
+  return (
+    <div className={cn('relative shrink-0', HEUTE_PACK_RING)} aria-hidden>
+      <svg viewBox="0 0 120 120" className="h-full w-full" fill="none" strokeWidth={13}>
+        <Ringspur />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+        <ListChecks className="h-7 w-7 md:h-9 md:w-9 xl:h-12 xl:w-12" strokeWidth={1.5} />
+      </span>
+    </div>
+  )
+}
 
 function Fortschrittsring({ prozent }: { prozent: number }) {
   const t = useTranslations('heute')
@@ -24,7 +50,7 @@ function Fortschrittsring({ prozent }: { prozent: number }) {
       className={cn('relative shrink-0', HEUTE_PACK_RING)}
     >
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" fill="none" strokeWidth={13} aria-hidden>
-        <circle cx="60" cy="60" r={RADIUS} className="stroke-muted" />
+        <Ringspur />
         {wert > 0 ? (
           <circle
             cx="60"
@@ -57,8 +83,8 @@ export function PacklisteKachel({ packing }: { packing: AttentionPackingCard | n
 
   return (
     <section aria-label={t('packliste')} className={HEUTE_KACHEL}>
-      <div className={hatEintraege ? HEUTE_PACK_INHALT : HEUTE_KACHEL_INHALT}>
-        <div className={cn('md:space-y-1', hatEintraege && 'max-md:col-start-2 max-md:self-end')}>
+      <div className={HEUTE_PACK_INHALT}>
+        <div className="max-md:col-start-2 max-md:self-end md:space-y-1">
           <p className="text-[13px] text-muted-foreground">{t('packliste')}</p>
           <h2 className="text-lg font-bold leading-tight text-brand-heading md:text-xl xl:text-2xl">
             <Link href={href} prefetch={false} data-kartenlink className={HEUTE_KACHEL_TITELLINK}>
@@ -99,7 +125,12 @@ export function PacklisteKachel({ packing }: { packing: AttentionPackingCard | n
             </div>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t('packlisteLeerText')}</p>
+          <div className="flex flex-1 items-center gap-5 max-md:contents xl:gap-9">
+            <LeererRing />
+            <p className="min-w-0 text-sm text-muted-foreground max-md:col-start-2 xl:text-base">
+              {t('packlisteLeerText')}
+            </p>
+          </div>
         )}
         <div className="relative z-[2] mt-auto flex flex-wrap gap-2 max-md:col-span-2 max-md:pt-2">
           <Button asChild className="max-xl:flex-1 max-xl:px-3 max-md:h-11">

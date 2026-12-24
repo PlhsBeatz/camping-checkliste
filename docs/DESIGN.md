@@ -168,7 +168,7 @@ Nur wo Cover-Daten schon existieren. URL-Helfer: [`campingplatz-photo-url.ts`](.
 
 Reihenfolge: laufender/nächster Urlaub → „Danach“ → „Vergangene Urlaube“; am PC stehen Zahlen zu den vergangenen Urlauben in der Randspalte, sonst ganz unten. Kommende Urlaube haben Vorrang: große Karte und „Danach“ immer in der Hauptspalte. Unterwegs zeigt die große Karte Reisetag statt Countdown, und der Reiseplan wird zur Hauptaktion. Vergangene Urlaube als ein Streifen je Jahr auf gemeinsamer Monatsachse, höchstens ein Jahr offen; mit Campingplatz-Filter (`?campingplatz=`) sind anfangs alle Jahre offen. Kein eigenes Archiv. Bearbeiten und Löschen nur auf der Detailseite.
 
-Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute after:inset-0`), Buttons liegen mit `z-[2]` darüber. Unverarbeitete Buchungsmails stehen als `BuchungsmailHinweis` ganz oben. Links in Listen immer mit `prefetch={false}` – sonst rendert der Worker jede sichtbare Detailseite vor (1102).
+Die ganze große Karte öffnet die Detailseite (Titel-Link mit `after:absolute after:inset-0`), Buttons liegen mit `z-[2]` darüber. Beim Mouseover wird die Karte `bg-muted`, der Titel nicht unterstrichen; helle Flächen darin (Campingplatz, kommende Reisetage, Fortschrittskreis auf „Heute“) wechseln dann auf die Kartenfarbe (`group-has-[[data-kartenlink]:hover]/…`). Unverarbeitete Buchungsmails stehen als `BuchungsmailHinweis` ganz oben. Links in Listen immer mit `prefetch={false}` – sonst rendert der Worker jede sichtbare Detailseite vor (1102).
 
 ### Seitennahe Skeletons
 
@@ -190,7 +190,7 @@ Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je 
 
 ### Heute
 
-Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Am Smartphone alles untereinander in derselben Reihenfolge; die Kacheln sind dort flach (Foto schmal links, kein Reiseplan-Button – die ganze Kachel öffnet ihn), damit „Jetzt wichtig“ ohne Scrollen beginnt.
+Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Ohne Einträge zeigt die Packlistenkachel einen leeren Kreis mit Hinweis statt einer freien Fläche. Am Smartphone alles untereinander in derselben Reihenfolge; die Kacheln sind dort flach (Foto schmal links, kein Reiseplan-Button – die ganze Kachel öffnet ihn), damit „Jetzt wichtig“ ohne Scrollen beginnt.
 
 ### Campingplatz-Detail
 

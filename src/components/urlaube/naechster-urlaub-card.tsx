@@ -78,7 +78,7 @@ export function NaechsterUrlaubCard({
   return (
     <section
       aria-labelledby="naechster-urlaub-titel"
-      className="relative overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted md:flex"
+      className="group/karte relative overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted md:flex"
     >
       {coverUrl && coverUrl !== defektesCover ? (
         <div className="relative h-44 bg-muted md:h-auto md:min-h-[15rem] md:w-[47%] xl:max-[1399px]:w-[36%] md:shrink-0">
@@ -108,7 +108,7 @@ export function NaechsterUrlaubCard({
                 href={href}
                 prefetch={false}
                 data-kartenlink
-                className="after:absolute after:inset-0 after:z-[1] after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                className="after:absolute after:inset-0 after:z-[1] after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
               >
                 {vacation.titel}
               </Link>
@@ -146,8 +146,12 @@ export function NaechsterUrlaubCard({
               <span
                 key={i}
                 className={cn(
-                  'h-1.5 flex-1 rounded-full',
-                  i + 1 < tag.tag ? 'bg-brand-band' : i + 1 === tag.tag ? 'bg-accent-orange' : 'bg-muted'
+                  'h-1.5 flex-1 rounded-full transition-colors',
+                  i + 1 < tag.tag
+                    ? 'bg-brand-band'
+                    : i + 1 === tag.tag
+                      ? 'bg-accent-orange'
+                      : 'bg-muted group-has-[[data-kartenlink]:hover]/karte:bg-card'
                 )}
               />
             ))}
@@ -157,7 +161,7 @@ export function NaechsterUrlaubCard({
         ) : null}
 
         {gezeigtePlaetze.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg bg-muted/40 px-3">
+          <ul className="divide-y divide-border rounded-lg bg-muted/40 px-3 transition-colors group-has-[[data-kartenlink]:hover]/karte:bg-card">
             {gezeigtePlaetze.map((p) => (
               <li key={p.id} className="flex items-center gap-2.5 py-2.5">
                 <MapPin className="h-[18px] w-[18px] shrink-0 text-brand-heading" aria-hidden />
