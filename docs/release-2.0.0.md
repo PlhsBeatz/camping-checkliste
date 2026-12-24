@@ -153,11 +153,9 @@ erledigt. Ergebnis und Auffälligkeiten in #417.
 
 ## 4. Nach dem Release
 
-- **Dateien ins Team verschieben** (R2, #407): als Inhaber unter *Einstellungen → Datensicherung → Dateien ins Team
-  verschieben*.
-  - Damit warten, bis 2.0 stabil läuft (Empfehlung: eine Woche). Nach dem Umzug findet ein Rücksprung auf 1.8.x die
-    Fotos nicht mehr.
-  - Danach `R2_ALTSCHLUESSEL_ERLAUBT = false` in `src/lib/r2-team.ts` (eigener PR).
+- [x] **Dateien ins Team verschieben** (R2, #407). Erledigt und am 24.12.2026 in der Produktions-Datenbank geprüft: kein
+  Verweis ohne Team-Präfix mehr. Seitdem gilt `R2_ALTSCHLUESSEL_ERLAUBT = false` in `src/lib/r2-team.ts`. Ein
+  Rücksprung auf 1.8.x findet die Fotos nicht mehr.
 - [x] **Alte Migrationsdateien archivieren** (`0001`–`0098` nach `docs/archive/migrations/`, Fixtures vor 2.0.0 und
   Tests einzelner Migrationen entfernt, [migrations/README.md](../migrations/README.md)). Erledigt am 22.12.2026, nachdem
   die Produktion `0098` angewendet hatte.

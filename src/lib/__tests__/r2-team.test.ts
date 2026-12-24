@@ -5,6 +5,7 @@ import {
   grundrissSchluesselZulaessig,
   istAltTeamSchluessel,
   r2KeyGehoertZumTeam,
+  schluesselImTeam,
   teamBucket,
   teamR2Key,
   umzugsZiel,
@@ -27,7 +28,7 @@ describe('Team-Schlüssel', () => {
     expect(buildOptimierungFotoObjectKey('t1', 'o1', 'f1', 'image/png')).toBe('m/t1/opt/o1/f1.png')
   })
 
-  it('erkennt fremde Präfixe und lässt Altschlüssel nur in der Übergangszeit zu', () => {
+  it('erkennt fremde Präfixe und lässt Altschlüssel nur auf ausdrücklichen Wunsch zu', () => {
     expect(fremdesTeamPraefix('m/t2/cp/a', 't1')).toBe(true)
     expect(fremdesTeamPraefix('m/t1/cp/a', 't1')).toBe(false)
     expect(fremdesTeamPraefix('cp/a', 't1')).toBe(false)
@@ -35,7 +36,8 @@ describe('Team-Schlüssel', () => {
     expect(r2KeyGehoertZumTeam('m/t1x/cp/a', 't1')).toBe(false)
     expect(r2KeyGehoertZumTeam('m/t1/cp/a', 't1', false)).toBe(true)
     expect(r2KeyGehoertZumTeam('cp/a', 't1', true)).toBe(true)
-    expect(r2KeyGehoertZumTeam('cp/a', 't1', false)).toBe(false)
+    // Vorgabe seit dem Umzug der Produktion (#407)
+    expect(r2KeyGehoertZumTeam('cp/a', 't1')).toBe(false)
   })
 
   it('Altschlüssel nur mit Team-Präfixen – nie Plattformpfade (Sicherheitsreview #417)', () => {
@@ -57,6 +59,13 @@ describe('Team-Schlüssel', () => {
     expect(grundrissSchluesselZulaessig('wwk/', 't1')).toBe(false)
   })
 
+  it('Schlüssel aus Sicherungen: nur Altschlüssel eines Teams werden umgestellt', () => {
+    expect(schluesselImTeam('t1', 'cp/p/f.webp')).toBe('m/t1/cp/p/f.webp')
+    for (const k of ['m/t1/cp/a', 'm/t2/cp/a', 'wwk/k1/g.webp', 'backups/d1/x.json']) {
+      expect(schluesselImTeam('t1', k)).toBe(k)
+    }
+  })
+
   it('Umzugsziel hängt das Präfix nur einmal an', () => {
     expect(umzugsZiel('t1', 'booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
     expect(umzugsZiel('t1', 'm/t1/booking-eml/x.eml')).toBe('m/t1/booking-eml/x.eml')
@@ -66,15 +75,24 @@ describe('Team-Schlüssel', () => {
 describe('teamBucket', () => {
   const roh = () => ({ get: vi.fn(async () => null), put: vi.fn(async () => null), delete: vi.fn(async () => undefined) })
 
-  it('reicht eigene und Altschlüssel durch', async () => {
+  it('reicht eigene Schlüssel durch', async () => {
     const b = roh()
     const tb = teamBucket(b as never, 't1')
     await tb.get('m/t1/cp/a')
     await tb.put('m/t1/cp/a', new Uint8Array([1]))
-    await tb.delete(['cp/alt', 'm/t1/cp/a'])
+    await tb.delete(['m/t1/cp/b', 'm/t1/cp/a'])
     expect(b.get).toHaveBeenCalledWith('m/t1/cp/a', undefined)
     expect(b.put).toHaveBeenCalledTimes(1)
-    expect(b.delete).toHaveBeenCalledWith(['cp/alt', 'm/t1/cp/a'])
+    expect(b.delete).toHaveBeenCalledWith(['m/t1/cp/b', 'm/t1/cp/a'])
+  })
+
+  it('wirft bei Altschlüsseln ohne Team-Präfix (#407)', async () => {
+    const b = roh()
+    const tb = teamBucket(b as never, 't1')
+    expect(() => tb.get('cp/alt')).toThrow(FremderR2SchluesselError)
+    await expect(tb.delete('cp/alt')).rejects.toThrow(FremderR2SchluesselError)
+    expect(b.get).not.toHaveBeenCalled()
+    expect(b.delete).not.toHaveBeenCalled()
   })
 
   it('wirft bei Plattformdateien, ohne den Bucket anzufassen', async () => {

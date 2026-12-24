@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getTeamR2 } from '@/lib/db/client'
 import { isPlausibleR2Key } from '@/lib/data-backup/r2-keys'
 import { r2SchluesselDesTeams } from '@/lib/data-backup/team-import'
+import { schluesselImTeam } from '@/lib/r2-team'
 import { withAuth, apiErrorResponse } from '@/lib/api-handler'
 import { requireManageBackups } from '@/lib/api-auth'
 import { z } from 'zod'
@@ -59,7 +60,9 @@ export const GET = withAuth(
 /** Body ist die rohe Datei – daher kein `schema` in withAuth */
 export const PUT = withAuth(
   async ({ request, db, env, query, tenant }) => {
-    const key = plausibleKey(query.key)
+    const angefragt = plausibleKey(query.key)
+    // ZIP von vor dem Datei-Umzug: gleicher Zielschlüssel wie beim Daten-Import
+    const key = angefragt && schluesselImTeam(tenant.id, angefragt)
     if (!key) return apiErrorResponse(400, 'validation', 'Ungültiger key')
 
     const declared = Number(request.headers.get('content-length') ?? '0')

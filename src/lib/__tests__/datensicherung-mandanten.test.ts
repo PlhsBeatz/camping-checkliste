@@ -42,12 +42,12 @@ beforeEach(() => {
     INSERT INTO hauptkategorien (id, titel, mandant_id) VALUES ('hk-a', 'Küche A', '${A}'), ('hk-b', 'Küche B', '${B}');
     INSERT INTO kategorien (id, titel, hauptkategorie_id, mandant_id) VALUES ('k-a', 'Geschirr A', 'hk-a', '${A}'), ('k-b', 'Geschirr B', 'hk-b', '${B}');
     INSERT INTO booking_import_pending (id, mandant_id, quelle, betreff, r2_object_key) VALUES
-      ('p-a', '${A}', 'mail', 'Buchung A', 'booking-eml/p-a.eml'), ('p-b', '${B}', 'mail', 'Buchung B', 'booking-eml/p-b.eml');
+      ('p-a', '${A}', 'mail', 'Buchung A', 'm/mandant_bestand/booking-eml/p-a.eml'), ('p-b', '${B}', 'mail', 'Buchung B', 'm/team-b/booking-eml/p-b.eml');
   `)
   state.db = asD1(raw)
   objekte.clear()
-  objekte.set('booking-eml/p-a.eml', new TextEncoder().encode('Mail A'))
-  objekte.set('booking-eml/p-b.eml', new TextEncoder().encode('Mail B'))
+  objekte.set('m/mandant_bestand/booking-eml/p-a.eml', new TextEncoder().encode('Mail A'))
+  objekte.set('m/team-b/booking-eml/p-b.eml', new TextEncoder().encode('Mail B'))
   objekte.set('d1-backups/2027-01-01.json', new TextEncoder().encode('alle Passwort-Hashes'))
   objekte.set(SICHERUNG, new TextEncoder().encode('alle Passwort-Hashes'))
   objekte.set('m/mandant_bestand/cp/p1/f1.webp', new TextEncoder().encode('Foto A'))
@@ -135,8 +135,8 @@ describe('Import', () => {
       { mandantId: B },
       datei({
         booking_import_pending: [
-          { id: 'p-neu', mandant_id: B, quelle: 'mail', betreff: 'Fremde Mail', r2_object_key: 'booking-eml/p-a.eml' },
-          { id: 'p-b', mandant_id: B, quelle: 'mail', betreff: 'Buchung B', r2_object_key: 'booking-eml/p-b.eml' },
+          { id: 'p-neu', mandant_id: B, quelle: 'mail', betreff: 'Fremde Mail', r2_object_key: 'm/mandant_bestand/booking-eml/p-a.eml' },
+          { id: 'p-b', mandant_id: B, quelle: 'mail', betreff: 'Buchung B', r2_object_key: 'm/team-b/booking-eml/p-b.eml' },
         ],
       }),
       {
@@ -144,17 +144,41 @@ describe('Import', () => {
         mode: 'mergeById',
         r2Bucket: state.bucket as never,
         r2FilesFromZip: new Map([
-          ['booking-eml/p-a.eml', new TextEncoder().encode('überschrieben')],
-          ['booking-eml/p-b.eml', new TextEncoder().encode('Mail B neu')],
+          ['m/mandant_bestand/booking-eml/p-a.eml', new TextEncoder().encode('überschrieben')],
+          ['m/team-b/booking-eml/p-b.eml', new TextEncoder().encode('Mail B neu')],
           ['d1-backups/2027-01-01.json', new TextEncoder().encode('überschrieben')],
         ]),
       }
     )
     expect(res.errors).toEqual([])
     expect(zeile("SELECT r2_object_key FROM booking_import_pending WHERE id = 'p-neu'")).toEqual({ r2_object_key: null })
-    expect(new TextDecoder().decode(objekte.get('booking-eml/p-a.eml'))).toBe('Mail A')
+    expect(new TextDecoder().decode(objekte.get('m/mandant_bestand/booking-eml/p-a.eml'))).toBe('Mail A')
     expect(new TextDecoder().decode(objekte.get('d1-backups/2027-01-01.json'))).toBe('alle Passwort-Hashes')
-    expect(new TextDecoder().decode(objekte.get('booking-eml/p-b.eml'))).toBe('Mail B neu')
+    expect(new TextDecoder().decode(objekte.get('m/team-b/booking-eml/p-b.eml'))).toBe('Mail B neu')
+  })
+
+  it('alte Sicherung ohne Team-Präfix: Verweise und Dateien landen im Bereich des Teams (#407)', async () => {
+    const res = await importBackupBundle(
+      db(),
+      { mandantId: B },
+      datei({
+        booking_import_pending: [
+          { id: 'p-alt', mandant_id: A, quelle: 'mail', betreff: 'Alt', r2_object_key: 'booking-eml/p-alt.eml' },
+        ],
+      }),
+      {
+        dryRun: false,
+        mode: 'mergeById',
+        r2Bucket: state.bucket as never,
+        r2FilesFromZip: new Map([['booking-eml/p-alt.eml', new TextEncoder().encode('Alte Mail')]]),
+      }
+    )
+    expect(res.errors).toEqual([])
+    expect(zeile("SELECT r2_object_key AS k FROM booking_import_pending WHERE id = 'p-alt'")).toEqual({
+      k: 'm/team-b/booking-eml/p-alt.eml',
+    })
+    expect(new TextDecoder().decode(objekte.get('m/team-b/booking-eml/p-alt.eml'))).toBe('Alte Mail')
+    expect(objekte.has('booking-eml/p-alt.eml')).toBe(false)
   })
 })
 
@@ -170,15 +194,19 @@ describe('R2-Route', () => {
   const ctx = { params: Promise.resolve({}) }
 
   it('liest nur Dateien des eigenen Teams', async () => {
-    expect((await r2Lesen(await anfrage('booking-eml/p-b.eml'), ctx)).status).toBe(200)
-    expect((await r2Lesen(await anfrage('booking-eml/p-a.eml'), ctx)).status).toBe(404)
+    expect((await r2Lesen(await anfrage('m/team-b/booking-eml/p-b.eml'), ctx)).status).toBe(200)
+    expect((await r2Lesen(await anfrage('m/mandant_bestand/booking-eml/p-a.eml'), ctx)).status).toBe(404)
     expect((await r2Lesen(await anfrage('d1-backups/2027-01-01.json'), ctx)).status).toBe(404)
   })
 
   it('schreibt nur Dateien des eigenen Teams', async () => {
-    expect((await r2Schreiben(await anfrage('booking-eml/p-a.eml', 'PUT', 'x'), ctx)).status).toBe(409)
-    expect(new TextDecoder().decode(objekte.get('booking-eml/p-a.eml'))).toBe('Mail A')
-    expect((await r2Schreiben(await anfrage('booking-eml/p-b.eml', 'PUT', 'neu'), ctx)).status).toBe(200)
+    expect((await r2Schreiben(await anfrage('m/mandant_bestand/booking-eml/p-a.eml', 'PUT', 'x'), ctx)).status).toBe(409)
+    expect(new TextDecoder().decode(objekte.get('m/mandant_bestand/booking-eml/p-a.eml'))).toBe('Mail A')
+    expect((await r2Schreiben(await anfrage('m/team-b/booking-eml/p-b.eml', 'PUT', 'neu'), ctx)).status).toBe(200)
+    // Schlüssel aus einem ZIP von vor dem Umzug: Datei landet unter dem Team-Schlüssel
+    expect((await r2Schreiben(await anfrage('booking-eml/p-b.eml', 'PUT', 'alt'), ctx)).status).toBe(200)
+    expect(new TextDecoder().decode(objekte.get('m/team-b/booking-eml/p-b.eml'))).toBe('alt')
+    expect(objekte.has('booking-eml/p-b.eml')).toBe(false)
   })
 })
 
