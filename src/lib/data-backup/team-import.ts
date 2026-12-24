@@ -5,7 +5,8 @@
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import { R2_KEY_TABLES } from './r2-keys'
-import { r2KeyGehoertZumTeam } from '@/lib/r2-team'
+import { r2KeyGehoertZumTeam, schluesselImTeam } from '@/lib/r2-team'
+import type { BackupBundle } from './types'
 
 /** R2-Tabellen mit Team-Spalte (der Wohnwagen-Katalog ist teamübergreifend) */
 export const R2_TEAM_TABELLEN = R2_KEY_TABLES.filter((t) => t !== 'wohnwagen_katalog')
@@ -45,6 +46,26 @@ export async function r2SchluesselDesTeams(db: D1Database, mandantId: string, ke
   ).join(' UNION ')
   const { results } = await db.prepare(sql).bind(mandantId, JSON.stringify(kandidaten)).all<{ v: string }>()
   return new Set((results ?? []).map((r) => r.v))
+}
+
+/**
+ * Sicherungen von vor dem Datei-Umzug nennen Dateien noch ohne Team-Präfix (`cp/…`). Diese Schlüssel
+ * auf den Bereich des Teams umstellen – sonst wären die Dateien nach dem Import nicht lesbar.
+ */
+export function stelleAltschluesselUm(bundle: BackupBundle, mandantId: string): BackupBundle {
+  const data = { ...bundle.data }
+  for (const t of R2_TEAM_TABELLEN) {
+    const rows = data[t]
+    if (!rows) continue
+    data[t] = rows.map((r) =>
+      typeof r.r2_object_key === 'string' ? { ...r, r2_object_key: schluesselImTeam(mandantId, r.r2_object_key) } : r
+    )
+  }
+  return {
+    ...bundle,
+    data,
+    r2CampingPhotos: bundle.r2CampingPhotos?.map((p) => ({ ...p, key: schluesselImTeam(mandantId, p.key) })),
+  }
 }
 
 export interface Verweis {

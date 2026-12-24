@@ -11,10 +11,11 @@ import { BACKUP_TABLE_ORDER, NICHT_IN_TEAM_SICHERUNG, PK_PARTS, type Sicherungsb
 import {
   fremdeR2Schluessel,
   r2SchluesselDesTeams,
+  stelleAltschluesselUm,
   teamDarfSchluesselHalten,
   zeilenMitFremdenVerweisen,
 } from './team-import'
-import { grundrissSchluesselZulaessig } from '@/lib/r2-team'
+import { grundrissSchluesselZulaessig, schluesselImTeam } from '@/lib/r2-team'
 import { collectR2KeysFromBackupData } from './r2-keys'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
@@ -432,10 +433,8 @@ export async function importBackupBundle(
     if (ausgelassen.length > 0) {
       warnings.push(`Nicht Teil der Team-Sicherung, übersprungen: ${ausgelassen.join(', ')}`)
     }
-    bundle = {
-      ...bundle,
-      data: Object.fromEntries(Object.entries(bundle.data).filter(([t]) => !NICHT_IN_TEAM_SICHERUNG.has(t))),
-    }
+    const data = Object.fromEntries(Object.entries(bundle.data).filter(([t]) => !NICHT_IN_TEAM_SICHERUNG.has(t)))
+    bundle = stelleAltschluesselUm({ ...bundle, data }, team)
   }
   const tablesInBundle = BACKUP_TABLE_ORDER.filter((t) => bundle.data[t]?.length)
   /** mitreisende/users immer mitladen – für E-Mail-Abgleich und Nacharbeit nach dem Import */
@@ -697,7 +696,10 @@ export async function importBackupBundle(
   }
 
   let r2ObjectsWritten: number | undefined
-  const zipFiles = opts.r2FilesFromZip
+  const zipFiles =
+    team && opts.r2FilesFromZip
+      ? new Map([...opts.r2FilesFromZip].map(([k, d]) => [schluesselImTeam(team, k), d] as const))
+      : opts.r2FilesFromZip
 
   /** Team-Import: nur Dateien, die das Team nach dem Import verwendet – nie fremde überschreiben */
   const r2Erlaubt = async (keys: string[]): Promise<(k: string) => boolean> => {
