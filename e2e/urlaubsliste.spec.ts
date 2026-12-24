@@ -132,6 +132,10 @@ for (const { name, startInTagen } of [
       urlaubId: urlaub.data.id,
       stays: [{ campingplatzId: platz.data.id, startDatum: start, endDatum: ende }],
     })
+    // Nur der eigene Urlaub: Im Gesamtlauf läge sonst einer aus anderen Tests auf der großen Karte
+    const liste = (await (await request.get('/api/vacations')).json()) as { data: { id: string }[] }
+    const nurEigener = { ...liste, data: liste.data.filter((v) => v.id === urlaub.data.id) }
+    await page.route(/\/api\/vacations(\?|$)/, (r) => r.fulfill({ json: nurEigener }))
     try {
       await gotoHydrated(page, '/urlaube')
       const karte = page.getByRole('region', { name: titel })
