@@ -109,6 +109,56 @@ test('Urlaubsliste: nächster, weitere und vergangene Urlaube', async ({ page, r
   await expect(page.getByText(spaet)).toHaveCount(0)
 })
 
+for (const { name, startInTagen } of [
+  { name: 'geplant', startInTagen: 1 },
+  { name: 'unterwegs', startInTagen: -1 },
+]) {
+  test(`Urlaubsliste: Mouseover auf der großen Karte (${name})`, async ({ page, request }) => {
+    const start = new Date(Date.now() + startInTagen * 86_400_000).toISOString().slice(0, 10)
+    const ende = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)
+    const titel = unique('Gleich los')
+    const urlaub = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/vacations', {
+      titel,
+      startdatum: start,
+      enddatum: ende,
+    })
+    const platz = await apiJson<{ data: { id: string } }>(request, 'POST', '/api/campingplaetze', {
+      name: unique('Platz am Wald'),
+      land: 'DE',
+      ort: 'Kassel',
+      platz_typ: 'Urlaubsplatz',
+    })
+    await apiJson(request, 'PUT', '/api/vacations/campingplaetze', {
+      urlaubId: urlaub.data.id,
+      stays: [{ campingplatzId: platz.data.id, startDatum: start, endDatum: ende }],
+    })
+    // Nur der eigene Urlaub: Im Gesamtlauf läge sonst einer aus anderen Tests auf der großen Karte
+    const liste = (await (await request.get('/api/vacations')).json()) as { data: { id: string }[] }
+    const nurEigener = { ...liste, data: liste.data.filter((v) => v.id === urlaub.data.id) }
+    await page.route(/\/api\/vacations(\?|$)/, (r) => r.fulfill({ json: nurEigener }))
+    try {
+      await gotoHydrated(page, '/urlaube')
+      const karte = page.getByRole('region', { name: titel })
+      const platzFlaeche = karte.getByRole('list')
+      await expect(platzFlaeche).toBeVisible()
+      await expect(platzFlaeche).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      const link = karte.locator('[data-kartenlink]')
+      await link.hover()
+      // Platz hebt sich vom Hover-Hintergrund ab (#520), Titel ohne Unterstreichung
+      await expect(platzFlaeche).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      await expect(karte).not.toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      await expect(link).toHaveCSS('text-decoration-line', 'none')
+      if (startInTagen < 0) {
+        // Kommende Reisetage im Balken bleiben sichtbar
+        await expect(karte.locator('div[aria-hidden] > span').last()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      }
+      if (process.env.E2E_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/urlaube-mouseover-${name}.png` })
+    } finally {
+      await request.delete(`/api/vacations?id=${urlaub.data.id}`)
+    }
+  })
+}
+
 test('Urlaubsliste: neue Buchungsmails als Hinweis', async ({ page }) => {
   // Ohne OPENROUTER_API_KEY (CI) ist das Modul aus – hier unabhängig von der Umgebung einschalten
   await page.route('**/api/auth/me', async (r) => {

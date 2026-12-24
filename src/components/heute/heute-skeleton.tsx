@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 /** Urlaub und Packliste gleich groß nebeneinander, am Smartphone untereinander */
 export const HEUTE_KACHELN = 'grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6'
 export const HEUTE_KACHEL =
-  'relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted'
+  'group/kachel relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-subtle bg-card shadow-sm transition-colors has-[[data-kartenlink]:hover]:bg-muted'
 /** Am Smartphone schmal links neben dem Text, damit die Aufgaben ohne Scrollen beginnen */
 export const HEUTE_KACHEL_FOTO = 'max-md:w-24 md:h-[180px] xl:h-[210px]'
 export const HEUTE_KACHEL_INHALT = 'flex min-w-0 flex-1 flex-col gap-2 p-3 md:gap-4 md:p-5'
@@ -16,7 +16,7 @@ export const HEUTE_PACK_RING =
   'h-20 w-20 max-md:row-span-2 max-md:row-start-1 max-md:self-center md:h-[120px] md:w-[120px] xl:h-[196px] xl:w-[196px]'
 /** Titel-Link füllt die Kachel; Buttons liegen mit `z-[2]` darüber */
 export const HEUTE_KACHEL_TITELLINK =
-  'after:absolute after:inset-0 after:z-[1] after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring'
+  'after:absolute after:inset-0 after:z-[1] after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring'
 /** Aufgaben, daneben Fahrt und Direktlinks – auch für den echten Inhalt */
 export const HEUTE_RASTER = 'grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]'
 
