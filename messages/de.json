@@ -1476,8 +1476,15 @@
       "module": "Module"
     },
     "darstellung": {
+      "geraet": "Diese Einstellungen gelten nur für dieses Gerät.",
+      "gruppen": {
+        "erscheinungsbild": "Erscheinungsbild",
+        "urlaube": "Urlaube"
+      },
+      "farbschema": "Farbschema",
+      "farbschemaText": "„System“ folgt der Einstellung des Geräts.",
       "weatherHints": "Packhinweise zum Wetter",
-      "weatherHintsText": "Hinweise wie „Regenkleidung einpacken“ unter Vorhersage und Klimamittel im Urlaubsdetail. Gilt für dieses Gerät."
+      "weatherHintsText": "Hinweise wie „Regenkleidung einpacken“ unter Vorhersage und Klimamittel im Urlaubsdetail."
     },
     "dataSources": {
       "title": "Datenquellen & Lizenzen",
@@ -1640,10 +1647,7 @@
   "theme": {
     "light": "Hell",
     "dark": "Dunkel",
-    "system": "System",
-    "loading": "Darstellung wird geladen",
-    "choose": "Darstellung wählen",
-    "button": "DARSTELLUNG"
+    "system": "System"
   },
   "changedField": {
     "vorher": "Vorher: <strong>{value}</strong>",
