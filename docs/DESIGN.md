@@ -16,6 +16,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **BackLink** | [`back-link.tsx`](../src/components/back-link.tsx) | Zurück auf Detail-/Unterseiten (`labeled` oder `icon`) |
 | **ConfigPageLayout** | [`config-page-layout.tsx`](../src/components/config-page-layout.tsx) | Einstellungen & Stammdaten (Auth, Subnav, Mobile-Picker) |
 | **ConfigSubnav** / **GroupedNavList** | [`config-subnav.tsx`](../src/components/config-subnav.tsx), [`grouped-nav-list.tsx`](../src/components/grouped-nav-list.tsx) | Settings-Navigation |
+| **EinstellungsGruppe** / **EinstellungsZeile** | [`einstellungen/einstellungs-gruppe.tsx`](../src/components/einstellungen/einstellungs-gruppe.tsx) | Einstellungsseiten mit einzelnen Optionen (Vorbild: Darstellung): je Thema eine Karte, je Option eine Zeile – links Bezeichnung und Erklärung, rechts die Bedienung. `breit` für Auswahlen, die am Smartphone unter den Text rutschen |
 | **NavigationSidebar** | [`navigation-sidebar.tsx`](../src/components/navigation-sidebar.tsx) | App-Hauptmenü (nur über Shells, nicht manuell duplizieren) |
 | **BrandEmptyState** | [`brand-empty-state.tsx`](../src/components/brand-empty-state.tsx) | Seiten-Leerzustand mit Illustration |
 | **ResponsiveModal** | [`ui/responsive-modal.tsx`](../src/components/ui/responsive-modal.tsx) | Formular-Dialoge (Desktop Dialog / Mobile Drawer) |
