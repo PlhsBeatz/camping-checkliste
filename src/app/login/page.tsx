@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { zielNachAnmeldung } from '@/lib/startseite'
 import { AppLogo } from '@/components/app-logo'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -61,7 +62,7 @@ function LoginForm() {
     }
     await refetch()
     // Betreiber ohne Team (#410): nur der Betriebsbereich steht offen
-    router.push(json.ziel && !callbackUrl.startsWith(json.ziel) ? json.ziel : callbackUrl)
+    router.push(json.ziel && !callbackUrl.startsWith(json.ziel) ? json.ziel : zielNachAnmeldung(callbackUrl))
     router.refresh()
   }
 

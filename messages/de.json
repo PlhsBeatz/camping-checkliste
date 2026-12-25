@@ -1478,9 +1478,17 @@
     "darstellung": {
       "geraet": "Diese Einstellungen gelten nur für dieses Gerät.",
       "gruppen": {
+        "allgemein": "Allgemein",
         "erscheinungsbild": "Erscheinungsbild",
         "packliste": "Packliste",
         "urlaube": "Urlaube"
+      },
+      "startseite": "Startseite",
+      "startseiteText": "Öffnet sich beim Start der App und nach der Anmeldung.",
+      "startseiten": {
+        "heute": "Heute",
+        "urlaube": "Urlaube",
+        "packliste": "Packliste"
       },
       "farbschema": "Farbschema",
       "farbschemaText": "„System“ folgt der Einstellung des Geräts.",

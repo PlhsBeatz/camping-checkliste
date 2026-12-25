@@ -25,6 +25,11 @@ export function schreibeGeraeteSchalter(name: GeraeteSchalter, an: boolean): voi
   } catch {
     // ignore
   }
+  meldeGeraeteEinstellung()
+}
+
+/** Nach dem Speichern aufrufen, damit offene Ansichten nachziehen. */
+export function meldeGeraeteEinstellung(): void {
   window.dispatchEvent(new Event(EVENT))
 }
 
