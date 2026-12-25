@@ -35,6 +35,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **TripSummaryCard** | [`trip-summary-card.tsx`](../src/components/trip-summary-card.tsx) | Kopf des Reiseplans: Countdown/Reisestand, Eckdaten, Mitreisende, Packliste/Karte |
 | **LegDetailView** | [`leg-detail-view.tsx`](../src/components/leg-detail-view.tsx) | Fahrtabschnitt: Strecke, Fahrzeit, Rastplätze, Export Google Maps/ADAC |
 | **StayDetailView** | [`stay-detail-view.tsx`](../src/components/stay-detail-view.tsx) | Station eines Urlaubs mit Tabs Wetter · Buchung · E-Mails (`?auswahl=station:<id>&tab=…`) |
+| **BuchungsmailAnsicht** | [`buchungsmail-ansicht.tsx`](../src/components/buchungsmail-ansicht.tsx) | Buchungsmail in der App lesen (Original samt Anhängen, sonst gespeicherter Text). Fremdes HTML nur über `MailHtmlRahmen` + `lib/mail-ansicht.ts` (iframe ohne Skripte), nie direkt in die Seite |
 | **BookingStatusBadge** | [`booking-status-badge.tsx`](../src/components/booking-status-badge.tsx) | Buchungsstatus als Pille (Angefragt orange, Gebucht/Bezahlt grün, Storniert rot) |
 
 **Umgestellt auf PageShell/PageHeader:** Heute, Urlaube (+ Detail), Campingplätze (+ Detail), Rastplätze, Pack-Status, Packliste (`bare` + Flex-Header), Ausrüstung (`h-dvh` + Tabellen-Scroll), Tools (Wartung, Verbrauch, Sonnen-Ausrichtung, Checklisten, Vorschläge, Optimierungen + Detail).
@@ -115,7 +116,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 |---------|------------------|
 | **Packliste** | `PageShell bare rahmen` + `PageHeader sticky={false}`; `h-dvh`-Scroll, Packprofil als Randspalte (siehe unten) |
 | **Ausrüstung** | `PageShell` mit `h-dvh` + internem Tabellen-Scroll |
-| **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline / Gmail-Suche** | Kein App-Menü, zentrierte Minimal-Layouts |
+| **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline** | Kein App-Menü, zentrierte Minimal-Layouts |
 | **Druckansichten** (`/packliste/druck`, `/tools/checklisten/druck`) | Kein App-Menü, Optionen + Live-Vorschau, druckfreundlich (`print:`-Varianten); gemeinsame `PrintDocumentView` |
 | **Packlisten-Items** | Komplexe States – nicht 1:1 `ListTile` |
 | **Canvas/SVG/Icons** | Brand-Farben aus `brand-colors.ts` wo Tailwind nicht greift (Maps, Charts, Icons) |

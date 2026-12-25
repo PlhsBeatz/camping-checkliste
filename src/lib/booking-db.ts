@@ -9,7 +9,6 @@ import type {
 } from './booking-types'
 import { parseBookingEmail } from './booking-email-parser'
 import { decodeMimeHeaderValue } from './booking-email-headers'
-import { buildGmailSearchLink } from './gmail-links'
 import { suggestStayMatch } from './booking-stay-matcher'
 import {
   deriveAndPersistVacationDates,
@@ -57,9 +56,8 @@ function mapEmailRow(row: Record<string, unknown>): UrlaubCampingplatzEmail {
     betreff: row.betreff != null ? decodeMimeHeaderValue(String(row.betreff)) : null,
     absender: row.absender != null ? String(row.absender) : null,
     empfangen_am: row.empfangen_am != null ? String(row.empfangen_am) : null,
-    gmail_suchlink: row.gmail_suchlink != null ? String(row.gmail_suchlink) : null,
     inhalt_text: row.inhalt_text != null ? String(row.inhalt_text) : null,
-    r2_object_key: row.r2_object_key != null ? String(row.r2_object_key) : null,
+    hat_original: row.original_key != null,
     import_pending_id:
       row.import_pending_id != null ? String(row.import_pending_id) : null,
     created_at: String(row.created_at),
@@ -285,6 +283,33 @@ export async function createBookingImportPending(
   }
 }
 
+/**
+ * Mail mit dem R2-Schlüssel des Originals. Mails, die vor #201 zugeordnet wurden, tragen ihn nicht
+ * selbst – er steht dann nur am Import.
+ */
+const STAY_EMAIL_SELECT = `SELECT e.*, COALESCE(NULLIF(e.r2_object_key, ''), NULLIF(p.r2_object_key, '')) AS original_key
+         FROM urlaub_campingplatz_emails e
+         LEFT JOIN booking_import_pending p ON p.id = e.import_pending_id AND p.mandant_id = e.mandant_id`
+
+/** Urlaub und R2-Schlüssel einer Mail am Aufenthalt; `null`, wenn sie nicht zu Team und Aufenthalt gehört */
+export async function getStayEmailOriginal(
+  db: D1Database,
+  mandantId: string,
+  stayId: string,
+  emailId: string
+): Promise<{ urlaub_id: string; r2_object_key: string | null } | null> {
+  return db
+    .prepare(
+      `SELECT uc.urlaub_id, COALESCE(NULLIF(e.r2_object_key, ''), NULLIF(p.r2_object_key, '')) AS r2_object_key
+       FROM urlaub_campingplatz_emails e
+       JOIN urlaub_campingplaetze uc ON uc.id = e.stay_id AND uc.mandant_id = e.mandant_id
+       LEFT JOIN booking_import_pending p ON p.id = e.import_pending_id AND p.mandant_id = e.mandant_id
+       WHERE e.id = ? AND e.stay_id = ? AND e.mandant_id = ?`
+    )
+    .bind(emailId, stayId, mandantId)
+    .first<{ urlaub_id: string; r2_object_key: string | null }>()
+}
+
 export async function getEmailsForStay(
   db: D1Database,
   mandantId: string,
@@ -293,8 +318,9 @@ export async function getEmailsForStay(
   try {
     const result = await db
       .prepare(
-        `SELECT * FROM urlaub_campingplatz_emails WHERE stay_id = ? AND mandant_id = ?
-         ORDER BY empfangen_am DESC, created_at DESC`
+        `${STAY_EMAIL_SELECT}
+         WHERE e.stay_id = ? AND e.mandant_id = ?
+         ORDER BY e.empfangen_am DESC, e.created_at DESC`
       )
       .bind(stayId, mandantId)
       .all<Record<string, unknown>>()
@@ -317,8 +343,9 @@ export async function getEmailsForStays(
     const placeholders = stayIds.map(() => '?').join(',')
     const result = await db
       .prepare(
-        `SELECT * FROM urlaub_campingplatz_emails WHERE mandant_id = ? AND stay_id IN (${placeholders})
-         ORDER BY empfangen_am DESC, created_at DESC`
+        `${STAY_EMAIL_SELECT}
+         WHERE e.mandant_id = ? AND e.stay_id IN (${placeholders})
+         ORDER BY e.empfangen_am DESC, e.created_at DESC`
       )
       .bind(mandantId, ...stayIds)
       .all<Record<string, unknown>>()
@@ -344,7 +371,7 @@ async function insertStayEmail(
     betreff?: string | null
     absender?: string | null
     empfangen_am?: string | null
-    gmail_suchlink?: string | null
+    r2_object_key?: string | null
     inhalt_text?: string | null
     import_pending_id?: string | null
   }
@@ -353,7 +380,7 @@ async function insertStayEmail(
     .prepare(
       `INSERT INTO urlaub_campingplatz_emails (
         id, stay_id, email_typ, betreff, absender, empfangen_am,
-        gmail_suchlink, inhalt_text, import_pending_id, mandant_id
+        r2_object_key, inhalt_text, import_pending_id, mandant_id
       )
       SELECT ?, uc.id, ?, ?, ?, ?, ?, ?, ?, uc.mandant_id
       FROM urlaub_campingplaetze uc WHERE uc.id = ? AND uc.mandant_id = ?`
@@ -364,7 +391,7 @@ async function insertStayEmail(
       opts.betreff ?? null,
       opts.absender ?? null,
       opts.empfangen_am ?? null,
-      opts.gmail_suchlink ?? null,
+      opts.r2_object_key ?? null,
       truncateText(opts.inhalt_text ?? null),
       opts.import_pending_id ?? null,
       opts.stay_id,
@@ -497,20 +524,13 @@ export async function confirmBookingImport(
   const emailTyp =
     input.email_typ ?? parsed?.email_typ ?? 'buchungsbestaetigung'
 
-  const gmailLink =
-    buildGmailSearchLink({
-      messageId: pending.message_id,
-      betreff: pending.betreff,
-      absender: pending.absender,
-    }) ?? null
-
   await insertStayEmail(db, mandantId, {
     stay_id: stayId,
     email_typ: emailTyp,
     betreff: pending.betreff,
     absender: pending.absender,
     empfangen_am: pending.empfangen_am,
-    gmail_suchlink: gmailLink,
+    r2_object_key: pending.r2_object_key,
     inhalt_text: pending.inhalt_text,
     import_pending_id: pending.id,
   })
