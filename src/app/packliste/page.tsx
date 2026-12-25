@@ -927,9 +927,8 @@ function HomeContent() {
     lastAppliedDefaultVacationIdRef.current = selectedVacationId
 
     const saved = readPacklistUiSettings(selectedVacationId)
-    if (saved?.hidePackedItems !== undefined) {
-      setHidePackedItems(saved.hidePackedItems)
-    }
+    // Ohne eigene Auswahl gilt der Standard, nicht die Auswahl des vorherigen Urlaubs
+    setHidePackedItems(getInitialPacklistUiState(selectedVacationId).hidePackedItems)
     if (saved?.listDisplayMode) {
       setListDisplayMode(saved.listDisplayMode)
     } else if (vacations.length > 0) {

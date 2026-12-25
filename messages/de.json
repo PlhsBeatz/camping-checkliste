@@ -1479,10 +1479,13 @@
       "geraet": "Diese Einstellungen gelten nur für dieses Gerät.",
       "gruppen": {
         "erscheinungsbild": "Erscheinungsbild",
+        "packliste": "Packliste",
         "urlaube": "Urlaube"
       },
       "farbschema": "Farbschema",
       "farbschemaText": "„System“ folgt der Einstellung des Geräts.",
+      "gepacktesAusblenden": "Gepacktes ausblenden",
+      "gepacktesAusblendenText": "Standard beim Öffnen einer Packliste. Unter „Ansicht“ lässt es sich dort vorübergehend umstellen.",
       "weatherHints": "Packhinweise zum Wetter",
       "weatherHintsText": "Hinweise wie „Regenkleidung einpacken“ unter Vorhersage und Klimamittel im Urlaubsdetail."
     },
