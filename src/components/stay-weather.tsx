@@ -17,7 +17,7 @@ import { format, parseISO } from 'date-fns'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
-import { useWeatherHintsPref } from '@/hooks/use-weather-hints-pref'
+import { useGeraeteSchalter } from '@/hooks/use-geraete-schalter'
 import {
   climatePackingHints,
   describeWeatherCode,
@@ -259,7 +259,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
   const t = useTranslations('reiseplan.wetter')
   const compact = variant !== 'full'
   const today = useAppCalendarDay()
-  const [showHints] = useWeatherHintsPref()
+  const [showHints] = useGeraeteSchalter('wetterPackhinweise')
   const hasInput = lat != null && lng != null && Boolean(start) && Boolean(end)
   const isPast = hasInput && end! < today
   const availableFrom = hasInput ? forecastAvailableFrom(start!) : null

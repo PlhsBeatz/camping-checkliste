@@ -1,3 +1,4 @@
+import { leseGeraeteSchalter } from '@/lib/geraete-schalter'
 import type { PauschalGruppenFilter } from '@/lib/pauschal-gruppen'
 
 /** Packlisten-UI pro Urlaub (sessionStorage – überlebt Reconnect/Remount). */
@@ -82,7 +83,8 @@ export function getInitialPacklistUiState(
   if (!vacationId) return DEFAULT_UI
   const saved = readPacklistUiSettings(vacationId)
   return {
-    hidePackedItems: saved?.hidePackedItems ?? DEFAULT_UI.hidePackedItems,
+    // Auswahl dieser Sitzung vor dem Standard aus den Einstellungen (#524)
+    hidePackedItems: saved?.hidePackedItems ?? leseGeraeteSchalter('gepacktesAusblenden'),
     listDisplayMode: saved?.listDisplayMode ?? DEFAULT_UI.listDisplayMode,
     selectedPackProfile:
       saved?.selectedPackProfile !== undefined
