@@ -12,6 +12,8 @@ import { ReiseModusProvider } from '@/components/reise-modus-provider'
 import { LayoutChildren } from '@/components/layout-children'
 import { PushNavigateListener } from '@/components/push-navigate-listener'
 import { Toaster } from '@/components/ui/sonner'
+import { OnboardingStart } from '@/components/onboarding-start'
+import { STARTSEITE_SKRIPT } from '@/lib/startseite'
 import { I18nSetup } from '@/components/i18n-setup'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale } from 'next-intl/server'
@@ -62,6 +64,8 @@ export default async function RootLayout({
   return (
     <html lang={locale} className="scroll-smooth overflow-x-clip" suppressHydrationWarning>
       <head>
+        {/* Gewählte Startseite öffnen, bevor „Heute“ erscheint (#525) */}
+        <script dangerouslySetInnerHTML={{ __html: STARTSEITE_SKRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Packliste" />
@@ -84,6 +88,7 @@ export default async function RootLayout({
                   {/* Nicht direkt ins <div>: siehe LayoutChildren (Hydration-Fehler #418) */}
                   <LayoutChildren>{children}</LayoutChildren>
                 </div>
+                <OnboardingStart />
               </ReiseModusProvider>
             </MustChangePasswordGuard>
             <PushNavigateListener />
