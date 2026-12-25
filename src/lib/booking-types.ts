@@ -77,9 +77,10 @@ export interface UrlaubCampingplatzEmail {
   betreff: string | null
   absender: string | null
   empfangen_am: string | null
-  gmail_suchlink: string | null
+  /** Gespeicherter Text (gekürzt, ohne Weiterleitungskopf) – Ersatz, wenn das Original fehlt */
   inhalt_text: string | null
-  r2_object_key: string | null
+  /** Original-Mail (.eml) gespeichert und in der App lesbar (#201) */
+  hat_original: boolean
   import_pending_id: string | null
   created_at: string
 }

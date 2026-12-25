@@ -1354,15 +1354,6 @@
   "buchung": {
     "keineBuchung": "Keine Buchung",
     "weiterleitung": "Weiterleitung…",
-    "gmailSuche": {
-      "title": "Gmail-Suche",
-      "keinSuchbegriff": "Kein Suchbegriff übergeben. Bitte den Link erneut aus den Buchungsdetails öffnen.",
-      "weiter": "Weiter zu Gmail…",
-      "wirdGeoeffnet": "Die Suche wird im Browser geöffnet.",
-      "manuell": "Weiterleitung hat nicht geklappt – bitte manuell öffnen.",
-      "oeffnen": "In Gmail öffnen",
-      "laedt": "Lade…"
-    },
     "import": {
       "betreff": "Betreff (optional)",
       "emailText": "E-Mail-Text",
@@ -1444,7 +1435,18 @@
     },
     "emails": {
       "keine": "Noch keine E-Mails mit diesem Aufenthalt verknüpft.",
-      "inGmailOeffnen": "In Gmail öffnen"
+      "von": "Von {absender}",
+      "laedt": "E-Mail wird geladen",
+      "inhalt": "Inhalt der E-Mail",
+      "keinInhalt": "Zu dieser E-Mail ist kein Text gespeichert.",
+      "originalFehlt": "Das Original ist nicht gespeichert. Du siehst den beim Import übernommenen Text, lange E-Mails sind gekürzt.",
+      "originalNichtGeladen": "Das Original konnte nicht geladen werden, z. B. ohne Internetverbindung. Du siehst den beim Import übernommenen Text, lange E-Mails sind gekürzt.",
+      "erneutLaden": "Erneut laden",
+      "bilderBlockiert": "Externe Bilder sind blockiert, damit der Absender nichts über das Öffnen erfährt.",
+      "bilderLaden": "Bilder laden",
+      "anhaenge": "Anhänge",
+      "anhangOhneName": "Anhang {nummer}",
+      "herunterladen": "{name} herunterladen"
     }
   },
   "einstellungen": {

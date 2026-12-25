@@ -24,7 +24,7 @@ import {
   type StayBookingFields,
 } from '@/lib/booking-types'
 import { ChevronDown, ChevronUp, Copy, ExternalLink, Mail } from 'lucide-react'
-import { GmailOpenLink } from '@/components/gmail-open-link'
+import { BuchungsmailAnsicht } from '@/components/buchungsmail-ansicht'
 import { buildPlatzplanUrl } from '@/lib/platzplan-url'
 import { useBottomToast } from '@/components/undo-toast'
 import { CurrencyInput } from '@/components/currency-input'
@@ -284,6 +284,9 @@ type Props = {
 export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, onSaved }: Props) {
   const t = useTranslations('buchung.panel')
   const [open, setOpen] = useState(false)
+  // Mail bleibt beim Schließen gesetzt, damit die Schublade mit Inhalt ausblendet
+  const [mail, setMail] = useState<UrlaubCampingplatzEmail | null>(null)
+  const [mailOffen, setMailOffen] = useState(false)
   const { showBottomToast, bottomToast } = useBottomToast()
 
   const hasBookingSummary =
@@ -336,22 +339,19 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
         {emails.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-2">
             {emails.map((em) => (
-              <span
+              <button
                 key={em.id}
-                className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[11px] border"
+                type="button"
+                aria-haspopup="dialog"
+                className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[11px] border hover:bg-muted"
+                onClick={() => {
+                  setMail(em)
+                  setMailOffen(true)
+                }}
               >
-                <Mail className="h-3 w-3" />
+                <Mail className="h-3 w-3" aria-hidden />
                 {EMAIL_TYP_LABELS[em.email_typ]}
-                {em.gmail_suchlink && (
-                  <GmailOpenLink
-                    webHref={em.gmail_suchlink}
-                    className="text-brand-heading hover:underline inline-flex items-center gap-0.5"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                  </GmailOpenLink>
-                )}
-              </span>
+              </button>
             ))}
           </div>
         )}
@@ -408,6 +408,7 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
           </div>
         )}
       </div>
+      {mail && <BuchungsmailAnsicht email={mail} open={mailOffen} onOpenChange={setMailOffen} />}
       {bottomToast}
     </>
   )

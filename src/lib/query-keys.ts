@@ -30,6 +30,7 @@ export const queryKeys = {
     /** Campingplätze aller Urlaube (Urlaubsliste) */
     plaetze: ['vacations', 'plaetze'] as const,
     packstand: (id: string) => ['vacations', 'packstand', id] as const,
+    mailOriginal: (emailId: string) => ['vacations', 'mail-original', emailId] as const,
   },
   weather: {
     forecast: (lat: number, lng: number, start: string, end: string) =>
