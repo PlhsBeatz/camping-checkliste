@@ -5,6 +5,10 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
+## 2.2.1 – Mehr Auswahl bei der Darstellung
+
+[Release-Notizen](docs/releases/v2.2.1.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.2.1)
+
 ## 2.2.0 – Einheitlich am PC, passend am Smartphone
 
 [Release-Notizen](docs/releases/v2.2.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.2.0)
