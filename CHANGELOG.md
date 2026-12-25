@@ -5,6 +5,10 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
+## 2.3.0 – Buchungsmails direkt in der App lesen
+
+[Release-Notizen](docs/releases/v2.3.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.3.0)
+
 ## 2.2.1 – Mehr Auswahl bei der Darstellung
 
 [Release-Notizen](docs/releases/v2.2.1.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.2.1)
