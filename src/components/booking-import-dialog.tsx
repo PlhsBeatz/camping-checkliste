@@ -30,6 +30,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
+import { BuchungsmailAnsicht } from '@/components/buchungsmail-ansicht'
 import { StayDateRangePicker } from '@/components/stay-date-range-picker'
 import type { ApiResponse } from '@/lib/api-types'
 import type { Vacation, VacationCampingStay } from '@/lib/db/types'
@@ -62,7 +63,7 @@ import {
 import { isExtraDepartureDayBooking } from '@/lib/booking-stay-dates'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
-import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
+import { ChevronDown, Loader2, MailOpen, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Input as InputComponent } from '@/components/ui/input'
 import { Textarea as TextareaComponent } from '@/components/ui/textarea'
@@ -226,6 +227,9 @@ export function BookingImportDialog({
   const tc = useTranslations('common')
   const [pendingList, setPendingList] = useState<BookingImportPending[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Mail bleibt beim Schließen gesetzt, damit die Schublade mit Inhalt ausblendet
+  const [mail, setMail] = useState<BookingImportPending | null>(null)
+  const [mailOffen, setMailOffen] = useState(false)
   const [parsed, setParsed] = useState<ParsedBookingFields | null>(null)
   const [suggestion, setSuggestion] = useState<StayMatchSuggestion | null>(null)
   const [vacations, setVacations] = useState<Vacation[]>([])
@@ -829,6 +833,20 @@ export function BookingImportDialog({
                     <span className="font-medium block truncate">{p.betreff ?? '(Ohne Betreff)'}</span>
                     <span className="block text-xs text-muted-foreground truncate">{p.absender}</span>
                   </button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-haspopup="dialog"
+                    aria-label={t('emailLesenLabel', { betreff: p.betreff ?? p.absender ?? '' })}
+                    onClick={() => {
+                      setMail(p)
+                      setMailOffen(true)
+                    }}
+                  >
+                    <MailOpen className="h-4 w-4 sm:mr-1" aria-hidden />
+                    <span className="hidden sm:inline">{t('emailLesen')}</span>
+                  </Button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => void dismiss(p.id)}>
                     {t('verwerfen')}
                   </Button>
@@ -1271,6 +1289,7 @@ export function BookingImportDialog({
         <ImportAdresseHinweis />
       </div>
     </ResponsiveModal>
+    {mail && <BuchungsmailAnsicht email={mail} open={mailOffen} onOpenChange={setMailOffen} />}
     <BookingExtraDayDialog
       open={extraDayPromptOpen}
       onOpenChange={setExtraDayPromptOpen}

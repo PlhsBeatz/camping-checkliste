@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { z } from 'zod'
-import { CloudflareEnv } from '@/lib/db/client'
+import { getTeamR2, type CloudflareEnv } from '@/lib/db/client'
 import { recalculateAllOptimierungFaelligkeiten } from '@/lib/db/optimierungen'
+import { entferneVerwaisteMailOriginale, mailOriginaleDesUrlaubs } from '@/lib/booking-mail-loeschen'
 import { getVacations, createVacation, updateVacation, deleteVacation } from '@/lib/db/vacations'
 import { notifyIntegrationChange } from '@/lib/integration-events'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
@@ -96,9 +97,11 @@ export const PUT = withAuth(
 )
 
 export const DELETE = withAuth(
-  async ({ db, query, tenant }) => {
+  async ({ db, env, query, tenant }) => {
+    const mailOriginale = await mailOriginaleDesUrlaubs(db, tenant.id, query.id)
     const success = await deleteVacation(db, tenant.id, query.id)
     if (!success) throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
+    await entferneVerwaisteMailOriginale(db, () => getTeamR2(env, tenant.id), tenant.id, mailOriginale)
 
     await recalculateAllOptimierungFaelligkeiten(db, tenant.id)
     await refreshAllIcalCachesSafe(db, tenant.id, 'ical after vacation delete')

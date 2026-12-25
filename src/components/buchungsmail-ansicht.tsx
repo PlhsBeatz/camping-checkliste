@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { MailHtmlRahmen } from '@/components/mail-html-rahmen'
-import { EMAIL_TYP_LABELS, type UrlaubCampingplatzEmail } from '@/lib/booking-types'
+import {
+  EMAIL_TYP_LABELS,
+  type BookingImportPending,
+  type UrlaubCampingplatzEmail,
+} from '@/lib/booking-types'
 import { formatDateTime } from '@/lib/i18n/format'
 import { baueMailDokument, leseMail, type GeleseneMail, type MailAnhang } from '@/lib/mail-ansicht'
 import { queryKeys } from '@/lib/query-keys'
@@ -19,10 +23,17 @@ export function formatMailDatum(iso: string): string {
   return formatDateTime(iso, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-async function ladeOriginal(email: UrlaubCampingplatzEmail): Promise<GeleseneMail> {
-  const res = await fetch(
-    `/api/vacations/stays/${encodeURIComponent(email.stay_id)}/emails/${encodeURIComponent(email.id)}/original`
-  )
+/** Mail am Aufenthalt oder noch nicht zugeordneter Import – je eigene Route mit eigenen Rechten */
+export type LesbareMail = UrlaubCampingplatzEmail | BookingImportPending
+
+function originalUrl(mail: LesbareMail): string {
+  return 'stay_id' in mail
+    ? `/api/vacations/stays/${encodeURIComponent(mail.stay_id)}/emails/${encodeURIComponent(mail.id)}/original`
+    : `/api/booking-import/${encodeURIComponent(mail.id)}/original`
+}
+
+async function ladeOriginal(email: LesbareMail): Promise<GeleseneMail> {
+  const res = await fetch(originalUrl(email))
   if (!res.ok) throw new Error(`Original: HTTP ${res.status}`)
   return leseMail(await res.arrayBuffer())
 }
@@ -33,7 +44,7 @@ export function BuchungsmailAnsicht({
   open,
   onOpenChange,
 }: {
-  email: UrlaubCampingplatzEmail
+  email: LesbareMail
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -42,7 +53,7 @@ export function BuchungsmailAnsicht({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={email.betreff || EMAIL_TYP_LABELS[email.email_typ]}
+      title={email.betreff || ('email_typ' in email ? EMAIL_TYP_LABELS[email.email_typ] : t('ohneBetreff'))}
       description={
         <span className="block break-words">
           {email.absender && <span className="block">{t('von', { absender: email.absender })}</span>}
@@ -56,12 +67,13 @@ export function BuchungsmailAnsicht({
   )
 }
 
-function MailInhalt({ email }: { email: UrlaubCampingplatzEmail }) {
+function MailInhalt({ email }: { email: LesbareMail }) {
   const t = useTranslations('buchung.emails')
+  const hatOriginal = 'hat_original' in email ? email.hat_original : Boolean(email.r2_object_key)
   const { data: mail, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: queryKeys.vacations.mailOriginal(email.id),
     queryFn: () => ladeOriginal(email),
-    enabled: email.hat_original,
+    enabled: hatOriginal,
     // Das Original ändert sich nie; große Anhänge aber nicht lange im Speicher halten
     staleTime: Infinity,
     gcTime: 60_000,
@@ -74,7 +86,7 @@ function MailInhalt({ email }: { email: UrlaubCampingplatzEmail }) {
       <div className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <div className="space-y-2">
-          <p>{email.hat_original ? t('originalNichtGeladen') : t('originalFehlt')}</p>
+          <p>{hatOriginal ? t('originalNichtGeladen') : t('originalFehlt')}</p>
           {isError && (
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
               {t('erneutLaden')}

@@ -1361,6 +1361,8 @@
       "kiAnalysiert": "KI analysiert…",
       "mitKiAnalysieren": "Mit KI analysieren",
       "importAnlegen": "Import anlegen",
+      "emailLesen": "E-Mail lesen",
+      "emailLesenLabel": "E-Mail lesen: {betreff}",
       "verwerfen": "Verwerfen",
       "review": "Review",
       "kiMeta": "KI ({model}):",
@@ -1436,6 +1438,7 @@
     "emails": {
       "keine": "Noch keine E-Mails mit diesem Aufenthalt verknüpft.",
       "von": "Von {absender}",
+      "ohneBetreff": "E-Mail ohne Betreff",
       "laedt": "E-Mail wird geladen",
       "inhalt": "Inhalt der E-Mail",
       "keinInhalt": "Zu dieser E-Mail ist kein Text gespeichert.",

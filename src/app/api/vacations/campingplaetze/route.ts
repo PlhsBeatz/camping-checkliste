@@ -5,7 +5,9 @@ import {
   setCampingplaetzeForVacation,
   type CampingStayInput,
 } from '@/lib/db/campingplaetze'
+import { getTeamR2 } from '@/lib/db/client'
 import { getVacation } from '@/lib/db/vacations'
+import { entferneVerwaisteMailOriginale, mailOriginaleDesUrlaubs } from '@/lib/booking-mail-loeschen'
 import { refreshAllIcalCachesSafe } from '@/lib/integration-ical'
 import { sichtbareUrlaube, requireUrlaubZugriff } from '@/lib/vacation-access'
 import { ApiError, legacyNull, withAuth, zIdList, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
@@ -64,7 +66,7 @@ export const GET = withAuth(
 )
 
 export const PUT = withAuth(
-  async ({ db, body, tenant }) => {
+  async ({ db, env, body, tenant }) => {
     const vacationId = body.urlaubId || body.vacationId
 
     if (!vacationId) {
@@ -92,10 +94,13 @@ export const PUT = withAuth(
       throw new ApiError(404, 'not_found', 'Urlaub nicht gefunden')
     }
 
+    const mailOriginale = await mailOriginaleDesUrlaubs(db, tenant.id, vacationId)
     const ok = await setCampingplaetzeForVacation(db, tenant.id, vacationId, stays)
     if (!ok) {
       return apiErrorResponse(500, 'internal', 'Failed to set campingplaetze for vacation')
     }
+
+    await entferneVerwaisteMailOriginale(db, () => getTeamR2(env, tenant.id), tenant.id, mailOriginale)
 
     const vacation = await getVacation(db, tenant.id, vacationId)
     await refreshAllIcalCachesSafe(db, tenant.id, 'ical after camping stays update')
