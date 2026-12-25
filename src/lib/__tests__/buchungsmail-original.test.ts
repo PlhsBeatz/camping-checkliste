@@ -9,7 +9,9 @@ const state = vi.hoisted(() => ({
   role: 'owner' as string,
   mitreisenderId: null as string | null,
   mandantId: 'mandant_bestand',
+  module: ['buchungsimport'] as string[],
 }))
+process.env.OPENROUTER_API_KEY = 'test-schluessel'
 
 vi.mock('@/lib/db/client', async () => {
   const { teamBucket } = await vi.importActual<typeof import('@/lib/r2-team')>('@/lib/r2-team')
@@ -35,11 +37,12 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
       mitreisenderId: state.mitreisenderId,
       permissions: [],
       mandantId: state.mandantId,
-      mandant: { id: state.mandantId, module: [] },
+      mandant: { id: state.mandantId, module: state.module },
     },
   })),
 }))
 
+import { GET as importLesen } from '@/app/api/booking-import/[id]/original/route'
 import { GET } from '@/app/api/vacations/stays/[id]/emails/[emailId]/original/route'
 import { confirmBookingImport, getEmailsForStay } from '@/lib/booking-db'
 import { asD1, schemaDb } from './helpers/sqlite-d1'
@@ -57,7 +60,7 @@ beforeEach(() => {
   raw = schemaDb()
   state.db = asD1(raw)
   state.objekte = new Map([[KEY, 'Subject: Buchung\r\n\r\nHallo']])
-  Object.assign(state, { role: 'owner', mitreisenderId: null, mandantId: A })
+  Object.assign(state, { role: 'owner', mitreisenderId: null, mandantId: A, module: ['buchungsimport'] })
   raw.exec(`INSERT INTO mandanten (id, name) VALUES ('team-b', 'Team B');
     INSERT INTO campingplaetze (id, name, land, ort, platz_typ, mandant_id) VALUES ('c1', 'Platz', 'Deutschland', 'Ort', 'Urlaubsplatz', '${A}');
     INSERT INTO urlaube (id, titel, startdatum, enddatum, mandant_id) VALUES ('v1', 'Urlaub', '2027-07-01', '2027-07-08', '${A}');
@@ -109,5 +112,31 @@ describe('Original einer Buchungsmail', () => {
     const res = await confirmBookingImport(state.db as never, A, { pending_id: 'p2', urlaub_id: 'v1', stay_id: 's2', booking: {} })
     expect(res).toEqual({ stay_id: 's2' })
     expect(raw.prepare(`SELECT r2_object_key AS k FROM urlaub_campingplatz_emails WHERE stay_id = 's2'`).get()).toEqual({ k: KEY })
+  })
+})
+
+describe('Original eines noch nicht zugeordneten Imports', () => {
+  const ladeImport = (id: string) =>
+    importLesen(new NextRequest(`https://x.test/api/booking-import/${id}/original`), { params: Promise.resolve({ id }) })
+
+  it('liefert die Datei als Download', async () => {
+    const res = await ladeImport('p2')
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('Hallo')
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment/)
+  })
+
+  it('unbekannt, schon zugeordnet oder anderes Team → 404', async () => {
+    expect((await ladeImport('nix')).status).toBe(404)
+    expect((await ladeImport('p1')).status).toBe(404)
+    state.mandantId = 'team-b'
+    expect((await ladeImport('p2')).status).toBe(404)
+  })
+
+  it('ohne Recht für Buchungsimporte oder ohne Modul → 403', async () => {
+    state.role = 'member'
+    expect((await ladeImport('p2')).status).toBe(403)
+    Object.assign(state, { role: 'owner', module: [] })
+    expect((await ladeImport('p2')).status).toBe(403)
   })
 })

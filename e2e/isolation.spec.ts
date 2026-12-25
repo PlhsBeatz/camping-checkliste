@@ -124,6 +124,7 @@ interface TeamBIds {
   optFoto: string
   import: string
   email: string
+  buchungsimport: string
 }
 
 async function wechsle(request: APIRequestContext, mandantId: string) {
@@ -178,9 +179,11 @@ async function legeTeamBAn(request: APIRequestContext): Promise<TeamBIds> {
   b.optFoto = 'e2e-iso-b-optfoto'
   b.import = 'e2e-iso-b-import'
   b.email = 'e2e-iso-b-email'
+  b.buchungsimport = 'e2e-iso-b-buchungsimport'
   sql(`INSERT OR IGNORE INTO campingplatz_fotos (id, campingplatz_id, source, r2_object_key, mandant_id) VALUES ('${b.platzFoto}', '${b.platz}', 'upload', 'm/${TEAM_B}/x.jpg', '${TEAM_B}');
        INSERT OR IGNORE INTO optimierungen_fotos (id, optimierung_id, sort_index, r2_object_key, mandant_id) VALUES ('${b.optFoto}', '${b.opt}', 0, 'm/${TEAM_B}/y.jpg', '${TEAM_B}');
        INSERT OR IGNORE INTO ausruestung_importe (id, undo_json, mandant_id) VALUES ('${b.import}', '{"neu":[],"aktualisiert":[]}', '${TEAM_B}');
+       INSERT OR IGNORE INTO booking_import_pending (id, quelle, r2_object_key, mandant_id) VALUES ('${b.buchungsimport}', 'email_forward', 'm/${TEAM_B}/booking-eml/y.eml', '${TEAM_B}');
        INSERT OR IGNORE INTO urlaub_campingplatz_emails (id, stay_id, r2_object_key, mandant_id) VALUES ('${b.email}', '${b.stay}', 'm/${TEAM_B}/booking-eml/z.eml', '${TEAM_B}')`)
   expect(sqlWert(`SELECT COUNT(*) FROM campingplatz_fotos WHERE id = '${b.platzFoto}'`)).toBe('1')
   expect(sqlWert(`SELECT COUNT(*) FROM optimierungen_fotos WHERE id = '${b.optFoto}'`)).toBe('1')
@@ -215,6 +218,7 @@ function urlFuer(muster: string, b: TeamBIds): string {
     .replace('/verbrauch-messungen/[id]', `/verbrauch-messungen/${b.messung}`)
     .replace('[ereignisId]', b.ereignis)
     .replace('[emailId]', b.email)
+    .replace('/booking-import/[id]', `/booking-import/${b.buchungsimport}`)
     .replace('/betrieb/mandanten/[id]', `/betrieb/mandanten/${TEAM_B}`)
 }
 
