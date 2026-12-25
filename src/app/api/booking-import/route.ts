@@ -10,10 +10,11 @@ import {
   getBookingImportPending,
   listPendingBookingImports,
 } from '@/lib/booking-db'
-import { parseBookingEmail, mergeParsedFields } from '@/lib/booking-email-parser'
+import { parseBookingEmail, mergeParsedFields, prepareBookingText, stripHtml } from '@/lib/booking-email-parser'
 import { enrichParsedBookingAmounts } from '@/lib/booking-amount-extract'
 import { suggestStayMatch } from '@/lib/booking-stay-matcher'
 import { extractBookingPdfTextsFromRaw } from '@/lib/booking-email-pdf'
+import { BOOKING_EML_MAX_KI_BYTES, extractEmailBodies } from '@/lib/booking-email-extract'
 import { analyzeBookingWithOpenRouter, buildBookingAiStayContext } from '@/lib/booking-ai-analyze'
 import { OPENROUTER_DEFAULT_MODEL } from '@/lib/ai/openrouter-client'
 import type { ParsedBookingFields } from '@/lib/booking-types'
@@ -140,8 +141,16 @@ export const POST = withAuth(
           const bucket = await getTeamR2(env, tenant.id)
           if (bucket) {
             const obj = await bucket.get(pending.r2_object_key)
-            if (obj) {
-              pdfExtract = await extractBookingPdfTextsFromRaw(await obj.arrayBuffer())
+            if (obj && obj.size > BOOKING_EML_MAX_KI_BYTES) {
+              pdfExtract.skipped.push({ filename: 'E-Mail', reason: 'Original zu groß für die KI-Analyse' })
+            } else if (obj) {
+              const raw = await obj.arrayBuffer()
+              // Auswertung beim Empfang abgebrochen (#201): Text jetzt aus dem Original holen
+              if (pending.inhalt_text == null) {
+                const { text, html } = await extractEmailBodies(raw, betreff)
+                emailText = prepareBookingText(text || stripHtml(html), betreff)
+              }
+              pdfExtract = await extractBookingPdfTextsFromRaw(raw)
             }
           }
         }
