@@ -1,14 +1,17 @@
+import type { Locale } from '@/i18n/config'
 import { formatCurrency } from '@/lib/i18n/format'
 
 /** Betrag als Währung (2 Nachkommastellen, Sprache der App). */
 export function formatBookingMoney(
   amount: number | null | undefined,
-  currency: string | null | undefined = 'EUR'
+  currency: string | null | undefined = 'EUR',
+  /** Sprache des Empfängers (Push, Feed); ohne Angabe die der App */
+  locale?: Locale
 ): string {
   if (amount == null || !Number.isFinite(amount)) return ''
   const code = (currency?.trim() || 'EUR').toUpperCase()
   try {
-    return formatCurrency(amount, code, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    return formatCurrency(amount, code, { minimumFractionDigits: 2, maximumFractionDigits: 2 }, locale)
   } catch {
     return `${amount.toFixed(2)} ${code}`
   }

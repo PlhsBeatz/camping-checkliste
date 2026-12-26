@@ -6,6 +6,7 @@
 import { formatEndstandMediaList } from '@/lib/verbrauch-endstand'
 import type { FeedbackStatus, FeedbackType } from '@/lib/github-feedback'
 import { createTranslator } from 'next-intl'
+import { formatBookingMoney } from '@/lib/booking-format'
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
 import { nachrichten } from '@/lib/i18n/messages'
@@ -250,6 +251,9 @@ export function buildRestzahlungDuePush(params: {
   urlaubId: string
   campingplatzName: string
   faelligAm: string
+  /** Offener Betrag; `null`, wenn kein Gesamtpreis erfasst ist (#536) */
+  betrag: number | null
+  waehrung: string | null
   locale?: Locale
 }): PushNotificationPayload {
   const t = pushT(params.locale)
@@ -259,7 +263,14 @@ export function buildRestzahlungDuePush(params: {
     schema_version: PUSH_SCHEMA_VERSION,
     type: 'restzahlung_due',
     title: t('restzahlungTitel'),
-    body: t('restzahlungText', { name, datum: dateLabel }),
+    body:
+      params.betrag !== null
+        ? t('restzahlungTextBetrag', {
+            name,
+            betrag: formatBookingMoney(params.betrag, params.waehrung, params.locale),
+            datum: dateLabel,
+          })
+        : t('restzahlungText', { name, datum: dateLabel }),
     tag: `restzahlung_due:${params.stayId}:${params.faelligAm}`,
     url: `/urlaube/${encodeURIComponent(params.urlaubId)}`,
     data: {

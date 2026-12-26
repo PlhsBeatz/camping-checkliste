@@ -5,6 +5,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { differenceCalendarDays } from '@/lib/app-timezone'
 import { buildRestzahlungDuePush } from '@/lib/push-notifications'
 import { sendePushJeSprache } from '@/lib/push-je-sprache'
+import { berechneRestzahlung } from '@/lib/restzahlung'
 import { USER_ROLES } from '@/lib/user-roles'
 import { canSeeAllVacations } from '@/lib/faehigkeiten'
 
@@ -16,6 +17,9 @@ type DueRow = {
   mandant_id: string
   urlaub_id: string
   restzahlung_faellig_am: string
+  preis_gesamt: number | null
+  anzahlung_betrag: number | null
+  waehrung: string | null
   campingplatz_name: string
   push_restzahlung_30d_sent: number
 }
@@ -51,6 +55,7 @@ export async function processRestzahlungPush(
     const res = await db
       .prepare(
         `SELECT uc.id, uc.mandant_id, uc.urlaub_id, uc.restzahlung_faellig_am,
+                uc.preis_gesamt, uc.anzahlung_betrag, uc.waehrung,
                 c.name AS campingplatz_name,
                 COALESCE(uc.push_restzahlung_30d_sent, 0) AS push_restzahlung_30d_sent
          FROM urlaub_campingplaetze uc
@@ -68,9 +73,12 @@ export async function processRestzahlungPush(
     return { checked: 0, notified: 0, pushes: 0 }
   }
 
-  const dueToday = rows.filter((row) => {
-    if (row.push_restzahlung_30d_sent !== 0) return false
-    return differenceCalendarDays(row.restzahlung_faellig_am, today) === RESTZAHLUNG_PUSH_DAYS_BEFORE
+  const dueToday = rows.flatMap((row) => {
+    if (row.push_restzahlung_30d_sent !== 0) return []
+    if (differenceCalendarDays(row.restzahlung_faellig_am, today) !== RESTZAHLUNG_PUSH_DAYS_BEFORE) return []
+    // Durch die Anzahlung gedeckt: nichts mehr zu zahlen, also keine Erinnerung (#536)
+    const rest = berechneRestzahlung(row)
+    return rest.offen ? [{ ...row, betrag: rest.betrag }] : []
   })
 
   if (dueToday.length === 0) {
@@ -89,6 +97,8 @@ export async function processRestzahlungPush(
         urlaubId: row.urlaub_id,
         campingplatzName: row.campingplatz_name,
         faelligAm: row.restzahlung_faellig_am,
+        betrag: row.betrag,
+        waehrung: row.waehrung,
         locale,
       })
     )
