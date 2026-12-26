@@ -29,6 +29,8 @@ export const queryKeys = {
     detail: (id: string) => ['vacations', 'detail', id] as const,
     /** Campingplätze aller Urlaube (Urlaubsliste) */
     plaetze: ['vacations', 'plaetze'] as const,
+    /** Aufenthalte für die Rast-Erkennung (mit Offline-Kopie) */
+    reiseStays: (id: string) => ['vacations', 'reise-stays', id] as const,
     packstand: (id: string) => ['vacations', 'packstand', id] as const,
     mailOriginal: (emailId: string) => ['vacations', 'mail-original', emailId] as const,
   },

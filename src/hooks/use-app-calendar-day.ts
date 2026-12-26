@@ -25,7 +25,10 @@ export function useAppCalendarDay(): string {
 
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pageshow', onPageShow)
+    // Tageswechsel bei offener App (Nachtfahrt, #215)
+    const minute = window.setInterval(sync, 60_000)
     return () => {
+      window.clearInterval(minute)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pageshow', onPageShow)
     }

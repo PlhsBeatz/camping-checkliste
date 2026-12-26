@@ -52,6 +52,7 @@ import { BrandIconWell } from '@/components/brand-icon-well'
 import { HEUTE_KACHELN, HEUTE_RASTER, HeuteSkeleton } from '@/components/heute/heute-skeleton'
 import { PacklisteKachel } from '@/components/heute/packliste-kachel'
 import { UrlaubKachel } from '@/components/heute/urlaub-kachel'
+import { RastKnopf } from '@/components/heute/rast-knopf'
 
 const TempPromoteEquipmentHost = dynamic(
   () =>
@@ -336,6 +337,8 @@ function HeuteHubContent() {
             variant="banner"
             className="mx-0 mb-0"
           />
+
+          <RastKnopf />
 
           {loading && !feed ? (
             <HeuteSkeleton label={t('loading')} />
