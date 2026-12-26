@@ -19,6 +19,9 @@ export const API_ROUTES_OHNE_WITHAUTH: Readonly<Record<string, string>> = {
     'Sitzungsprüfung selbst: eigenes 401-Format { user: null }, liest den vollen User-Datensatz in einem D1-Zugriff',
   'auth/change-password/route.ts':
     'Braucht Passwort-Hash und must_change_password – withAuth läse den User doppelt',
+  'auth/passwort-link/anfordern/route.ts': 'Passwort vergessen (#535) – noch keine Sitzung, eigene Begrenzung je Adresse und IP',
+  'auth/passwort-link/pruefen/route.ts': 'Link zum Zurücksetzen (#535): das Token ist der Nachweis',
+  'auth/passwort-link/einloesen/route.ts': 'Neues Passwort über den Link (#535): das Token ist der Nachweis',
   'auth/team-wechseln/route.ts':
     'Teamwechsel (#405) muss auch aus einem gesperrten Team gehen – withAuth antwortet dort mit tenant_locked',
   'health/route.ts': 'Uptime-Check ohne Anmeldung, liefert keine Daten',

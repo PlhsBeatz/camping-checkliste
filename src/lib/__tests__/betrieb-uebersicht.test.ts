@@ -79,7 +79,7 @@ describe('Plattform-Status', () => {
     expect(JSON.stringify(status)).not.toContain('sk-geheim')
     expect(status.schluessel.find((s) => s.name === 'OPENROUTER_API_KEY')?.gesetzt).toBe(true)
     expect(status.schluessel.find((s) => s.name === 'GITHUB_TOKEN')?.gesetzt).toBe(false)
-    expect(status.mail).toEqual({ transport: 'none', aktiv: false })
+    expect(status.mail).toEqual({ transport: 'none', aktiv: false, appUrl: false })
     expect(status.buchungsmailAdresse).toBe('buchung@example.test')
   })
 

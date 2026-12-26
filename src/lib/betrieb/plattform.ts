@@ -3,7 +3,8 @@
  * Workers und gelten für alle Teams. Der Inhaber-Bereich zeigt sie nicht; der Betriebsbereich nennt
  * nur, **ob** etwas eingerichtet ist – nie Werte.
  */
-import { getMailTransport } from '@/lib/mail/mail-transport'
+import { konfigurierteAppUrl } from '@/lib/mail/app-url'
+import { getMailTransport, type MailUmgebung } from '@/lib/mail/mail-transport'
 import { R2_ALTSCHLUESSEL_ERLAUBT } from '@/lib/r2-team'
 
 /** Schlüssel, die Module mit Fremd-API brauchen (Name der Variable → Zweck in messages `betrieb.plattformSchluessel.*`) */
@@ -21,17 +22,18 @@ export type PlattformSchluessel = (typeof PLATTFORM_SCHLUESSEL)[number]
 
 export interface PlattformStatus {
   schluessel: Array<{ name: PlattformSchluessel; gesetzt: boolean }>
-  mail: { transport: string; aktiv: boolean }
+  /** `appUrl`: `NEXT_PUBLIC_APP_URL` gültig gesetzt – ohne sie gehen keine Mails mit Links hinaus (#535) */
+  mail: { transport: string; aktiv: boolean; appUrl: boolean }
   buchungsmailAdresse: string | null
   r2AltschluesselErlaubt: boolean
 }
 
 export function plattformStatus(env: Record<string, unknown>): PlattformStatus {
   const gesetzt = (name: string) => typeof env[name] === 'string' && (env[name] as string).trim() !== ''
-  const mail = getMailTransport({ MAIL_TRANSPORT: typeof env.MAIL_TRANSPORT === 'string' ? env.MAIL_TRANSPORT : undefined })
+  const mail = getMailTransport(env as MailUmgebung)
   return {
     schluessel: PLATTFORM_SCHLUESSEL.map((name) => ({ name, gesetzt: gesetzt(name) })),
-    mail: { transport: mail.name, aktiv: mail.aktiv },
+    mail: { transport: mail.name, aktiv: mail.aktiv, appUrl: konfigurierteAppUrl(env as MailUmgebung) !== null },
     buchungsmailAdresse: gesetzt('BUCHUNGSMAIL_ADRESSE') ? String(env.BUCHUNGSMAIL_ADRESSE).trim() : null,
     r2AltschluesselErlaubt: R2_ALTSCHLUESSEL_ERLAUBT,
   }

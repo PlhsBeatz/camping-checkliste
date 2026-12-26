@@ -63,8 +63,14 @@ function PlattformInhalt() {
               </CardHeader>
               <CardContent className="text-sm">
                 <Zustand
-                  ok={data.mail.aktiv}
-                  text={data.mail.aktiv ? t('mailAktiv', { transport: data.mail.transport }) : t('mailAus')}
+                  ok={data.mail.aktiv && data.mail.appUrl}
+                  text={
+                    !data.mail.aktiv
+                      ? t('mailAus')
+                      : data.mail.appUrl
+                        ? t('mailAktiv', { transport: data.mail.transport })
+                        : t('mailOhneAdresse')
+                  }
                 />
               </CardContent>
             </Card>

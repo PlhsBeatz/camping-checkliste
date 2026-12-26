@@ -220,6 +220,7 @@ function urlFuer(muster: string, b: TeamBIds): string {
     .replace('[emailId]', b.email)
     .replace('/booking-import/[id]', `/booking-import/${b.buchungsimport}`)
     .replace('/betrieb/mandanten/[id]', `/betrieb/mandanten/${TEAM_B}`)
+    .replace('/mitglieder/[userId]', `/mitglieder/${B_USER}`)
 }
 
 /** Gültige Bodies, damit die Prüfung nicht schon an der Validierung (400) endet */

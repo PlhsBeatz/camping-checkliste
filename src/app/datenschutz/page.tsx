@@ -34,6 +34,7 @@ export default async function DatenschutzPage() {
         t('fremdGoogle'),
         t('fremdOpenRouter'),
         t('fremdBuchungsmail'),
+        t('fremdMail'),
         t('fremdWetter'),
         t('fremdKarten'),
         t('fremdPush'),

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HardDrive, Lock, LockOpen, Pencil, Trash2, Undo2, UserPlus } from 'lucide-react'
+import { HardDrive, KeyRound, Lock, LockOpen, Pencil, Trash2, Undo2, UserPlus } from 'lucide-react'
 import { BackLink } from '@/components/back-link'
 import { BetriebShell } from '@/components/betrieb/betrieb-shell'
 import { BETRIEB_TEAMS_URL, TeamStatusBadge, useTeamAktionen, useTeamTexte } from '@/components/betrieb/team-aktionen'
@@ -142,7 +142,20 @@ function TeamInhalt({ id }: { id: string }) {
                 {mitglieder.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                     <span className="min-w-0 break-all">{p.email}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{userRoleLabel(p.rolle)}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                      {userRoleLabel(p.rolle)}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8"
+                        disabled={busy}
+                        title={t('passwortZuruecksetzen')}
+                        aria-label={t('passwortZuruecksetzenFuer', { email: p.email })}
+                        onClick={() => aktionen.passwortZuruecksetzen(team, p)}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                    </span>
                   </li>
                 ))}
               </ul>

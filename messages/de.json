@@ -12,6 +12,7 @@
     "delete": "Löschen",
     "save": "Speichern",
     "saving": "Speichern…",
+    "retry": "Erneut versuchen",
     "create": "Anlegen",
     "close": "Schließen",
     "noMatches": "Keine Treffer",
@@ -1820,7 +1821,27 @@
     "passwortVergessen": {
       "title": "Passwort vergessen",
       "description": "Es ist keine Selbst-Service-Funktion für das Zurücksetzen des Passworts aktiv. Bitte wenden Sie sich an einen Administrator, damit dieser Ihr Passwort zurücksetzen kann.",
-      "backToLogin": "Zurück zur Anmeldung"
+      "backToLogin": "Zurück zur Anmeldung",
+      "anleitung": "Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link, über den Sie ein neues Passwort setzen.",
+      "senden": "Link anfordern",
+      "wirdGesendet": "Wird angefordert…",
+      "gesendet": "Falls ein Konto besteht, ist eine E-Mail unterwegs. Der Link darin gilt eine Stunde. Sehen Sie auch im Spam-Ordner nach.",
+      "emailUngueltig": "Ungültige E-Mail",
+      "zuVieleAnfragen": "Zu viele Anforderungen. Bitte in {minuten, plural, one {# Minute} other {# Minuten}} erneut versuchen.",
+      "fehlgeschlagen": "Der Link konnte nicht angefordert werden. Bitte später erneut versuchen."
+    },
+    "passwortZuruecksetzen": {
+      "title": "Neues Passwort setzen",
+      "neuesPasswort": "Neues Passwort",
+      "mindestlaenge": "Mindestens {anzahl} Zeichen",
+      "nichtGleich": "Passwörter stimmen nicht überein",
+      "speichern": "Passwort speichern",
+      "pruefen": "Link wird geprüft…",
+      "ungueltig": "Dieser Link ist abgelaufen oder wurde schon benutzt. Es gilt immer nur der zuletzt angeforderte Link.",
+      "neuerLink": "Neuen Link anfordern",
+      "erfolg": "Das neue Passwort ist gespeichert. Alle bisherigen Anmeldungen wurden beendet.",
+      "pruefenFehlgeschlagen": "Der Link konnte nicht geprüft werden. Bitte die Verbindung prüfen und erneut versuchen.",
+      "fehlgeschlagen": "Das Passwort konnte nicht gespeichert werden."
     },
     "offline": {
       "title": "Sie sind offline",
@@ -1876,6 +1897,7 @@
       "fremdGoogle": "Google Maps und Places: nur wenn das Team das Modul „Google-Dienste“ eingeschaltet hat – für Ortssuche, Platzdetails, Fotos und Fahrzeiten. Dabei gehen Suchbegriffe und Koordinaten an Google.",
       "fremdOpenRouter": "OpenRouter (KI): nur wenn das Team das jeweilige Modul eingeschaltet hat. Der KI-Buchungsimport sendet den Inhalt weitergeleiteter Buchungsmails an OpenRouter; die KI-Recherche sendet Namen und Webseiten von Plätzen bzw. Bezeichnungen von Ausrüstung; für den Vorschlag „Gepackt für“ außerdem anonym, welche Ausrüstung Erwachsenen und Kindern zugeordnet ist (ohne Namen der Mitreisenden).",
       "fremdBuchungsmail": "Buchungsmails an die Import-Adresse eures Teams laufen über Cloudflare Email Routing.",
+      "fremdMail": "E-Mails zum Zurücksetzen des Passworts: Ist der Versand eingerichtet, gehen deine E-Mail-Adresse und der Text der Mail an den Versanddienst Brevo.",
       "fremdWetter": "Open-Meteo: Wetter zu euren Plätzen; dafür gehen deren Koordinaten an Open-Meteo.",
       "fremdKarten": "Karten und Flaggen: Kartenkacheln von OpenStreetMap Deutschland und Esri (Satellit), Flaggen von flagcdn und die Symbolschrift von Google Fonts lädt dein Browser direkt – diese Dienste sehen dabei deine IP-Adresse.",
       "fremdPush": "Push-Mitteilungen stellt der Push-Dienst deines Browsers bzw. Geräteherstellers zu (z. B. Google, Apple, Mozilla).",
@@ -3327,8 +3349,18 @@
       "loeschung_angefordert": "Löschung vorgemerkt",
       "loeschung_zurueckgenommen": "Löschung zurückgenommen",
       "mandant_geloescht": "Team endgültig gelöscht",
-      "module_geaendert": "Module/Kontingente geändert"
+      "module_geaendert": "Module/Kontingente geändert",
+      "passwort_link_erstellt": "Link zum Zurücksetzen des Passworts ausgelöst"
     },
+    "passwortLinkDetailEmail": "für {email}, per E-Mail",
+    "passwortLinkDetailLink": "für {email}, als Link zum Weitergeben",
+    "passwortZuruecksetzen": "Passwort zurücksetzen",
+    "passwortZuruecksetzenFuer": "Passwort von {email} zurücksetzen",
+    "passwortHint": "Erstellt einen Link, über den {email} selbst ein neues Passwort setzt. Er gilt eine Stunde und nur einmal, frühere Links werden ungültig. Mit eingerichtetem Mailversand geht er direkt per E-Mail hinaus.",
+    "passwortLinkErstellen": "Link auslösen",
+    "passwortLinkGesendet": "Der Link ist per E-Mail an {email} unterwegs.",
+    "passwortLinkWeitergeben": "Link zum Weitergeben (eine Stunde gültig)",
+    "passwortLinkHinweis": "Es wurde keine E-Mail verschickt. Gib den Link nur an {email} weiter: Wer ihn öffnet, kann das Passwort setzen.",
     "umbenanntDetail": "„{alt}“ → „{neu}“",
     "geloeschtesTeam": "gelöschtes Team",
     "system": "System",
@@ -3389,7 +3421,8 @@
     "eingerichtet": "eingerichtet",
     "fehlt": "fehlt",
     "mailAktiv": "aktiv über „{transport}“",
-    "mailAus": "aus – Einladungen werden als Link geteilt",
+    "mailAus": "aus – Einladungen werden als Link geteilt, „Passwort vergessen“ verweist an den Administrator",
+    "mailOhneAdresse": "Versandweg eingerichtet, aber die Adresse der App fehlt (NEXT_PUBLIC_APP_URL) – es werden keine Links verschickt",
     "buchungAdresse": "Basisadresse {adresse} (je Team mit eigenem Zusatz)",
     "buchungKeine": "keine Basisadresse gesetzt (BUCHUNGSMAIL_ADRESSE)",
     "altschluesselErlaubt": "Dateien ohne Team-Präfix werden noch gelesen (Umzug läuft).",
@@ -3473,6 +3506,12 @@
   },
   "laender": {
     "auswaehlen": "Land auswählen"
+  },
+  "mail": {
+    "passwortLink": {
+      "betreff": "CampCheck: Passwort zurücksetzen",
+      "text": "Hallo,\n\nfür Ihr CampCheck-Konto wurde ein neues Passwort angefordert. Über diesen Link setzen Sie es:\n\n{link}\n\nDer Link gilt eine Stunde und nur einmal.\n\nSie haben das nicht angefordert? Dann ignorieren Sie diese E-Mail, Ihr Passwort bleibt unverändert."
+    }
   },
   "apiFehler": {
     "validation": "Ungültige Eingabe",

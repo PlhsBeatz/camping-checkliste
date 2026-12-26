@@ -14,6 +14,7 @@ export const BETRIEB_AKTIONEN = [
   'loeschung_zurueckgenommen',
   'mandant_geloescht',
   'module_geaendert',
+  'passwort_link_erstellt',
 ] as const
 export type BetriebAktion = (typeof BETRIEB_AKTIONEN)[number]
 
