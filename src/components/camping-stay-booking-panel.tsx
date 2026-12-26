@@ -27,6 +27,8 @@ import { ChevronDown, ChevronUp, Copy, ExternalLink, Mail } from 'lucide-react'
 import { BuchungsmailAnsicht } from '@/components/buchungsmail-ansicht'
 import { buildPlatzplanUrl } from '@/lib/platzplan-url'
 import { useBottomToast } from '@/components/undo-toast'
+import { formatBookingMoney } from '@/lib/booking-format'
+import { berechneRestzahlung } from '@/lib/restzahlung'
 import { CurrencyInput } from '@/components/currency-input'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
 import { toast } from 'sonner'
@@ -146,6 +148,8 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
     )
   }
 
+  const rest = berechneRestzahlung(form)
+
   // Seltener gebrauchte Felder – eingeklappt; Zähler zeigt, wie viele davon ausgefüllt sind
   const moreFilled = [
     form.zugangscode,
@@ -198,6 +202,16 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
         {field('checkin_zeit', t('checkin'), { placeholder: t('checkinPlaceholder') })}
         {field('checkout_zeit', t('checkout'), { placeholder: t('checkoutPlaceholder') })}
       </div>
+
+      {/* Immer im DOM, damit Screenreader Änderungen beim Tippen ansagen */}
+      <p aria-live="polite" className="text-sm">
+        {rest.offen && rest.betrag !== null
+          ? t.rich('offeneRestzahlung', {
+              betrag: formatBookingMoney(rest.betrag, form.waehrung),
+              strong: (chunks) => <strong className="tabular-nums text-brand-heading">{chunks}</strong>,
+            })
+          : null}
+      </p>
 
       <div className="border-t border-subtle pt-2">
         <button

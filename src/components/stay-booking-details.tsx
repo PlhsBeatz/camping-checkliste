@@ -10,6 +10,8 @@ import type { VacationCampingStay } from '@/lib/db/types'
 import { formatBookingMoney } from '@/lib/booking-format'
 import { formatCalendarDateDe } from '@/lib/booking-stay-dates'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
+import { RestzahlungHinweis } from '@/components/restzahlung-hinweis'
+import { berechneRestzahlung } from '@/lib/restzahlung'
 
 type Entry = { label: string; value: ReactNode; wide?: boolean }
 
@@ -87,9 +89,6 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
   if (preis) buchung.push({ label: 'Preis gesamt', value: preis })
   const anzahlung = money(stay.anzahlung_betrag, currency)
   if (anzahlung) buchung.push({ label: 'Anzahlung', value: anzahlung })
-  if (stay.restzahlung_faellig_am) {
-    buchung.push({ label: 'Restzahlung fällig', value: formatCalendarDateDe(stay.restzahlung_faellig_am) })
-  }
   if (stay.buchungsdatum) {
     buchung.push({ label: 'Gebucht am', value: formatCalendarDateDe(stay.buchungsdatum) })
   }
@@ -119,12 +118,20 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
     ? [{ label: 'Notizen Buchung', value: <span className="font-normal">{stay.notizen_buchung}</span>, wide: true }]
     : []
 
-  if (amPlatz.length + buchung.length + notizen.length === 0) {
+  const rest = berechneRestzahlung(stay)
+  const faelligAm = stay.restzahlung_faellig_am?.trim() || null
+  const restzahlung =
+    rest.offen && (rest.betrag !== null || faelligAm) ? (
+      <RestzahlungHinweis betrag={rest.betrag} waehrung={currency} faelligAm={faelligAm} />
+    ) : null
+
+  if (!restzahlung && amPlatz.length + buchung.length + notizen.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('keineDaten')}</p>
   }
 
   return (
     <div className="space-y-3">
+      {restzahlung}
       <Group title="Am Platz" entries={amPlatz} />
       <Group title="Buchung & Kosten" entries={buchung} />
       <Group title="Notizen" entries={notizen} />

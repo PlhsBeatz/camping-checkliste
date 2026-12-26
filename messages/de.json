@@ -1406,6 +1406,7 @@
       "kontaktPlatzPlaceholder": "Telefon, E-Mail am Platz",
       "anzahlung": "Anzahlung",
       "restzahlungFaellig": "Restzahlung fällig am",
+      "offeneRestzahlung": "Offene Restzahlung: <strong>{betrag}</strong>",
       "gebuchtAm": "Gebucht am",
       "stornierungsfrist": "Stornierungsfrist",
       "notizen": "Notizen Buchung",
@@ -1423,7 +1424,9 @@
     "details": {
       "extraTag": "+1 Tag länger gebucht",
       "gebuchtBis": "Gebucht bis {date}",
-      "keineDaten": "Noch keine Buchungsdaten hinterlegt."
+      "keineDaten": "Noch keine Buchungsdaten hinterlegt.",
+      "restzahlung": "Restzahlung",
+      "faelligAm": "fällig am {datum}"
     },
     "station": {
       "campingplatz": "Campingplatz",
@@ -2007,6 +2010,7 @@
       "faelligKurz": "{titel} (fällig {datum})",
       "restzahlungTitel": "Restzahlung in 30 Tagen fällig",
       "restzahlungText": "{name} · fällig am {datum}",
+      "restzahlungTextBetrag": "{name} · {betrag} fällig am {datum}",
       "endstandTitel": "Endstände erfassen",
       "endstandText": "{medien} von {urlaub} noch ohne Endstand",
       "endstandVerbrauch": "Verbrauch",

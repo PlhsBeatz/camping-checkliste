@@ -39,6 +39,7 @@ import {
   type GeoPoint,
 } from '@/lib/sonnen-hub-arrival'
 import { formatBookingMoney } from '@/lib/booking-format'
+import { berechneRestzahlung, faelligkeitText, RESTZAHLUNG_BALD_TAGE } from '@/lib/restzahlung'
 import type { RestzahlungAttentionStay } from '@/lib/db/campingplaetze'
 import { compareText, formatDate } from '@/lib/i18n/format'
 
@@ -274,19 +275,8 @@ function feedT(locale?: Locale) {
 
 type FeedT = ReturnType<typeof feedT>
 
-function restzahlungOpenAmount(stay: RestzahlungAttentionStay): number | null {
-  if (stay.preis_gesamt == null || !Number.isFinite(stay.preis_gesamt)) return null
-  const paid = stay.anzahlung_betrag ?? 0
-  const rest = stay.preis_gesamt - paid
-  return rest > 0 ? rest : stay.preis_gesamt
-}
-
 function formatDaysUntil(t: FeedT, dueYmd: string, todayYmd: string): string {
-  const days = differenceCalendarDays(dueYmd, todayYmd)
-  if (days < 0) return t('ueberfaelligSeit', { tage: Math.abs(days) })
-  if (days === 0) return t('heuteFaellig')
-  if (days === 1) return t('morgenFaellig')
-  return t('faelligIn', { tage: days })
+  return faelligkeitText(t, differenceCalendarDays(dueYmd, todayYmd))
 }
 
 function checklistProgress(list: AttentionCheckliste): { done: number; total: number } {
@@ -879,10 +869,11 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
     const dueYmd = normalizeCalendarDate(stay.restzahlung_faellig_am)
     const daysUntil = differenceCalendarDays(dueYmd, todayYmd)
     if (daysUntil > RESTZAHLUNG_TODO_HORIZON_DAYS) continue
+    const rest = berechneRestzahlung(stay)
+    if (!rest.offen) continue
     const name = stay.campingplatz_name?.trim() || t('campingplatz')
-    const openAmount = restzahlungOpenAmount(stay)
     const amountLabel =
-      openAmount != null ? formatBookingMoney(openAmount, stay.waehrung) : null
+      rest.betrag !== null ? formatBookingMoney(rest.betrag, stay.waehrung, input.locale) : null
     const overdue = daysUntil < 0
     raw.push({
       key: `restzahlung:${stay.id}`,
@@ -893,11 +884,11 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
         : `${formatCalendarDate(dueYmd, input.locale)} · ${formatDaysUntil(t, dueYmd, todayYmd)}`,
       risk: overdue
         ? t('restzahlungUeberfaelligRisiko')
-        : daysUntil <= 7
+        : daysUntil <= RESTZAHLUNG_BALD_TAGE
           ? t('restzahlungBaldRisiko')
           : null,
       href: `/urlaube/${encodeURIComponent(stay.urlaub_id)}`,
-      score: overdue ? 640 : daysUntil <= 7 ? 600 : 560,
+      score: overdue ? 640 : daysUntil <= RESTZAHLUNG_BALD_TAGE ? 600 : 560,
       dueYmd,
       sicherheitsrelevant: false,
       snoozeAllowed: true,
