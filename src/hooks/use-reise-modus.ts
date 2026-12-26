@@ -13,6 +13,7 @@ import {
   type TravelSegment,
 } from '@/lib/travel-segment'
 import { cacheLastPosition } from '@/lib/offline-db'
+import { protokolliere } from '@/lib/reise-protokoll-speicher'
 import {
   istBrauchbar,
   LEERER_HALT_ZUSTAND,
@@ -145,19 +146,31 @@ export function useReiseModus(
       }
       // Zwischengespeicherte Position von vorhin – sagt nichts über den jetzigen Ort
       const alter = t - pos.timestamp
-      if (alter > MAX_ALTER_MS && alter < 24 * 60 * 60 * 1000) return
+      const zuAlt = alter > MAX_ALTER_MS && alter < 24 * 60 * 60 * 1000
 
       const { latitude: lat, longitude: lng, accuracy, speed } = pos.coords
       const m = { lat, lng, t, genauigkeitM: accuracy ?? null, tempo: speed ?? null }
+      const verworfen = zuAlt ? 'alt' : istBrauchbar(m) ? undefined : 'ungenau'
+      protokolliere({
+        typ: 'gps',
+        lat,
+        lng,
+        genauigkeitM: m.genauigkeitM,
+        tempo: m.tempo,
+        alterMs: Math.round(alter),
+        ...(verworfen ? { verworfen } : {}),
+      })
+      if (zuAlt) return
       setGpsError(null)
       setMessung({ t, genauigkeitM: m.genauigkeitM, tempo: m.tempo })
-      if (!istBrauchbar(m)) return
+      if (verworfen) return
       setPosition({ lat, lng })
       cacheLastPosition(lat, lng).catch(() => {})
       setze(verarbeiteMessung(zustand, m))
     }
 
     const beiFehler = (err: GeolocationPositionError) => {
+      protokolliere({ typ: 'gpsFehler', code: err.code })
       if (err.code !== 1) {
         // Kurzer Aussetzer (Gebäude, Tunnel): Ein erkannter Halt bleibt bestehen
         setGpsError('Standortfehler')
@@ -183,6 +196,7 @@ export function useReiseModus(
     /** Zurück aus dem Hintergrund: alte Position verwerfen, Ortung frisch starten */
     const neuStarten = () => {
       letzterTakt = Date.now()
+      protokolliere({ typ: 'pause' })
       stoppen()
       setPosition(null)
       setMessung(KEINE_MESSUNG)

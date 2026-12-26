@@ -194,7 +194,7 @@ Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je 
 
 Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Ohne Einträge zeigt die Packlistenkachel einen leeren Kreis mit Hinweis statt einer freien Fläche. Am Smartphone alles untereinander in derselben Reihenfolge; die Kacheln sind dort flach (Foto schmal links, kein Reiseplan-Button – die ganze Kachel öffnet ihn), damit „Jetzt wichtig“ ohne Scrollen beginnt.
 
-An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`RastKnopf`). Der automatische Rastplatz-Vorschlag (`ReiseRastPanel`) erscheint je Halt nur einmal und erst, wenn ein passender Ort gefunden ist. Woran ein Vorschlag scheitert, zeigt `RastDiagnose` unter Einstellungen → Standort.
+An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`RastKnopf`). Der automatische Rastplatz-Vorschlag (`ReiseRastPanel`) erscheint je Halt nur einmal und erst, wenn ein passender Ort gefunden ist. Woran ein Vorschlag scheitert, zeigt `RastDiagnose` unter Einstellungen → Standort. Darunter steht das Reiseprotokoll (`ReiseProtokollKarte`): Bewegungsdaten nur lokal in Dexie, nie an den Server, Orte in Heimatnähe werden schon beim Schreiben weggelassen (`lib/reise-protokoll.ts`).
 
 ### Campingplatz-Detail
 

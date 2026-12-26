@@ -12,7 +12,8 @@
  * Aufräumen: `resetOfflineDataForLogout`.
  */
 
-import Dexie, { type EntityTable } from 'dexie'
+import Dexie, { type EntityTable, type Table } from 'dexie'
+import type { ProtokollEintrag } from '@/lib/reise-protokoll'
 import type { UserRole } from '@/lib/user-roles'
 import type { PackStatusData } from '@/lib/db/pack-status'
 import type {
@@ -299,6 +300,8 @@ export class OfflineDB extends Dexie {
   authUser!: EntityTable<CachedAuthUser, 'id'>
   attentionFeed!: EntityTable<CachedAttentionFeed, 'id'>
   reiseStays!: EntityTable<CachedReiseStays, 'id'>
+  /** Reiseprotokoll der Rast-Erkennung – bleibt auf dem Gerät (#215) */
+  reiseProtokoll!: Table<ProtokollEintrag, number>
   alternativeGroups!: EntityTable<CachedAlternativeGroup, 'id'>
   syncQueue!: EntityTable<SyncQueueEntry, 'id'>
 
@@ -521,9 +524,10 @@ export class OfflineDB extends Dexie {
     this.version(13).stores({
       vacationTransports: 'id, _cachedAt, _updatedAt',
     })
-    // Version 14: Aufenthalte für die Rast-Erkennung ohne Netz (#215)
+    // Version 14: Aufenthalte für die Rast-Erkennung ohne Netz und Reiseprotokoll (#215)
     this.version(14).stores({
       reiseStays: 'id',
+      reiseProtokoll: '++id, t',
     })
   }
 }

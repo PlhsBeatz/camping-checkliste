@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   type ReactNode,
 } from 'react'
 import { useTranslations } from 'next-intl'
@@ -14,6 +15,8 @@ import { ReiseRastPanel } from '@/components/reise-rast-panel'
 import { useReiseModus, type ReiseModusState } from '@/hooks/use-reise-modus'
 import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
 import { useRastVorschlag } from '@/hooks/use-rast-vorschlag'
+import { useReiseProtokoll } from '@/hooks/use-reise-protokoll'
+import { protokolliere } from '@/lib/reise-protokoll-speicher'
 import { useReiseDaten } from '@/hooks/use-reise-daten'
 import { useReiseRoutePolylines } from '@/hooks/use-reise-route-polylines'
 import { useUserReiseGpsSettings } from '@/hooks/use-user-reise-gps-settings'
@@ -31,6 +34,8 @@ export type ReiseModusContextValue = ReiseModusState & {
   /** Reisetag und Berechtigung: Knopf „Ich mache gerade Rast“ anbieten */
   kannRastErfassen: boolean
   rastErfassen: () => void
+  /** Reiseprotokoll: „Hier fehlte ein Vorschlag“ */
+  protokollMarkieren: () => Promise<void>
 }
 
 const ReiseModusContext = createContext<ReiseModusContextValue | null>(null)
@@ -91,13 +96,38 @@ export function ReiseModusProvider({ children }: { children: ReactNode }) {
     toast.error(t('standortVerweigert'))
   }, [reiseModus.featureActive, gpsVerweigert, t])
 
+  const strecken = {
+    gesamt: reiseModus.segments.length,
+    geladen: reiseModus.segments.filter((s) => polylines.get(s.id)?.polylines.length).length,
+  }
+  const { halt, relevantVacation: urlaub } = reiseModus
+  const protokollMarkieren = useReiseProtokoll(
+    userId,
+    {
+      grund: rast.grund,
+      reisetag: reiseModus.isTravelContext,
+      gpsModus: gpsMode,
+      gpsAn: reiseModus.enabled,
+      gpsFehler: reiseModus.gpsError,
+      anStrecke: reiseModus.canCaptureRast,
+      abschnitt: reiseModus.activeSegment?.id ?? null,
+      strecken,
+      halt: halt ? { seit: halt.seit, bestaetigt: halt.bestaetigt } : null,
+      urlaub: urlaub
+        ? { start: urlaub.startdatum, abfahrt: urlaub.abfahrtdatum ?? null, ende: urlaub.enddatum }
+        : null,
+      aufenthalte: stays.map((s) => ({ start: s.start_datum ?? null, ende: s.end_datum ?? null })),
+    },
+    reiseModus.position,
+    homeCoords
+  )
+  const eben = useRef<'gespeichert' | null>(null)
+
   const wert: ReiseModusContextValue = {
     ...reiseModus,
     rastGrund: rast.grund,
-    strecken: {
-      gesamt: reiseModus.segments.length,
-      geladen: reiseModus.segments.filter((s) => polylines.get(s.id)?.polylines.length).length,
-    },
+    strecken,
+    protokollMarkieren,
     kannRastErfassen: canAccessConfig && rastplaetzeAn && reiseModus.isTravelContext,
     rastErfassen: () => void rast.manuellStarten(),
   }
@@ -114,8 +144,14 @@ export function ReiseModusProvider({ children }: { children: ReactNode }) {
           places={panel.orte}
           vacationId={reiseModus.relevantVacation?.id ?? null}
           onErneut={() => void rast.manuellStarten()}
-          onDismiss={() => rast.erledigt(panel.ort)}
+          onDismiss={() => {
+            // Nach dem Speichern schließt das Panel selbst – das ist keine Ablehnung
+            protokolliere({ typ: 'antwort', aktion: eben.current ?? 'geschlossen' })
+            eben.current = null
+            rast.erledigt(panel.ort)
+          }}
           onSaved={(saved: Rastplatz) => {
+            eben.current = 'gespeichert'
             window.dispatchEvent(new CustomEvent('rastplatz-saved', { detail: saved }))
           }}
         />

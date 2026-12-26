@@ -16,6 +16,8 @@ import {
 } from '@/lib/rast-vorschlag'
 import { RASTPLATZ_NEARBY_RADIUS_M } from '@/lib/rastplatz-place-types'
 import { getCachedRastplaetze } from '@/lib/offline-sync'
+import { sucheEreignis } from '@/lib/reise-protokoll'
+import { protokolliere } from '@/lib/reise-protokoll-speicher'
 
 /** Ergebnis wiederverwenden, solange der neue Halt praktisch derselbe Ort ist (Google-Kontingent) */
 const GLEICHER_ORT_M = 150
@@ -103,9 +105,16 @@ export function useRastVorschlag(lage: Omit<RastLage, 'gespeicherte' | 'erledigt
     if (letzte && Date.now() - letzte.t < ERGEBNIS_GILT_MS && abstandM(letzte.ort, ort) < GLEICHER_ORT_M) {
       return letzte.orte
     }
-    const orte = await sucheOrte(ort)
-    letzteSuche.current = { ort, t: Date.now(), orte }
-    return orte
+    try {
+      const orte = await sucheOrte(ort)
+      letzteSuche.current = { ort, t: Date.now(), orte }
+      protokolliere(sucheEreignis(ort, orte))
+      return orte
+    } catch (e) {
+      const ergebnis = e instanceof WartenFehler ? 'warten' : 'fehler'
+      protokolliere({ typ: 'suche', ergebnis, anzahl: 0, naechsterM: null })
+      throw e
+    }
   }, [])
 
   useEffect(() => {
@@ -152,6 +161,7 @@ export function useRastVorschlag(lage: Omit<RastLage, 'gespeicherte' | 'erledigt
   const bekannterOrt = halt?.bestaetigt ? halt : position
   const manuellStarten = async () => {
     const lauf = ++manuellLauf.current
+    protokolliere({ typ: 'rastKnopf' })
     const setze = (m: ManuelleRast) => {
       if (manuellLauf.current === lauf) setManuell(m)
     }

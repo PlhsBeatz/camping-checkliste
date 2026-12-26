@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -237,4 +238,63 @@ test('Diagnose zeigt, was das Gerät meldet und woran es liegt', async ({ page }
     await page.getByText('Rastplatz-Erkennung prüfen').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/rast-diagnose.png` })
   }
+})
+
+type Protokoll = { format: number; eintraege: Array<Record<string, unknown> & { typ: string }> }
+
+async function protokollLaden(page: Page): Promise<Protokoll> {
+  const [datei] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Als Datei speichern' }).click(),
+  ])
+  expect(datei.suggestedFilename()).toMatch(/^reiseprotokoll-.*\.json$/)
+  return JSON.parse(await readFile(await datei.path(), 'utf8')) as Protokoll
+}
+
+test('Reiseprotokoll: zeichnet die Fahrt auf, lässt Orte in Heimatnähe weg, lässt sich speichern und löschen', async ({
+  page,
+}) => {
+  const gesendet: string[] = []
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') gesendet.push(new URL(r.url()).pathname)
+  })
+  await starteApp(page, { pfad: '/einstellungen/standort', ortAbstandM: 450, ort: ZUHAUSE })
+  await gpsLaeuft(page)
+  await vorspulen(page, 8)
+  await gps(page, RAST_1)
+  await vorspulen(page, 30)
+  await page.getByRole('button', { name: 'Hier fehlte ein Vorschlag' }).click()
+  await vorspulen(page, 11)
+  await expect(page.getByText(/^\d+ Einträge seit/)).toBeVisible()
+
+  const { format, eintraege } = await protokollLaden(page)
+  expect(format).toBe(1)
+  const typen = new Set(eintraege.map((e) => e.typ))
+  for (const typ of ['start', 'gps', 'lage', 'suche', 'markierung']) expect([...typen]).toContain(typ)
+  const messungen = eintraege.filter((e) => e.typ === 'gps')
+  expect(messungen.some((e) => e.ortWeg === true)).toBe(true)
+  expect(messungen.some((e) => typeof e.lat === 'number')).toBe(true)
+  expect(messungen.filter((e) => typeof e.lat === 'number' && Math.abs(e.lat - ZUHAUSE.lat) < 0.018)).toEqual([])
+  expect(eintraege.find((e) => e.typ === 'markierung')).toMatchObject({ lage: { grund: 'keinOrt', reisetag: true } })
+  expect(gesendet.filter((p) => p.includes('protokoll'))).toEqual([])
+  if (process.env.E2E_SCREENSHOT_DIR) {
+    await page.getByRole('button', { name: 'Als Datei speichern' }).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/rast-protokoll.png` })
+  }
+
+  await page.getByRole('switch', { name: 'An Reisetagen aufzeichnen' }).click()
+  await page.getByRole('button', { name: 'Löschen', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click()
+  await vorspulen(page, 15)
+  await expect(page.getByText('Noch keine Einträge')).toBeVisible()
+})
+
+test('Reiseprotokoll: Markierung geht auch, wenn kein Reisetag erkannt wurde', async ({ page }) => {
+  await starteApp(page, { zeit: VORABEND, pfad: '/einstellungen/standort' })
+  await expect(page.getByText('Noch keine Einträge')).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Hier fehlte ein Vorschlag' }).click()
+  await expect(page.getByText(/^1 Eintrag seit/)).toBeVisible()
+  const { eintraege } = await protokollLaden(page)
+  expect(eintraege).toHaveLength(1)
+  expect(eintraege[0]).toMatchObject({ typ: 'markierung', lage: { reisetag: false } })
 })
