@@ -128,3 +128,47 @@ test('Neues Team: Inhaber übernimmt Starter-Ausrüstung', async ({ request, bro
     await kontext.close()
   }
 })
+
+/** Passwort zurücksetzen (#535): Ohne Mailversand gibt der Betreiber den Link weiter; er gilt nur einmal */
+test('Betreiber löst Link zum Zurücksetzen aus, Mitglied setzt neues Passwort', async ({ page, request, browser, baseURL }) => {
+  const res = await request.post('/api/betrieb/mandanten', { data: { name: unique('Passwortteam') } })
+  expect(res.status(), await res.text()).toBe(201)
+  const team = ((await res.json()) as { data: { id: string } }).data
+  const einladung = await request.post(`/api/betrieb/mandanten/${team.id}/inhaber`, { data: { name: 'Pia' } })
+  const token = new URL(((await einladung.json()) as { data: { link: string } }).data.link).pathname.split('/').pop()
+  const email = `pia-${Date.now().toString(36)}@example.test`
+
+  const kontext = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+  try {
+    const konto = await kontext.request.post('/api/auth/accept-invite', { data: { token, email, password: 'pia-passwort-123' } })
+    expect(konto.status(), await konto.text()).toBe(200)
+
+    await gotoHydrated(page, `/betrieb/teams/${team.id}`)
+    await page.getByRole('button', { name: `Passwort von ${email} zurücksetzen` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Passwort zurücksetzen' })
+    await dialog.getByRole('button', { name: 'Link auslösen' }).click()
+    const link = await dialog.getByLabel('Link zum Weitergeben', { exact: false }).inputValue()
+
+    const seite = await kontext.newPage()
+    await seite.goto(link)
+    await seite.getByLabel('Neues Passwort').fill('pia-neues-passwort')
+    await seite.getByLabel('Passwort bestätigen').fill('pia-neues-passwort')
+    await seite.getByRole('button', { name: 'Passwort speichern' }).click()
+    await expect(seite.getByText('Das neue Passwort ist gespeichert.', { exact: false })).toBeVisible()
+    // Bisherige Anmeldung ist beendet, das neue Passwort gilt
+    expect((await kontext.request.get('/api/auth/me')).status()).toBe(401)
+    const login = await kontext.request.post('/api/auth/login', { data: { email, password: 'pia-neues-passwort' } })
+    expect(login.status(), await login.text()).toBe(200)
+
+    // Zweites Öffnen: verständlicher Hinweis mit Weg zum neuen Link; ohne Mailversand steht dort der Administrator
+    await seite.reload()
+    await expect(seite.getByText('Dieser Link ist abgelaufen oder wurde schon benutzt.', { exact: false })).toBeVisible()
+    await seite.getByRole('link', { name: 'Neuen Link anfordern' }).click()
+    await expect(seite.getByText('wenden Sie sich an einen Administrator', { exact: false })).toBeVisible()
+
+    await gotoHydrated(page, '/betrieb/protokoll')
+    await expect(page.getByText(`für ${email}, als Link zum Weitergeben`)).toBeVisible()
+  } finally {
+    await kontext.close()
+  }
+})

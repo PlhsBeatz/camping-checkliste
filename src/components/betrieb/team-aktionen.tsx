@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ApiQueryError, fetchApiData } from '@/lib/api-query'
-import { LOESCHFRIST_TAGE, type BetriebMandant } from '@/lib/betrieb/mandanten'
+import { LOESCHFRIST_TAGE, type BetriebMandant, type BetriebMitglied } from '@/lib/betrieb/mandanten'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
@@ -26,7 +26,11 @@ export const jsonAnfrage = (method: string, body?: unknown): RequestInit => ({
 
 type Dialog =
   | { art: 'umbenennen' | 'lizenz' | 'inhaber' | 'module' | 'sperren' | 'loeschen'; team: BetriebMandant }
+  | { art: 'passwort'; team: BetriebMandant; mitglied: BetriebMitglied }
   | null
+
+/** Ergebnis von „Passwort zurücksetzen“ (#535) */
+type PasswortLink = { perEmail: true } | { perEmail: false; pfad: string }
 
 /**
  * Aktionen des Betreibers an einem Team samt Dialogen (#410, #502) – gemeinsam für Übersicht und
@@ -43,6 +47,7 @@ export function useTeamAktionen() {
   const [lizenz, setLizenz] = useState({ name: '', bis: '' })
   const [einladungsLink, setEinladungsLink] = useState<string | null>(null)
   const [linkKopiert, setLinkKopiert] = useState(false)
+  const [passwortLink, setPasswortLink] = useState<PasswortLink | null>(null)
   const [altschluessel, setAltschluessel] = useState<Record<string, number>>({})
 
   const ausfuehren = async (fn: () => Promise<unknown>) => {
@@ -104,6 +109,18 @@ export function useTeamAktionen() {
     })
   }
 
+  const passwortLinkErstellen = async () => {
+    if (dialog?.art !== 'passwort') return
+    await ausfuehren(async () => {
+      setPasswortLink(
+        await fetchApiData<PasswortLink>(
+          teamUrl(dialog.team, `/mitglieder/${encodeURIComponent(dialog.mitglied.id)}/passwort-link`),
+          jsonAnfrage('POST')
+        )
+      )
+    })
+  }
+
   // Der Bestätigungsdialog schließt sich danach selbst; ein Fehler steht dann auf der Seite
   const bestaetigt = async () => {
     if (!dialog) return
@@ -116,6 +133,9 @@ export function useTeamAktionen() {
       {fehler}
     </p>
   )
+
+  const passwortEmail = dialog?.art === 'passwort' ? dialog.mitglied.email : ''
+  const passwortUrl = passwortLink?.perEmail === false ? `${window.location.origin}${passwortLink.pfad}` : null
 
   const dialoge: ReactNode = (
     <>
@@ -219,6 +239,41 @@ export function useTeamAktionen() {
         )}
       </ResponsiveModal>
 
+      <ResponsiveModal
+        open={offen('passwort')}
+        onOpenChange={(o) => !o && schliessen()}
+        title={t('passwortZuruecksetzen')}
+        description={passwortLink ? undefined : t('passwortHint', { email: passwortEmail })}
+      >
+        {passwortUrl ? (
+          <div className="space-y-3">
+            <p className="text-sm">{t('passwortLinkHinweis', { email: passwortEmail })}</p>
+            <Label htmlFor="betrieb-passwortlink">{t('passwortLinkWeitergeben')}</Label>
+            <Input id="betrieb-passwortlink" readOnly value={passwortUrl} onFocus={(e) => e.target.select()} />
+            <Button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(passwortUrl)
+                setLinkKopiert(true)
+              }}
+            >
+              {linkKopiert ? t('linkKopiert') : t('linkKopieren')}
+            </Button>
+          </div>
+        ) : passwortLink ? (
+          <p role="status" className="text-sm">
+            {t('passwortLinkGesendet', { email: passwortEmail })}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {dialogFehler}
+            <Button type="button" disabled={busy} onClick={() => void passwortLinkErstellen()}>
+              {t('passwortLinkErstellen')}
+            </Button>
+          </div>
+        )}
+      </ResponsiveModal>
+
       <ResponsiveModal open={offen('umbenennen')} onOpenChange={(o) => !o && schliessen()} title={t('umbenennen')}>
         <form
           className="space-y-4"
@@ -260,6 +315,11 @@ export function useTeamAktionen() {
       setEinladungsLink(null)
       setLinkKopiert(false)
       oeffnen({ art: 'inhaber', team })
+    },
+    passwortZuruecksetzen: (team: BetriebMandant, mitglied: BetriebMitglied) => {
+      setPasswortLink(null)
+      setLinkKopiert(false)
+      oeffnen({ art: 'passwort', team, mitglied })
     },
     moduleBearbeiten: (team: BetriebMandant) => oeffnen({ art: 'module', team }),
     sperren: (team: BetriebMandant) => oeffnen({ art: 'sperren', team }),

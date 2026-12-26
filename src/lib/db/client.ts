@@ -19,8 +19,13 @@ export interface CloudflareEnv {
   VAPID_PRIVATE_KEY?: string
   VAPID_SUBJECT?: string
   OPENROUTER_API_KEY?: string
-  /** E-Mail-Versand (#353): `none` (Standard), weitere Adapter siehe `lib/mail/mail-transport.ts` */
+  /** E-Mail-Versand (#353, #535): `none` (Standard) oder `http`, siehe `lib/mail/mail-transport.ts` */
   MAIL_TRANSPORT?: string
+  MAIL_HTTP_PROVIDER?: string
+  MAIL_HTTP_API_KEY?: string
+  MAIL_FROM?: string
+  /** Öffentliche Adresse der App – Pflicht für Links in E-Mails (#535) */
+  NEXT_PUBLIC_APP_URL?: string
   /** Kontakt für Auskunft/Löschung auf der Seite /datenschutz (#411), z. B. eine E-Mail-Adresse */
   DATENSCHUTZ_KONTAKT?: string
   /** Fine-grained PAT für Feedback-Issues (Issues R/W) */

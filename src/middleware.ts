@@ -12,6 +12,7 @@ import {
 const PUBLIC_PATHS = [
   '/login',
   '/passwort-vergessen',
+  '/passwort-zuruecksetzen', // Link aus der E-Mail (#535); das Token steht im Fragment, nicht im Pfad
   '/einladung',
   '/datenschutz', // Datenschutzinfo (#411) – auch vor der Anmeldung lesbar
   '/bootstrap', // Ersteinrichtung (nur bei 0 Usern)

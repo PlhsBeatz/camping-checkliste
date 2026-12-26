@@ -48,6 +48,13 @@ function ProtokollInhalt() {
                   {t('umbenanntDetail', { alt: String(e.details.alt ?? ''), neu: String(e.details.neu ?? '') })}
                 </p>
               )}
+              {e.aktion === 'passwort_link_erstellt' && e.details && (
+                <p className="text-xs text-muted-foreground">
+                  {t(e.details.weg === 'email' ? 'passwortLinkDetailEmail' : 'passwortLinkDetailLink', {
+                    email: String(e.details.email ?? ''),
+                  })}
+                </p>
+              )}
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(`${e.zeit.replace(' ', 'T')}Z`)}
                 {` · ${e.user_email ?? t('system')}`}

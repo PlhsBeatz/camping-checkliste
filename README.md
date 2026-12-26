@@ -135,8 +135,9 @@ Funktionen mit Fremd-APIs sind optional; fehlt der Schlüssel, meldet die jeweil
 | `OPENROUTER_API_KEY` | optional | KI: Buchungsanalyse, Kategorievorschläge, Platzplan-Recherche, Wohnwagen-Katalog | KI-Funktionen nicht verfügbar |
 | `GITHUB_TOKEN` | optional | Feedback als GitHub-Issue, Release-Anzeige (fine-grained, Issues R/W) | Feedback und Releases-Anzeige aus |
 | `GITHUB_REPO` | optional | Ziel-Repo für Feedback (`owner/name`) | `PlhsBeatz/camping-checkliste` |
-| `NEXT_PUBLIC_APP_URL` | optional | Basis-URL für Einladungslinks, wenn kein Host-Header vorliegt | Host aus der Anfrage |
-| `MAIL_TRANSPORT` | optional | E-Mail-Versand ([Mail-Schnittstelle](#e-mail-versand-und-buchungsmail-import)); heute nur `none` | `none` – es werden keine Mails verschickt |
+| `NEXT_PUBLIC_APP_URL` | für Mailversand | Öffentliche Adresse der App (`https://…`) für Links in E-Mails; außerdem Basis für Einladungslinks, wenn kein Host-Header vorliegt | keine E-Mails mit Links; Einladungen: Host aus der Anfrage |
+| `MAIL_TRANSPORT` | optional | E-Mail-Versand für „Passwort vergessen“ ([Mail-Schnittstelle](#e-mail-versand-und-buchungsmail-import)): `none` oder `http` | `none` – es werden keine Mails verschickt |
+| `MAIL_HTTP_API_KEY`, `MAIL_FROM`, `MAIL_HTTP_PROVIDER` | bei `http` | API-Schlüssel des Versanddienstes (Secret), Absender (`CampCheck <noreply@example.de>`), Dienst (Standard `brevo`) | Versand bleibt aus |
 | `DATENSCHUTZ_KONTAKT` | optional | Kontakt für Auskunft/Löschung auf `/datenschutz` (#411), z. B. eine E-Mail-Adresse; als Variable in `wrangler.jsonc` oder im Dashboard | ohne: Verweis auf die einladende Person |
 | `LOG_LEVEL` | optional | `debug` · `info` · `warn` · `error` ([docs/monitoring.md](docs/monitoring.md)) | `info` |
 | `EXPORT_R2_BATCH_LIMIT`, `REOPTIMIZE_*` | optional | Stellschrauben für Export und Foto-Nachoptimierung (Free-Tier-Grenzen) | kleine Standardwerte |
@@ -151,10 +152,10 @@ Bindings (in `wrangler.jsonc`, keine Secrets): `DB` (D1), `CAMPING_PHOTOS` (R2),
 |---|---|---|
 | `none` | Standard, umgesetzt – verschickt nichts (Einladungslinks werden von Hand geteilt) | – |
 | `smtp` | geplant – beliebiger Anbieter über TCP-Sockets (`cloudflare:sockets`, STARTTLS) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
-| `http` | geplant – HTTP-API eines Versanddienstes (z. B. Brevo, Postmark, Resend) | `MAIL_HTTP_PROVIDER`, `MAIL_HTTP_API_KEY`, `MAIL_FROM` |
-| `cloudflare` | geplant – Cloudflare Email Service (`send_email`-Binding) | `MAIL_FROM` |
+| `http` | umgesetzt – HTTP-API von Brevo, Einrichtung in [docs/betrieb.md](docs/betrieb.md#e-mail-versand-einrichten) | `MAIL_HTTP_API_KEY`, `MAIL_FROM`, `NEXT_PUBLIC_APP_URL`, optional `MAIL_HTTP_PROVIDER` |
+| `cloudflare` | geplant – Cloudflare Email Service (`send_email`-Binding), freie Empfänger nur im bezahlten Workers-Tarif | `MAIL_FROM` |
 
-Unbekannte Werte fallen mit einer Warnung im Log auf `none` zurück.
+Unbekannte Werte und unvollständige Einstellungen fallen mit einer Warnung im Log auf `none` zurück.
 
 **Empfang** (Buchungsimport) läuft über Cloudflare Email Routing auf den Worker (`email()` in `worker.ts`). Angenommen werden nur Mails bekannter Absender:
 - **immer** die Login-Adressen der Konten, die Urlaube bearbeiten dürfen (Inhaber und Admins, Fähigkeit `canImportBookingMail`) – das deckt das Weiterleiten aus dem eigenen Postfach ab, auch automatisch (z. B. Gmail, `+…`-Zusatz wird ignoriert);

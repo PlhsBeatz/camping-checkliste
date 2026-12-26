@@ -35,6 +35,7 @@ Jede Aktion landet im Protokoll (`betrieb_protokoll`, Seite *Protokoll*).
 | **Teams** (`/betrieb`) | Teams anlegen (Button unten rechts, mit Standard-Haushalt), umbenennen, sperren/entsperren; Übersicht mit Mitgliederzahl, letzter Aktivität und Speicher (auf Knopfdruck). Suche nach Teamname oder E-Mail-Adresse eines Mitglieds, unabhängig von dessen Rolle |
 | **Team** (`/betrieb/teams/<id>`) | Detailseite: Überblick, Mitglieder (E-Mail und Rolle), Lizenz, Module, Speicher und Verwaltung |
 | Team → **Inhaber einladen** | Einladungslink, dessen Annahme die Rolle Inhaber vergibt – so bekommt ein neues Team seinen ersten Inhaber. Der Link gilt 14 Tage |
+| Team → **Passwort zurücksetzen** (Schlüssel neben dem Mitglied) | Link, über den das Mitglied selbst ein neues Passwort setzt: per E-Mail oder, ohne Mailversand, zum Weitergeben. Gilt eine Stunde und nur einmal; das Protokoll nennt Konto und Weg, nicht den Link |
 | Team → **Lizenz** | Lizenzstufe und `lizenz_bis`. In 2.0 nur zur Anzeige und Planung, schaltet selbst nichts frei |
 | Team → **Module** | Module sperren und Monatskontingente setzen (siehe unten) |
 | Team → **Löschen** | Löschung mit 30 Tagen Frist: Team ist sofort gesperrt, Rücknahme bis Fristende möglich. Danach löscht der Plattform-Lauf um 05:00 UTC alle Zeilen des Teams und seine Dateien unter `m/<team>/` |
@@ -88,3 +89,32 @@ Was die Plattform für jedes Team getrennt führt (Details: [architektur-mandant
 Fremd-API-Schlüssel, Push (VAPID), Mailversand und Datenschutz-Kontakt sind Secrets bzw. Variablen des Workers,
 nicht der Teams – Liste in der [README](../README.md#umgebungsvariablen-und-secrets). Geändert wird über
 `wrangler secret put` bzw. `wrangler.jsonc`, nicht über die App.
+
+## E-Mail-Versand einrichten
+
+Mit Mailversand setzen Mitglieder ein vergessenes Passwort selbst zurück (#535). Ohne ihn verweist
+„Passwort vergessen“ an den Administrator, und der Betreiber gibt Links von Hand weiter.
+
+Angebunden ist **Brevo** (HTTP-API, kostenlos bis 300 Mails am Tag). Der Versand über Cloudflare schied aus:
+Im kostenlosen Workers-Tarif erreicht er nur bestätigte eigene Adressen, freie Empfänger gibt es erst im bezahlten.
+
+1. Konto bei Brevo anlegen, unter *Senders & Domains* die eigene Domain hinzufügen.
+2. Die dort angezeigten DNS-Einträge in der Cloudflare-Zone anlegen, alle vom Typ TXT: Brevo-Code (Domain selbst),
+   DKIM (`mail._domainkey`) und DMARC (`_dmarc`). Gibt es schon einen DMARC-Eintrag, diesen behalten – es darf nur
+   einer existieren. Die Einträge fürs Email Routing (Buchungsimport) bleiben unverändert.
+3. API-Schlüssel erzeugen und als Secret setzen: `pnpm exec wrangler secret put MAIL_HTTP_API_KEY`.
+4. In `wrangler.jsonc` unter `vars` ergänzen und deployen:
+
+   ```jsonc
+   "MAIL_TRANSPORT": "http",
+   "MAIL_FROM": "CampCheck <noreply@example.de>", // Adresse der bestätigten Domain
+   "NEXT_PUBLIC_APP_URL": "https://camping.example.de" // Adresse der App, für den Link in der E-Mail
+   ```
+
+5. *Betrieb → Plattform* zeigt den Mailversand als eingerichtet. Mit dem eigenen Konto „Passwort vergessen“ testen.
+
+- **IP-Sperre:** In Brevo darf „Block unknown IP addresses“ nicht eingeschaltet sein, der Worker hat keine feste IP.
+- **Kein Versand trotz Einrichtung:** Im Worker-Log nach „E-Mail zum Zurücksetzen des Passworts nicht verschickt“
+  suchen; der Eintrag nennt Status und Code von Brevo, nie Adresse oder Link.
+- **Begrenzung:** je Stunde 3 Anforderungen pro Adresse und 10 pro IP.
+- **Adresse des Links:** kommt nur aus `NEXT_PUBLIC_APP_URL`, nie aus der Anfrage. Fehlt sie, geht keine Mail hinaus.
