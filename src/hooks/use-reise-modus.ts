@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Vacation, VacationCampingStay } from '@/lib/db/types'
 import { findRelevantVacation, getTripPhase } from '@/lib/trip-readiness'
 import {
@@ -13,7 +13,15 @@ import {
   type TravelSegment,
 } from '@/lib/travel-segment'
 import { cacheLastPosition } from '@/lib/offline-db'
-import { haversineDistanceKm } from '@/lib/routes'
+import {
+  istBrauchbar,
+  LEERER_HALT_ZUSTAND,
+  nachPause,
+  pruefeStille,
+  verarbeiteMessung,
+  type Halt,
+  type HaltZustand,
+} from '@/lib/halt-erkennung'
 import {
   DEFAULT_REISE_GPS_MODE,
   isReiseFeatureActive,
@@ -21,11 +29,14 @@ import {
   type ReiseGpsMode,
 } from '@/lib/reise-gps-settings'
 
-const STATIONARY_DWELL_MS = 45_000
-const STATIONARY_MAX_SPEED_MS = 1.0
-/** GPS am Rastplatz springt oft 30–60 m. Enger Wert setzt die Verweildauer immer wieder zurück. */
-const STATIONARY_MAX_DRIFT_M = 80
-const POSITION_HISTORY_MAX = 20
+const TAKT_MS = 2500
+/** Größerer Abstand zwischen zwei Takten: Die App lag im Hintergrund */
+const PAUSE_MS = 15_000
+const MAX_ALTER_MS = 30_000
+
+/** Letzte Messung des Geräts, auch wenn sie zu ungenau war (Diagnose) */
+export type GpsMessung = { t: number | null; genauigkeitM: number | null; tempo: number | null }
+const KEINE_MESSUNG: GpsMessung = { t: null, genauigkeitM: null, tempo: null }
 
 export type ReiseModusState = {
   /** GPS läuft gerade (Profil-Einstellung angewendet) */
@@ -35,6 +46,9 @@ export type ReiseModusState = {
   gpsMode: ReiseGpsMode
   position: { lat: number; lng: number } | null
   isStationary: boolean
+  /** Erkannter Halt (Ort bleibt fest, während die Position wandert) */
+  halt: Halt | null
+  messung: GpsMessung
   gpsError: string | null
   relevantVacation: Vacation | null
   tripPhase: ReturnType<typeof getTripPhase> | null
@@ -46,13 +60,6 @@ export type ReiseModusState = {
   isTravelContext: boolean
 }
 
-function distanceMeters(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number }
-): number {
-  return haversineDistanceKm({ lat1: a.lat, lng1: a.lng, lat2: b.lat, lng2: b.lng }) * 1000
-}
-
 export function useReiseModus(
   vacations: Vacation[],
   stays: VacationCampingStay[],
@@ -61,12 +68,9 @@ export function useReiseModus(
   polylinesBySegmentId?: Map<string, SegmentRoutePolylines>
 ): ReiseModusState {
   const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null)
-  const [isStationary, setIsStationary] = useState(false)
+  const [halt, setHalt] = useState<Halt | null>(null)
+  const [messung, setMessung] = useState<GpsMessung>(KEINE_MESSUNG)
   const [gpsError, setGpsError] = useState<string | null>(null)
-  const historyRef = useRef<Array<{ lat: number; lng: number; t: number; speed: number | null }>>(
-    []
-  )
-  const dwellAnchorRef = useRef<{ lat: number; lng: number; since: number } | null>(null)
 
   const relevantVacation = findRelevantVacation(vacations)
   const tripPhase = relevantVacation ? getTripPhase(relevantVacation) : null
@@ -81,15 +85,17 @@ export function useReiseModus(
       ? buildReiseModusSegments(stays, homeCoords)
       : []
 
-  const activeSegment = position
-    ? findActiveSegment(segments, position, polylinesBySegmentId)
+  // Am Halt zählt dessen fester Ort, nicht die springende Position
+  const ort = position && halt?.bestaetigt ? halt : position
+  const activeSegment = ort
+    ? findActiveSegment(segments, ort, polylinesBySegmentId)
     : null
-  const onRoute = position
-    ? activeSegment != null || isOnVacationRoute(segments, position)
+  const onRoute = ort
+    ? activeSegment != null || isOnVacationRoute(segments, ort)
     : false
-  const canCaptureRast = position
+  const canCaptureRast = ort
     ? isEligibleForRastCapture(
-        position,
+        ort,
         activeSegment,
         homeCoords,
         polylinesBySegmentId
@@ -106,10 +112,14 @@ export function useReiseModus(
   )
 
   useEffect(() => {
+    const leeren = () => {
+      setPosition(null)
+      setHalt(null)
+      setMessung(KEINE_MESSUNG)
+    }
     if (!gpsActive) {
-      setIsStationary(false)
+      leeren()
       setGpsError(null)
-      dwellAnchorRef.current = null
       return
     }
     if (!navigator.geolocation) {
@@ -117,66 +127,97 @@ export function useReiseModus(
       return
     }
 
-    const evaluateStationary = (next: { lat: number; lng: number }, t: number, speed: number | null) => {
-      const anchor = dwellAnchorRef.current
-      if (!anchor || distanceMeters(anchor, next) > STATIONARY_MAX_DRIFT_M) {
-        dwellAnchorRef.current = { lat: next.lat, lng: next.lng, since: t }
-        setIsStationary(false)
-        return
-      }
+    let zustand: HaltZustand = LEERER_HALT_ZUSTAND
+    let watchId: number | null = null
+    let letzterTakt = Date.now()
+    let verborgenSeit: number | null = document.visibilityState === 'hidden' ? Date.now() : null
 
-      const hist = historyRef.current
-      hist.push({ ...next, t, speed })
-      if (hist.length > POSITION_HISTORY_MAX) hist.shift()
-
-      const cutoff = t - STATIONARY_DWELL_MS
-      const recent = hist.filter((h) => h.t >= cutoff)
-
-      const speeds = recent
-        .map((h) => h.speed)
-        .filter((s): s is number => s != null && !Number.isNaN(s))
-      const avgSpeed =
-        speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : null
-      const slowByGps = avgSpeed != null && avgSpeed < STATIONARY_MAX_SPEED_MS
-
-      const dwellMs = t - anchor.since
-      const slowByDwell = dwellMs >= STATIONARY_DWELL_MS
-
-      setIsStationary(slowByGps || slowByDwell)
+    const setze = (naechster: HaltZustand) => {
+      zustand = naechster
+      setHalt(naechster.halt)
     }
 
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-        const speed = pos.coords.speed
-        const t = Date.now()
-        setPosition(next)
-        setGpsError(null)
-        cacheLastPosition(next.lat, next.lng).catch(() => {})
-        evaluateStationary(next, t, speed ?? null)
-      },
-      (err) => {
-        if (err.code === 1) setGpsError('Standort verweigert')
-        else setGpsError('Standortfehler')
-        setIsStationary(false)
-      },
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
-    )
-
-    /** DevTools-/Simulator-Standort feuert selten – Verweildauer trotzdem prüfen. */
-    const dwellTimer = window.setInterval(() => {
-      const anchor = dwellAnchorRef.current
-      if (!anchor) return
-      if (Date.now() - anchor.since >= STATIONARY_DWELL_MS) {
-        setIsStationary(true)
+    const beiMessung = (pos: GeolocationPosition) => {
+      const t = Date.now()
+      if (t - letzterTakt > PAUSE_MS) {
+        neuStarten()
+        return
       }
-    }, 5000)
+      // Zwischengespeicherte Position von vorhin – sagt nichts über den jetzigen Ort
+      const alter = t - pos.timestamp
+      if (alter > MAX_ALTER_MS && alter < 24 * 60 * 60 * 1000) return
 
+      const { latitude: lat, longitude: lng, accuracy, speed } = pos.coords
+      const m = { lat, lng, t, genauigkeitM: accuracy ?? null, tempo: speed ?? null }
+      setGpsError(null)
+      setMessung({ t, genauigkeitM: m.genauigkeitM, tempo: m.tempo })
+      if (!istBrauchbar(m)) return
+      setPosition({ lat, lng })
+      cacheLastPosition(lat, lng).catch(() => {})
+      setze(verarbeiteMessung(zustand, m))
+    }
+
+    const beiFehler = (err: GeolocationPositionError) => {
+      if (err.code !== 1) {
+        // Kurzer Aussetzer (Gebäude, Tunnel): Ein erkannter Halt bleibt bestehen
+        setGpsError('Standortfehler')
+        return
+      }
+      setGpsError('Standort verweigert')
+      setPosition(null)
+      setze(LEERER_HALT_ZUSTAND)
+    }
+
+    const starten = () => {
+      watchId = navigator.geolocation.watchPosition(beiMessung, beiFehler, {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 20000,
+      })
+    }
+    const stoppen = () => {
+      if (watchId != null) navigator.geolocation.clearWatch(watchId)
+      watchId = null
+    }
+
+    /** Zurück aus dem Hintergrund: alte Position verwerfen, Ortung frisch starten */
+    const neuStarten = () => {
+      letzterTakt = Date.now()
+      stoppen()
+      setPosition(null)
+      setMessung(KEINE_MESSUNG)
+      setze(nachPause(zustand))
+      starten()
+    }
+
+    const beiSichtbarkeit = () => {
+      if (document.visibilityState === 'hidden') {
+        verborgenSeit = Date.now()
+        return
+      }
+      const pause = verborgenSeit != null && Date.now() - verborgenSeit > 5000
+      verborgenSeit = null
+      if (pause) neuStarten()
+    }
+
+    // Eingefrorene Seiten melden sich nicht immer per visibilitychange – der Taktabstand verrät die Pause
+    const takt = window.setInterval(() => {
+      const jetzt = Date.now()
+      if (jetzt - letzterTakt > PAUSE_MS) {
+        neuStarten()
+        return
+      }
+      letzterTakt = jetzt
+      setze(pruefeStille(zustand, jetzt))
+    }, TAKT_MS)
+
+    starten()
+    document.addEventListener('visibilitychange', beiSichtbarkeit)
     return () => {
-      navigator.geolocation.clearWatch(watchId)
-      window.clearInterval(dwellTimer)
-      historyRef.current = []
-      dwellAnchorRef.current = null
+      stoppen()
+      window.clearInterval(takt)
+      document.removeEventListener('visibilitychange', beiSichtbarkeit)
+      leeren()
     }
   }, [gpsActive])
 
@@ -185,7 +226,9 @@ export function useReiseModus(
     featureActive,
     gpsMode,
     position,
-    isStationary,
+    isStationary: halt?.bestaetigt ?? false,
+    halt,
+    messung,
     gpsError,
     relevantVacation,
     tripPhase,

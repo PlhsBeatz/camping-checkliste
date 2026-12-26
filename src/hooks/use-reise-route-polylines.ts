@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { isHomeRouteCacheComplete, isUsableRoutePolyline } from '@/lib/route-polyline'
 import type { VacationCampingStay } from '@/lib/db/types'
 import {
   buildSegmentPolylinesMap,
@@ -15,8 +16,12 @@ import {
 import { cacheRoute, cacheSegmentRoute } from '@/lib/offline-db'
 import { getCachedRoute, getCachedSegmentRoute } from '@/lib/offline-sync'
 
+const NEUER_VERSUCH_MS = 60_000
+const MAX_VERSUCHE = 10
+
 /**
  * Lädt Hin-, Etappen- und Rück-Polylines (Cache zuerst) für das GPS-Matching.
+ * Fehlt etwas (Funkloch), wird es später nachgeladen (#215).
  */
 export function useReiseRoutePolylines(
   userId: string | null | undefined,
@@ -26,6 +31,7 @@ export function useReiseRoutePolylines(
   const [polylines, setPolylines] = useState<Map<string, SegmentRoutePolylines>>(
     () => new Map()
   )
+  const [versuch, setVersuch] = useState(0)
 
   useEffect(() => {
     if (!userId || stays.length === 0) {
@@ -33,6 +39,13 @@ export function useReiseRoutePolylines(
       return
     }
     let cancelled = false
+    let unvollstaendig = false
+    let spaeter: number | undefined
+    const erneut = () => setVersuch((v) => v + 1)
+    const beiNetz = () => {
+      if (unvollstaendig) erneut()
+    }
+    window.addEventListener('online', beiNetz)
 
     void (async () => {
       const sorted = [...stays].sort((a, b) => (a.sort_index ?? 0) - (b.sort_index ?? 0))
@@ -41,16 +54,20 @@ export function useReiseRoutePolylines(
 
       const loadHomeRoute = async (cpId: string) => {
         if (homeRouteByCp[cpId]) return
-        const cached = await getCachedRoute(userId, cpId)
+        const cached = await getCachedRoute(userId, cpId).catch(() => null)
         if (cached) {
           homeRouteByCp[cpId] = {
             encodedPolyline: cached.encoded_polyline,
             returnEncodedPolyline: cached.return_encoded_polyline,
             provider: cached.provider,
           }
+          // Ältere Einträge enthalten teils nur die Entfernung – dann die Strecke nachladen
+          if (isHomeRouteCacheComplete(cached)) return
+        }
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          unvollstaendig = true
           return
         }
-        if (typeof navigator !== 'undefined' && !navigator.onLine) return
         try {
           const res = await fetch('/api/routes/campingplatz', {
             method: 'POST',
@@ -72,7 +89,7 @@ export function useReiseRoutePolylines(
           homeRouteByCp[cpId] = incoming
           await cacheRoute(userId, routeInfoToCacheEntry(userId, cpId, incoming))
         } catch {
-          /* ignore */
+          unvollstaendig = true
         }
       }
 
@@ -89,15 +106,18 @@ export function useReiseRoutePolylines(
         const cached = await getCachedSegmentRoute(
           fromStay.campingplatz.id,
           toStay.campingplatz.id
-        )
+        ).catch(() => null)
         if (cached) {
           legRouteByPair[pairKey] = {
             encodedPolyline: cached.encoded_polyline,
             provider: cached.provider,
           }
+          if (cached.provider === 'haversine' || isUsableRoutePolyline(cached.encoded_polyline)) continue
+        }
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          unvollstaendig = true
           continue
         }
-        if (typeof navigator !== 'undefined' && !navigator.onLine) continue
         try {
           const res = await fetch('/api/routes/segment', {
             method: 'POST',
@@ -127,19 +147,24 @@ export function useReiseRoutePolylines(
             )
           )
         } catch {
-          /* ignore */
+          unvollstaendig = true
         }
       }
 
       if (!cancelled) {
         setPolylines(buildSegmentPolylinesMap(stays, homeCoords, homeRouteByCp, legRouteByPair))
+        if (unvollstaendig && versuch < MAX_VERSUCHE) {
+          spaeter = window.setTimeout(erneut, NEUER_VERSUCH_MS)
+        }
       }
     })()
 
     return () => {
       cancelled = true
+      window.clearTimeout(spaeter)
+      window.removeEventListener('online', beiNetz)
     }
-  }, [userId, stays, homeCoords])
+  }, [userId, stays, homeCoords, versuch])
 
   return polylines
 }

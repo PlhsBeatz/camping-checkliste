@@ -34,6 +34,7 @@ import type {
   CampingplatzSegmentRouteCacheEntry,
   Rastplatz,
   Optimierung,
+  VacationCampingStay,
 } from '@/lib/db/types'
 import type { VerbrauchMessung, VerbrauchMedium } from '@/lib/db/verbrauch'
 import type { Faelligkeit, FaelligkeitVorlage } from '@/lib/db/wartung'
@@ -178,6 +179,14 @@ export interface CachedPackStatus {
   _updatedAt: number
 }
 
+/** Aufenthalte des laufenden/nächsten Urlaubs für die Rast-Erkennung ohne Netz (#215) */
+export interface CachedReiseStays {
+  /** vacation_id */
+  id: string
+  stays: VacationCampingStay[]
+  _cachedAt: number
+}
+
 export interface CachedCampingplatz extends Campingplatz {
   _cachedAt: number
   _updatedAt: number
@@ -289,6 +298,7 @@ export class OfflineDB extends Dexie {
   segmentRoutes!: EntityTable<CachedSegmentRoute, 'id'>
   authUser!: EntityTable<CachedAuthUser, 'id'>
   attentionFeed!: EntityTable<CachedAttentionFeed, 'id'>
+  reiseStays!: EntityTable<CachedReiseStays, 'id'>
   alternativeGroups!: EntityTable<CachedAlternativeGroup, 'id'>
   syncQueue!: EntityTable<SyncQueueEntry, 'id'>
 
@@ -510,6 +520,10 @@ export class OfflineDB extends Dexie {
     // Version 13: Urlaubs-Transportauswahl
     this.version(13).stores({
       vacationTransports: 'id, _cachedAt, _updatedAt',
+    })
+    // Version 14: Aufenthalte für die Rast-Erkennung ohne Netz (#215)
+    this.version(14).stores({
+      reiseStays: 'id',
     })
   }
 }
@@ -1003,6 +1017,16 @@ export async function cacheLastPosition(lat: number, lng: number): Promise<void>
     lng,
     _cachedAt: now(),
   })
+}
+
+/** Aufenthalte eines Urlaubs merken – nur der zuletzt benötigte Urlaub bleibt liegen */
+export async function cacheReiseStays(vacationId: string, stays: VacationCampingStay[]): Promise<void> {
+  await offlineDb.reiseStays.clear()
+  await offlineDb.reiseStays.put({ id: vacationId, stays, _cachedAt: now() })
+}
+
+export async function getCachedReiseStays(vacationId: string): Promise<VacationCampingStay[] | null> {
+  return (await offlineDb.reiseStays.get(vacationId))?.stays ?? null
 }
 
 /** Pack-Status pro Urlaub als ganzen Snapshot ablegen */

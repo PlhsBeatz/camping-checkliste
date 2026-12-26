@@ -1,7 +1,7 @@
 'use client'
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -10,90 +10,45 @@ import type { ApiResponse } from '@/lib/api-types'
 import type { NearbyPlaceResult } from '@/app/api/places/nearby/route'
 import type { Rastplatz, RastplatzBewertung } from '@/lib/db/types'
 import { RASTPLATZ_MERKMALE } from '@/lib/rastplatz-merkmale'
-import { RASTPLATZ_NEARBY_RADIUS_M } from '@/lib/rastplatz-place-types'
-import { haversineDistanceKm } from '@/lib/routes'
+import type { ManuelleRast } from '@/hooks/use-rast-vorschlag'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { cacheRastplatz } from '@/lib/offline-db'
 
 interface ReiseRastPanelProps {
-  visible: boolean
-  position: { lat: number; lng: number }
+  status: ManuelleRast['status']
+  /** Über „Ich mache gerade Rast“ geöffnet */
+  manuell: boolean
+  places: NearbyPlaceResult[]
   vacationId?: string | null
+  onErneut: () => void
   onDismiss: () => void
   onSaved?: (r: Rastplatz) => void
 }
 
 export function ReiseRastPanel({
-  visible,
-  position,
+  status,
+  manuell,
+  places,
   vacationId,
+  onErneut,
   onDismiss,
   onSaved,
 }: ReiseRastPanelProps) {
   const t = useTranslations('rastplaetze.reisePanel')
-  const [places, setPlaces] = useState<NearbyPlaceResult[]>([])
   const [selectedIdx, setSelectedIdx] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const tc = useTranslations('common')
   const [saving, setSaving] = useState(false)
   const [merkmale, setMerkmale] = useState<string[]>([])
   const [showMerkmale, setShowMerkmale] = useState(false)
   const [showPicker, setShowPicker] = useState(false)
-  const lastFetchRef = useRef<{ lat: number; lng: number; at: number } | null>(null)
 
+  const loading = status === 'ortung' || status === 'sucht'
+  const fehler = status === 'ortungFehler' || status === 'suchFehler' || status === 'warten' ? status : null
   const selected = places[selectedIdx] ?? null
 
-  const loadNearby = useCallback(async () => {
-    const last = lastFetchRef.current
-    if (last) {
-      const movedKm = haversineDistanceKm({
-        lat1: last.lat,
-        lng1: last.lng,
-        lat2: position.lat,
-        lng2: position.lng,
-      })
-      if (movedKm < 0.15 && Date.now() - last.at < 60_000) return
-    }
-    setLoading(true)
-    try {
-      const res = await fetch('/api/places/nearby', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lat: position.lat,
-          lng: position.lng,
-          radius: RASTPLATZ_NEARBY_RADIUS_M,
-        }),
-      })
-      const data = (await res.json()) as ApiResponse<NearbyPlaceResult[]>
-      lastFetchRef.current = { lat: position.lat, lng: position.lng, at: Date.now() }
-      if (res.status === 429) return
-      if (data.success && data.data?.length) {
-        setPlaces(data.data)
-        setSelectedIdx(0)
-      } else if (data.success) {
-        setPlaces([])
-      }
-    } catch {
-      setPlaces([])
-    } finally {
-      setLoading(false)
-    }
-  }, [position.lat, position.lng])
-
-  useEffect(() => {
-    if (!visible) {
-      lastFetchRef.current = null
-      return
-    }
-    void loadNearby()
-  }, [visible, loadNearby])
-
   const save = async (bewertung: RastplatzBewertung) => {
-    if (!selected) {
-      toast.error('Kein Ort gefunden — bitte manuell in Rastplätze anlegen.')
-      return
-    }
+    if (!selected) return
     setSaving(true)
     try {
       const res = await fetch('/api/rastplaetze', {
@@ -116,10 +71,10 @@ export function ReiseRastPanel({
       })
       const data = (await res.json()) as ApiResponse<Rastplatz>
       if (!data.success || !data.data) {
-        toast.error(apiFehlertext(data) ?? 'Speichern fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? tc('saveFailed'))
         return
       }
-      toast.success(bewertung === 'empfehlung' ? 'Empfehlung gespeichert' : 'No-Go gespeichert')
+      toast.success(bewertung === 'empfehlung' ? t('empfehlungGespeichert') : t('noGoGespeichert'))
       try {
         await cacheRastplatz(data.data)
       } catch {
@@ -127,15 +82,19 @@ export function ReiseRastPanel({
       }
       onSaved?.(data.data)
       onDismiss()
+    } catch {
+      // Funkloch: Panel bleibt offen, damit der Rastplatz nicht verloren geht
+      toast.error(tc('saveFailed'))
     } finally {
       setSaving(false)
     }
   }
 
-  if (!visible) return null
-
   return (
-    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 z-50 max-w-md mx-auto">
+    <section
+      aria-label={t('title')}
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 z-50 max-w-md mx-auto"
+    >
       <div className="bg-card border shadow-lg rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -144,15 +103,15 @@ export function ReiseRastPanel({
               {t('title')}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {t('angehalten')}
+              {manuell ? t('manuell') : t('angehalten')}
             </p>
           </div>
-          <Button aria-label="Hinweis schließen" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onDismiss}>
+          <Button aria-label={t('schliessen')} variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={onDismiss}>
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        {loading && <p className="text-sm text-muted-foreground">{t('suche')}</p>}
+        {loading && <p className="text-sm text-muted-foreground">{status === 'ortung' ? t('ortung') : t('suche')}</p>}
 
         {!loading && selected && (
           <div>
@@ -188,7 +147,16 @@ export function ReiseRastPanel({
           </div>
         )}
 
-        {!loading && !selected && (
+        {fehler && (
+          <div className="space-y-2" role="alert">
+            <p className="text-sm text-muted-foreground">{t(`fehler.${fehler}`)}</p>
+            <Button variant="outline" size="sm" onClick={onErneut}>
+              {t('erneut')}
+            </Button>
+          </div>
+        )}
+
+        {!loading && !fehler && !selected && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
               {t('keinOrt')}
@@ -251,6 +219,6 @@ export function ReiseRastPanel({
           </div>
         )}
       </div>
-    </div>
+    </section>
   )
 }
