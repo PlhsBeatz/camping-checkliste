@@ -92,6 +92,18 @@ export function isPointInSegmentCorridor(
   return dStart <= segLen + maxKm && dEnd <= segLen + maxKm
 }
 
+/**
+ * Korridor um die Luftlinie, wenn keine echte Route vorliegt. Autobahnen weichen auf langen Strecken
+ * weit von der Luftlinie ab: Mit festen 20 km fiel auf 560 km knapp die Hälfte der Rastanlagen heraus (#215).
+ */
+export function luftlinienKorridorKm(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number }
+): number {
+  const km = haversineDistanceKm({ lat1: from.lat, lng1: from.lng, lat2: to.lat, lng2: to.lng })
+  return Math.min(80, Math.max(20, km * 0.15))
+}
+
 function campingToPoint(cp: Campingplatz): RoutePoint | null {
   if (cp.lat == null || cp.lng == null) return null
   return {
@@ -391,7 +403,8 @@ export function findActiveSegment(
       }
       if (routePolylines?.provider === 'haversine' || routePolylines?.polylines.length === 0) {
         const cross = crossTrackDistanceKm(position, seg.from, seg.to)
-        if (isPointInSegmentCorridor(position, seg.from, seg.to) && cross < bestScore) {
+        const korridorKm = luftlinienKorridorKm(seg.from, seg.to)
+        if (isPointInSegmentCorridor(position, seg.from, seg.to, korridorKm) && cross < bestScore) {
           bestScore = cross
           best = seg
         }
@@ -404,7 +417,12 @@ export function findActiveSegment(
   let bestScore = Infinity
   for (const seg of segments) {
     const cross = crossTrackDistanceKm(position, seg.from, seg.to)
-    const onCorridor = isPointInSegmentCorridor(position, seg.from, seg.to)
+    const onCorridor = isPointInSegmentCorridor(
+      position,
+      seg.from,
+      seg.to,
+      luftlinienKorridorKm(seg.from, seg.to)
+    )
     if (!onCorridor) continue
     if (cross < bestScore) {
       bestScore = cross
@@ -441,7 +459,9 @@ export function isEligibleForRastCapture(
   activeSegment: TravelSegment | null,
   homeCoords?: { lat: number; lng: number } | null,
   polylinesBySegmentId?: Map<string, SegmentRoutePolylines>,
-  straightCorridorMaxKm = 20,
+  straightCorridorMaxKm = activeSegment
+    ? luftlinienKorridorKm(activeSegment.from, activeSegment.to)
+    : 20,
   polylineCorridorMaxKm = ROUTE_POLYLINE_CORRIDOR_KM
 ): boolean {
   if (!activeSegment) return false

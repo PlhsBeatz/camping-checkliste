@@ -218,6 +218,9 @@
       "endstaendeTitel": "Endstände erfassen",
       "endstaendeLetzterTag": "Am letzten Tag die Endstände für die Verbrauchsstatistik eintragen.",
       "endstaendeNachRueckkehr": "Nach der Rückkehr die Endstände für die Verbrauchsstatistik eintragen."
+    },
+    "rast": {
+      "knopf": "Ich mache gerade Rast"
     }
   },
   "campingplaetze": {
@@ -1026,7 +1029,19 @@
       "empfehlung": "Empfehlung",
       "noGo": "No-Go",
       "merkmaleAusblenden": "Merkmale ausblenden",
-      "merkmaleOptional": "Merkmale optional"
+      "merkmaleOptional": "Merkmale optional",
+      "manuell": "Orte in deiner Nähe.",
+      "schliessen": "Hinweis schließen",
+      "ortung": "Standort wird bestimmt…",
+      "erneut": "Erneut versuchen",
+      "fehler": {
+        "ortungFehler": "Dein Standort ließ sich nicht bestimmen. Prüfe die Standortfreigabe.",
+        "suchFehler": "Die Suche hat nicht geklappt. Vielleicht fehlt gerade das Netz.",
+        "warten": "Bitte warte kurz bis zur nächsten Suche (30 Sekunden)."
+      },
+      "empfehlungGespeichert": "Empfehlung gespeichert",
+      "noGoGespeichert": "No-Go gespeichert",
+      "standortVerweigert": "Standort verweigert – der Rastplatz-Vorschlag braucht den Standort."
     },
     "strecke": {
       "title": "Rastplätze an der Strecke",
@@ -1955,6 +1970,67 @@
       "saving": "Speichert…",
       "save": "Heimatadresse speichern",
       "placeholderDefault": "Heimatadresse eingeben"
+    },
+    "diagnose": {
+      "title": "Rastplatz-Erkennung prüfen",
+      "intro": "Zeigt live, was die Erkennung gerade sieht. Für eine Probefahrt lege einen Test-Urlaub mit Abfahrt heute an.",
+      "ja": "Ja",
+      "nein": "Nein",
+      "unbekannt": "–",
+      "reisetag": "Heute Reisetag",
+      "standort": "Standort",
+      "standortStatus": {
+        "an": "Läuft",
+        "aus": "Aus",
+        "verweigert": "Verweigert",
+        "fehler": "Aussetzer"
+      },
+      "genauigkeit": "Genauigkeit",
+      "genauigkeitWert": "± {meter} m",
+      "messung": "Letzte Messung",
+      "tempo": "Tempo",
+      "tempoWert": "{kmh} km/h",
+      "tempoFehlt": "Vom Gerät nicht gemeldet",
+      "strecke": "Fahrstrecke geladen",
+      "streckeWert": "{geladen} von {gesamt} Abschnitten",
+      "halt": "Halt erkannt",
+      "haltSeit": "Seit {zeit}",
+      "status": "Ergebnis",
+      "grund": {
+        "modulAus": "Kein Vorschlag: Das Modul Rastplätze ist ausgeschaltet.",
+        "keinRecht": "Kein Vorschlag: Rastplätze speichern können nur Admins.",
+        "keinReisetag": "Kein Vorschlag: Heute ist kein Reisetag.",
+        "gpsAus": "Kein Vorschlag: Der Standort ist in den Einstellungen ausgeschaltet.",
+        "verweigert": "Kein Vorschlag: Der Browser darf den Standort nicht nutzen.",
+        "wartetAufGps": "Warte auf die erste Position.",
+        "zuUngenau": "Position noch zu ungenau (mehr als 150 m).",
+        "inBewegung": "Noch kein Halt erkannt.",
+        "nichtAnStrecke": "Kein Vorschlag: Nicht an der Strecke oder weniger als 15 km von Start oder Ziel entfernt.",
+        "schonGespeichert": "Kein Vorschlag: Dieser Rastplatz ist schon gespeichert.",
+        "schonErledigt": "Kein Vorschlag: Für diesen Halt hast du den Hinweis schon beantwortet.",
+        "sucht": "Halt erkannt, suche passenden Ort.",
+        "sucheFehlgeschlagen": "Halt erkannt, aber die Ortssuche hat nicht geklappt. Neuer Versuch folgt.",
+        "keinOrt": "Kein Vorschlag: Kein passender Ort im Umkreis von 300 m.",
+        "vorschlag": "Rastplatz wird vorgeschlagen."
+      }
+    },
+    "protokoll": {
+      "title": "Reiseprotokoll",
+      "an": "An Reisetagen aufzeichnen",
+      "anText": "Hält fest, was die Rastplatz-Erkennung sieht, damit sich Fehler später nachstellen lassen. Das Protokoll enthält Orte und Uhrzeiten und bleibt auf diesem Gerät. Orte im Umkreis von 2 km um deine Heimatadresse fehlen; ohne Heimatadresse fehlen alle Orte. Nach 30 Tagen, beim Abmelden und beim Teamwechsel wird es gelöscht.",
+      "markieren": "Vorschlag ausgeblieben?",
+      "markierenText": "Merkt sich Ort und Uhrzeit für die Fehlersuche.",
+      "markierenKnopf": "Hier fehlte ein Vorschlag",
+      "markiert": "Im Protokoll vermerkt",
+      "datei": "Aufgezeichnet",
+      "umfang": "{n, plural, one {# Eintrag} other {{anzahl} Einträge}} seit {seit}",
+      "leer": "Noch keine Einträge",
+      "speichern": "Als Datei speichern",
+      "speichernFehler": "Das Protokoll konnte nicht gespeichert werden.",
+      "loeschen": "Löschen",
+      "loeschenTitel": "Protokoll löschen?",
+      "loeschenText": "Alle Einträge auf diesem Gerät werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "geloescht": "Protokoll gelöscht"
     }
   },
   "push": {

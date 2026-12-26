@@ -4,18 +4,20 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
-  useState,
+  useRef,
   type ReactNode,
 } from 'react'
-import type { ApiResponse } from '@/lib/api-types'
-import type { Rastplatz, Vacation, VacationCampingStay } from '@/lib/db/types'
-import { findRelevantVacation, getTripPhase } from '@/lib/trip-readiness'
-import { isGpsTravelDay, isTravelDayToday } from '@/lib/travel-segment'
-import { getCachedVacations } from '@/lib/offline-sync'
+import { useTranslations } from 'next-intl'
+import type { Rastplatz } from '@/lib/db/types'
+import type { RastGrund } from '@/lib/rast-vorschlag'
 import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { ReiseRastPanel } from '@/components/reise-rast-panel'
 import { useReiseModus, type ReiseModusState } from '@/hooks/use-reise-modus'
+import { useAppCalendarDay } from '@/hooks/use-app-calendar-day'
+import { useRastVorschlag } from '@/hooks/use-rast-vorschlag'
+import { useReiseProtokoll } from '@/hooks/use-reise-protokoll'
+import { protokolliere } from '@/lib/reise-protokoll-speicher'
+import { useReiseDaten } from '@/hooks/use-reise-daten'
 import { useReiseRoutePolylines } from '@/hooks/use-reise-route-polylines'
 import { useUserReiseGpsSettings } from '@/hooks/use-user-reise-gps-settings'
 import { useVerbrauchEndstandHomeAlert } from '@/hooks/use-verbrauch-endstand-home-alert'
@@ -24,10 +26,21 @@ import { useUserPushSettings } from '@/hooks/use-user-push-settings'
 import { canReceiveVerbrauchEndstandPush } from '@/lib/push-settings'
 import { toast } from 'sonner'
 
-const ReiseModusContext = createContext<ReiseModusState | null>(null)
-const NO_STAYS: VacationCampingStay[] = []
+export type ReiseModusContextValue = ReiseModusState & {
+  /** Warum gerade (k)ein Rastplatz vorgeschlagen wird (Diagnose) */
+  rastGrund: RastGrund
+  /** Abschnitte mit geladener Fahrstrecke; ohne gilt die Luftlinie */
+  strecken: { gesamt: number; geladen: number }
+  /** Reisetag und Berechtigung: Knopf „Ich mache gerade Rast“ anbieten */
+  kannRastErfassen: boolean
+  rastErfassen: () => void
+  /** Reiseprotokoll: „Hier fehlte ein Vorschlag“ */
+  protokollMarkieren: () => Promise<void>
+}
 
-export function useReiseModusContext(): ReiseModusState {
+const ReiseModusContext = createContext<ReiseModusContextValue | null>(null)
+
+export function useReiseModusContext(): ReiseModusContextValue {
   const value = useContext(ReiseModusContext)
   if (!value) {
     throw new Error('useReiseModusContext nur innerhalb von ReiseModusProvider')
@@ -41,102 +54,13 @@ export function useReiseModusContext(): ReiseModusState {
  * inzwischen der Heute-Hub – ohne diesen Provider kam der Vorschlag beim Öffnen nicht.
  */
 export function ReiseModusProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations('rastplaetze.reisePanel')
   const { user, canAccessConfig } = useAuth()
   const rastplaetzeAn = useModulAktiv('rastplaetze')
-  const [vacations, setVacations] = useState<Vacation[]>([])
-  const [stays, setStays] = useState<VacationCampingStay[]>([])
-  const [homeCoords, setHomeCoords] = useState<{ lat: number; lng: number } | null>(null)
-  const [rastPanelDismissed, setRastPanelDismissed] = useState(false)
-
-  useEffect(() => {
-    if (!user) {
-      setVacations([])
-      setStays([])
-      setHomeCoords(null)
-      return
-    }
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetch('/api/vacations')
-        const json = (await res.json()) as ApiResponse<Vacation[]>
-        if (!cancelled && json.success && json.data) {
-          setVacations(json.data)
-          return
-        }
-      } catch {
-        /* Cache unten */
-      }
-      try {
-        const cached = await getCachedVacations()
-        if (!cancelled && cached.length > 0) setVacations(cached)
-      } catch {
-        /* ignore */
-      }
-    })()
-    void (async () => {
-      try {
-        const res = await fetch('/api/profile/home-location')
-        const json = (await res.json()) as ApiResponse<{
-          heimat_lat: number | null
-          heimat_lng: number | null
-        }>
-        if (
-          !cancelled &&
-          json.success &&
-          json.data?.heimat_lat != null &&
-          json.data.heimat_lng != null
-        ) {
-          setHomeCoords({ lat: json.data.heimat_lat, lng: json.data.heimat_lng })
-        }
-      } catch {
-        /* ignore */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [user])
-
-  const relevantVacation = useMemo(() => findRelevantVacation(vacations), [vacations])
-  const needsTravelRoute = useMemo(() => {
-    if (!relevantVacation) return false
-    const phase = getTripPhase(relevantVacation)
-    return (
-      (phase === 'on_trip' || phase === 'departure_day') && isTravelDayToday(relevantVacation)
-    )
-  }, [relevantVacation])
-
-  useEffect(() => {
-    if (!needsTravelRoute || !relevantVacation) {
-      setStays([])
-      return
-    }
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetch(`/api/vacations/${relevantVacation.id}`)
-        const json = (await res.json()) as ApiResponse<{ stays?: VacationCampingStay[] }>
-        if (!cancelled) setStays(json.success && json.data?.stays ? json.data.stays : [])
-      } catch {
-        if (!cancelled) setStays([])
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [needsTravelRoute, relevantVacation])
-
-  const gpsTravelDay = useMemo(() => {
-    if (!needsTravelRoute || !relevantVacation) return false
-    return isGpsTravelDay(relevantVacation, stays, homeCoords)
-  }, [needsTravelRoute, relevantVacation, stays, homeCoords])
-
-  const polylines = useReiseRoutePolylines(
-    gpsTravelDay ? user?.id : null,
-    gpsTravelDay ? stays : NO_STAYS,
-    homeCoords
-  )
+  const heute = useAppCalendarDay()
+  const userId = user?.id ?? null
+  const { vacations, stays, homeCoords } = useReiseDaten(userId, heute)
+  const polylines = useReiseRoutePolylines(userId, stays, homeCoords)
   const { mode: gpsMode } = useUserReiseGpsSettings()
   const reiseModus = useReiseModus(vacations, stays, homeCoords, gpsMode, polylines)
   const pushSubscribe = usePushSubscribe()
@@ -154,33 +78,80 @@ export function ReiseModusProvider({ children }: { children: ReactNode }) {
     isStationary: reiseModus.isStationary,
   })
 
-  useEffect(() => {
-    if (!reiseModus.isStationary) setRastPanelDismissed(false)
-  }, [reiseModus.isStationary])
+  const gpsVerweigert = reiseModus.gpsError === 'Standort verweigert'
+  const rast = useRastVorschlag({
+    modulAn: rastplaetzeAn,
+    darfSpeichern: canAccessConfig,
+    reisetag: reiseModus.isTravelContext,
+    gpsAn: reiseModus.enabled,
+    verweigert: gpsVerweigert,
+    position: reiseModus.position,
+    zuUngenau: reiseModus.messung.t != null,
+    halt: reiseModus.halt,
+    anStrecke: reiseModus.canCaptureRast,
+  })
 
   useEffect(() => {
-    if (!reiseModus.featureActive || reiseModus.gpsError !== 'Standort verweigert') return
-    toast.error('Standort verweigert – der Rastplatz-Vorschlag braucht den Standort.')
-  }, [reiseModus.featureActive, reiseModus.gpsError])
+    if (!reiseModus.featureActive || !gpsVerweigert) return
+    toast.error(t('standortVerweigert'))
+  }, [reiseModus.featureActive, gpsVerweigert, t])
 
-  const showRastPanel =
-    canAccessConfig &&
-    reiseModus.featureActive &&
-    reiseModus.canCaptureRast &&
-    reiseModus.isStationary &&
-    reiseModus.position != null &&
-    !rastPanelDismissed
+  const strecken = {
+    gesamt: reiseModus.segments.length,
+    geladen: reiseModus.segments.filter((s) => polylines.get(s.id)?.polylines.length).length,
+  }
+  const { halt, relevantVacation: urlaub } = reiseModus
+  const protokollMarkieren = useReiseProtokoll(
+    userId,
+    {
+      grund: rast.grund,
+      reisetag: reiseModus.isTravelContext,
+      gpsModus: gpsMode,
+      gpsAn: reiseModus.enabled,
+      gpsFehler: reiseModus.gpsError,
+      anStrecke: reiseModus.canCaptureRast,
+      abschnitt: reiseModus.activeSegment?.id ?? null,
+      strecken,
+      halt: halt ? { seit: halt.seit, bestaetigt: halt.bestaetigt } : null,
+      urlaub: urlaub
+        ? { start: urlaub.startdatum, abfahrt: urlaub.abfahrtdatum ?? null, ende: urlaub.enddatum }
+        : null,
+      aufenthalte: stays.map((s) => ({ start: s.start_datum ?? null, ende: s.end_datum ?? null })),
+    },
+    reiseModus.position,
+    homeCoords
+  )
+  const eben = useRef<'gespeichert' | null>(null)
+
+  const wert: ReiseModusContextValue = {
+    ...reiseModus,
+    rastGrund: rast.grund,
+    strecken,
+    protokollMarkieren,
+    kannRastErfassen: canAccessConfig && rastplaetzeAn && reiseModus.isTravelContext,
+    rastErfassen: () => void rast.manuellStarten(),
+  }
+  const panel = rast.manuell ?? rast.vorschlag
 
   return (
-    <ReiseModusContext.Provider value={reiseModus}>
+    <ReiseModusContext.Provider value={wert}>
       {children}
-      {reiseModus.position && rastplaetzeAn && (
+      {panel && (
         <ReiseRastPanel
-          visible={showRastPanel}
-          position={reiseModus.position}
+          key={rast.manuell ? 'manuell' : rast.vorschlag?.schluessel}
+          status={rast.manuell?.status ?? 'fertig'}
+          manuell={rast.manuell != null}
+          places={panel.orte}
           vacationId={reiseModus.relevantVacation?.id ?? null}
-          onDismiss={() => setRastPanelDismissed(true)}
+          onErneut={() => void rast.manuellStarten()}
+          onDismiss={() => {
+            // Nach dem Speichern schließt das Panel selbst – das ist keine Ablehnung
+            protokolliere({ typ: 'antwort', aktion: eben.current ?? 'geschlossen' })
+            eben.current = null
+            rast.erledigt(panel.ort)
+          }}
           onSaved={(saved: Rastplatz) => {
+            eben.current = 'gespeichert'
             window.dispatchEvent(new CustomEvent('rastplatz-saved', { detail: saved }))
           }}
         />
