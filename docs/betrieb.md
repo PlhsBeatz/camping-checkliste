@@ -1,7 +1,7 @@
 # Betrieb einer Instanz mit mehreren Teams
 
 Für alle, die CampCheck selbst betreiben. Grundeinrichtung (Cloudflare-Ressourcen, Secrets, Deploy):
-[README → Einrichtung von null an](../README.md#einrichtung-von-null-an). Diese Seite beschreibt, was ab 2.0.0
+[installation.md](installation.md#einrichtung-von-null-an). Diese Seite beschreibt, was ab 2.0.0
 dazukommt: mehrere **Teams** (intern „Mandanten“), die Rolle **Betreiber** und den Bereich `/betrieb`.
 
 ## Begriffe
@@ -87,7 +87,7 @@ Was die Plattform für jedes Team getrennt führt (Details: [architektur-mandant
 ## Plattformweite Einstellungen
 
 Fremd-API-Schlüssel, Push (VAPID), Mailversand und Datenschutz-Kontakt sind Secrets bzw. Variablen des Workers,
-nicht der Teams – Liste in der [README](../README.md#umgebungsvariablen-und-secrets). Geändert wird über
+nicht der Teams – Liste in [installation.md](installation.md#umgebungsvariablen-und-secrets). Geändert wird über
 `wrangler secret put` bzw. `wrangler.jsonc`, nicht über die App.
 
 ## E-Mail-Versand einrichten
@@ -118,3 +118,18 @@ Im kostenlosen Workers-Tarif erreicht er nur bestätigte eigene Adressen, freie 
   suchen; der Eintrag nennt Status und Code von Brevo, nie Adresse oder Link.
 - **Begrenzung:** je Stunde 3 Anforderungen pro Adresse und 10 pro IP.
 - **Adresse des Links:** kommt nur aus `NEXT_PUBLIC_APP_URL`, nie aus der Anfrage. Fehlt sie, geht keine Mail hinaus.
+
+## Backup und Wiederherstellung
+
+| Weg | Was | Wiederherstellen |
+|---|---|---|
+| **D1 Time Travel** | ganze DB zu jedem Zeitpunkt der letzten 7 Tage | überschreibt die ganze DB |
+| **Tägliches Backup nach R2** (Cron 02:30 UTC) | JSON-Komplettexport, 14 Tage + 6 Monatsstände | Import über Einstellungen → Datensicherung (Merge nach ID) |
+| **Export in der App** | Einstellungen → Datensicherung, optional mit Fotos als ZIP | wie oben |
+
+Fotos liegen nur in R2 und sind in den JSON-Backups nicht enthalten. Befehle und Ablauf: [docs/backup.md](backup.md).
+
+## Überwachung und Testumgebung
+
+- [Logging und Monitoring](monitoring.md)
+- [Staging: zweite Umgebung zum Testen](staging.md)

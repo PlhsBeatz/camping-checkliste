@@ -7,7 +7,7 @@
  * - `http`: HTTP-API eines Versanddienstes, Variablen `MAIL_HTTP_PROVIDER` (Standard und bisher
  *   einziger Wert: `brevo`), `MAIL_HTTP_API_KEY`, `MAIL_FROM`
  *
- * Geplante Adapter (noch nicht umgesetzt, siehe README „Umgebungsvariablen“):
+ * Geplante Adapter (noch nicht umgesetzt, siehe docs/installation.md „E-Mail-Versand“):
  * - `smtp`: beliebiger Anbieter über TCP-Sockets (`cloudflare:sockets`, STARTTLS),
  *   Variablen `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`
  * - `cloudflare`: Cloudflare Email Service / `send_email`-Binding, Variable `MAIL_FROM`
