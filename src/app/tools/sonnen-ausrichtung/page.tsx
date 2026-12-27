@@ -837,7 +837,7 @@ function SonnenAusrichtungContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-4">
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} hilfe="sonne" />
 
           <div className="flex flex-wrap gap-2">
             <Button

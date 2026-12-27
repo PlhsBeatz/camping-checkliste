@@ -441,6 +441,7 @@ export default function UrlaubDetailPage() {
 
   const header = (
     <PageHeader
+      hilfe="reiseplan"
       title={vacation?.titel ?? 'Urlaub'}
       leading={<BackLink href="/urlaube" variant="icon" label={t('zurListe')} className="-mx-1.5" />}
       subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}

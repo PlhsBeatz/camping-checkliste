@@ -201,6 +201,7 @@ function UrlaubePageContent() {
       }
     >
       <PageHeader
+        hilfe="urlaube"
         title={t('titel')}
         subtitle={laedt ? <KopfzeileSkeleton /> : leer ? undefined : zaehler.join(' · ')}
         actions={

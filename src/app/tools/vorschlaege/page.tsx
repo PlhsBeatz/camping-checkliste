@@ -71,6 +71,7 @@ function VorschlaegePageContent() {
       }
     >
       <PageHeader
+        hilfe="optimierungen"
         title={t('title')}
         subtitle={t('subtitle')}
       />

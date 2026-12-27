@@ -127,6 +127,7 @@ function RastplaetzePageContent() {
     <PageShell rahmen containerClassName="space-y-6">
       <PageHeader
         title="Rastplätze"
+        hilfe="rastplaetze"
         actions={
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>

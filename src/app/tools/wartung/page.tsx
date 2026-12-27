@@ -192,7 +192,7 @@ function WartungPageContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} hilfe="wartung" />
 
           {loading ? (
             <CardGridSkeleton label={t('loading')} />

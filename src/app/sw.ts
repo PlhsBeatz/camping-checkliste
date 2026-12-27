@@ -1,6 +1,6 @@
 import { defaultCache } from '@serwist/next/worker'
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from 'serwist'
-import { ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist, StaleWhileRevalidate } from 'serwist'
+import { CacheFirst, ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist, StaleWhileRevalidate } from 'serwist'
 import {
   isPushNotificationPayload,
   toServiceWorkerNotification,
@@ -53,6 +53,20 @@ const customRuntimeCaching: RuntimeCaching[] = [
         new ExpirationPlugin({
           maxEntries: 16,
           maxAgeSeconds: 60 * 60 * 24 * 365, // 1 Jahr
+        }),
+      ],
+    }),
+  },
+  /** Bilder der Hilfe: Name enthält eine Prüfsumme; eigener Cache, damit sie keine App-Bilder verdrängen. */
+  {
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin && /^\/_next\/static\/media\/.+\.webp$/.test(url.pathname),
+    handler: new CacheFirst({
+      cacheName: 'hilfe-bilder',
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 48,
+          maxAgeSeconds: 60 * 60 * 24 * 90,
         }),
       ],
     }),

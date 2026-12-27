@@ -1,12 +1,14 @@
 import withSerwistInit from '@serwist/next';
 import bundleAnalyzer from '@next/bundle-analyzer';
 import createNextIntlPlugin from 'next-intl/plugin';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadDevVars } from './dev-vars-node.mjs';
 
 /** Projektwurzel = Ordner dieser Datei (auch in Worktrees unter `.claude/worktrees/…`) */
 const projectRoot = dirname(fileURLToPath(import.meta.url));
+
+const handbuchLoader = join(projectRoot, 'scripts', 'hilfe', 'handbuch-loader.mjs');
 
 /**
  * Lokales `pnpm dev`: Wrangler `getPlatformProxy` stellt Bindings bereit (u.a. D1 `DB`).
@@ -57,6 +59,9 @@ const withSerwist = withSerwistInit({
   // Niemals automatisch neu laden, wenn die Verbindung zurückkehrt (verhindert „Seite baut sich neu auf").
   reloadOnOnline: false,
   additionalPrecacheEntries,
+  // Bilder der Hilfe (rund 2 MB) nicht vorab laden – sie kommen beim Lesen in den Laufzeit-Cache
+  // `hilfe-bilder` (siehe `src/app/sw.ts`). `.map` ist die Vorgabe von Serwist.
+  exclude: [/\.map$/, /static\/media\/.*\.webp$/],
 });
 
 const appBuildId = (
@@ -80,7 +85,15 @@ const nextConfig = {
   reactStrictMode: true,
   // Turbopack (`pnpm dev`): Wurzel fest vorgeben – in einem Worktree findet Next sonst auch das
   // Lockfile des Haupt-Checkouts und rät die Workspace-Wurzel falsch.
-  turbopack: { root: projectRoot },
+  turbopack: {
+    root: projectRoot,
+    rules: { '**/docs/handbuch/*.md': { loaders: [handbuchLoader], as: '*.js' } },
+  },
+  // Handbuch (`docs/handbuch/`) beim Bauen in fertige Daten umwandeln – einzige Quelle der Hilfetexte
+  webpack(config) {
+    config.module.rules.push({ test: /docs[\\/]handbuch[\\/][^\\/]+\.md$/, use: handbuchLoader });
+    return config;
+  },
   eslint: { ignoreDuringBuilds: skipBuildChecks },
   typescript: { ignoreBuildErrors: skipBuildChecks },
   env: {
