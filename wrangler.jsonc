@@ -48,7 +48,11 @@
         }
       ],
       "vars": {
-        "NEXTJS_ENV": "production"
+        "NEXTJS_ENV": "production",
+        // Eigenes Secret MAIL_HTTP_API_KEY nötig (`wrangler secret put … --env staging`)
+        "MAIL_TRANSPORT": "http",
+        "MAIL_FROM": "CampCheck Staging <campCheck@andi-melli.de>",
+        "NEXT_PUBLIC_APP_URL": "https://camping-packliste-app-staging.plhsbeatz.workers.dev"
       },
       // Keine Crons: Staging soll keine Push-Erinnerungen, Recherchen oder Backups auslösen
       "triggers": {
@@ -125,7 +129,12 @@
   "vars": {
     "NEXTJS_ENV": "production",
     // Basis der Buchungsimport-Adresse; je Team `buchung+<token>@…` (#409, Email Routing mit Subadressierung)
-    "BUCHUNGSMAIL_ADRESSE": "buchung@andi-melli.de"
+    "BUCHUNGSMAIL_ADRESSE": "buchung@andi-melli.de",
+    // E-Mail-Versand über Brevo (#535, docs/betrieb.md); Schlüssel als Secret MAIL_HTTP_API_KEY
+    "MAIL_TRANSPORT": "http",
+    "MAIL_FROM": "CampCheck <campCheck@andi-melli.de>",
+    // Adresse der App für Links in E-Mails
+    "NEXT_PUBLIC_APP_URL": "https://camping-checkliste.andi-melli.de"
   },
   "triggers": {
     // Stündlich: Tageslauf je Team ab 05:00 Ortszeit, Plattform-Aufgaben um 05:00 UTC (#408);
