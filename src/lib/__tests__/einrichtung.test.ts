@@ -12,10 +12,13 @@ vi.mock('next-intl/server', () => ({ getTranslations: vi.fn(async () => (key: st
 
 import { COOKIE_NAME, createToken } from '@/lib/auth'
 import { getEquipmentByTags } from '@/lib/db/tags'
-import type { EinrichtungDaten } from '@/lib/einrichtung'
+import { ladeEinrichtungHinweise } from '@/lib/db/einrichtung-extras'
+import type { EinrichtungDaten, EinrichtungExtras, EinrichtungHinweise } from '@/lib/einrichtung'
+import { MODULE } from '@/lib/module'
 import { defaultTransportIdsForDate } from '@/lib/transport-types'
 import { getTransportVehicles } from '@/lib/db/transport'
 import { GET, POST } from '@/app/api/onboarding/route'
+import { GET as extrasLaden, POST as extrasSpeichern } from '@/app/api/onboarding/extras/route'
 import { PUT as moduleSchalten } from '@/app/api/module/route'
 import { POST as fahrzeugAnlegen, PUT as fahrzeugAendern } from '@/app/api/transport-vehicles/route'
 
@@ -205,5 +208,113 @@ describe('Schutz', () => {
       (await fahrzeugAendern(await anfrage('/api/transport-vehicles', 'PUT', { ...body, id: zweites.data.id, name }), ohne)).status
     expect(await umbenennen('Bus')).toBe(409)
     expect(await umbenennen('Bus 2')).toBe(200)
+  })
+})
+
+describe('Extras', () => {
+  type Hinweise = EinrichtungHinweise | null
+  const extras = async (userId?: string) => {
+    const res = await extrasLaden(await anfrage('/api/onboarding/extras', 'GET', undefined, userId), ohne)
+    return { status: res.status, data: ((await res.json()) as { data: EinrichtungExtras }).data }
+  }
+  const sendeExtra = async (body: unknown, userId?: string) =>
+    (await extrasSpeichern(await anfrage('/api/onboarding/extras', 'POST', body, userId), ohne)).status
+  const person = (userId: string, role: 'owner' | 'admin' | 'member') => ({ userId, role, mandantId: B })
+  const hinweise = (p = person('u-b', 'owner')): Promise<Hinweise> =>
+    ladeEinrichtungHinweise(asD1(raw), p, process.env as Record<string, unknown>)
+  const namen = (d: EinrichtungExtras) => d.extras.map((e) => e.extra)
+  const offen = (d: EinrichtungExtras) => d.extras.filter((e) => !e.erledigt).map((e) => e.extra)
+  const modul = (name: string, spalte: 'aktiv' | 'gesperrt') =>
+    raw.exec(`INSERT OR REPLACE INTO mandant_module (mandant_id, modul, ${spalte}) VALUES ('${B}', '${name}', 1)`)
+
+  beforeEach(async () => {
+    process.env.GOOGLE_MAPS_API_KEY = 'g'
+    await sende({ aktion: 'reiseart', reiseart: 'wohnwagen' })
+    await sende(personen())
+    await sende({ aktion: 'fahrzeuge', fahrzeuge: [auto, wohnwagen], geschaetzt: true })
+  })
+
+  it('Bestandsteams ohne Einrichtungsstand bekommen nichts angeboten', async () => {
+    raw.exec(`DELETE FROM app_einstellungen WHERE mandant_id = '${B}'`)
+    expect((await extras()).data.extras).toEqual([])
+    expect(await hinweise()).toBeNull()
+  })
+
+  it('erkennt an den Daten, was erledigt ist', async () => {
+    expect(offen((await extras()).data)).toEqual(['heimatadresse', 'funktionen', 'mitpacker', 'urlaub'])
+    raw.exec(`
+      UPDATE users SET heimat_lat = 50, heimat_lng = 8 WHERE id = 'u-b';
+      INSERT INTO einladungen (id, token, mandant_id, mitreisender_id, role, erstellt_von, ablauf)
+        VALUES ('e1', 't1', '${B}', 'p-mia', 'standard', 'u-b', datetime('now', '-1 day'));
+      INSERT INTO urlaube (id, mandant_id, titel, startdatum, enddatum, reiseziel_name)
+        VALUES ('url-a', '${A}', 'Fremd', '2027-07-01', '2027-07-08', '');
+    `)
+    // Abgelaufene Einladung und fremder Urlaub zählen nicht
+    expect(offen((await extras()).data)).toEqual(['funktionen', 'mitpacker', 'urlaub'])
+    raw.exec(`
+      UPDATE einladungen SET ablauf = datetime('now', '+1 day') WHERE id = 'e1';
+      INSERT INTO urlaube (id, mandant_id, titel, startdatum, enddatum, reiseziel_name)
+        VALUES ('url-b', '${B}', 'Eigen', '2027-07-01', '2027-07-08', '');
+    `)
+    expect(offen((await extras()).data)).toEqual(['funktionen'])
+  })
+
+  it('richtet sich nach Sperren und Rolle', async () => {
+    raw.exec(`
+      INSERT INTO users (id, email, password_hash, role) VALUES ('u-ad', 'ad@example.test', 'x', 'standard');
+      INSERT INTO mandant_mitglieder (user_id, mandant_id, rolle) VALUES ('u-ad', '${B}', 'admin');
+    `)
+    // Admin schaltet keine Module: Heimatadresse erst, wenn der Inhaber Google eingeschaltet hat
+    expect(namen((await extras('u-ad')).data)).toEqual(['mitpacker', 'urlaub'])
+    expect((await extras('u-ad')).data.module).toEqual([])
+    modul('google_dienste', 'aktiv')
+    expect(namen((await extras('u-ad')).data)).toEqual(['heimatadresse', 'mitpacker', 'urlaub'])
+    // Mitglied: nur die eigene Heimatadresse, und nur über „Heute“
+    expect((await extras('u-m')).status).toBe(403)
+    expect(await hinweise(person('u-m', 'member'))).toEqual({ extras: ['heimatadresse'], geschaetzt: [] })
+
+    modul('google_dienste', 'gesperrt')
+    const ohneGoogle = (await extras()).data
+    expect(namen(ohneGoogle)).toEqual(['funktionen', 'mitpacker', 'urlaub'])
+    expect(ohneGoogle.moduleEingeschraenkt).toBe(true)
+    expect(ohneGoogle.module.map((m) => m.modul)).not.toContain('google_dienste')
+    expect(await hinweise(person('u-m', 'member'))).toBeNull()
+
+    for (const m of MODULE) modul(m, 'gesperrt')
+    expect(namen((await extras()).data)).toEqual(['mitpacker', 'urlaub'])
+  })
+
+  it('Funktionen: speichert die Auswahl ganz oder gar nicht, nur für Inhaber', async () => {
+    modul('verbrauch', 'aktiv')
+    expect(await sendeExtra({ aktion: 'funktionen', module: ['wartung'] }, 'u-m')).toBe(403)
+    modul('rastplaetze', 'gesperrt')
+    expect(await sendeExtra({ aktion: 'funktionen', module: ['wartung', 'rastplaetze'] })).toBe(409)
+    const an = () => zaehle(`SELECT COUNT(*) AS n FROM mandant_module WHERE mandant_id = '${B}' AND aktiv = 1`)
+    expect(an()).toBe(1)
+    expect(await sendeExtra({ aktion: 'funktionen', module: ['wartung', 'checklisten'] })).toBe(200)
+    const aktiv = (await extras()).data.module.filter((m) => m.aktiv).map((m) => m.modul)
+    expect(aktiv).toEqual(['checklisten', 'wartung'])
+    // Auch „nichts davon“ ist eine Antwort
+    expect(await sendeExtra({ aktion: 'funktionen', module: [] })).toBe(200)
+    expect(an()).toBe(0)
+    expect(offen((await extras()).data)).not.toContain('funktionen')
+  })
+
+  it('Ausblenden gilt nur für das eigene Konto und lässt den Gewichtshinweis stehen', async () => {
+    modul('google_dienste', 'aktiv')
+    expect(await sendeExtra({ aktion: 'ausblenden' })).toBe(200)
+    expect(await hinweise()).toEqual({ extras: [], geschaetzt: ['Auto', 'Wohnwagen'] })
+    expect((await hinweise(person('u-m', 'member')))?.extras).toEqual(['heimatadresse'])
+    // Der übrige Stand bleibt erhalten
+    expect((await lade()).reiseart).toBe('wohnwagen')
+  })
+
+  it('Gewichtshinweis verschwindet mit echten Werten oder auf Bestätigung', async () => {
+    expect((await hinweise())?.geschaetzt).toEqual(['Auto', 'Wohnwagen'])
+    raw.exec(`UPDATE transportmittel SET eigengewicht = 1555 WHERE mandant_id = '${B}' AND fahrzeugtyp = 'auto'`)
+    expect((await hinweise())?.geschaetzt).toEqual(['Wohnwagen'])
+    expect(await sendeExtra({ aktion: 'gewichteBestaetigen' }, 'u-m')).toBe(403)
+    expect(await sendeExtra({ aktion: 'gewichteBestaetigen' })).toBe(200)
+    expect((await hinweise())?.geschaetzt).toEqual([])
   })
 })

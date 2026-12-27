@@ -1,6 +1,6 @@
 # Konzept: Einrichtungsassistent für neue Teams
 
-Stand: 27.12.2026 · Status: **Voraussetzungen und Schritte 1 bis 4 umgesetzt, Extras offen** · Entwurf der Bildschirme:
+Stand: 27.12.2026 · Status: **umgesetzt** · Entwurf der Bildschirme:
 [CampCheck – Einrichtungsassistent](https://claude.ai/artifact/LNSYE7kDAaBPgFZPJUfmTC)
 
 ## 1. Ausgangslage
@@ -91,8 +91,8 @@ Installation verfügbar, danach schaltet es jedes Team einzeln ein, und der Betr
 | Sperre kommt während der Einrichtung | Server lehnt ab (409), der Assistent lädt den Stand neu und blendet das Modul aus |
 | Sperre wird später aufgehoben | Keine neue Aufforderung. Das Modul steht in den Einstellungen |
 
-Zählung („Extra 1 von 3“), Fortschritt, Texte, Zusammenfassung und die Karte auf „Heute“ richten sich nach den verbliebenen
-Schritten. Entfallene Schritte gelten weder als offen noch als übersprungen. Das Kontingent spielt hier keine Rolle: Ist es
+Allein im Haushalt entfällt „Mitpacker“. Zählung („Extra 1 von 3“), Fortschritt, Zusammenfassung und die Karte auf „Heute“ richten sich nach den verbliebenen
+Schritten. Entfallene Schritte gelten nicht als offen. Das Kontingent spielt hier keine Rolle: Ist es
 aufgebraucht, bleibt das Modul wählbar.
 
 ### Bewusst nicht im Assistenten
@@ -124,8 +124,8 @@ Hat jemand schon eine Heimatadresse, etwa aus einem anderen Team, entfällt der 
 
 ## 6. Technische Umsetzung
 
-- **Stand:** `app_einstellungen`, Schlüssel `onboarding.stand` (`{ reiseart, schritt, angelegt, gewichteGeschaetzt[] }`, mit den
-  Extras zusätzlich `uebersprungen[]`). Keine Migration nötig.
+- **Stand:** `app_einstellungen`, Schlüssel `onboarding.stand` (`{ reiseart, schritt, angelegt, gewichteGeschaetzt[],
+  funktionenGewaehlt, ausgeblendet{} }`). Keine Migration nötig.
 - **Einstieg:** `onboarding_offen` aus `/api/auth/me` leitet auf `/einrichtung`, ersetzt also `OnboardingDialog`. „Später
   weitermachen“ gilt für die Sitzung.
 - **API:** `GET /api/onboarding` für den Stand. `POST` mit `reiseart`, `personen` und `fahrzeuge`, je Schritt ein
@@ -136,16 +136,21 @@ Hat jemand schon eine Heimatadresse, etwa aus einem anderen Team, entfällt der 
 - **Zurückgehen:** Personen und Fahrzeuge werden über ihre ID aktualisiert, nicht neu angelegt. Bei anderer Reiseart verschwinden
   nur Fahrzeuge, die der Assistent selbst angelegt hat und die nirgends verwendet werden. Übernommene Ausrüstung lässt sich
   im Assistenten nur ergänzen, nicht durch einen anderen Detailgrad ersetzen.
-- **Extras:** nutzen die vorhandenen Routen für Heimatadresse, Module, Einladung und Urlaub.
-- **Karte auf „Heute“:** Offene Extras stehen dort, bis sie erledigt oder ausgeblendet sind.
+- **Extras:** `GET /api/onboarding/extras` liefert die gültigen Schritte. Heimatadresse, Einladung und Urlaub speichern über die
+  vorhandenen Routen, „Funktionen“ in einem Batch über `POST /api/onboarding/extras`. Erledigt ist ein Extra, sobald die Daten da
+  sind (Adresse, offene Einladung oder zweites Konto, Urlaub), egal auf welchem Weg. Ein Überspringen wird deshalb nicht
+  gespeichert. Jeder Schritt hat eine Adresse (`/einrichtung?extra=urlaub`).
+- **Karte auf „Heute“:** Offene Extras stehen dort, bis sie erledigt oder ausgeblendet sind. Ausblenden gilt je Konto. Die Daten
+  kommen mit `GET /api/attention`, ohne eigene Anfrage. Teams ohne `onboarding.stand` (vor dem Assistenten) sehen nichts und
+  kosten nur eine Abfrage.
+- **Geschätzte Gewichte:** Der Hinweis verschwindet, sobald ein Fahrzeug andere Werte hat, oder mit „Passt so“.
 - **Offline:** Der Assistent braucht eine Verbindung und zeigt das an. Keine Outbox.
 
 ### Aufteilung
 
 1. **Voraussetzungen:** Lücken 1 bis 5 aus Abschnitt 1. ✓
 2. **Grundlagen:** Seite, Szene, Schritte 1 bis 4, Zwischenstand, Wiederaufnahme. ✓
-3. **Extras:** vier Schritte, Abschluss, Karte auf „Heute“ samt Erinnerung an geschätzte Gewichte. Bis dahin steht dieser Hinweis
-   nur im Assistenten.
+3. **Extras:** vier Schritte, Abschluss, Karte auf „Heute“ samt Erinnerung an geschätzte Gewichte. ✓
 
 Tests: Unit-Tests für Stand und Import, E2E für ein leeres Team (Durchlauf, Abbruch mit Fortsetzen, gesperrte Module, zweites Team mit gleichem
 Fahrzeugnamen).

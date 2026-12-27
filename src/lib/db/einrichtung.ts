@@ -21,16 +21,20 @@ import { getTransportVehicles, isTransportVehicleInUse } from './transport'
 import type { TransportVehicle } from './types'
 
 /** Wert von `onboarding.stand` in `app_einstellungen` */
-interface EinrichtungStand {
+export interface EinrichtungStand {
   reiseart?: Reiseart
   schritt?: number
   /** Vom Assistenten angelegte Fahrzeuge – nur diese räumt er bei geänderter Reiseart wieder weg */
   angelegt?: Partial<Record<Fahrzeugrolle, string>>
   /** Fahrzeuge mit Schätzwerten statt echter Gewichte */
   gewichteGeschaetzt?: string[]
+  /** Extras: „Funktionen“ hat der Inhaber ausgewählt */
+  funktionenGewaehlt?: boolean
+  /** Wer die Extras auf „Heute“ ausgeblendet hat (Benutzer-ID) */
+  ausgeblendet?: Record<string, boolean>
 }
 
-async function ladeStand(db: D1Database, mandantId: string): Promise<EinrichtungStand> {
+export async function ladeStand(db: D1Database, mandantId: string): Promise<EinrichtungStand> {
   return (await getAppEinstellung<EinrichtungStand>(db, mandantId, APP_EINSTELLUNG.onboardingStand)) ?? {}
 }
 

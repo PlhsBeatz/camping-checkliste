@@ -3,8 +3,10 @@ import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permi
 import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { buildAttentionFeed, MAX_ATTENTION_ITEMS } from '@/lib/attention-feed'
 import { loadAttentionFeedInput } from '@/lib/attention-feed-sources'
+import { ladeEinrichtungHinweise } from '@/lib/db/einrichtung-extras'
 import { parseGeoPoint } from '@/lib/sonnen-hub-arrival'
 import { modulWirksam, withAuth, zText } from '@/lib/api-handler'
+import { logger } from '@/lib/logger'
 import type { Modul } from '@/lib/module'
 import { z } from 'zod'
 
@@ -15,7 +17,7 @@ const feedQuery = z.object({
 })
 
 export const GET = withAuth(
-  async ({ db, query, userContext }) => {
+  async ({ db, env, query, userContext }) => {
     const includeAdminItems = canAccessConfig(userContext)
     // Abgeschaltete Module (#255) liefern keine Einträge und lösen keine Abfragen aus
     const modulAn = (modul: Modul) => modulWirksam(userContext.mandant, modul)
@@ -28,6 +30,19 @@ export const GET = withAuth(
         : undefined
 
     const userPosition = parseGeoPoint(query.lat ?? null, query.lng ?? null)
+
+    // Offene Extras der Einrichtung nur im vollen Feed, nicht beim Badge-Zähler
+    const einrichtungLaden =
+      query.count === '1' || userContext.mandant.onboardingOffen
+        ? null
+        : ladeEinrichtungHinweise(db, userContext, {
+            ...process.env,
+            ...(env as unknown as Record<string, unknown>),
+          }).catch((error) => {
+            // Eine Erinnerung darf „Heute“ nicht aufhalten
+            logger.error('Einrichtungshinweise laden fehlgeschlagen', error, { route: 'GET /api/attention' })
+            return null
+          })
 
     const input = await loadAttentionFeedInput(db, {
       mandantId: userContext.mandantId,
@@ -45,6 +60,7 @@ export const GET = withAuth(
     const payload = {
       ...feed,
       items: feed.items.slice(0, MAX_ATTENTION_ITEMS),
+      einrichtung: await einrichtungLaden,
     }
 
     if (query.count === '1') {

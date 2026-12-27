@@ -3,6 +3,7 @@
  * Konzept: docs/konzept-onboarding.md. Client-tauglich – keine DB-Zugriffe.
  */
 import type { Reiseart } from '@/lib/katalog/starter-katalog'
+import type { Modul } from '@/lib/module'
 import type { Fahrzeugtyp } from '@/lib/transport-types'
 
 /** Rolle eines Fahrzeugs im Assistenten – je Rolle höchstens ein Fahrzeug */
@@ -61,4 +62,47 @@ export interface EinrichtungDaten {
   personen: EinrichtungPerson[]
   fahrzeuge: Partial<Record<Fahrzeugrolle, EinrichtungFahrzeug>>
   gewichteGeschaetzt: boolean
+}
+
+// --- Extras (nach den Pflichtschritten, einzeln überspringbar) -----------------------------------
+
+export const EXTRAS = ['heimatadresse', 'funktionen', 'mitpacker', 'urlaub'] as const
+export type Extra = (typeof EXTRAS)[number]
+
+/** Vorauswahl im Schritt „Funktionen“ */
+export const VORGEWAEHLTE_MODULE: readonly Modul[] = ['checklisten', 'wartung']
+
+export interface EinrichtungExtra {
+  extra: Extra
+  erledigt: boolean
+}
+
+export interface EinrichtungMitpacker {
+  id: string
+  name: string
+  kind: boolean
+  /** Hat ein Konto im Team */
+  verknuepft: boolean
+  /** Hat eine offene, gültige Einladung */
+  eingeladen: boolean
+}
+
+/** Antwort von GET /api/onboarding/extras */
+export interface EinrichtungExtras {
+  reiseart: Reiseart | null
+  /** Nur die für diese Person gültigen Extras, in fester Reihenfolge */
+  extras: EinrichtungExtra[]
+  /** Personen des Haushalts */
+  personen: EinrichtungMitpacker[]
+  /** Einschaltbare Module mit Stand; leer, wenn die Person sie nicht schalten darf */
+  module: Array<{ modul: Modul; aktiv: boolean }>
+  /** Der Betreiber gibt nicht alle Module frei */
+  moduleEingeschraenkt: boolean
+}
+
+/** Offenes aus der Einrichtung für „Heute“ (Teil von GET /api/attention) */
+export interface EinrichtungHinweise {
+  extras: Extra[]
+  /** Namen der Fahrzeuge, die noch mit Schätzgewichten rechnen */
+  geschaetzt: string[]
 }

@@ -1,16 +1,13 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ChevronLeft } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
-import { CampingAppIcon } from '@/components/camping-app-icon'
-import { SkeletonBereich } from '@/components/list-skeleton'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useNetworkStatus } from '@/hooks/use-network-status'
 import { ApiQueryError, fetchApiData } from '@/lib/api-query'
 import type { EquipmentItem } from '@/lib/db/types'
@@ -31,6 +28,8 @@ import {
 } from '@/lib/katalog/starter-katalog'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
+import { ExtrasAblauf, zeigeExtra } from './extras'
+import { KNOPF, KNOPF_LEISE, Laden, Rahmen, Schritt } from './rahmen'
 import {
   AusruestungSchritt,
   FahrzeugeSchritt,
@@ -40,7 +39,7 @@ import {
   Willkommen,
   zuladung,
 } from './schritte'
-import { PALETTEN, StellplatzSzene, type SzeneStand } from './stellplatz-szene'
+import type { SzeneStand } from './stellplatz-szene'
 
 const EquipmentImportWizard = dynamic(
   () => import('@/components/equipment/import/equipment-import-wizard').then((m) => m.EquipmentImportWizard),
@@ -57,60 +56,20 @@ const sende = <T,>(body: object) =>
     body: JSON.stringify(body),
   })
 
-/** Rahmen: links bzw. oben die Szene, rechts bzw. darunter der Schritt */
-function Rahmen({ szene, onSpaeter, children }: { szene: SzeneStand; onSpaeter?: () => void; children: ReactNode }) {
-  const t = useTranslations('einrichtung')
-  const farben = PALETTEN[szene.tageszeit]
-  return (
-    <main
-      className="min-h-dvh bg-background lg:pl-[47%]"
-      style={{ '--szene-text': farben.txt, '--szene-himmel': farben.h1 } as CSSProperties}
-    >
-      <div className="relative h-[216px] overflow-hidden bg-[var(--szene-himmel)] sm:h-[380px] lg:fixed lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[47%]">
-        <StellplatzSzene stand={szene} className="absolute inset-x-0 bottom-0 h-[390px] w-full lg:h-full" />
-        <div className="relative flex items-center justify-between px-4 py-3 text-[var(--szene-text)] lg:px-11 lg:py-9">
-          <span className="flex items-center gap-3">
-            <CampingAppIcon className="h-10 w-10 rounded-lg" />
-            {/* Markenname – wird nicht übersetzt */}
-            <span className="text-xl font-bold tracking-tight">{'CampCheck'}</span>
-          </span>
-          {onSpaeter && (
-            <Button type="button" variant="outline" className="h-11 rounded-full px-4 lg:hidden" onClick={onSpaeter}>
-              {t('spaeterKurz')}
-            </Button>
-          )}
-        </div>
-      </div>
-      <div className="relative -mt-6 rounded-t-3xl bg-background lg:mt-0 lg:rounded-none">{children}</div>
-    </main>
-  )
-}
-
-function Laden() {
-  const t = useTranslations('einrichtung')
-  return (
-    <Rahmen szene={{ tageszeit: 'morgen', reiseart: null, personen: 0, auto: false, lager: false }}>
-      <SkeletonBereich label={t('laedt')} className="mx-auto max-w-[620px] space-y-4 px-4 py-6 lg:py-24">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-      </SkeletonBereich>
-    </Rahmen>
-  )
-}
-
 /**
  * Einrichtungsassistent (Konzept: docs/konzept-onboarding.md). Jeder Schritt wird beim Weitergehen
  * gespeichert; wer abbricht, macht beim nächsten Mal an derselben Stelle weiter.
  */
 export function EinrichtungsAssistent() {
   const t = useTranslations('einrichtung')
-  const { user, loading } = useAuth()
+  const { user, loading, canAccessConfig } = useAuth()
   const router = useRouter()
+  const extra = useSearchParams().get('extra')
   // Bleibt nach dem Abschluss stehen, obwohl `onboarding_offen` dann falsch ist
   const [fertig, setFertig] = useState(false)
   const offen = !!user?.onboarding_offen
+  /** Extras kommen erst nach den Pflichtschritten, auch einzeln von „Heute“ aus */
+  const inExtras = !!extra && canAccessConfig && (!offen || fertig)
   const query = useQuery({
     queryKey: queryKeys.einrichtung.stand,
     queryFn: () => fetchApiData<EinrichtungDaten>('/api/onboarding', { cache: 'no-store' }),
@@ -118,10 +77,20 @@ export function EinrichtungsAssistent() {
   })
 
   useEffect(() => {
-    if (!loading && !offen && !fertig) router.replace('/')
-  }, [loading, offen, fertig, router])
+    if (!loading && !offen && !fertig && !inExtras) router.replace('/')
+  }, [loading, offen, fertig, inExtras, router])
 
-  if (query.data && (offen || fertig)) return <Assistent start={query.data} onFertig={() => setFertig(true)} />
+  if (inExtras) return <ExtrasAblauf extra={extra} />
+  if (query.data && (offen || fertig)) {
+    return (
+      <Assistent
+        start={query.data}
+        onFertig={() => setFertig(true)}
+        // Ersetzen: „Zurück“ im Browser soll nicht in den abgeschlossenen Assistenten führen
+        onExtras={() => zeigeExtra('weiter', true)}
+      />
+    )
+  }
   if (query.isError) {
     return (
       <Rahmen szene={{ tageszeit: 'morgen', reiseart: null, personen: 0, auto: false, lager: false }}>
@@ -139,7 +108,15 @@ export function EinrichtungsAssistent() {
 
 const text = (kg: number) => String(Math.round(kg))
 
-function Assistent({ start, onFertig }: { start: EinrichtungDaten; onFertig: () => void }) {
+function Assistent({
+  start,
+  onFertig,
+  onExtras,
+}: {
+  start: EinrichtungDaten
+  onFertig: () => void
+  onExtras: () => void
+}) {
   const t = useTranslations('einrichtung')
   const { user, refetch } = useAuth()
   const { online } = useNetworkStatus()
@@ -170,18 +147,6 @@ function Assistent({ start, onFertig }: { start: EinrichtungDaten; onFertig: () 
   const [angelegt, setAngelegt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
-
-  // Beim Schrittwechsel nach oben und Fokus auf die Überschrift (Screenreader liest den neuen Schritt vor)
-  const ueberschrift = useRef<HTMLHeadingElement>(null)
-  const erster = useRef(true)
-  useEffect(() => {
-    if (erster.current) {
-      erster.current = false
-      return
-    }
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    ueberschrift.current?.focus({ preventScroll: true })
-  }, [schritt])
 
   const fahrzeuge = ROLLEN_JE_REISEART[reiseart].map((rolle) => ({
     rolle,
@@ -323,147 +288,30 @@ function Assistent({ start, onFertig }: { start: EinrichtungDaten; onFertig: () 
   }
 
   return (
-    <Rahmen szene={szene} onSpaeter={schritt < FERTIG ? spaeter : undefined}>
-      <form
+    <Rahmen szene={szene} beenden={schritt < FERTIG ? { text: t('spaeterKurz'), onClick: spaeter } : undefined}>
+      <Schritt
+        schluessel={schritt}
         onSubmit={weiter}
-        noValidate
-        className="flex min-h-[calc(100dvh-192px)] flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:min-h-0 lg:min-h-dvh lg:px-14 lg:pb-8 lg:pt-7"
-      >
-        <div className="flex min-h-11 items-center gap-4">
-          <span className="shrink-0 text-sm font-semibold">
-            {imSchritt
-              ? t('fortschritt', { schritt, gesamt: LETZTER_PFLICHTSCHRITT })
-              : schritt === 0
-                ? t('fortschrittStart')
-                : t('fortschrittFertig')}
-          </span>
-          <span aria-hidden className="flex flex-1 gap-1">
-            {[1, 2, 3, 4].map((i) => (
-              <span
-                key={i}
-                className={cn(
-                  'h-1.5 flex-1 rounded-full',
-                  schritt >= i ? 'bg-primary dark:bg-[hsl(var(--brand-green-heading))]' : 'bg-border'
-                )}
-              />
-            ))}
-          </span>
-          {schritt < FERTIG && (
-            <Button
-              type="button"
-              variant="link"
-              className="hidden h-11 px-0 text-brand-heading lg:inline-flex"
-              onClick={spaeter}
-            >
-              {t('spaeter')}
-            </Button>
-          )}
-        </div>
-
-        {/* Ab lg steht die Überschrift links im Himmel der Szene */}
-        <div className="space-y-1.5 pb-5 pt-2 lg:fixed lg:left-0 lg:top-28 lg:w-[47%] lg:space-y-3 lg:px-11 lg:text-[var(--szene-text)]">
-          <h1
-            ref={ueberschrift}
-            tabIndex={-1}
-            className="text-balance text-3xl font-bold tracking-tight text-brand-heading outline-none lg:text-[2.75rem] lg:leading-[1.08] lg:text-[var(--szene-text)]"
-          >
-            {t(`${abschnitt}.frage`)}
-          </h1>
-          <p className="max-w-[430px] text-pretty text-muted-foreground lg:text-lg lg:text-[var(--szene-text)]">
-            {t(`${abschnitt}.einleitung`)}
-          </p>
-        </div>
-
-        <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col lg:justify-center lg:py-5">
-          {schritt === 0 && <Willkommen />}
-          {schritt === 1 && <ReiseartSchritt wert={reiseart} onChange={setReiseart} />}
-          {schritt === 2 && (
-            <PersonenSchritt
-              haushaltName={haushaltName}
-              onHaushaltName={setHaushaltName}
-              personen={personen}
-              onPersonen={setPersonen}
-              eigeneId={user?.mitreisender_id ?? null}
-            />
-          )}
-          {schritt === 3 && (
-            <FahrzeugeSchritt
-              fahrzeuge={fahrzeuge}
-              geschaetzt={geschaetzt}
-              onChange={(rolle, teil) => {
-                setGewichte((g) => ({ ...g, [rolle]: { ...(g[rolle] ?? { gesamt: '', leer: '' }), ...teil } }))
-                setGeschaetzt(false)
-              }}
-              onSchaetzen={() => {
-                setGewichte((g) => ({
-                  ...g,
-                  ...Object.fromEntries(
-                    ROLLEN_JE_REISEART[reiseart].map((r) => [
-                      r,
-                      { gesamt: text(SCHAETZGEWICHTE[r].zulGesamtgewicht), leer: text(SCHAETZGEWICHTE[r].eigengewicht) },
-                    ])
-                  ),
-                }))
-                setGeschaetzt(true)
-              }}
-            />
-          )}
-          {schritt === 4 && (
-            <AusruestungSchritt
-              grad={grad}
-              onGrad={setGrad}
-              anzahlJeGrad={{ grob: jeGrad.grob.length, mittel: jeGrad.mittel.length, fein: jeGrad.fein.length }}
-              bereiche={bereiche}
-              abgewaehlt={abgewaehlt}
-              onBereich={(id) =>
-                setAbgewaehlt((alt) => {
-                  const neu = new Set(alt)
-                  if (!neu.delete(id)) neu.add(id)
-                  return neu
-                })
-              }
-              immerDabei={immerDabei}
-              onImmerDabei={setImmerDabei}
-              packorte={packorte}
-              packort={packort}
-              onPackort={setPackortWahl}
-              busy={busy || !online}
-              onExcel={() => setExcelOffen(true)}
-              onNurKategorien={() => void importiere(true)}
-            />
-          )}
-          {schritt === FERTIG && (
-            <Startklar
-              personen={daten.personen}
-              fahrzeuge={packorte.map((f) => f.name)}
-              gegenstaende={angelegt}
-              geschaetzt={daten.gewichteGeschaetzt}
-            />
-          )}
-        </div>
-
-        <div className="mx-auto w-full max-w-[620px] pt-5">
-          {(fehler || (!online && schritt < FERTIG)) && (
-            <p role="alert" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive-text">
-              {fehler ?? t('offline')}
-            </p>
-          )}
-          {schritt === FERTIG ? (
+        marke={
+          imSchritt
+            ? t('fortschritt', { schritt, gesamt: LETZTER_PFLICHTSCHRITT })
+            : schritt === 0
+              ? t('fortschrittStart')
+              : t('fortschrittFertig')
+        }
+        pflicht={schritt}
+        beenden={schritt < FERTIG ? { text: t('spaeter'), onClick: spaeter } : undefined}
+        frage={t(`${abschnitt}.frage`)}
+        einleitung={t(`${abschnitt}.einleitung`)}
+        meldung={fehler ?? (!online && schritt < FERTIG ? t('offline') : null)}
+        fuss={
+          schritt === FERTIG ? (
             <div className="flex flex-col gap-2">
-              <Button
-                type="button"
-                className="h-[52px] rounded-xl text-base font-semibold"
-                onClick={() => router.push('/urlaube')}
-              >
-                {t('fertig.urlaub')}
+              <Button type="button" className={KNOPF} onClick={onExtras}>
+                {t('fertig.extras')}
                 <ArrowRight aria-hidden className="ml-2 h-5 w-5" />
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-[52px] rounded-xl text-base font-semibold text-brand-heading hover:bg-muted hover:text-foreground"
-                onClick={() => router.push('/')}
-              >
+              <Button type="button" variant="ghost" className={KNOPF_LEISE} onClick={() => router.push('/')}>
                 {t('fertig.app')}
               </Button>
             </div>
@@ -492,9 +340,75 @@ function Assistent({ start, onFertig }: { start: EinrichtungDaten; onFertig: () 
                 {busy ? t('speichert') : schritt === 0 ? t('los') : schritt === 4 ? t('uebernehmen') : t('weiter')}
               </Button>
             </div>
-          )}
-        </div>
-      </form>
+          )
+        }
+      >
+        {schritt === 0 && <Willkommen />}
+        {schritt === 1 && <ReiseartSchritt wert={reiseart} onChange={setReiseart} />}
+        {schritt === 2 && (
+          <PersonenSchritt
+            haushaltName={haushaltName}
+            onHaushaltName={setHaushaltName}
+            personen={personen}
+            onPersonen={setPersonen}
+            eigeneId={user?.mitreisender_id ?? null}
+          />
+        )}
+        {schritt === 3 && (
+          <FahrzeugeSchritt
+            fahrzeuge={fahrzeuge}
+            geschaetzt={geschaetzt}
+            onChange={(rolle, teil) => {
+              setGewichte((g) => ({ ...g, [rolle]: { ...(g[rolle] ?? { gesamt: '', leer: '' }), ...teil } }))
+              setGeschaetzt(false)
+            }}
+            onSchaetzen={() => {
+              setGewichte((g) => ({
+                ...g,
+                ...Object.fromEntries(
+                  ROLLEN_JE_REISEART[reiseart].map((r) => [
+                    r,
+                    { gesamt: text(SCHAETZGEWICHTE[r].zulGesamtgewicht), leer: text(SCHAETZGEWICHTE[r].eigengewicht) },
+                  ])
+                ),
+              }))
+              setGeschaetzt(true)
+            }}
+          />
+        )}
+        {schritt === 4 && (
+          <AusruestungSchritt
+            grad={grad}
+            onGrad={setGrad}
+            anzahlJeGrad={{ grob: jeGrad.grob.length, mittel: jeGrad.mittel.length, fein: jeGrad.fein.length }}
+            bereiche={bereiche}
+            abgewaehlt={abgewaehlt}
+            onBereich={(id) =>
+              setAbgewaehlt((alt) => {
+                const neu = new Set(alt)
+                if (!neu.delete(id)) neu.add(id)
+                return neu
+              })
+            }
+            immerDabei={immerDabei}
+            onImmerDabei={setImmerDabei}
+            packorte={packorte}
+            packort={packort}
+            onPackort={setPackortWahl}
+            busy={busy || !online}
+            onExcel={() => setExcelOffen(true)}
+            onNurKategorien={() => void importiere(true)}
+          />
+        )}
+        {schritt === FERTIG && (
+          <Startklar
+            personen={daten.personen}
+            fahrzeuge={packorte.map((f) => f.name)}
+            gegenstaende={angelegt}
+            geschaetzt={daten.gewichteGeschaetzt}
+          />
+        )}
+      </Schritt>
       {excelOffen && (
         <EquipmentImportWizard
           open

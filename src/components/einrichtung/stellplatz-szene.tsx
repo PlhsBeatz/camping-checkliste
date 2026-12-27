@@ -34,6 +34,7 @@ export const PALETTEN = {
     glas: '#bcd6d8',
     auto: '#3a6f86',
     birne: '#fff2c9',
+    gast: '#3a7ca0',
   },
   tag: {
     txt: '#16320f',
@@ -59,6 +60,7 @@ export const PALETTEN = {
     glas: '#bcd6d8',
     auto: '#3a6f86',
     birne: '#fff2c9',
+    gast: '#3a7ca0',
   },
   gold: {
     txt: '#2f1c06',
@@ -84,6 +86,59 @@ export const PALETTEN = {
     glas: '#f2d3a2',
     auto: '#35607a',
     birne: '#fff0b8',
+    gast: '#2f6a8c',
+  },
+  daemmer: {
+    txt: '#ffffff',
+    h1: '#33406f',
+    h2: '#f39a6d',
+    sonne: '#ffd9a0',
+    sy: 392,
+    sr: 48,
+    b1: '#7b5a78',
+    b2: '#5b4f6a',
+    b3: '#3f4f4c',
+    s1: '#ef9f78',
+    s2: '#5a5a86',
+    glanz: '#ffdcb0',
+    t1: '#14240f',
+    t2: '#2c4034',
+    w1: '#5b7040',
+    w2: '#46602f',
+    weg: '#a98f6c',
+    koerper: '#f1dfcf',
+    tuer: '#dcc7b4',
+    fenster: '#ffd27a',
+    glas: '#c99f8f',
+    auto: '#2b4b62',
+    birne: '#ffe08a',
+    gast: '#275a7a',
+  },
+  nacht: {
+    txt: '#ffffff',
+    h1: '#0c1a2e',
+    h2: '#35566a',
+    sonne: '#f6efd8',
+    sy: 340,
+    sr: 28,
+    b1: '#1f3b4e',
+    b2: '#172d38',
+    b3: '#1a3431',
+    s1: '#3b6072',
+    s2: '#1a3a4b',
+    glanz: '#dbe8e4',
+    t1: '#081409',
+    t2: '#13291f',
+    w1: '#2a4527',
+    w2: '#1e371c',
+    weg: '#5e5b45',
+    koerper: '#d9d6c6',
+    tuer: '#bfb9a5',
+    fenster: '#ffcf6b',
+    glas: '#7f8f8c',
+    auto: '#1f3a4c',
+    birne: '#ffdf80',
+    gast: '#1f5272',
   },
 }
 
@@ -99,6 +154,11 @@ export interface SzeneStand {
   auto: boolean
   /** Markise, Lichterkette und Tisch */
   lager: boolean
+  /** Wegweiser: Heimatadresse gespeichert */
+  schild?: boolean
+  /** Zelt der Mitpacker */
+  gast?: boolean
+  feuer?: boolean
 }
 
 function Auto({ c }: { c: Palette }) {
@@ -201,7 +261,12 @@ export function StellplatzSzene({ stand, className }: { stand: SzeneStand; class
   const c = PALETTEN[stand.tageszeit]
   const { reiseart, personen } = stand
   const sichtbar = {
-    wolken: stand.tageszeit !== 'gold',
+    nacht: stand.tageszeit === 'nacht',
+    wolken: stand.tageszeit === 'morgen' || stand.tageszeit === 'tag',
+    schein: stand.tageszeit === 'daemmer' || stand.tageszeit === 'nacht',
+    schild: !!stand.schild,
+    gast: !!stand.gast,
+    feuer: !!stand.feuer,
     auto: stand.auto,
     wohnwagen: reiseart === 'wohnwagen',
     wohnmobil: reiseart === 'wohnmobil',
@@ -226,9 +291,30 @@ export function StellplatzSzene({ stand, className }: { stand: SzeneStand; class
           <stop offset="0" stopColor={c.s1} />
           <stop offset="1" stopColor={c.s2} />
         </linearGradient>
+        <radialGradient id={`${id}g`}>
+          <stop offset="0" stopColor="#ffd37a" stopOpacity=".5" />
+          <stop offset="1" stopColor="#ffb14a" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <rect width="800" height="800" fill={`url(#${id}h)`} />
 
+      <g {...ebene('nacht')} fill="#fff">
+        <circle cx="150" cy="352" r="2" />
+        <circle cx="214" cy="338" r="1.6" />
+        <circle cx="296" cy="346" r="2.2" />
+        <circle cx="356" cy="328" r="1.5" />
+        <circle cx="420" cy="352" r="2" />
+        <circle cx="486" cy="338" r="1.7" />
+        <circle cx="668" cy="348" r="2" />
+        <circle cx="724" cy="322" r="1.8" />
+        <circle cx="250" cy="372" r="1.5" />
+        <circle cx="660" cy="150" r="2" />
+        <circle cx="620" cy="70" r="1.6" />
+        <circle cx="690" cy="230" r="2" />
+        <circle cx="646" cy="280" r="1.6" />
+        <circle cx="70" cy="340" r="2" />
+        <circle cx="716" cy="90" r="2.2" />
+      </g>
       <circle cx="590" cy={c.sy} r={c.sr} fill={c.sonne} />
       <g {...ebene('wolken')} fill="#fff">
         <path transform="translate(20 56)" d="M150 300q4-24 30-22q12-24 40-14q28-10 36 14q24 0 26 22Z" opacity=".75" />
@@ -299,6 +385,15 @@ export function StellplatzSzene({ stand, className }: { stand: SzeneStand; class
         <Zelt c={c} />
       </g>
 
+      <g {...ebene('schein')}>
+        <ellipse cx="470" cy="640" rx="290" ry="150" fill={`url(#${id}g)`} />
+      </g>
+      <g {...ebene('gast')} transform="translate(106 112) scale(.8)">
+        <ellipse cx="690" cy="664" rx="66" ry="6" fill="#000" opacity=".16" />
+        <path d="M628 662L690 582L752 662Z" fill={c.gast} />
+        <path d="M690 582L752 662H708Z" fill="#000" opacity=".16" />
+        <path d="M674 662L690 612L706 662Z" fill={c.fenster} />
+      </g>
       <g {...ebene('lager')}>
         <path d="M336 520L320 702M598 520L616 702" stroke="#f3ead6" strokeWidth="5" strokeLinecap="round" />
         <path d="M374 490H584L606 522H330Z" fill="#f7efdc" />
@@ -347,6 +442,23 @@ export function StellplatzSzene({ stand, className }: { stand: SzeneStand; class
         </g>
       </g>
 
+      <g {...ebene('schild')} transform="translate(-28 30)">
+        <path d="M196 742V640" stroke="#6b4a2b" strokeWidth="8" strokeLinecap="round" />
+        <path d="M150 646H240L258 662L240 678H150Q144 678 144 672V652Q144 646 150 646Z" fill="#f7efdc" />
+        <path d="M182 664L198 651L214 664V673H203V666H193V673H182Z" fill="#2d4f1e" />
+      </g>
+      <g {...ebene('feuer')}>
+        <circle cx="466" cy="752" r="84" fill={`url(#${id}g)`} />
+        <path d="M436 768L498 756M436 756L498 768" stroke="#6b4a2b" strokeWidth="9" strokeLinecap="round" />
+        <path
+          d="M467 700Q492 728 486 746Q482 760 467 760Q450 760 447 744Q445 730 456 722Q458 732 463 732Q470 720 467 700Z"
+          fill="#f08a24"
+        />
+        <path
+          d="M468 726Q479 740 476 749Q473 757 467 757Q458 757 457 748Q458 740 463 738Q466 734 468 726Z"
+          fill="#ffd879"
+        />
+      </g>
       <g>
         <path
           d="M22.8 850h14.5v-40.6h-14.5ZM-4.1 687.6L30 560L64.1 687.6Q30 702.1 -4.1 687.6ZM-18.7 754.3L30 623.8L78.7 754.3Q30 768.8 -18.7 754.3ZM-30.9 821L30 687.6L90.9 821Q30 835.5 -30.9 821Z"

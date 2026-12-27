@@ -1,3 +1,4 @@
+import type { EinrichtungHinweise } from '@/lib/einrichtung'
 import { createTranslator } from 'next-intl'
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
 import { nachrichten } from '@/lib/i18n/messages'
@@ -164,6 +165,8 @@ export type AttentionFeed = {
   badgeCount: number
   snoozedCount: number
   quickLinks: { label: string; href: string }[]
+  /** Offenes aus der Einrichtung neuer Teams; fehlt nach dem Zurückstellen und in älteren Offline-Kopien */
+  einrichtung?: EinrichtungHinweise | null
 }
 
 /** Nur Fortschritt + Anlass – ohne volle Eintragstexte (spart Worker-CPU). */
