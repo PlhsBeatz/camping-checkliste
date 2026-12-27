@@ -5,7 +5,7 @@
  *
  *   node scripts/hash-password.mjs "NeuesPasswort123"
  *
- * Dann mit wrangler auf die lokale D1 anwenden (Beispiel siehe README oder Ausgabe unten).
+ * Dann mit wrangler auf die lokale D1 anwenden (Beispiel siehe Ausgabe unten).
  */
 
 const SALT_LENGTH = 16
