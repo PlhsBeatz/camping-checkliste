@@ -8,6 +8,7 @@
 
 import type { D1Database } from '@cloudflare/workers-types'
 import { parseRegel } from '../packing-quantity'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 import type { EquipmentItem, Tag, TagKategorie } from './types'
 
 /**
@@ -421,7 +422,7 @@ export async function getEquipmentByTags(
         a.*,
         k.titel as kategorie_titel,
         h.titel as hauptkategorie_titel,
-        t.name as transport_name
+        ${TRANSPORT_NAME_SQL} as transport_name
       FROM ausruestungsgegenstaende a
       LEFT JOIN kategorien k ON a.kategorie_id = k.id AND k.mandant_id = a.mandant_id
       LEFT JOIN hauptkategorien h ON k.hauptkategorie_id = h.id AND h.mandant_id = k.mandant_id

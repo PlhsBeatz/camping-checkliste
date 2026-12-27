@@ -6,6 +6,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { effectiveStuetzlast, isAnbau, isGezogen, isZugfaehig } from '../transport-types'
 import { packEintragArt } from './packing-mitreisende'
 import { getVacationTransports } from './transport'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 
 export interface PackStatusTransportOverview {
   transportId: string
@@ -339,7 +340,7 @@ export async function getPackStatus(
     const ohneGewichtQuery = `
       SELECT * FROM (
         SELECT pe.id, pe.gegenstand_id, ag.was, pe.anzahl, hk.titel as hauptkategorie,
-          pe.transport_id, t.name as transport_name, 0 as is_temporaer,
+          pe.transport_id, ${TRANSPORT_NAME_SQL} as transport_name, 0 as is_temporaer,
           COALESCE(ag.mitreisenden_typ, 'pauschal') as mitreisenden_typ,
           CASE
             WHEN COALESCE(ag.mitreisenden_typ, 'pauschal') = 'pauschal' THEN pe.anzahl
@@ -378,7 +379,7 @@ export async function getPackStatus(
           )
         UNION ALL
         SELECT pet.id, NULL as gegenstand_id, pet.was, pet.anzahl, hk.titel as hauptkategorie,
-          pet.transport_id, t.name as transport_name, 1 as is_temporaer,
+          pet.transport_id, ${TRANSPORT_NAME_SQL} as transport_name, 1 as is_temporaer,
           CASE
             WHEN NOT EXISTS (
               SELECT 1 FROM packlisten_eintrag_mitreisende_temporaer x WHERE x.packlisten_eintrag_id = pet.id

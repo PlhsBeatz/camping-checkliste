@@ -212,11 +212,12 @@ export async function importEquipment(
   }
   if (input.newTransportmittel.length > 0) {
     // Pflichtwerte als Platzhalter – Gewichte trägt man danach in den Stammdaten nach
+    // `name` ist nur ein technischer Wert (ID), siehe transport-name.ts
     stmts.push(
       db
         .prepare(
-          `INSERT INTO transportmittel (id, mandant_id, name, fahrzeugtyp, zul_gesamtgewicht, eigengewicht)
-           SELECT json_extract(value, '$.id'), ?, json_extract(value, '$.name'),
+          `INSERT INTO transportmittel (id, mandant_id, name, anzeigename, fahrzeugtyp, zul_gesamtgewicht, eigengewicht)
+           SELECT json_extract(value, '$.id'), ?, json_extract(value, '$.id'), json_extract(value, '$.name'),
                   json_extract(value, '$.typ'), 3500, 0
            FROM json_each(?)`
         )

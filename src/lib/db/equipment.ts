@@ -12,6 +12,7 @@ import { normalizeCalendarDate, todayInAppTimezone } from '../app-timezone'
 import { isFutureVacationForEquipmentReplace, optionalCalendarYmd } from '../equipment-lifecycle'
 import { type MengenRegel, parseRegel, serializeRegel } from '../packing-quantity'
 import { setTagsForEquipment } from './tags'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 import type { EquipmentItem, EquipmentLink } from './types'
 
 /**
@@ -90,7 +91,7 @@ export async function getEquipmentItems(db: D1Database, mandantId: string): Prom
         ag.*, 
         k.titel as kategorie_titel,
         hk.titel as hauptkategorie_titel,
-        t.name as transport_name
+        ${TRANSPORT_NAME_SQL} as transport_name
       FROM ausruestungsgegenstaende ag
       JOIN kategorien k ON ag.kategorie_id = k.id AND k.mandant_id = ag.mandant_id
       JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
@@ -185,7 +186,7 @@ export async function getEquipmentItem(
         ag.*, 
         k.titel as kategorie_titel,
         hk.titel as hauptkategorie_titel,
-        t.name as transport_name
+        ${TRANSPORT_NAME_SQL} as transport_name
       FROM ausruestungsgegenstaende ag
       JOIN kategorien k ON ag.kategorie_id = k.id AND k.mandant_id = ag.mandant_id
       JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id AND hk.mandant_id = k.mandant_id
