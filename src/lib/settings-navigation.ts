@@ -46,6 +46,7 @@ export const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
   {
     labelKey: 'ueberApp',
     items: [
+      { labelKey: 'hilfe', href: '/hilfe' },
       { labelKey: 'infos', href: '/einstellungen/infos' },
       { labelKey: 'feedback', href: '/einstellungen/feedback' },
     ],

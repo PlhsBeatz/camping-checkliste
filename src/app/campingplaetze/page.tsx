@@ -187,7 +187,7 @@ function CampingplaetzePageContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title="Campingplätze" />
+      <PageHeader title="Campingplätze" hilfe="campingplaetze" />
 
       {isLoading ? (
         <ListSkeleton thumb label="Campingplätze werden geladen" />

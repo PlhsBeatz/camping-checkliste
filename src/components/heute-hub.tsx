@@ -323,6 +323,7 @@ function HeuteHubContent() {
       }
     >
       <PageHeader
+        hilfe="heute"
         title={t('title')}
         subtitle={feed?.headline ?? (loading ? <KopfzeileSkeleton /> : tCommon('emptyValue'))}
       />

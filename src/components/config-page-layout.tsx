@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { seitenkopfKlassen } from '@/components/page-header'
+import { HilfeLink } from '@/components/hilfe/hilfe-link'
 import { PageShell, RAHMEN_BREITE, usePageShell } from '@/components/page-shell'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { BackLink } from '@/components/back-link'
@@ -14,6 +15,7 @@ import { ConfigSubnav } from '@/components/config-subnav'
 import { ConfigMobileSectionPicker } from '@/components/config-mobile-section-picker'
 import { useAuth } from '@/components/auth-provider'
 import { getActiveSettingsItem } from '@/lib/settings-navigation'
+import { HILFE_JE_EINSTELLUNG, type HilfeThema } from '@/lib/hilfe/ziele'
 import { cn } from '@/lib/utils'
 
 /** Nav-Spalte – gleiche Breite auf Hub (mobil) und Desktop-Unterseiten */
@@ -34,10 +36,12 @@ function ConfigPageChrome({
   isSettingsHub,
   pageTitle,
   headerActions,
+  hilfe,
 }: {
   isSettingsHub: boolean
   pageTitle: string
   headerActions?: ReactNode
+  hilfe?: HilfeThema
 }) {
   const { openNav } = usePageShell()
   const t = useTranslations('einstellungen')
@@ -81,7 +85,12 @@ function ConfigPageChrome({
             </h1>
           </div>
         </div>
-        {headerActions}
+        {headerActions || hilfe ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {hilfe ? <HilfeLink thema={hilfe} /> : null}
+            {headerActions}
+          </div>
+        ) : null}
       </div>
 
       {!isSettingsHub && <ConfigMobileSectionPicker />}
@@ -148,6 +157,7 @@ export function ConfigPageLayout({
         isSettingsHub={isSettingsHub}
         pageTitle={pageTitle}
         headerActions={blocked ? undefined : headerActions}
+        hilfe={HILFE_JE_EINSTELLUNG[pathname]}
       />
 
       <div className="flex flex-col lg:flex-row lg:gap-6 lg:items-start">

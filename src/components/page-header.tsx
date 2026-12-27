@@ -4,7 +4,9 @@ import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { HilfeLink } from '@/components/hilfe/hilfe-link'
 import { RAHMEN_BREITE, usePageShell } from '@/components/page-shell'
+import type { HilfeThema } from '@/lib/hilfe/ziele'
 import { cn } from '@/lib/utils'
 
 export type PageHeaderProps = {
@@ -12,6 +14,8 @@ export type PageHeaderProps = {
   subtitle?: ReactNode
   /** Rechts neben dem Titel (Aktionen, Portale) */
   actions?: ReactNode
+  /** Fragezeichen rechts, führt zum passenden Abschnitt der Hilfe */
+  hilfe?: HilfeThema
   /** Links vom Titel, z. B. BackLink (zusätzlich zum Menu) */
   leading?: ReactNode
   /** Sticky mit Negativ-Margins (Default). false = nur Flex-Zeile ohne Sticky. */
@@ -37,6 +41,7 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  hilfe,
   leading,
   sticky = true,
   className,
@@ -76,8 +81,9 @@ export function PageHeader({
             ) : null}
           </div>
         </div>
-        {actions ? (
+        {actions || hilfe ? (
           <div className="flex shrink-0 items-center justify-end gap-2 min-h-9">
+            {hilfe ? <HilfeLink thema={hilfe} /> : null}
             {actions}
           </div>
         ) : null}

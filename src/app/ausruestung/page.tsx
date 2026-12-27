@@ -657,7 +657,7 @@ function AusruestungPageContent() {
       contentClassName="flex flex-col min-h-0 h-dvh"
       containerClassName="flex flex-col flex-1 min-h-0 min-w-0"
     >
-      <PageHeader title={t('title')} actions={headerActions} />
+      <PageHeader title={t('title')} hilfe="ausruestung" actions={headerActions} />
 
       {/* Equipment Table - füllt verfügbaren Platz, horizontales Scrollen in der Tabelle */}
       {/* Nur die Tabelle darf breiter werden als der Seitenrahmen */}

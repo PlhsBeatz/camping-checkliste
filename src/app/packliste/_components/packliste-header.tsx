@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
  */
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { MoreVertical, Navigation, Printer, Users } from 'lucide-react'
+import { CircleHelp, MoreVertical, Navigation, Printer, Users } from 'lucide-react'
 import { KopfzeileSkeleton } from '@/components/list-skeleton'
 import { PageHeader } from '@/components/page-header'
 import { RAHMEN_BREITE } from '@/components/page-shell'
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Mitreisender, Rastplatz, Vacation } from '@/lib/db/types'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
+import { HILFE_ZIELE } from '@/lib/hilfe/ziele'
 import { cn } from '@/lib/utils'
 
 export type PacklisteHeaderProps = {
@@ -58,6 +59,7 @@ export function PacklisteHeader({
   const tPage = useTranslations('packliste.page')
   const tc = useTranslations('common')
   const tp = useTranslations('print')
+  const tHilfe = useTranslations('hilfe')
   return (
     <div className="flex-shrink-0 z-20 bg-card min-w-0">
       <PageHeader
@@ -93,6 +95,12 @@ export function PacklisteHeader({
                     <Link href={`/packliste/druck?urlaub=${encodeURIComponent(vacation.id)}`}>
                       <Printer className="h-4 w-4 mr-2" aria-hidden />
                       {tp('print')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={HILFE_ZIELE.packliste} prefetch={false}>
+                      <CircleHelp className="h-4 w-4 mr-2" aria-hidden />
+                      {tHilfe('titel')}
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuContent>

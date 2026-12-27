@@ -35,6 +35,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **TripSummaryCard** | [`trip-summary-card.tsx`](../src/components/trip-summary-card.tsx) | Kopf des Reiseplans: Countdown/Reisestand, Eckdaten, Mitreisende, Packliste/Karte |
 | **LegDetailView** | [`leg-detail-view.tsx`](../src/components/leg-detail-view.tsx) | Fahrtabschnitt: Strecke, Fahrzeit, Rastplätze, Export Google Maps/ADAC |
 | **StayDetailView** | [`stay-detail-view.tsx`](../src/components/stay-detail-view.tsx) | Station eines Urlaubs mit Tabs Wetter · Buchung · E-Mails (`?auswahl=station:<id>&tab=…`) |
+| **HilfeLink** | [`hilfe/hilfe-link.tsx`](../src/components/hilfe/hilfe-link.tsx) | Fragezeichen im Seitenkopf, führt zum passenden Handbuch-Abschnitt. Nicht direkt einbauen: `PageHeader hilfe="…"`, in den Einstellungen über `HILFE_JE_EINSTELLUNG` (`lib/hilfe/ziele.ts`) |
 | **BuchungsmailAnsicht** | [`buchungsmail-ansicht.tsx`](../src/components/buchungsmail-ansicht.tsx) | Buchungsmail in der App lesen (Original samt Anhängen, sonst gespeicherter Text). Fremdes HTML nur über `MailHtmlRahmen` + `lib/mail-ansicht.ts` (iframe ohne Skripte), nie direkt in die Seite |
 | **BookingStatusBadge** | [`booking-status-badge.tsx`](../src/components/booking-status-badge.tsx) | Buchungsstatus als Pille (Angefragt orange, Gebucht/Bezahlt grün, Storniert rot) |
 
@@ -199,6 +200,10 @@ An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`Ra
 ### Campingplatz-Detail
 
 Bausteine unter [`components/campingplatz-detail/`](../src/components/campingplatz-detail/). Hauptspalte: Fotos, Vor- und Nachteile, Platzplan. Randspalte „Lage und Anfahrt“: Landkarte mit fester Höhe (220 px), Adresse, Fahrt, Webseite, ADAC, darunter die Urlaube an diesem Platz. Am Smartphone steht sie direkt nach den Fotos. Fotos: Standardbild groß, höchstens fünf Felder inklusive Video, weitere über „+N“ in der Vollbildansicht. Zurück als Pfeil im Seitenkopf.
+
+### Hilfe
+
+`/hilfe` und `/hilfe/<kapitel>` zeigen das Handbuch aus `docs/handbuch/` ([Technik](entwicklung.md#hilfe-in-der-app)). Text höchstens `max-w-3xl`, „In diesem Kapitel“ ab `xl` in der Randspalte, darunter zugeklappt über dem Text. Bilder lassen sich antippen und vergrößern; PC- und Smartphone-Bild stehen am Smartphone untereinander.
 
 ### Packprofil (Packliste)
 

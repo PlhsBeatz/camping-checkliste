@@ -1486,6 +1486,7 @@
       "benachrichtigungen": "Benachrichtigungen",
       "standort": "Standort",
       "konto": "Mein Konto",
+      "hilfe": "Hilfe",
       "infos": "Infos zur App",
       "feedback": "Feedback",
       "kategorien": "Kategorien",
@@ -2478,6 +2479,19 @@
     "datenschutzTitel": "Datenschutz",
     "datenschutzHinweis": "Welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind.",
     "changelog": "Alle Versionen im Änderungsprotokoll (CHANGELOG)"
+  },
+  "hilfe": {
+    "titel": "Hilfe",
+    "zumBereich": "Hilfe zu diesem Bereich",
+    "kapitel": "Kapitel",
+    "kapitelVon": "Kapitel {nummer} von {anzahl}",
+    "kapitelWechseln": "Kapitel wechseln",
+    "zurUebersicht": "Zur Übersicht der Hilfe",
+    "inDiesemKapitel": "In diesem Kapitel",
+    "zurueck": "Zurück",
+    "weiter": "Weiter",
+    "bildVergroessern": "Bild vergrößern: {alt}",
+    "bildFehlt": "Bild ohne Netz nicht verfügbar: {alt}"
   },
   "releaseMarkdown": {
     "alert": {

@@ -6,7 +6,7 @@ import { apiJson, gotoHydrated, unique } from './helpers'
  * #259: axe-Prüfung (WCAG 2.1 A/AA) der Hauptseiten. Schlägt bei Verstößen der Stufe
  * „serious“/„critical“ fehl; leichtere werden nur ausgegeben.
  */
-const PAGES = ['/', '/urlaube', '/packliste', '/pack-status', '/ausruestung', '/einstellungen/darstellung']
+const PAGES = ['/', '/urlaube', '/packliste', '/pack-status', '/ausruestung', '/einstellungen/darstellung', '/hilfe', '/hilfe/packen']
 
 const ymd = (offsetDays: number) => {
   const d = new Date()

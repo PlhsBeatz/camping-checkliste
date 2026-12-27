@@ -141,7 +141,7 @@ function VerbrauchPageContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-4">
-      <PageHeader title={t('title')} />
+      <PageHeader title={t('title')} hilfe="verbrauch" />
 
       {loading ? (
         <CardGridSkeleton cards={3} label={t('loading')} />

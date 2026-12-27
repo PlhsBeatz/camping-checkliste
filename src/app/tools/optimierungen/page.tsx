@@ -67,6 +67,7 @@ function OptimierungenPageContent() {
   return (
     <PageShell rahmen containerClassName="flex flex-col gap-0">
       <PageHeader
+        hilfe="optimierungen"
         title={t('title')}
         subtitle={t('subtitle')}
         actions={

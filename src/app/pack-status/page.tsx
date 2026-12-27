@@ -175,7 +175,7 @@ function PackStatusContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title={t('titel')} subtitle={currentVacation?.titel ?? (urlaubOffen ? <KopfzeileSkeleton /> : '—')} />
+      <PageHeader hilfe="packStatus" title={t('titel')} subtitle={currentVacation?.titel ?? (urlaubOffen ? <KopfzeileSkeleton /> : '—')} />
       <PullToRefreshWrapper onRefresh={fetchPackStatus}>
         <div className="space-y-6">
           {!selectedVacationId && !urlaubOffen && (

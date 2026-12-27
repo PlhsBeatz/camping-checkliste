@@ -45,6 +45,7 @@ export default function ChecklistenPage() {
         <PageHeader
           sticky={false}
           title={t('title')}
+          hilfe="checklisten"
           subtitle={headerContext.subtitle ?? undefined}
           actions={
             <div

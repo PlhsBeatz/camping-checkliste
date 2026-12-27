@@ -82,6 +82,15 @@ Danach [http://localhost:3000](http://localhost:3000) öffnen. Lokale Secrets st
 
 Lokale Migrationen: `npx wrangler d1 migrations apply camping-db --local`.
 
+## Hilfe in der App
+
+`/hilfe` zeigt das Nutzerhandbuch. Einzige Quelle sind [`docs/handbuch/`](handbuch/README.md) und `docs/bilder/`:
+
+- `scripts/hilfe/handbuch-loader.mjs` wandelt die Kapitel beim Bauen in fertige Daten um (Webpack und Turbopack). Der Worker verarbeitet kein Markdown.
+- Unterstützt wird nur, was das Handbuch nutzt. Anderes Markdown bricht Build und Tests mit einer Meldung ab; dann `scripts/hilfe/markdown.mjs` und `hilfe-inhalt.tsx` erweitern.
+- Ein neues Kapitel gehört zusätzlich in `HILFE_KAPITEL`, ein Sprungziel in `HILFE_ZIELE` (`src/lib/hilfe/ziele.ts`). Wird eine Überschrift umbenannt, meldet der Test das tote Ziel.
+- Ohne Netz: Nach dem ersten Öffnen sind alle Kapitel lesbar, Bilder nur, wenn sie schon einmal geladen waren. Bilder stehen nicht im Precache (`exclude` in `next.config.mjs`), sondern im Laufzeit-Cache `hilfe-bilder`.
+
 ## Weitere Dokumentation
 
 - [Architektur der Team-Trennung](architektur-mandanten.md)
