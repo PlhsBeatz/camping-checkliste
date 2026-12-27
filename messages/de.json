@@ -3556,33 +3556,126 @@
       "google_dienste": "Platzdaten, Fotos und Fahrzeiten aus Google"
     }
   },
-  "onboarding": {
-    "titel": "Willkommen – womit seid ihr unterwegs?",
-    "beschreibung": "Wir legen euch eine Starter-Ausrüstung an, damit ihr nicht bei null beginnt.",
-    "reiseartFrage": "Reiseart",
+  "einrichtung": {
+    "laedt": "Einrichtung wird geladen",
+    "ladefehler": "Die Einrichtung konnte nicht geladen werden.",
+    "nochmal": "Noch einmal versuchen",
+    "fehler": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    "offline": "Du bist offline. Zum Speichern brauchen wir eine Verbindung.",
+    "fortschritt": "Schritt {schritt} von {gesamt}",
+    "fortschrittStart": "Einrichtung",
+    "fortschrittFertig": "Fertig eingerichtet",
+    "spaeter": "Später weitermachen",
+    "spaeterKurz": "Später",
+    "zurueck": "Zurück",
+    "weiter": "Weiter",
+    "los": "Los geht’s",
+    "uebernehmen": "Übernehmen",
+    "speichert": "Wird gespeichert…",
+    "willkommen": {
+      "frage": "Schön, dass ihr da seid",
+      "einleitung": "Wir richten euer Team gemeinsam ein. Alles lässt sich später ändern.",
+      "ueberschrift": "In vier Schritten startklar",
+      "reiseart": {
+        "titel": "Unterwegs mit",
+        "text": "Wohnwagen, Wohnmobil oder Zelt"
+      },
+      "personen": {
+        "titel": "Personen",
+        "text": "Alle, für die ihr packt"
+      },
+      "fahrzeuge": {
+        "titel": "Fahrzeuge",
+        "text": "Mit Gewicht für die Zuladung"
+      },
+      "ausruestung": {
+        "titel": "Ausrüstung",
+        "text": "Fertige Liste statt leerer Seite"
+      }
+    },
     "reiseart": {
-      "wohnwagen": "Wohnwagen",
-      "wohnmobil": "Wohnmobil",
-      "zelt": "Zelt"
+      "frage": "Womit seid ihr unterwegs?",
+      "einleitung": "Daran richten sich Fahrzeuge und Ausrüstung in den nächsten Schritten aus.",
+      "wohnwagen": {
+        "titel": "Wohnwagen",
+        "text": "Gespann aus Auto und Wohnwagen"
+      },
+      "wohnmobil": {
+        "titel": "Wohnmobil",
+        "text": "Auch Campervan oder Kastenwagen"
+      },
+      "zelt": {
+        "titel": "Zelt",
+        "text": "Mit dem Auto und allem im Kofferraum"
+      }
     },
-    "detailgradFrage": "Wie ausführlich?",
-    "detailgrad": {
-      "grob": "Grob",
-      "mittel": "Mittel",
-      "fein": "Fein"
+    "personen": {
+      "frage": "Wer fährt mit?",
+      "einleitung": "Jede Person bekommt ihre eigenen Sachen auf der Packliste.",
+      "haushalt": "So heißt euer Haushalt",
+      "name": "Name",
+      "nameVon": "Name von Person {nr}",
+      "person": "Person",
+      "du": "Du",
+      "kind": "Kind",
+      "kindVon": "{name} ist ein Kind",
+      "entfernen": "{name} entfernen",
+      "hinzufuegen": "Person hinzufügen"
     },
-    "detailgradHinweis": {
-      "grob": "Das Wichtigste in groben Sammelposten, z. B. „Geschirr“ oder „Abspannmaterial“.",
-      "mittel": "Gängige Ausrüstung, Sammelposten in einzelne Gegenstände aufgeteilt.",
-      "fein": "Ausführlich bis ins Detail, z. B. FixClip-Klammern oder Gasadapter fürs Ausland."
+    "fahrzeuge": {
+      "frage": "Womit fahrt ihr?",
+      "einleitung": "Aus den Gewichten berechnen wir, wie viel ihr noch zuladen dürft.",
+      "rolle": {
+        "auto": "Auto",
+        "wohnwagen": "Wohnwagen",
+        "wohnmobil": "Wohnmobil"
+      },
+      "gesamt": "Zul. Gesamtgewicht (F.2) in kg",
+      "leer": "Leergewicht (G) in kg",
+      "zuladung": "Zuladung",
+      "kg": "{wert} kg",
+      "unstimmig": "Bitte Gewichte prüfen",
+      "fahrzeugschein": "F.2 und G stehen im Fahrzeugschein.",
+      "schaetzen": "Nicht zur Hand? Schätzwerte einsetzen",
+      "geschaetzt": "Das sind typische Werte. Tragt die echten später unter Einstellungen → Transportmittel nach."
     },
-    "anzahl": "{anzahl, plural, one {# Gegenstand} other {# Gegenstände}}",
-    "kopieHinweis": "Ihr bekommt eine eigene Kopie samt Kategorien und könnt alles frei ändern, ergänzen oder löschen.",
-    "uebernehmen": "Ausrüstung übernehmen",
-    "wirdUebernommen": "Wird übernommen…",
-    "ueberspringen": "Ohne Vorlage starten",
-    "erfolg": "{anzahl} Gegenstände übernommen",
-    "fehler": "Die Starter-Ausrüstung konnte nicht übernommen werden."
+    "ausruestung": {
+      "frage": "Was habt ihr dabei?",
+      "einleitung": "Wir legen Kategorien und Ausrüstung für euch an. Ändern könnt ihr alles.",
+      "detailgradFrage": "Wie ausführlich?",
+      "detailgrad": {
+        "grob": "Grob",
+        "mittel": "Mittel",
+        "fein": "Fein"
+      },
+      "detailgradHinweis": {
+        "grob": "Das Wichtigste in groben Sammelposten, z. B. „Geschirr“ oder „Abspannmaterial“.",
+        "mittel": "Gängige Ausrüstung, Sammelposten in einzelne Gegenstände aufgeteilt.",
+        "fein": "Ausführlich bis ins Detail, z. B. FixClip-Klammern oder Gasadapter fürs Ausland."
+      },
+      "anzahl": "{anzahl} Teile",
+      "bereiche": "Diese Bereiche übernehmen",
+      "immerDabei": "In jede neue Packliste",
+      "immerDabeiText": "Als „Immer dabei“ markieren",
+      "packort": "Packort",
+      "ohnePackort": "Ohne Packort",
+      "andersFrage": "Lieber anders?",
+      "excel": "Aus Excel übernehmen",
+      "nurKategorien": "Nur Kategorien anlegen"
+    },
+    "fertig": {
+      "frage": "Ihr seid startklar",
+      "einleitung": "Alles Nötige ist angelegt. Mit dem ersten Urlaub entsteht eure Packliste.",
+      "personen": "{anzahl, plural, one {Person} other {Personen}}",
+      "personenText": "{erwachsene, plural, one {# Erwachsener} other {# Erwachsene}}{kinder, plural, =0 {} one {, # Kind} other {, # Kinder}}",
+      "fahrzeuge": "{anzahl, plural, one {Fahrzeug} other {Fahrzeuge}}",
+      "gegenstaende": "{anzahl, plural, one {Gegenstand} other {Gegenstände}}",
+      "gegenstaendeText": "in eurer Ausrüstung",
+      "gegenstaendeLeer": "Legt eure Ausrüstung selbst an",
+      "geschaetzt": "Die Gewichte sind geschätzt. Tragt die echten unter Einstellungen → Transportmittel nach.",
+      "urlaub": "Ersten Urlaub planen",
+      "app": "Direkt zur App"
+    }
   },
   "laender": {
     "auswaehlen": "Land auswählen"

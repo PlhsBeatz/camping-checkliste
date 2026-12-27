@@ -116,6 +116,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 |---------|------------------|
 | **Packliste** | `PageShell bare rahmen` + `PageHeader sticky={false}`; `h-dvh`-Scroll, Packprofil als Randspalte (siehe unten) |
 | **Ausrüstung** | `PageShell` mit `h-dvh` + internem Tabellen-Scroll |
+| **Einrichtungsassistent** (`/einrichtung`) | Kein App-Menü: Vollbild mit gezeichneter Szene (`StellplatzSzene`, eigene Palette, in Hell und Dunkel gleich), ab `lg` links Szene und Frage, rechts die Eingaben |
 | **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline** | Kein App-Menü, zentrierte Minimal-Layouts |
 | **Druckansichten** (`/packliste/druck`, `/tools/checklisten/druck`) | Kein App-Menü, Optionen + Live-Vorschau, druckfreundlich (`print:`-Varianten); gemeinsame `PrintDocumentView` |
 | **Packlisten-Items** | Komplexe States – nicht 1:1 `ListTile` |

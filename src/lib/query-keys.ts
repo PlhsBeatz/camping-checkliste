@@ -4,6 +4,9 @@
  * trifft alle Varianten eines Bereichs.
  */
 export const queryKeys = {
+  einrichtung: {
+    stand: ['einrichtung', 'stand'] as const,
+  },
   profile: {
     homeLocation: (userId: string | null) => ['profile', 'home-location', userId] as const,
     pushSettings: ['profile', 'push-settings'] as const,

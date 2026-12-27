@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useModulAktiv } from '@/components/auth-provider'
 import { Input } from '@/components/ui/input'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
 
@@ -18,10 +19,13 @@ export function HomeAddressAutocomplete(props: HomeAddressAutocompleteProps) {
   const { value, onChange, onResolve } = props
   const containerRef = useRef<HTMLDivElement | null>(null)
   const elementRef = useRef<HTMLElement | null>(null)
-  const [placesAvailable, setPlacesAvailable] = useState(false)
+  const [skriptGeladen, setPlacesAvailable] = useState(false)
+  // Modul Google-Dienste aus (#255): schlichtes Adressfeld, kein Maps-Skript
+  const googleAn = useModulAktiv('google_dienste')
+  const placesAvailable = googleAn && skriptGeladen
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || !googleAn) return
     let cancelled = false
 
     void (async () => {
@@ -36,7 +40,7 @@ export function HomeAddressAutocomplete(props: HomeAddressAutocompleteProps) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [googleAn])
 
   // PlaceAutocompleteElement nutzen
   useEffect(() => {
