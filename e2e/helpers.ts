@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /** Fehler, nach denen der Dev-Server gerade neu startet (Speichergrenze von `next dev`). */
@@ -102,4 +104,15 @@ export async function apiJson<T = Record<string, unknown>>(
   const body = await res.text()
   expect(res.ok(), `${method} ${url} → ${res.status()}: ${body}`).toBeTruthy()
   return JSON.parse(body) as T
+}
+
+/** Macht den E2E-Admin in der E2E-DB zum Betreiber (1) bzw. nimmt ihm das Recht wieder (0) */
+export function setzeBetreiber(wert: 0 | 1) {
+  const wrangler = join(process.cwd(), 'node_modules', 'wrangler', 'bin', 'wrangler.js')
+  execFileSync(
+    process.execPath,
+    [wrangler, 'd1', 'execute', 'camping-db-e2e', '--local', '--env', 'e2e', '--command',
+      `UPDATE users SET ist_betreiber = ${wert} WHERE email = '${ADMIN.email}'`],
+    { stdio: 'ignore', env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' } }
+  )
 }

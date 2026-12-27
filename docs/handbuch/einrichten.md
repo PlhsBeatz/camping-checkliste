@@ -6,13 +6,14 @@
 
 Zugang bekommt ihr über einen Einladungslink. Danach lohnt sich diese Reihenfolge:
 
-1. **Starter-Ausrüstung wählen:** Wohnwagen, Wohnmobil oder Zelt, dazu grob, mittel oder fein. Ihr erhaltet eine eigene
-   Kopie und könnt alles ändern. Wer schon eine Excel-Liste hat, [importiert sie](ausruestung-und-technik.md#ausrüstung).
-2. **Personen anlegen**, auch die Kinder: *Einstellungen → Personen*.
-3. **Fahrzeuge eintragen:** *Einstellungen → Transportmittel*. Für die Zuladung braucht die App Gewichte, für die
-   Sonnen-Ausrichtung Länge und Breite.
-4. **Heimatadresse** hinterlegen, damit Entfernungen und Fahrzeiten stimmen.
-5. **Ersten Urlaub anlegen** und die [Packliste erstellen](packen.md#packliste-automatisch-erstellen).
+1. **Einrichtungsassistent durchgehen:** Er öffnet sich in einem neuen Team von selbst und fragt in vier Schritten nach
+   Reiseart, Personen, Fahrzeugen und Ausrüstung. Jeder Schritt wird gespeichert, mit „Später weitermachen“ geht es beim
+   nächsten Mal an derselben Stelle weiter. Die Starter-Ausrüstung ist eure eigene Kopie. Wer schon eine Excel-Liste hat,
+   [importiert sie](ausruestung-und-technik.md#ausrüstung) im letzten Schritt.
+2. **Gewichte prüfen:** Wer Schätzwerte genommen hat, trägt die echten unter *Einstellungen → Transportmittel* nach. Für die
+   Sonnen-Ausrichtung stehen dort auch Länge und Breite.
+3. **Heimatadresse** hinterlegen, damit Entfernungen und Fahrzeiten stimmen.
+4. **Ersten Urlaub anlegen** und die [Packliste erstellen](packen.md#packliste-automatisch-erstellen).
 
 ## Als App installieren
 

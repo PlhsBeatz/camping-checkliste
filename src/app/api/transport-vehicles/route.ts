@@ -11,6 +11,7 @@ import {
   replaceTransportVehicle,
   isTransportVehicleInUse,
   inactivateTransportVehicle,
+  transportNameVergeben,
   transportVerweiseImTeam,
 } from '@/lib/db/transport'
 import type { TransportVehicleInput } from '@/lib/db/types'
@@ -18,6 +19,7 @@ import { z } from 'zod'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
 
 const transportBodySchema = zJsonObject // Felder prüft parseTransportBody einzeln
+const NAME_VERGEBEN = 'Ein Transportmittel mit diesem Namen gibt es schon'
 const getQuery = z.object({ usageId: zOptId.optional() })
 const idQuery = z.object({ id: zOptId.optional() })
 
@@ -203,6 +205,7 @@ export const POST = withAuth(
       return NextResponse.json({ success: true, data: { id: result.newId, replaced: replaceOfId } })
     }
 
+    if (await transportNameVergeben(db, tenant.id, parsed.name)) throw new ApiError(409, 'conflict', NAME_VERGEBEN)
     const id = await createTransportVehicle(db, tenant.id, parsed)
     if (!id) {
       return apiErrorResponse(500, 'internal', 'Fehler beim Erstellen')
@@ -243,6 +246,7 @@ export const PUT = withAuth(
       throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
     }
 
+    if (await transportNameVergeben(db, tenant.id, parsed.name, id)) throw new ApiError(409, 'conflict', NAME_VERGEBEN)
     const success = await updateTransportVehicle(db, tenant.id, id, parsed)
     if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
 

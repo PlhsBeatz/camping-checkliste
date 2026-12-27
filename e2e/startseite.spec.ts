@@ -71,7 +71,7 @@ test('Startseite: App-Start öffnet die Auswahl, „Heute“ bleibt über das Me
   expect(new URL(direkt.url()).pathname).toBe('/ausruestung')
 })
 
-test('Startseite: Einführung erscheint auch dort', async ({ page }) => {
+test('Startseite: Einrichtung öffnet sich auch von dort', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, 'urlaube'), SPEICHER)
   await page.route('**/api/auth/me', async (route) => {
     const antwort = await route.fetch()
@@ -81,8 +81,11 @@ test('Startseite: Einführung erscheint auch dort', async ({ page }) => {
     await route.fulfill({ response: antwort, json })
   })
   await page.goto('/')
-  await expect(page).toHaveURL(/\/urlaube/)
-  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60_000 })
+  await expect(page).toHaveURL(/\/einrichtung/, { timeout: 60_000 })
+  // „Später“ gilt für die Sitzung: zurück in der App, ohne erneute Weiterleitung
+  await page.getByRole('button', { name: 'Später weitermachen' }).click({ timeout: 60_000 })
+  await expect(page).toHaveURL((url) => url.pathname === '/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible({ timeout: 60_000 })
 })
 
 test.describe('Startseite nach der Anmeldung', () => {

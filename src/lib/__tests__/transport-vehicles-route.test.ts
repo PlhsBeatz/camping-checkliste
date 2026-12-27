@@ -39,6 +39,7 @@ vi.mock('@/lib/db/transport', () => ({
   isTransportVehicleInUse: vi.fn(),
   inactivateTransportVehicle: vi.fn(),
   transportVerweiseImTeam: vi.fn(async () => true),
+  transportNameVergeben: vi.fn(async () => false),
 }))
 
 import { POST } from '@/app/api/transport-vehicles/route'

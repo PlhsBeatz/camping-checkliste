@@ -258,6 +258,20 @@ export async function getTransportVehicleById(
   }
 }
 
+/** Trägt schon ein anderes Fahrzeug des Teams diesen Namen? (Namen sind je Team eindeutig) */
+export async function transportNameVergeben(
+  db: D1Database,
+  mandantId: string,
+  name: string,
+  ausserId?: string
+): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 AS ok FROM transportmittel t WHERE t.mandant_id = ? AND ${TRANSPORT_NAME_SQL} = ? AND t.id <> ?`)
+    .bind(mandantId, name, ausserId ?? '')
+    .first<{ ok: number }>()
+  return row != null
+}
+
 /**
  * Erstellen eines neuen Transportmittels
  */

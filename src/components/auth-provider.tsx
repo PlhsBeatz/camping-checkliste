@@ -68,7 +68,7 @@ export interface AuthUser {
   ist_betreiber?: boolean
   /** Wirksame Module des aktiven Teams (#255); fehlt bei älterem Cache → alle an */
   module?: Modul[]
-  /** Starter-Ausrüstung anbieten (#256) */
+  /** Team ist noch nicht eingerichtet – Einrichtungsassistent anbieten (#256) */
   onboarding_offen?: boolean
   is_admin?: boolean
 }
