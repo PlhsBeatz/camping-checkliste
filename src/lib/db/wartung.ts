@@ -20,6 +20,7 @@ import {
 } from '@/lib/faelligkeit-status'
 import { normalizeCalendarDate, todayInAppTimezone } from '@/lib/app-timezone'
 import { faelligkeitToHistorieInitial } from '@/lib/faelligkeit-historie-utils'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 
 export type {
   FaelligkeitAmpelStatus,
@@ -104,7 +105,7 @@ const FAELLIGKEIT_SPALTEN = `
          f.sicherheitsrelevant, f.quittierung_erforderlich, f.push_reminder_sent, f.push_due_sent,
          f.notizen, f.is_archived, f.created_at, f.updated_at,
          a.was AS equipment_was,
-         t.name AS transport_name
+         ${TRANSPORT_NAME_SQL} AS transport_name
   FROM faelligkeiten f
   LEFT JOIN ausruestungsgegenstaende a ON a.id = f.equipment_id AND a.mandant_id = f.mandant_id
   LEFT JOIN transportmittel t ON t.id = f.transport_id AND t.mandant_id = f.mandant_id`

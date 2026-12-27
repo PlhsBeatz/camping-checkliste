@@ -15,6 +15,7 @@ import {
   getVacationTransportIds,
   resolvePackTransportForPackliste,
 } from './transport'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 import type { PackingItem, PackingItemGruppe, PauschalGruppenModus } from './types'
 
 /**
@@ -300,7 +301,7 @@ export async function getPackingItems(
         COALESCE(hk.titel, '—') AS hauptkategorie,
         hk.reihenfolge AS hk_reihenfolge,
         k.reihenfolge AS k_reihenfolge,
-        t.name AS transport_name,
+        ${TRANSPORT_NAME_SQL} AS transport_name,
         pe.created_at
       FROM packlisten_eintraege pe
       JOIN packlisten p ON pe.packliste_id = p.id
@@ -330,7 +331,7 @@ export async function getPackingItems(
 
     // Batch: alle Mitreisende für diese Urlaubs-Packliste in einer Query (Subquery, kein IN mit vielen IDs)
     const mitQuery = `
-      SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemAnzahlSelect}, ${pemGewichtSelect}, pem.transport_id as pem_transport_id, t.name as pem_transport_name
+      SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemAnzahlSelect}, ${pemGewichtSelect}, pem.transport_id as pem_transport_id, ${TRANSPORT_NAME_SQL} as pem_transport_name
       FROM packlisten_eintrag_mitreisende pem
       JOIN mitreisende m ON pem.mitreisender_id = m.id
       LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
@@ -451,7 +452,7 @@ export async function getPackingItems(
         : 'CAST(NULL AS REAL) AS einzelgewicht_override'
       // Mitreisende für temporäre Einträge laden (separate Tabelle)
       const tempMitQuery = `
-        SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemTempAnzahlSelect}, ${pemTempGewichtSelect}, pem.transport_id as pem_transport_id, t.name as pem_transport_name
+        SELECT pem.packlisten_eintrag_id, pem.mitreisender_id, m.name as mitreisender_name, pem.gepackt, pem.gepackt_vorgemerkt, ${pemTempAnzahlSelect}, ${pemTempGewichtSelect}, pem.transport_id as pem_transport_id, ${TRANSPORT_NAME_SQL} as pem_transport_name
         FROM packlisten_eintrag_mitreisende_temporaer pem
         JOIN mitreisende m ON pem.mitreisender_id = m.id
         LEFT JOIN transportmittel t ON pem.transport_id = t.id AND t.mandant_id = pem.mandant_id
@@ -508,7 +509,7 @@ export async function getPackingItems(
                pet.einzelgewicht, pet.pauschal_gruppen_modus, pet.verantwortliche_gruppe_id,
                vg.name AS verantwortliche_gruppe_name,
                k.titel as kategorie, hk.titel as hauptkategorie, hk.reihenfolge as hk_reihenfolge, k.reihenfolge as k_reihenfolge,
-               t.name as transport_name, pet.created_at
+               ${TRANSPORT_NAME_SQL} as transport_name, pet.created_at
         FROM packlisten_eintraege_temporaer pet
         JOIN kategorien k ON pet.kategorie_id = k.id
         JOIN hauptkategorien hk ON k.hauptkategorie_id = hk.id

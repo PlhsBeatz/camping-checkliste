@@ -3,6 +3,7 @@
  * Bei einheitlichen Werten: direkt übernehmen; bei Abweichungen: zuletzt genutzter Wert + Hinweise.
  */
 import type { D1Database } from '@cloudflare/workers-types'
+import { TRANSPORT_NAME_SQL } from '@/lib/db/transport-name'
 import { formatWeightForDisplay } from '@/lib/utils'
 import {
   createDefaultEquipmentFormValues,
@@ -180,7 +181,7 @@ export async function fetchTempPromoteSamples(
   const res = await db
     .prepare(
       `SELECT pet.was, pet.kategorie_id, k.titel AS kategorie_titel,
-              pet.anzahl, pet.einzelgewicht, pet.transport_id, t.name AS transport_name,
+              pet.anzahl, pet.einzelgewicht, pet.transport_id, ${TRANSPORT_NAME_SQL} AS transport_name,
               u.startdatum
        FROM packlisten_eintraege_temporaer pet
        JOIN packlisten p ON pet.packliste_id = p.id

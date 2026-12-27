@@ -9,7 +9,8 @@ export type TransportIconKey =
   | 'box'
 
 /**
- * Hinweis Migration 0064: transportmittel.name bleibt UNIQUE.
+ * Hinweis: transportmittel.name ist global UNIQUE und nur ein technischer Wert; der sichtbare Name
+ * steht in `anzeigename` (Migration 0099, siehe `db/transport-name.ts`), eindeutig je Team.
  * Kein DROP/RECREATE der Tabelle – sonst setzt D1 transport_id-FKs (Ausrüstung etc.) auf NULL.
  */
 

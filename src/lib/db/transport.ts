@@ -29,6 +29,7 @@ import {
   resolveDefaultGruppeId,
 } from './mitreisende'
 import { getPacklisteId } from './packing'
+import { TRANSPORT_NAME_SQL } from './transport-name'
 import type {
   TransportVehicle,
   TransportVehicleFestgewichtManuell,
@@ -41,7 +42,9 @@ import type {
  */
 interface TransportVehicleRow {
   id: string
+  /** technischer Wert, siehe transport-name.ts */
   name: string
+  anzeigename?: string | null
   icon?: string | null
   zul_gesamtgewicht: number
   eigengewicht: number
@@ -102,13 +105,14 @@ function normalizeOptionalGrundrissJson(value: string | null | undefined): strin
 }
 
 function mapTransportVehicleRow(row: TransportVehicleRow): TransportVehicle {
+  const name = row.anzeigename ?? row.name
   const fahrzeugtyp =
     row.fahrzeugtyp && isFahrzeugtyp(row.fahrzeugtyp)
       ? row.fahrzeugtyp
-      : inferFahrzeugtypFromIconOrName(row.icon, row.name)
+      : inferFahrzeugtypFromIconOrName(row.icon, name)
   return {
     id: row.id,
-    name: row.name,
+    name,
     icon: row.icon ?? null,
     zul_gesamtgewicht: row.zul_gesamtgewicht,
     eigengewicht: row.eigengewicht,
@@ -221,7 +225,7 @@ export async function getTransportVehicles(
          FROM transportmittel t
          LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id AND g.mandant_id = t.mandant_id
          WHERE t.mandant_id = ?
-         ORDER BY t.name`
+         ORDER BY ${TRANSPORT_NAME_SQL}`
       )
       .bind(mandantId)
       .all<TransportVehicleRow>()
@@ -285,15 +289,16 @@ export async function createTransportVehicle(
       await db
         .prepare(
           `INSERT INTO transportmittel (
-            id, mandant_id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
+            id, mandant_id, name, anzeigename, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
             fahrzeugtyp, hersteller, modell, max_stuetzlast, max_traglast,
             aktiv_von, aktiv_bis, ersetzt_durch_id, traeger_transport_id, gruppe_id, urlaub_standard,
             baujahr, laenge_m, breite_m, grundriss_json
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .bind(
           id,
           mandantId,
+          id, // technischer Wert, siehe transport-name.ts
           n.name,
           n.icon,
           n.zulGesamtgewicht,
@@ -323,14 +328,15 @@ export async function createTransportVehicle(
         await db
           .prepare(
             `INSERT INTO transportmittel (
-              id, mandant_id, name, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
+              id, mandant_id, name, anzeigename, icon, zul_gesamtgewicht, eigengewicht, fest_installiert_mitrechnen,
               fahrzeugtyp, hersteller, modell, max_stuetzlast, max_traglast,
               aktiv_von, aktiv_bis, ersetzt_durch_id, traeger_transport_id, gruppe_id, urlaub_standard
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             id,
             mandantId,
+            id, // technischer Wert, siehe transport-name.ts
             n.name,
             n.icon,
             n.zulGesamtgewicht,
@@ -391,7 +397,7 @@ export async function updateTransportVehicle(
       const r = await db
         .prepare(
           `UPDATE transportmittel SET
-            name = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
+            anzeigename = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
             fahrzeugtyp = ?, hersteller = ?, modell = ?, max_stuetzlast = ?, max_traglast = ?,
             aktiv_von = ?, aktiv_bis = ?, ersetzt_durch_id = ?, traeger_transport_id = ?, gruppe_id = ?,
             urlaub_standard = ?, baujahr = ?, laenge_m = ?, breite_m = ?, grundriss_json = ?
@@ -427,7 +433,7 @@ export async function updateTransportVehicle(
       const r = await db
         .prepare(
           `UPDATE transportmittel SET
-            name = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
+            anzeigename = ?, icon = ?, zul_gesamtgewicht = ?, eigengewicht = ?, fest_installiert_mitrechnen = ?,
             fahrzeugtyp = ?, hersteller = ?, modell = ?, max_stuetzlast = ?, max_traglast = ?,
             aktiv_von = ?, aktiv_bis = ?, ersetzt_durch_id = ?, traeger_transport_id = ?, gruppe_id = ?,
             urlaub_standard = ?
@@ -627,7 +633,7 @@ export async function getVacationTransports(
          INNER JOIN urlaub_transportmittel ut ON ut.transport_id = t.id AND ut.mandant_id = t.mandant_id
          LEFT JOIN mitreisenden_gruppe g ON g.id = t.gruppe_id AND g.mandant_id = t.mandant_id
          WHERE ut.urlaub_id = ? AND t.mandant_id = ?
-         ORDER BY t.name`
+         ORDER BY ${TRANSPORT_NAME_SQL}`
       )
       .bind(vacationId, mandantId)
       .all<TransportVehicleRow>()
@@ -940,13 +946,13 @@ export async function replaceTransportVehicle(
   }
   try {
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
+      .prepare('UPDATE transportmittel SET anzeigename = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
       .bind(archivedName, oldBis, oldId, mandantId)
       .run()
   } catch {
     archivedName = `${old.name} (${oldId.slice(0, 8)})`
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
+      .prepare('UPDATE transportmittel SET anzeigename = ?, aktiv_bis = ? WHERE id = ? AND mandant_id = ?')
       .bind(archivedName, oldBis, oldId, mandantId)
       .run()
   }
@@ -963,7 +969,7 @@ export async function replaceTransportVehicle(
   if (!newId) {
     // Rollback Name soweit möglich
     await db
-      .prepare('UPDATE transportmittel SET name = ?, aktiv_bis = NULL WHERE id = ? AND mandant_id = ?')
+      .prepare('UPDATE transportmittel SET anzeigename = ?, aktiv_bis = NULL WHERE id = ? AND mandant_id = ?')
       .bind(old.name, oldId, mandantId)
       .run()
     return null

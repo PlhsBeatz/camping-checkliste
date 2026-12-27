@@ -20,6 +20,7 @@ import { collectR2KeysFromBackupData } from './r2-keys'
 import { AUSRUESTUNG_LIFECYCLE_COLUMNS } from '@/lib/equipment-lifecycle'
 import { putR2CampingPhotosFromBackup, parseR2CampingPhotosFromRaw, putBinaryR2ObjectsToBucket, contentTypeFromKey, type R2BinaryFile } from './r2-camping-photos'
 import { ergaenzeFehlendeMitgliedschaften } from '@/lib/db/mitgliedschaften'
+import { transportZeileFuerImport } from '@/lib/db/transport-name'
 import { BESTAND_MANDANT_ID } from '@/lib/mandanten/bestand'
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -574,7 +575,11 @@ export async function importBackupBundle(
         }
       }
 
-      const row = filterRowForTable(table, rowSource, allowed)
+      const row = filterRowForTable(
+        table,
+        table === 'transportmittel' && allowed.has('anzeigename') ? transportZeileFuerImport(rowSource) : rowSource,
+        allowed
+      )
       if (team) {
         // Jede Zeile gehört dem importierenden Team – egal, was die Datei sagt
         row.mandant_id = team
