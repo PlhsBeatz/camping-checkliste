@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { CalendarDays, ChevronRight, Home, Scale, SlidersHorizontal, Users, X, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChevronRight, ClipboardList, Home, Scale, SlidersHorizontal, Users, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/components/auth-provider'
 import { BrandIconWell } from '@/components/brand-icon-well'
 import { Button } from '@/components/ui/button'
@@ -34,6 +34,16 @@ function Zeile({ icon: Icon, href, titel, text }: { icon: LucideIcon; href: stri
       </span>
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
     </Link>
+  )
+}
+
+/** Weg zurück in den Assistenten nach „Später weitermachen“ – sonst käme er erst in einem neuen Tab wieder */
+export function EinrichtungFortsetzen() {
+  const t = useTranslations('heute.einrichtung')
+  return (
+    <div className="rounded-xl border border-subtle bg-card p-2 shadow-sm">
+      <Zeile icon={ClipboardList} href="/einrichtung" titel={t('fortsetzen')} text={t('fortsetzenText')} />
+    </div>
   )
 }
 

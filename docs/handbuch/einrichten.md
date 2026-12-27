@@ -7,8 +7,8 @@
 Zugang bekommt ihr über einen Einladungslink. Danach lohnt sich diese Reihenfolge:
 
 1. **Einrichtungsassistent durchgehen:** Er öffnet sich in einem neuen Team von selbst und fragt in vier Schritten nach
-   Reiseart, Personen, Fahrzeugen und Ausrüstung. Jeder Schritt wird gespeichert, mit „Später weitermachen“ geht es beim
-   nächsten Mal an derselben Stelle weiter. Die Starter-Ausrüstung ist eure eigene Kopie. Wer schon eine Excel-Liste hat,
+   Reiseart, Personen, Fahrzeugen und Ausrüstung. Jeder Schritt wird gespeichert, mit „Später weitermachen“ geht es
+   über „Einrichtung fortsetzen“ auf „Heute“ oder beim nächsten Öffnen der App an derselben Stelle weiter. Die Starter-Ausrüstung ist eure eigene Kopie. Wer schon eine Excel-Liste hat,
    [importiert sie](ausruestung-und-technik.md#ausrüstung) im letzten Schritt.
 2. **Extras mitnehmen oder später holen:** Heimatadresse, Funktionen, Einladungen und der erste Urlaub lassen sich einzeln
    überspringen. Was offen bleibt, steht auf „Heute“, bis es erledigt ist oder ihr die Karte ausblendet. Beim Urlaub füllt der

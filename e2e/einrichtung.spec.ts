@@ -85,7 +85,20 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
     await frage(page, 'Womit fahrt ihr?')
     await page.getByRole('button', { name: 'Später weitermachen' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible({ timeout: 60_000 })
-    await page.goto('/einrichtung')
+    // Weg zurück in derselben Sitzung, auch nach erneutem Aufschieben
+    await page.getByRole('link', { name: /Einrichtung fortsetzen/ }).click()
+    await frage(page, 'Womit fahrt ihr?')
+    await page.getByRole('button', { name: 'Später weitermachen' }).click()
+    await expect(page.getByRole('link', { name: /Einrichtung fortsetzen/ })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/Extras? offen/)).toHaveCount(0)
+    await ohneVerstoesse(page, 'Heute, Einrichtung offen')
+    if (process.env.E2E_SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/fortsetzen-pc.png` })
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/fortsetzen-handy.png`, fullPage: true })
+      await page.setViewportSize({ width: 1280, height: 900 })
+    }
+    await page.getByRole('link', { name: /Einrichtung fortsetzen/ }).click()
     await frage(page, 'Womit fahrt ihr?')
 
     await page.getByRole('button', { name: /Schätzwerte einsetzen/ }).click()
@@ -152,6 +165,7 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
 
     // „Heute“ erinnert an das Übersprungene und führt direkt dorthin
     await expect(page.getByRole('heading', { name: 'Noch ein Extra offen' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('link', { name: /Einrichtung fortsetzen/ })).toHaveCount(0)
     await ohneVerstoesse(page, 'Heute')
     await page.getByRole('link', { name: /Ersten Urlaub anlegen/ }).click()
     await frage(page, 'Wohin geht es zuerst?')
