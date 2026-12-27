@@ -53,6 +53,7 @@ import { HEUTE_KACHELN, HEUTE_RASTER, HeuteSkeleton } from '@/components/heute/h
 import { PacklisteKachel } from '@/components/heute/packliste-kachel'
 import { UrlaubKachel } from '@/components/heute/urlaub-kachel'
 import { RastKnopf } from '@/components/heute/rast-knopf'
+import { EinrichtungKarte } from '@/components/heute/einrichtung-karte'
 
 const TempPromoteEquipmentHost = dynamic(
   () =>
@@ -290,9 +291,10 @@ function HeuteHubContent() {
         setError(apiFehlertext(json) || t('snoozeFailed'))
         return
       }
-      setFeed(json.data)
+      const neu = { ...json.data, einrichtung: feedRef.current?.einrichtung }
+      setFeed(neu)
       setSnoozeOpenKey(null)
-      await cacheAttentionFeed(json.data)
+      await cacheAttentionFeed(neu)
       notifyAttentionChanged(json.data.badgeCount)
     } finally {
       setSnoozingKey(null)
@@ -358,6 +360,16 @@ function HeuteHubContent() {
 
               <div className={HEUTE_RASTER}>
                 <div className="min-w-0 space-y-6">
+                  {feed.einrichtung ? (
+                    <EinrichtungKarte
+                      hinweise={feed.einrichtung}
+                      onChange={(einrichtung) => {
+                        const neu = { ...(feedRef.current ?? feed), einrichtung }
+                        setFeed(neu)
+                        void cacheAttentionFeed(neu).catch(() => {})
+                      }}
+                    />
+                  ) : null}
                   {items.length > 0 ? (
                     <section aria-label={t('nowImportant')} className="space-y-3">
                       <div className="flex items-baseline justify-between gap-2">
@@ -526,7 +538,7 @@ function HeuteHubContent() {
                         </p>
                       ) : null}
                     </section>
-                  ) : (
+                  ) : feed.einrichtung && feed.snoozedCount === 0 ? null : (
                     <BrandEmptyState
                       className="py-10"
                       illustration={

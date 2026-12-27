@@ -117,7 +117,7 @@ Immer [`ConfigPageLayout`](../src/components/config-page-layout.tsx) (baut inter
 |---------|------------------|
 | **Packliste** | `PageShell bare rahmen` + `PageHeader sticky={false}`; `h-dvh`-Scroll, Packprofil als Randspalte (siehe unten) |
 | **Ausrüstung** | `PageShell` mit `h-dvh` + internem Tabellen-Scroll |
-| **Einrichtungsassistent** (`/einrichtung`) | Kein App-Menü: Vollbild mit gezeichneter Szene (`StellplatzSzene`, eigene Palette, in Hell und Dunkel gleich), ab `lg` links Szene und Frage, rechts die Eingaben |
+| **Einrichtungsassistent** (`/einrichtung`) | Kein App-Menü: Vollbild mit gezeichneter Szene (`StellplatzSzene`, eigene Palette, in Hell und Dunkel gleich), ab `lg` links Szene und Frage, rechts die Eingaben. Schritte und Extras nutzen `Rahmen` und `Schritt` aus `einrichtung/rahmen.tsx` |
 | **Login / Bootstrap / Einladung / Passwort-vergessen / ~offline** | Kein App-Menü, zentrierte Minimal-Layouts |
 | **Druckansichten** (`/packliste/druck`, `/tools/checklisten/druck`) | Kein App-Menü, Optionen + Live-Vorschau, druckfreundlich (`print:`-Varianten); gemeinsame `PrintDocumentView` |
 | **Packlisten-Items** | Komplexe States – nicht 1:1 `ListTile` |
@@ -195,6 +195,8 @@ Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je 
 ### Heute
 
 Bausteine unter [`components/heute/`](../src/components/heute/). Urlaub und Packliste stehen als zwei gleich große Kacheln über die ganze Rahmenbreite – sie sind der Mittelpunkt der Seite und gehören nicht in die Randspalte. Darunter „Jetzt wichtig“ in der Hauptspalte, Fahrt und Direktlinks in der Randspalte. Ohne Foto beginnt die Urlaubskachel mit dem Titel. Ohne Einträge zeigt die Packlistenkachel einen leeren Kreis mit Hinweis statt einer freien Fläche. Am Smartphone alles untereinander in derselben Reihenfolge; die Kacheln sind dort flach (Foto schmal links, kein Reiseplan-Button – die ganze Kachel öffnet ihn), damit „Jetzt wichtig“ ohne Scrollen beginnt.
+
+In neuen Teams steht vor „Jetzt wichtig“ die `EinrichtungKarte` mit offenen Extras und geschätzten Gewichten; „Alles erledigt“ erscheint dann nicht.
 
 An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`RastKnopf`). Der automatische Rastplatz-Vorschlag (`ReiseRastPanel`) erscheint je Halt nur einmal und erst, wenn ein passender Ort gefunden ist. Woran ein Vorschlag scheitert, zeigt `RastDiagnose` unter Einstellungen → Standort. Darunter steht das Reiseprotokoll (`ReiseProtokollKarte`): Bewegungsdaten nur lokal in Dexie, nie an den Server, Orte in Heimatnähe werden schon beim Schreiben weggelassen (`lib/reise-protokoll.ts`).
 

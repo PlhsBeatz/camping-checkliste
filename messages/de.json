@@ -221,6 +221,26 @@
     },
     "rast": {
       "knopf": "Ich mache gerade Rast"
+    },
+    "einrichtung": {
+      "titel": "{anzahl, plural, one {Noch ein Extra offen} other {Noch # Extras offen}}",
+      "text": "Die Grundlagen stehen. Macht weiter, wann es passt.",
+      "titelGewichte": "Gewichte noch geschätzt",
+      "textGewichte": "Mit den echten Werten stimmt eure Zuladung.",
+      "ausblenden": "Ausblenden",
+      "fehler": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+      "heimatadresse": "Heimatadresse eintragen",
+      "heimatadresseText": "Für Strecke und Fahrzeit zu jedem Platz",
+      "funktionen": "Funktionen auswählen",
+      "funktionenText": "Zum Beispiel Checklisten und Wartung",
+      "mitpacker": "Mitpacker einladen",
+      "mitpackerText": "Jede Person hakt ihre Sachen selbst ab",
+      "urlaub": "Ersten Urlaub anlegen",
+      "urlaubText": "Damit entsteht eure Packliste",
+      "gewichte": "Echte Gewichte eintragen",
+      "gewichteText": "{fahrzeuge}: bisher nur Schätzwerte",
+      "passtSo": "Passt so",
+      "passtSoText": "Schätzwerte als richtig bestätigen"
     }
   },
   "campingplaetze": {
@@ -3651,7 +3671,7 @@
       "unstimmig": "Bitte Gewichte prüfen",
       "fahrzeugschein": "F.2 und G stehen im Fahrzeugschein.",
       "schaetzen": "Nicht zur Hand? Schätzwerte einsetzen",
-      "geschaetzt": "Das sind typische Werte. Tragt die echten später unter Einstellungen → Transportmittel nach."
+      "geschaetzt": "Das sind typische Werte. Auf „Heute“ erinnern wir euch, die echten nachzutragen."
     },
     "ausruestung": {
       "frage": "Was habt ihr dabei?",
@@ -3679,16 +3699,87 @@
     },
     "fertig": {
       "frage": "Ihr seid startklar",
-      "einleitung": "Alles Nötige ist angelegt. Mit dem ersten Urlaub entsteht eure Packliste.",
+      "einleitung": "Alles Nötige ist angelegt. Ein paar Extras machen es noch bequemer.",
       "personen": "{anzahl, plural, one {Person} other {Personen}}",
       "personenText": "{erwachsene, plural, one {# Erwachsener} other {# Erwachsene}}{kinder, plural, =0 {} one {, # Kind} other {, # Kinder}}",
       "fahrzeuge": "{anzahl, plural, one {Fahrzeug} other {Fahrzeuge}}",
       "gegenstaende": "{anzahl, plural, one {Gegenstand} other {Gegenstände}}",
       "gegenstaendeText": "in eurer Ausrüstung",
       "gegenstaendeLeer": "Legt eure Ausrüstung selbst an",
-      "geschaetzt": "Die Gewichte sind geschätzt. Tragt die echten unter Einstellungen → Transportmittel nach.",
-      "urlaub": "Ersten Urlaub planen",
-      "app": "Direkt zur App"
+      "geschaetzt": "Die Gewichte sind geschätzt. Auf „Heute“ erinnern wir euch, die echten nachzutragen.",
+      "app": "Direkt zur App",
+      "extras": "Weiter mit den Extras"
+    },
+    "extras": {
+      "fortschritt": "Extra {nr} von {gesamt}",
+      "fertig": "Einrichtung fertig",
+      "ueberspringen": "Überspringen",
+      "beenden": "Zur App",
+      "heimatadresse": {
+        "name": "Heimatadresse",
+        "erledigt": "Gespeichert",
+        "frage": "Wo startet ihr?",
+        "einleitung": "Mit deiner Heimatadresse kennt CampCheck Strecke und Fahrzeit zu jedem Platz.",
+        "google": "Google-Dienste einschalten",
+        "googleText": "Adresssuche und Strecken kommen von Google. Dafür gehen Adresse und Ziele an Google.",
+        "googleFehler": "Das Umschalten hat nicht geklappt. Bitte noch einmal versuchen.",
+        "adresse": "Heimatadresse",
+        "platzhalter": "Straße, Ort suchen …",
+        "auswaehlen": "Bitte einen Vorschlag aus der Liste auswählen.",
+        "gefunden": "Gefunden: {adresse}",
+        "nurDu": "Die Adresse gehört zu deinem Konto. Andere im Team tragen ihre eigene ein."
+      },
+      "funktionen": {
+        "name": "Funktionen",
+        "erledigt": "Ausgewählt",
+        "frage": "Was soll CampCheck noch können?",
+        "einleitung": "Schaltet nur ein, was ihr braucht. Der Rest bleibt unsichtbar und lässt sich jederzeit zuschalten.",
+        "eingeschraenkt": "Einige Funktionen sind auf dieser Installation nicht freigegeben und fehlen deshalb hier."
+      },
+      "mitpacker": {
+        "name": "Mitpacker",
+        "erledigt": "Eingeladen",
+        "frage": "Wer packt mit?",
+        "einleitung": "Mit eigenem Zugang hakt jede Person ihre Sachen selbst ab.",
+        "erwachsen": "Noch ohne Zugang",
+        "kind": "Kind, noch ohne Zugang",
+        "hatZugang": "Hat schon einen Zugang",
+        "eingeladen": "Eingeladen, Link gilt 14 Tage",
+        "einladen": "Einladen",
+        "einladenVon": "{name} einladen",
+        "neuerLink": "Neuer Link",
+        "neuerLinkVon": "Neuer Link für {name}",
+        "linkVon": "Einladungslink für {name}",
+        "weitergeben": "Teilen",
+        "weitergebenVon": "Link für {name} teilen",
+        "teilenText": "Hallo {name}, hier ist dein Zugang zu unserer Packliste:",
+        "kopiert": "Link kopiert",
+        "kopierenFehler": "Kopieren nicht möglich. Bitte den Link von Hand kopieren.",
+        "hinweis": "Eingeladene sehen und packen ihre eigenen Sachen. Mehr Rechte vergebt ihr unter Einstellungen → Personen."
+      },
+      "urlaub": {
+        "name": "Erster Urlaub",
+        "erledigt": "Angelegt",
+        "frage": "Wohin geht es zuerst?",
+        "einleitung": "Legt den ersten Urlaub an, dann füllen wir die Packliste.",
+        "titel": "Name des Urlaubs",
+        "titelBeispiel": "z. B. Sommer am See",
+        "zeitraum": "An- und Abreise",
+        "zeitraumWaehlen": "Zeitraum wählen",
+        "ziel": "Reiseziel (optional)",
+        "zielBeispiel": "z. B. Gardasee",
+        "fuellen": "Packliste gleich füllen",
+        "fuellenText": "Mit allem, was „Immer dabei“ ist",
+        "anlegen": "Urlaub anlegen"
+      },
+      "abschluss": {
+        "frage": "Euer Platz steht",
+        "einleitung": "Viel Freude beim Packen und gute Fahrt!",
+        "offen": "Später möglich, wir erinnern auf „Heute“",
+        "urlaub": "{titel}{anzahl, plural, =0 {} one {, # Eintrag auf der Packliste} other {, # Einträge auf der Packliste}}",
+        "packliste": "Packliste öffnen",
+        "app": "Zur App"
+      }
     }
   },
   "laender": {

@@ -6,6 +6,7 @@
 export const queryKeys = {
   einrichtung: {
     stand: ['einrichtung', 'stand'] as const,
+    extras: ['einrichtung', 'extras'] as const,
   },
   profile: {
     homeLocation: (userId: string | null) => ['profile', 'home-location', userId] as const,

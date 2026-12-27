@@ -10,10 +10,14 @@ Zugang bekommt ihr über einen Einladungslink. Danach lohnt sich diese Reihenfol
    Reiseart, Personen, Fahrzeugen und Ausrüstung. Jeder Schritt wird gespeichert, mit „Später weitermachen“ geht es beim
    nächsten Mal an derselben Stelle weiter. Die Starter-Ausrüstung ist eure eigene Kopie. Wer schon eine Excel-Liste hat,
    [importiert sie](ausruestung-und-technik.md#ausrüstung) im letzten Schritt.
-2. **Gewichte prüfen:** Wer Schätzwerte genommen hat, trägt die echten unter *Einstellungen → Transportmittel* nach. Für die
-   Sonnen-Ausrichtung stehen dort auch Länge und Breite.
-3. **Heimatadresse** hinterlegen, damit Entfernungen und Fahrzeiten stimmen.
-4. **Ersten Urlaub anlegen** und die [Packliste erstellen](packen.md#packliste-automatisch-erstellen).
+2. **Extras mitnehmen oder später holen:** Heimatadresse, Funktionen, Einladungen und der erste Urlaub lassen sich einzeln
+   überspringen. Was offen bleibt, steht auf „Heute“, bis es erledigt ist oder ihr die Karte ausblendet. Beim Urlaub füllt der
+   Assistent auf Wunsch gleich die [Packliste](packen.md#packliste-automatisch-erstellen).
+3. **Gewichte prüfen:** Wer Schätzwerte genommen hat, trägt die echten unter *Einstellungen → Transportmittel* nach. „Heute“
+   erinnert daran. Für die Sonnen-Ausrichtung stehen dort auch Länge und Breite.
+
+Die **Heimatadresse** gehört zum eigenen Konto. Alle anderen tragen ihre unter *Einstellungen → Standort* ein, damit
+Entfernungen und Fahrzeiten auch bei ihnen stimmen. Strecken gibt es nur mit eingeschalteten Google-Diensten.
 
 ## Als App installieren
 

@@ -473,7 +473,7 @@ export async function clearUserMustChangePassword(
 export const EINLADUNG_GUELTIG_TAGE = 14
 
 /** SQL-Bedingung: Einladung `e` noch nicht abgelaufen (ohne `ablauf`: ab `eingeladen_am` gerechnet) */
-const EINLADUNG_GUELTIG_SQL = `COALESCE(e.ablauf, datetime(e.eingeladen_am, '+${EINLADUNG_GUELTIG_TAGE} days')) > datetime('now')`
+export const EINLADUNG_GUELTIG_SQL = `COALESCE(e.ablauf, datetime(e.eingeladen_am, '+${EINLADUNG_GUELTIG_TAGE} days')) > datetime('now')`
 
 export async function getInvitationByToken(
   db: D1Database,

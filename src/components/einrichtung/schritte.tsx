@@ -17,8 +17,8 @@ import { GefaehrtBild } from './stellplatz-szene'
 
 const ROLLEN_ICON: Record<Fahrzeugrolle, LucideIcon> = { auto: Car, wohnwagen: Caravan, wohnmobil: Bus }
 /** Weiße Schrift bleibt auf allen Farben gut lesbar */
-const AVATARFARBEN = ['#2d6e8e', '#b8462f', '#8a6208', '#4f7a26', '#6b4c8a', '#7a5230']
-const FELD = 'h-12 rounded-xl text-base'
+export const AVATARFARBEN = ['#2d6e8e', '#b8462f', '#8a6208', '#4f7a26', '#6b4c8a', '#7a5230']
+export const FELD = 'h-12 rounded-xl text-base'
 
 export function Willkommen() {
   const t = useTranslations('einrichtung')
