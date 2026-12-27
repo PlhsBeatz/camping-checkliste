@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 import { setzeBetreiber, unique } from './helpers'
 
+// Sonst beantwortet im gebauten Worker der Service Worker die Anfragen, die page.route abfangen soll
+test.use({ serviceWorkers: 'block' })
+
 /**
  * Einrichtungsassistent (#256, docs/konzept-onboarding.md): Der eingeladene Inhaber eines neuen Teams richtet
  * es in vier Schritten ein, holt die Extras nach und endet mit einer gefüllten Packliste.
@@ -159,6 +162,8 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
     await tage.filter({ hasText: /^17$/ }).last().click()
     await page.getByRole('button', { name: 'OK' }).click()
     await expect(page.getByRole('button', { name: /7 Nächte/ })).toBeVisible()
+    // Der Kalender blendet noch aus – axe würde ihn halb durchsichtig prüfen
+    await expect(tage).toHaveCount(0)
     await ohneVerstoesse(page, 'Urlaub')
     await page.getByRole('button', { name: 'Urlaub anlegen' }).click()
     await frage(page, 'Euer Platz steht')
