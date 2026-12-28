@@ -158,6 +158,9 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
     ]
   )
 
+  /** Erst nach dem Laden sicher: das Team hat noch keine Kategorien */
+  const ohneKategorien = categoriesQuery.isSuccess && stamm.kategorien.length === 0
+
   // Wertezuordnung immer vollständig (neue Werte nach Korrekturen automatisch vorbelegt)
   const maps = useMemo(() => completeValueMaps(rows, mapsState, stamm), [rows, mapsState, stamm])
   const fields = useMemo(() => mappedFields(targets), [targets])
@@ -263,10 +266,19 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
     setBusy(true)
     try {
       const { buildTemplate } = await import('@/lib/equipment-import-xlsx')
+      // Neues Team: Kategorien der Starter-Ausrüstung vorschlagen, der Import legt nur benutzte an
+      const vorschlag = ohneKategorien
+        ? (await import('@/lib/katalog/starter-katalog')).STARTER_KATALOG.hauptkategorien
+        : []
       const blob = await buildTemplate(
         {
-          hauptkategorien: [...new Set(stamm.hauptkategorien.map((h) => h.name))],
-          kategorien: [...new Set(stamm.kategorien.map((k) => k.titel))],
+          hauptkategorien: [
+            ...new Set([...stamm.hauptkategorien.map((h) => h.name), ...vorschlag.map((h) => h.titel)]),
+          ],
+          kategorien: [
+            ...stamm.kategorien.map((k) => ({ titel: k.titel, hauptkategorie: k.hauptkategorie_titel })),
+            ...vorschlag.flatMap((h) => h.kategorien.map((k) => ({ titel: k.titel, hauptkategorie: h.titel }))),
+          ],
           transports: stamm.transports.map((t) => t.name),
           tags: stamm.tags.map((t) => t.name),
           mitreisende: stamm.mitreisende,
@@ -420,7 +432,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
             >
               <Download className="h-5 w-5 text-primary mb-2" aria-hidden />
               <span className="block font-medium text-sm">{ti('downloadTemplate')}</span>
-              <span className="block text-xs text-muted-foreground">{ti('downloadTemplateHint')}</span>
+              <span className="block text-xs text-muted-foreground">{ti(ohneKategorien ? 'downloadTemplateHintVorschlag' : 'downloadTemplateHint')}</span>
             </button>
           </div>
           <input
@@ -449,6 +461,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
             </div>
           )}
           <p className="text-xs text-muted-foreground">
+            {ohneKategorien && `${ti('sourceHintVorschlag')} `}
             {ti('sourceHint', { max: IMPORT_MAX_ROWS })}
           </p>
 
@@ -702,6 +715,18 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
                             {issueText(w)}
                           </span>
                         ))}
+                        {p.andereHauptkategorie && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-1 h-auto min-h-8 whitespace-normal py-1 text-left"
+                            aria-label={ti('stattdessenFuer', { line: p.line, haupt: p.andereHauptkategorie })}
+                            onClick={() => editRow(p.line, { hauptkategorie: p.andereHauptkategorie })}
+                          >
+                            {ti('stattdessen', { haupt: p.andereHauptkategorie })}
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   )

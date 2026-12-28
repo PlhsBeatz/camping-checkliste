@@ -113,6 +113,28 @@ describe('equipment-import: Prüfung und Request', () => {
     expect(schuhe.tags).toEqual([{ id: 'tag-sommer' }, { ref: 0 }])
   })
 
+  it('meldet eine Kategorie, die unter einer anderen Hauptkategorie schon existiert', () => {
+    const pruefe = (hk: string, k: string) => {
+      const r = toDraftRows(parseDelimited(`Gegenstand\tHauptkategorie\tKategorie\nPfanne\t${hk}\t${k}`), [
+        { kind: 'field', field: 'was' },
+        { kind: 'field', field: 'hauptkategorie' },
+        { kind: 'field', field: 'kategorie' },
+      ])
+      return resolveImport(r, completeValueMaps(r, EMPTY_VALUE_MAPS, stamm), ctx(), 'x')
+    }
+    const falsch = pruefe('Persönlich', 'Küche')
+    expect(falsch.preview[0]).toMatchObject({
+      state: 'new',
+      kategorieNeu: true,
+      andereHauptkategorie: 'Wohnwagen',
+      warnings: [{ code: 'kategorieAndereHaupt', value: 'Wohnwagen' }],
+    })
+    expect(falsch.payload.newKategorien).toEqual([{ titel: 'Küche', hauptkategorie: { id: 'hk-pers' } }])
+    for (const [hk, k] of [['Wohnwagen', 'Küche'], ['', 'Küche'], ['Persönlich', 'Schuhe']] as const) {
+      expect(pruefe(hk, k).preview[0]!.warnings).toEqual([])
+    }
+  })
+
   it('aktualisiert Dubletten nur mit gelieferten Feldern', () => {
     const { payload } = resolveImport(rows, maps, ctx({ duplicateMode: 'update' }), 'x')
     expect(payload.update).toHaveLength(1)

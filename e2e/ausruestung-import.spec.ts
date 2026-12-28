@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { apiJson, gotoHydrated, unique } from './helpers'
 
@@ -135,4 +136,48 @@ test('Import-Assistent: Einfügen aus Tabelle, Vorlage herunterladen und wieder 
   await expect(page.getByText('2 neu angelegt.')).toBeVisible()
   await page.getByRole('button', { name: 'Import rückgängig machen' }).click()
   await expect(page.getByText(/Import rückgängig gemacht: 2 entfernt/)).toBeVisible()
+})
+
+test('Vorlage ohne eigene Kategorien enthält die Vorschläge der Starter-Ausrüstung', async ({ page }, testInfo) => {
+  for (const pfad of ['categories', 'main-categories']) {
+    await page.route(`**/api/${pfad}`, (route) => route.fulfill({ json: { success: true, data: [] } }))
+  }
+  await gotoHydrated(page, '/ausruestung')
+  await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Aus Excel importieren' }).click()
+  await expect(page.getByText(/Ihr habt noch keine Kategorien/)).toBeVisible()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: /Vorlage herunterladen/ }).click()
+  const pfad = testInfo.outputPath('leer.xlsx')
+  await (await downloadPromise).saveAs(pfad)
+  const wb = new ExcelJS.Workbook()
+  await wb.xlsx.readFile(pfad)
+  const listen = wb.getWorksheet('Listen')!
+  expect(listen.getColumn(1).values).toContain('Küche')
+  expect(listen.getColumn(2).values).toContain('Geschirr')
+})
+
+test('Vorschau: Kategorie unter falscher Hauptkategorie mit einem Klick berichtigen', async ({ page, request }) => {
+  const suffix = unique('').trim()
+  const richtig = await apiJson<{ id: string }>(request, 'POST', '/api/main-categories', { titel: `Innen ${suffix}` })
+  await apiJson(request, 'POST', '/api/main-categories', { titel: `Außen ${suffix}` })
+  await apiJson(request, 'POST', '/api/categories', { titel: `Kochen ${suffix}`, hauptkategorieId: richtig.id })
+  await gotoHydrated(page, '/ausruestung')
+  await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Aus Excel importieren' }).click()
+  await page.getByRole('button', { name: /Einfügen/ }).click()
+  await page
+    .getByLabel(/Zellen inkl\. Überschriftenzeile/)
+    .fill(`Gegenstand\tHauptkategorie\tKategorie\nPfanne ${suffix}\tAußen ${suffix}\tKochen ${suffix}`)
+  await page.getByRole('button', { name: 'Übernehmen' }).click()
+  await page.getByRole('button', { name: 'Weiter zur Vorschau' }).click()
+  const hinweis = page.getByText(`Gibt es schon unter „Innen ${suffix}“`)
+  await expect(hinweis).toBeVisible()
+  if (process.env.E2E_SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/import-falsche-hauptkategorie.png` })
+  }
+  await page.getByRole('button', { name: new RegExp(`Hauptkategorie „Innen ${suffix}“ verwenden`) }).click()
+  await expect(hinweis).toHaveCount(0)
+  await expect(page.getByText(`Innen ${suffix} › Kochen ${suffix}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(/Wird neu angelegt/)).toHaveCount(0)
 })

@@ -22,6 +22,11 @@ nächste Reise. Zu jedem Gegenstand gehören:
 **Ihr habt schon eine Tabelle?** Über das Menü lässt sie sich **aus Excel importieren** (.xlsx). Ein Assistent ordnet die Spalten
 zu, zeigt vorab, was neu ist und was sich ändert, und der ganze Import lässt sich rückgängig machen.
 
+Wer neu anfängt, lädt im selben Fenster die **Vorlage** herunter. Wählt ihr eine Hauptkategorie, bietet die Spalte daneben nur
+deren Kategorien an. Habt ihr noch keine Kategorien, stehen unsere Vorschläge darin. Neue Namen dürft ihr einfach eintippen,
+der Import legt sie an. Passt eine Kategorie nicht zur Hauptkategorie, färbt Excel sie orange. Auch die Vorschau weist darauf
+hin und bietet an, die vorhandene Hauptkategorie zu verwenden.
+
 ## Checklisten
 
 <img src="../bilder/checkliste-handy.webp" alt="Checkliste Abfahrt mit dem Wohnwagen" width="260" align="right">

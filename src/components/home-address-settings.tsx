@@ -4,7 +4,7 @@ import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useAuth } from '@/components/auth-provider'
+import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,7 @@ type HomeLocation = {
 export function HomeAddressSettings() {
   const t = useTranslations('standort.heimat')
   const { user, loading } = useAuth()
+  const googleAn = useModulAktiv('google_dienste')
   const [homeAddress, setHomeAddress] = useState('')
   const [homeLat, setHomeLat] = useState<number | null>(null)
   const [homeLng, setHomeLng] = useState<number | null>(null)
@@ -116,6 +117,7 @@ export function HomeAddressSettings() {
               <Skeleton className="h-10 w-full" />
             ) : (
               <HomeAddressAutocomplete
+                id="heimat_adresse"
                 value={homeAddress}
                 onChange={(v) => {
                   setHomeAddress(v)
@@ -132,6 +134,9 @@ export function HomeAddressSettings() {
             )}
           </div>
         </div>
+        {googleAn && !homeQuery.isLoading && homeAddress.trim() && homeLat === null && (
+          <p className="text-sm text-muted-foreground">{t('auswaehlen')}</p>
+        )}
         {homeError && <p className="text-sm text-red-600">{homeError}</p>}
         {homeSuccess && !homeError && (
           <p className="text-sm text-emerald-700">

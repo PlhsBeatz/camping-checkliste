@@ -449,6 +449,7 @@ export type ImportIssueCode =
   | 'wasMissing'
   | 'wasTooLong'
   | 'kategorieMissing'
+  | 'kategorieAndereHaupt'
   | 'weightInvalid'
   | 'anzahlInvalid'
   | 'dateUnknown'
@@ -472,6 +473,8 @@ export interface PreviewRow {
   warnings: ImportIssue[]
   /** Bei Dublette: vorhandener Gegenstand */
   duplicateOf: ExistingItemRef | null
+  /** Die Kategorie gibt es schon, aber unter dieser anderen Hauptkategorie – sie würde doppelt angelegt */
+  andereHauptkategorie?: string
   /** „Hauptkategorie › Kategorie“ */
   kategorieLabel: string
   /** Kategorie wird beim Import neu angelegt */
@@ -585,6 +588,7 @@ export function resolveImport(
     let kategorieLabel = ''
     let kategorieNeu = false
     let kategorieDupKey = ''
+    let andereHauptkategorie: string | undefined
     // Ohne Kategorie-Spalte: alles in eine Sammelkategorie (Import › Sonstiges)
     const noKatColumn = !f.has('kategorie') && !f.has('hauptkategorie')
     if (r.kategorie.trim() || r.hauptkategorie.trim() || noKatColumn) {
@@ -609,6 +613,11 @@ export function resolveImport(
         kategorieLabel = `${choice.hauptkategorie} › ${choice.titel}`
         kategorieNeu = true
         kategorieDupKey = `new:${key}`
+        if (r.kategorie.trim() && r.hauptkategorie.trim()) {
+          const titel = normalizeText(choice.titel)
+          andereHauptkategorie = ctx.kategorien.find((k) => normalizeText(k.titel) === titel)?.hauptkategorie_titel
+          if (andereHauptkategorie) warnings.push({ code: 'kategorieAndereHaupt', value: andereHauptkategorie })
+        }
       }
     }
     if (!kategorie) messages.push({ code: 'kategorieMissing' })
@@ -711,7 +720,7 @@ export function resolveImport(
     }
 
     if (messages.length > 0) {
-      return { line: r.line, state: 'error', messages, warnings, duplicateOf: null, kategorieLabel, kategorieNeu, item: null }
+      return { line: r.line, state: 'error', messages, warnings, duplicateOf: null, kategorieLabel, kategorieNeu, andereHauptkategorie, item: null }
     }
 
     // Dubletten: gleicher Name + Kategorie (vorhanden oder doppelt in der Datei)
@@ -725,6 +734,7 @@ export function resolveImport(
         duplicateOf: null,
         kategorieLabel,
         kategorieNeu,
+        andereHauptkategorie,
         item: null,
       }
     }
@@ -733,15 +743,15 @@ export function resolveImport(
     if (dup) {
       const mode = ctx.rowModes?.[r.line] ?? ctx.duplicateMode
       if (mode === 'skip') {
-        return { line: r.line, state: 'skip', messages: [{ code: 'alreadyExists' }], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
+        return { line: r.line, state: 'skip', messages: [{ code: 'alreadyExists' }], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, andereHauptkategorie, item }
       }
       if (mode === 'update') {
         payload.update.push({ ...item, id: dup.id })
-        return { line: r.line, state: 'update', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
+        return { line: r.line, state: 'update', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, andereHauptkategorie, item }
       }
     }
     payload.create.push(item)
-    return { line: r.line, state: 'new', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, item }
+    return { line: r.line, state: 'new', messages: [], warnings, duplicateOf: dup, kategorieLabel, kategorieNeu, andereHauptkategorie, item }
   })
 
   return { preview, payload }
