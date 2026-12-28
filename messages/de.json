@@ -2567,6 +2567,16 @@
       "wiePackliste": "So wurde „{was}“ zuvor in der Packliste einsortiert.",
       "frueher": "Vorschlag aus früherer Analyse.",
       "passend": "Passend zu eurer Kategoriesystematik."
+    },
+    "auswahl": {
+      "start": "Mehrere auswählen",
+      "editDone": "{count, plural, one {# Gegenstand geändert} other {# Gegenstände geändert}}",
+      "editPartly": "{updated} geändert, {failed} nicht mehr vorhanden",
+      "editFailed": "Die Änderungen konnten nicht gespeichert werden",
+      "deleteDone": "{count, plural, one {# Gegenstand gelöscht} other {# Gegenstände gelöscht}}",
+      "deleteFailed": "Die Gegenstände konnten nicht gelöscht werden",
+      "restoreDone": "{count, plural, one {# Gegenstand wiederhergestellt} other {# Gegenstände wiederhergestellt}}",
+      "restoreFailed": "Die Gegenstände konnten nicht wiederhergestellt werden"
     }
   },
   "equipment": {
@@ -2633,7 +2643,11 @@
       "moreActionsFor": "Weitere Aktionen für {name}",
       "editWartung": "Wartung bearbeiten",
       "addWartung": "Wartung anlegen",
-      "replace": "Ersetzen"
+      "replace": "Ersetzen",
+      "select": "Auswählen",
+      "selectItem": "{name} auswählen",
+      "selectCategory": "Alle in {name} auswählen",
+      "selectAll": "Alle angezeigten auswählen"
     },
     "regelEditor": {
       "preset": {
@@ -2757,7 +2771,8 @@
       "archiveAndCreate": "Alte archivieren und gleiche Fälligkeit am Nachfolger neu anlegen",
       "archive": "Fälligkeiten archivieren",
       "keep": "Am alten Eintrag belassen",
-      "keepHint": "Am alten Eintrag belassene Fälligkeiten können im Heute-Hub weiter erscheinen, bis sie archiviert sind."
+      "keepHint": "Am alten Eintrag belassene Fälligkeiten können im Heute-Hub weiter erscheinen, bis sie archiviert sind.",
+      "retireManyDescription": "{count, plural, one {# Gegenstand wird ausgemustert und hat offene Fälligkeiten.} other {# Gegenstände werden ausgemustert und haben offene Fälligkeiten.}}"
     },
     "mitreisende": {
       "label": "Mitreisende",
@@ -2922,6 +2937,30 @@
     },
     "tags": {
       "empty": "Noch keine Tags angelegt."
+    },
+    "bulkEdit": {
+      "title": "{count, plural, one {# Gegenstand bearbeiten} other {# Gegenstände bearbeiten}}",
+      "description": "Nur aktivierte Felder werden geändert. Alle anderen Werte bleiben je Gegenstand unverändert.",
+      "changeKategorie": "Kategorie ändern",
+      "changeTransport": "Transport ändern",
+      "changeStatus": "Status ändern",
+      "changeGepacktFuer": "„Gepackt für“ ändern",
+      "changeStandard": "„Als Standard“ ändern",
+      "changeAbreisetag": "„Erst am Abreisetag packen“ ändern",
+      "tagsAdd": "Tags hinzufügen",
+      "tagsRemove": "Tags entfernen",
+      "tagsAddHint": "Vorhandene Tags bleiben erhalten.",
+      "yes": "Ja",
+      "no": "Nein",
+      "pickStatus": "Status wählen",
+      "pickValue": "Bitte wählen",
+      "pickTransport": "Transport wählen",
+      "statusFestHint": "Setzt „Als Standard“ auf Ja, „Gepackt für“ auf Pauschal und entfernt die Tags – wie beim einzelnen Bearbeiten.",
+      "statusAusgemustertHint": "Setzt „Als Standard“ auf Nein und entfernt die Tags – wie beim einzelnen Bearbeiten.",
+      "lockedByStatus": "Beim gewählten Status nicht möglich.",
+      "lockedItems": "{count, plural, one {# ausgewählter Gegenstand ist ausgemustert oder fest installiert. „Als Standard“, „Gepackt für“ und Tags bleiben dort unverändert.} other {# ausgewählte Gegenstände sind ausgemustert oder fest installiert. „Als Standard“, „Gepackt für“ und Tags bleiben dort unverändert.}}",
+      "festOhneTransport": "{count, plural, one {# fest installierter Gegenstand hätte kein Transportmittel.} other {# fest installierte Gegenstände hätten kein Transportmittel.}} Bitte ein Transportmittel wählen.",
+      "apply": "Änderungen übernehmen"
     }
   },
   "packliste": {
@@ -2963,6 +3002,12 @@
         "confirmCheckbox": "Ich verstehe, dass {count} Einträge gelöscht werden.",
         "confirmButton": "{count} löschen"
       },
+      "equipment": {
+        "title": "{count, plural, one {# Gegenstand löschen?} other {# Gegenstände löschen?}}",
+        "description": "Die Gegenstände werden auch aus allen Packlisten entfernt, auch aus denen vergangener Urlaube. Wer nur etwas aussortieren will, setzt den Status auf „Ausgemustert“.",
+        "confirmCheckbox": "Ich verstehe, dass {count} Gegenstände samt ihren Packlisten-Einträgen gelöscht werden.",
+        "confirmButton": "{count} löschen"
+      },
       "more": "… und {count} weitere",
       "typeCount": "Zur Bestätigung „{count}“ eingeben",
       "processing": "Wird verarbeitet…"
@@ -2972,7 +3017,8 @@
       "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
       "select": "Einträge auswählen",
       "assign": "Zuordnen",
-      "deleteCount": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}"
+      "deleteCount": "{count, plural, one {# Eintrag löschen} other {# Einträge löschen}}",
+      "hidden": "· {count} ausgeblendet"
     },
     "markAll": {
       "itemLabel": "„{name}\"",

@@ -27,6 +27,8 @@ const NICHT_IM_BACKUP = new Set([
   'api_kontingente',
   // Rückgängig-Journal von Ausrüstungs-Importen – verweist auf den Stand vor dem Restore
   'ausruestung_importe',
+  // Zwischenablage für „Rückgängig“ nach dem Löschen – ebenso
+  'ausruestung_loeschungen',
   // Integrationen (Zugangstoken, Webhooks, Kalender-Token und deren Caches): bisher nicht gesichert;
   // ob sie ins Backup gehören, ist eine offene Produktentscheidung – bis dahin bewusst draußen
   'integration_tokens',

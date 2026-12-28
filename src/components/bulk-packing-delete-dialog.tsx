@@ -14,7 +14,8 @@ interface BulkPackingDeleteDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   itemNames: string[]
-  semantics?: BulkDeleteSemantics
+  /** `equipment` = Gegenstände der Ausrüstung statt Packlisten-Einträge */
+  semantics?: BulkDeleteSemantics | 'equipment'
   onConfirm: () => void | Promise<void>
   isLoading?: boolean
 }
@@ -51,7 +52,7 @@ export function BulkPackingDeleteDialog({
   const canDelete = (!needsCheckbox || confirmed) && typedOk && !isLoading
   const t = useTranslations('packliste.bulkDelete')
   const tc = useTranslations('common')
-  const copyKey = semantics === 'person' || semantics === 'mixed' ? semantics : 'whole'
+  const copyKey = semantics
   const copy = {
     title: t(`${copyKey}.title`, { count }),
     description: t(`${copyKey}.description`),

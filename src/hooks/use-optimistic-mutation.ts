@@ -122,7 +122,7 @@ export function useOptimisticMutation() {
           await enqueueSync(opts.table, opts.action, opts.key, opts.payload, opts.context)
           await refreshCount()
           // Background Sync registrieren, falls verfügbar (best effort)
-          await registerBackgroundSync()
+          void registerBackgroundSync()
           return { ok: false, queued: true }
         }
         const result = opts.send
@@ -137,13 +137,13 @@ export function useOptimisticMutation() {
         }
         await enqueueSync(opts.table, opts.action, opts.key, opts.payload, opts.context)
         await refreshCount()
-        await registerBackgroundSync()
+        void registerBackgroundSync()
         return { ok: false, queued: true }
       } catch {
         // Netzwerkfehler → Queue
         await enqueueSync(opts.table, opts.action, opts.key, opts.payload, opts.context)
         await refreshCount()
-        await registerBackgroundSync()
+        void registerBackgroundSync()
         return { ok: false, queued: true }
       } finally {
         setPending((n) => Math.max(0, n - 1))
@@ -270,6 +270,21 @@ async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status
         url = `/api/equipment-items?id=${encodeURIComponent(opts.key)}`
       }
       break
+    case 'equipment-items-batch-update':
+      method = 'PATCH'
+      url = '/api/equipment-items/batch-update'
+      body = opts.payload
+      break
+    case 'equipment-items-batch-delete':
+      method = 'POST'
+      url = '/api/equipment-items/batch-delete'
+      body = opts.payload
+      break
+    case 'equipment-items-batch-restore':
+      method = 'POST'
+      url = '/api/equipment-items/batch-restore'
+      body = opts.payload
+      break
     case 'equipment-items-replace':
       method = 'POST'
       url = '/api/equipment-items/replace'
@@ -290,6 +305,10 @@ async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status
   return { ok: false, status: res.status, error: apiFehlertext(antwort) }
 }
 
+/**
+ * Nie darauf warten: `serviceWorker.ready` bleibt offen, solange kein Service Worker aktiv ist – etwa wenn
+ * die Verbindung während seiner Installation abbricht. Die Änderung liegt da schon in der Outbox.
+ */
 async function registerBackgroundSync(): Promise<void> {
   if (typeof navigator === 'undefined' || !navigator.serviceWorker) return
   try {

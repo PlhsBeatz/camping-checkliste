@@ -26,6 +26,7 @@ const WEITERE_TEAM_TABELLEN = [
   'api_nutzung',
   'app_einstellungen',
   'ausruestung_importe',
+  'ausruestung_loeschungen',
   'tageslauf_stand',
   'mandant_module',
   'api_kontingente',

@@ -59,6 +59,7 @@ const UMGESTELLTE_TABELLEN = new Set([
   'ausruestung_alternativgruppen',
   'ausruestung_alternativgruppe_items',
   'ausruestung_importe',
+  'ausruestung_loeschungen',
   'hauptkategorien',
   'kategorien',
   'tags',

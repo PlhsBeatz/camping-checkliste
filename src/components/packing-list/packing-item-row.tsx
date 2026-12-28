@@ -5,6 +5,7 @@
  * Aus `packing-list-enhanced.tsx` ausgelagert; Verhalten unverändert.
  */
 import { Checkbox } from "@/components/ui/checkbox";
+import { BulkSelectButton } from "@/components/bulk-select-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -1077,27 +1078,11 @@ export const PackingItem: React.FC<PackingItemProps> = ({
         <div className="flex items-start space-x-3">
           {showBulkSelectCheckbox && (
             <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center" data-no-bulk-select>
-              <button
-                type="button"
-                aria-pressed={bulkSelected}
+              <BulkSelectButton
+                selected={!!bulkSelected}
                 aria-label={bulkSelected ? t('deselect') : t('selectForBulk')}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onBulkSelectionToggle?.()
-                }}
-                className={cn(
-                  'flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors',
-                  bulkSelected
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-primary/45 bg-card'
-                )}
-              >
-                {bulkSelected ? (
-                  <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
-                ) : (
-                  <span className="h-2 w-2 rounded-full bg-primary/30" aria-hidden />
-                )}
-              </button>
+                onToggle={() => onBulkSelectionToggle?.()}
+              />
             </div>
           )}
           {/* Checkbox logic based on mode - feste Größe mit flex-shrink-0 */}

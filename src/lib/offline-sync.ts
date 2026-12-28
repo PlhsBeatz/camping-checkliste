@@ -858,6 +858,15 @@ function resolveRoute(e: SyncQueueEntry): ResolvedRoute | null {
       }
       return null
     }
+    case 'equipment-items-batch-update': {
+      return { method: 'PATCH', url: '/api/equipment-items/batch-update', body: e.payload }
+    }
+    case 'equipment-items-batch-delete': {
+      return { method: 'POST', url: '/api/equipment-items/batch-delete', body: e.payload }
+    }
+    case 'equipment-items-batch-restore': {
+      return { method: 'POST', url: '/api/equipment-items/batch-restore', body: e.payload }
+    }
     case 'equipment-items-replace': {
       return { method: 'POST', url: '/api/equipment-items/replace', body: e.payload }
     }

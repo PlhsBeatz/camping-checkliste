@@ -6,6 +6,8 @@ import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { EquipmentTable } from '@/components/equipment-table'
 import { EquipmentItemFormFields } from '@/components/equipment/equipment-item-form-fields'
+import { EquipmentBulkActions } from '@/components/equipment/equipment-bulk-actions'
+import { useBulkSelection } from '@/hooks/use-bulk-selection'
 import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
@@ -173,6 +175,8 @@ function AusruestungPageContent() {
   const alternativeEditorRef = useRef<EquipmentAlternativeEditorHandle>(null)
   const [showAlternativeGroupsDialog, setShowAlternativeGroupsDialog] = useState(false)
   const [showImport, setShowImport] = useState(false)
+  const auswahl = useBulkSelection()
+  const [sichtbareItems, setSichtbareItems] = useState<EquipmentItem[]>([])
   const [alternativeGroupsLoading, setAlternativeGroupsLoading] = useState(false)
   const alternativeGroupsLoadedRef = useRef(false)
   
@@ -642,6 +646,11 @@ function AusruestungPageContent() {
         >
           {t('altGroups')}
         </DropdownMenuItem>
+        {canEditEquipment && equipmentItems.length > 0 && (
+          <DropdownMenuItem className="cursor-pointer" onSelect={() => auswahl.start()}>
+            {t('auswahl.start')}
+          </DropdownMenuItem>
+        )}
         {canEditEquipment && (
           <DropdownMenuItem className="cursor-pointer" onSelect={() => setShowImport(true)}>
             {t('importExcel')}
@@ -695,17 +704,41 @@ function AusruestungPageContent() {
             dynamicHeight
             faelligkeitAmpelByEquipmentId={canReadWartung ? faelligkeitAmpelMap : undefined}
             faelligkeitIdByEquipmentId={canReadWartung ? faelligkeitIdMap : undefined}
+            selection={canEditEquipment ? auswahl : undefined}
+            onFilteredItemsChange={setSichtbareItems}
           />
         )}
       </div>
 
       {/* FAB: Neuer Gegenstand – nur für Admin */}
-      {canEditEquipment && (
+      {canEditEquipment && !auswahl.active && (
         <BrandFab
           onClick={handleAddEquipment}
           aria-label={t('addItem')}
           // Die Tabelle reicht bis zum Fensterrand, der FAB bleibt deshalb in der Ecke
           className="lg:right-8"
+        />
+      )}
+
+      {canEditEquipment && (
+        <EquipmentBulkActions
+          selection={auswahl}
+          equipmentItems={equipmentItems}
+          filteredItems={sichtbareItems}
+          categories={categories}
+          mainCategories={mainCategories}
+          transportVehicles={transportVehicles}
+          tags={tags}
+          tagGroups={tagGroupsForEquipment}
+          mitreisende={mitreisende}
+          hatFaelligkeit={(id) => faelligkeitIdMap.has(id)}
+          onItemsChange={syncEquipmentSnapshot}
+          onRefresh={async () => {
+            await refreshEquipmentList()
+            // Ampeln und Alternativ-Gruppen hängen an den Gegenständen
+            alternativeGroupsLoadedRef.current = false
+            if (canReadWartung) void faelligkeitLinksQuery.refetch()
+          }}
         />
       )}
 

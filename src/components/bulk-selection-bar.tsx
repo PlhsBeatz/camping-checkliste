@@ -13,6 +13,8 @@ import { Edit2, MoreVertical, Trash2, Users, X } from 'lucide-react'
 
 interface BulkSelectionBarProps {
   count: number
+  /** Ausgewählte Einträge, die der Filter gerade ausblendet – Aktionen betreffen sie nicht */
+  hiddenCount?: number
   onCancel: () => void
   onAssign?: () => void
   onEdit?: () => void
@@ -21,6 +23,7 @@ interface BulkSelectionBarProps {
 
 export function BulkSelectionBar({
   count,
+  hiddenCount = 0,
   onCancel,
   onAssign,
   onEdit,
@@ -43,11 +46,16 @@ export function BulkSelectionBar({
         >
           <X className="h-5 w-5" />
         </Button>
-        <span className="flex-1 text-sm font-medium truncate min-w-0">
+        <span className="flex-1 text-sm font-medium truncate min-w-0" aria-live="polite">
           {hasSelection ? (
             t('count', { count })
           ) : (
             <span className="text-muted-foreground">{t('select')}</span>
+          )}
+          {hiddenCount > 0 && (
+            <span className="ml-1.5 font-normal text-muted-foreground">
+              {t('hidden', { count: hiddenCount })}
+            </span>
           )}
         </span>
         <Button
@@ -57,6 +65,7 @@ export function BulkSelectionBar({
           onClick={onEdit}
           disabled={!hasSelection || !onEdit}
           className={cn('shrink-0 gap-1 px-2 sm:px-3', !onEdit && 'hidden')}
+          aria-label={tc('edit')}
         >
           <Edit2 className="h-4 w-4" />
           <span className="hidden sm:inline">{tc('edit')}</span>

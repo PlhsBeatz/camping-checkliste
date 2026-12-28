@@ -23,6 +23,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
+| **BulkSelectionBar** / **BulkSelectButton** / **BulkEditField** | [`bulk-selection-bar.tsx`](../src/components/bulk-selection-bar.tsx), [`bulk-select-button.tsx`](../src/components/bulk-select-button.tsx), [`bulk-edit-field.tsx`](../src/components/bulk-edit-field.tsx) | Mehrfachauswahl (Packliste, Ausrüstung): Leiste unten, runder Auswahlknopf, Feld „nur ändern, wenn angehakt“ – siehe [Mehrfachauswahl](#mehrfachauswahl) |
 | **BrandSpinner** | [`brand-spinner.tsx`](../src/components/brand-spinner.tsx) | Full-page-Ladeindikator (Druckansichten, Teilen, Betriebsbereich) – **nicht** für Listen und App-Seiten |
 | **ListSkeleton** / **CardGridSkeleton** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Lade-Platzhalter für Entity-Listen (spiegelt `ListTile`, optional `thumb`) bzw. Karten-Raster/Dashboards |
 | **SkeletonBereich** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Rahmen für seitennahe Skeletons (Vorbild: [`UrlaubslisteSkeleton`](../src/components/urlaube/urlaubsliste-skeleton.tsx)): Screenreader-Ansage, eine gemeinsame Animation |
@@ -207,6 +208,16 @@ Bausteine unter [`components/campingplatz-detail/`](../src/components/campingpla
 ### Hilfe
 
 `/hilfe` und `/hilfe/<kapitel>` zeigen das Handbuch aus `docs/handbuch/` ([Technik](entwicklung.md#hilfe-in-der-app)). Text höchstens `max-w-3xl`, „In diesem Kapitel“ ab `xl` in der Randspalte, darunter zugeklappt über dem Text. Bilder lassen sich antippen und vergrößern; PC- und Smartphone-Bild stehen am Smartphone untereinander.
+
+### Mehrfachauswahl
+
+In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und Regeln:
+
+- **Auswählen:** langer Druck bzw. Menüeintrag „Auswählen“. Danach schaltet die ganze Zeile um, der FAB verschwindet, unten steht die `BulkSelectionBar`. Escape, X oder die Abwahl des letzten Eintrags beendet die Auswahl (`useBulkSelection`).
+- **Filter:** Aktionen wirken nur auf sichtbare Einträge. Ausgeblendete bleiben gemerkt und stehen als „· n ausgeblendet“ in der Leiste.
+- **Bearbeiten:** je Feld ein `BulkEditField`. Gemeinsame Werte sind vorbelegt, geändert wird nur, was angehakt ist.
+- **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
+- **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
 
 ### Packprofil (Packliste)
 
