@@ -92,7 +92,9 @@ async function ermittleExtras(
     urlaub: verwaltet,
   }
   const erledigt: Record<Extra, boolean> = {
-    heimatadresse: jaNein((heimatRes?.results?.[0] as { da?: number } | undefined)?.da),
+    // Die Adresse gehört zum Konto, Google zum Team: In einem neuen Team fehlt sonst die Zustimmung, und ohne
+    // sie gibt es trotz bekannter Adresse keine Strecken
+    heimatadresse: jaNein((heimatRes?.results?.[0] as { da?: number } | undefined)?.da) && aktiv('google_dienste'),
     funktionen: !!stand.funktionenGewaehlt || MODULE.some((m) => m !== 'google_dienste' && aktiv(m)),
     mitpacker: personen.some((p) => p.eingeladen) || personen.filter((p) => p.verknuepft).length > 1,
     urlaub: jaNein((urlaubRes?.results?.[0] as { da?: number } | undefined)?.da),

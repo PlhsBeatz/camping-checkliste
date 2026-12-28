@@ -60,6 +60,7 @@ export function EinrichtungKarte({
   const [busy, setBusy] = useState(false)
   const [fehler, setFehler] = useState(false)
   const { extras, geschaetzt } = hinweise
+  const punkte = extras.length + (geschaetzt.length > 0 ? 1 : 0)
 
   const erledige = async (aktion: 'ausblenden' | 'gewichteBestaetigen', rest: EinrichtungHinweise) => {
     setBusy(true)
@@ -83,7 +84,7 @@ export function EinrichtungKarte({
       <div className="flex items-start gap-2 pl-2 pt-1">
         <div className="min-w-0 flex-1">
           <h2 id="heute-einrichtung" className="text-base font-bold text-brand-heading">
-            {extras.length > 0 ? t('titel', { anzahl: extras.length }) : t('titelGewichte')}
+            {extras.length > 0 ? t('titel', { anzahl: punkte }) : t('titelGewichte')}
           </h2>
           <p className="text-[13px] text-muted-foreground">{extras.length > 0 ? t('text') : t('textGewichte')}</p>
         </div>

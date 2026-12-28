@@ -90,7 +90,7 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
     await frage(page, 'Womit fahrt ihr?')
     await page.getByRole('button', { name: 'Später weitermachen' }).click()
     await expect(page.getByRole('link', { name: /Einrichtung fortsetzen/ })).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText(/Extras? offen/)).toHaveCount(0)
+    await expect(page.getByText(/Punkte? offen/)).toHaveCount(0)
     await ohneVerstoesse(page, 'Heute, Einrichtung offen')
     if (process.env.E2E_SCREENSHOT_DIR) {
       await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/fortsetzen-pc.png` })
@@ -164,7 +164,7 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
     await page.getByRole('button', { name: 'Zur App' }).click()
 
     // „Heute“ erinnert an das Übersprungene und führt direkt dorthin
-    await expect(page.getByRole('heading', { name: 'Noch ein Extra offen' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: 'Noch ein Punkt offen' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('link', { name: /Einrichtung fortsetzen/ })).toHaveCount(0)
     await ohneVerstoesse(page, 'Heute')
     await page.getByRole('link', { name: /Ersten Urlaub anlegen/ }).click()
@@ -195,7 +195,7 @@ test('Neues Team: vier Schritte bis zur Ausrüstung, mit Abbruch und Fortsetzen'
     // Alles erledigt: keine Karte mehr
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Sommer am See' }).first()).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText(/Extras? offen/)).toHaveCount(0)
+    await expect(page.getByText(/Punkte? offen/)).toHaveCount(0)
     // Abgeschlossen: Der Assistent lässt sich nicht erneut öffnen
     await page.goto('/einrichtung')
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 60_000 })
@@ -225,7 +225,7 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
 
     // Allein im Team: niemand zum Einladen, also zwei Extras und die geschätzten Gewichte auf „Heute“
     await page.getByRole('button', { name: 'Direkt zur App' }).click()
-    await expect(page.getByRole('heading', { name: 'Noch 2 Extras offen' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: 'Noch 3 Punkte offen' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Auto: bisher nur Schätzwerte')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     await ohneVerstoesse(page, 'Heute mit Gewichten')
@@ -235,11 +235,12 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
     await expect(page.getByText(/bisher nur Schätzwerte/)).toHaveCount(0)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Noch kein Urlaub geplant' })).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText(/Extras? offen|bisher nur Schätzwerte/)).toHaveCount(0)
+    await expect(page.getByText(/Punkte? offen|bisher nur Schätzwerte/)).toHaveCount(0)
 
     // Heimatadresse mit nachgestellter Google-Suche: erst zustimmen, dann einen Vorschlag wählen
     let googleAn = false
     let gespeichert: unknown = null
+    let kontoAdresse: unknown = { heimat_adresse: null, heimat_lat: null, heimat_lng: null }
     await page.route('**/api/onboarding/extras', async (route) => {
       const res = await route.fetch()
       const json = (await res.json()) as { data: { extras: unknown[]; module: unknown[] } }
@@ -258,7 +259,7 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
       await route.fulfill({ json: { success: true, data: [] } })
     })
     await page.route('**/api/profile/home-location', async (route) => {
-      if (route.request().method() !== 'PUT') return route.fallback()
+      if (route.request().method() !== 'PUT') return route.fulfill({ json: { success: true, data: kontoAdresse } })
       gespeichert = route.request().postDataJSON()
       await route.fulfill({ json: { success: true } })
     })
@@ -317,6 +318,19 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
     await weiter(page)
     await frage(page, 'Was soll CampCheck noch können?')
     expect(gespeichert).toEqual({ heimatAdresse: 'Seeweg 1, 34117 Kassel', lat: 51.3, lng: 9.5 })
+
+    // Adresse schon im Konto, Google in diesem Team noch aus: nur zustimmen, nichts erneut speichern
+    googleAn = false
+    gespeichert = null
+    kontoAdresse = { heimat_adresse: 'Seeweg 1, 34117 Kassel', heimat_lat: 51.3, heimat_lng: 9.5 }
+    await page.goto('/einrichtung?extra=weiter')
+    await frage(page, 'Wo startet ihr?')
+    await page.getByRole('switch', { name: 'Google-Dienste einschalten' }).click()
+    await expect(adressfeld).toHaveValue('Seeweg 1, 34117 Kassel')
+    await expect(page.getByText('Aus deinem Konto übernommen')).toBeVisible()
+    await weiter(page)
+    await frage(page, 'Was soll CampCheck noch können?')
+    expect(gespeichert).toBeNull()
   } finally {
     await kontext.close()
   }

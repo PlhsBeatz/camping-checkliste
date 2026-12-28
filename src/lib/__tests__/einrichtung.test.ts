@@ -249,6 +249,9 @@ describe('Extras', () => {
       INSERT INTO urlaube (id, mandant_id, titel, startdatum, enddatum, reiseziel_name)
         VALUES ('url-a', '${A}', 'Fremd', '2027-07-01', '2027-07-08', '');
     `)
+    // Adresse aus einem anderen Team: offen, bis Google auch hier eingeschaltet ist
+    expect(offen((await extras()).data)).toEqual(['heimatadresse', 'funktionen', 'mitpacker', 'urlaub'])
+    modul('google_dienste', 'aktiv')
     // Abgelaufene Einladung und fremder Urlaub zählen nicht
     expect(offen((await extras()).data)).toEqual(['funktionen', 'mitpacker', 'urlaub'])
     raw.exec(`

@@ -225,7 +225,7 @@
     "einrichtung": {
       "fortsetzen": "Einrichtung fortsetzen",
       "fortsetzenText": "In vier Schritten zur ersten Packliste. Bisherige Eingaben sind gespeichert.",
-      "titel": "{anzahl, plural, one {Noch ein Extra offen} other {Noch # Extras offen}}",
+      "titel": "{anzahl, plural, one {Noch ein Punkt offen} other {Noch # Punkte offen}}",
       "text": "Die Grundlagen stehen. Macht weiter, wann es passt.",
       "titelGewichte": "Gewichte noch geschätzt",
       "textGewichte": "Mit den echten Werten stimmt eure Zuladung.",
@@ -3739,6 +3739,7 @@
         "platzhalter": "Straße, Hausnummer, Ort",
         "auswaehlen": "Tippt los und wählt einen Vorschlag aus.",
         "gefunden": "Adresse gefunden",
+        "ausKonto": "Aus deinem Konto übernommen",
         "nurDu": "Die Adresse gehört zu deinem Konto. Andere im Team tragen ihre eigene ein."
       },
       "funktionen": {

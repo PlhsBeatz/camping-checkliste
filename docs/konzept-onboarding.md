@@ -111,7 +111,8 @@ aufgebraucht, bleibt das Modul wählbar.
 | Mitglied | Kein Assistent. „Heute“ bietet nur die eigene Heimatadresse an, und nur bei eingeschaltetem Google |
 | Bestandsteams | Kein Assistent, gelten als erledigt |
 
-Hat jemand schon eine Heimatadresse, etwa aus einem anderen Team, entfällt der Schritt.
+Hat jemand schon eine Heimatadresse, etwa aus einem anderen Team, ist sie im Schritt eingetragen. Er bleibt trotzdem offen,
+bis Google im neuen Team eingeschaltet ist: Ohne diese Zustimmung gibt es keine Strecken.
 
 ## 5. Gestaltung
 

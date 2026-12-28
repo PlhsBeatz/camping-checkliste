@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -213,12 +213,22 @@ function HeimatSchritt({ steuerung }: { steuerung: Steuerung }) {
   const googleAn = steuerung.daten.module.find((m) => m.modul === 'google_dienste')?.aktiv ?? true
   const [schaltet, setSchaltet] = useState(false)
   const [schaltFehler, setSchaltFehler] = useState(false)
-  const [adresse, setAdresse] = useState('')
-  const [ort, setOrt] = useState<{ lat: number; lng: number } | null>(null)
-  const aufgeloest = useCallback((r: { address: string; lat: number | null; lng: number | null }) => {
-    setAdresse(r.address)
-    setOrt(r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null)
-  }, [])
+  // Schon bekannt, etwa aus einem anderen Team – gilt, bis jemand etwas eingibt
+  const konto = useQuery({
+    queryKey: queryKeys.profile.homeLocation(user?.id ?? null),
+    enabled: !!user,
+    queryFn: () =>
+      fetchApiData<{ heimat_adresse: string | null; heimat_lat: number | null; heimat_lng: number | null }>(
+        '/api/profile/home-location'
+      ),
+  }).data
+  const [eingabe, setEingabe] = useState<{ address: string; lat: number | null; lng: number | null } | null>(null)
+  const { address: adresse, lat, lng } = eingabe ?? {
+    address: konto?.heimat_adresse ?? '',
+    lat: konto?.heimat_lat ?? null,
+    lng: konto?.heimat_lng ?? null,
+  }
+  const ort = lat !== null && lng !== null ? { lat, lng } : null
 
   const schalte = async (aktiv: boolean) => {
     setSchaltet(true)
@@ -240,6 +250,8 @@ function HeimatSchritt({ steuerung }: { steuerung: Steuerung }) {
       steuerung={steuerung}
       bereit={googleAn && ort !== null}
       speichern={async () => {
+        // Unverändert nicht erneut speichern: Das würde alle berechneten Strecken verwerfen
+        if (!eingabe) return
         await schreibe('/api/profile/home-location', 'PUT', { heimatAdresse: adresse, ...ort })
         void queryClient.invalidateQueries({ queryKey: queryKeys.profile.homeLocation(user?.id ?? null) })
       }}
@@ -269,13 +281,13 @@ function HeimatSchritt({ steuerung }: { steuerung: Steuerung }) {
               id="einrichtung-adresse"
               inputClassName={FELD}
               value={adresse}
-              onChange={setAdresse}
-              onResolve={aufgeloest}
+              onChange={(address) => setEingabe({ address, lat: null, lng: null })}
+              onResolve={setEingabe}
               placeholder={t('platzhalter')}
             />
             <p aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted-foreground">
               {ort && <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-heading" />}
-              {t(ort ? 'gefunden' : 'auswaehlen')}
+              {t(!ort ? 'auswaehlen' : eingabe ? 'gefunden' : 'ausKonto')}
             </p>
           </div>
         )}
