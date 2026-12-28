@@ -127,7 +127,7 @@ Hat jemand schon eine Heimatadresse, etwa aus einem anderen Team, entfällt der 
 - **Stand:** `app_einstellungen`, Schlüssel `onboarding.stand` (`{ reiseart, schritt, angelegt, gewichteGeschaetzt[],
   funktionenGewaehlt, ausgeblendet{} }`). Keine Migration nötig.
 - **Einstieg:** `onboarding_offen` aus `/api/auth/me` leitet auf `/einrichtung`, ersetzt also `OnboardingDialog`. „Später
-  weitermachen“ gilt für die Sitzung.
+  weitermachen“ gilt für die Sitzung, solange steht auf „Heute“ der Eintrag „Einrichtung fortsetzen“.
 - **API:** `GET /api/onboarding` für den Stand. `POST` mit `reiseart`, `personen` und `fahrzeuge`, je Schritt ein
   D1-Batch statt vieler Einzelaufrufe. `importieren` bekommt `bereiche`, `transportId` und `immerDabei`.
 - **Sperren:** `GET /api/onboarding` liefert die wählbaren Module und daraus die gültigen Schritte. Der Server entscheidet, nicht der

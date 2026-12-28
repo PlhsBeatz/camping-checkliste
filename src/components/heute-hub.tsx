@@ -53,7 +53,7 @@ import { HEUTE_KACHELN, HEUTE_RASTER, HeuteSkeleton } from '@/components/heute/h
 import { PacklisteKachel } from '@/components/heute/packliste-kachel'
 import { UrlaubKachel } from '@/components/heute/urlaub-kachel'
 import { RastKnopf } from '@/components/heute/rast-knopf'
-import { EinrichtungKarte } from '@/components/heute/einrichtung-karte'
+import { EinrichtungFortsetzen, EinrichtungKarte } from '@/components/heute/einrichtung-karte'
 
 const TempPromoteEquipmentHost = dynamic(
   () =>
@@ -133,7 +133,8 @@ function HeuteHubContent() {
   const router = useRouter()
   const t = useTranslations('heute')
   const tCommon = useTranslations('common')
-  const { canAccessConfig } = useAuth()
+  const { canAccessConfig, user } = useAuth()
+  const einrichtungOffen = !!user?.onboarding_offen
   const pushSubscribe = usePushSubscribe()
   const { settings: pushSettings } = useUserPushSettings(pushSubscribe.subscribed)
   const [snoozingKey, setSnoozingKey] = useState<string | null>(null)
@@ -360,7 +361,9 @@ function HeuteHubContent() {
 
               <div className={HEUTE_RASTER}>
                 <div className="min-w-0 space-y-6">
-                  {feed.einrichtung ? (
+                  {einrichtungOffen ? (
+                    <EinrichtungFortsetzen />
+                  ) : feed.einrichtung ? (
                     <EinrichtungKarte
                       hinweise={feed.einrichtung}
                       onChange={(einrichtung) => {
@@ -538,7 +541,7 @@ function HeuteHubContent() {
                         </p>
                       ) : null}
                     </section>
-                  ) : feed.einrichtung && feed.snoozedCount === 0 ? null : (
+                  ) : (einrichtungOffen || feed.einrichtung) && feed.snoozedCount === 0 ? null : (
                     <BrandEmptyState
                       className="py-10"
                       illustration={

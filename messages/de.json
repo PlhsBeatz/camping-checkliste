@@ -223,6 +223,8 @@
       "knopf": "Ich mache gerade Rast"
     },
     "einrichtung": {
+      "fortsetzen": "Einrichtung fortsetzen",
+      "fortsetzenText": "In vier Schritten zur ersten Packliste. Bisherige Eingaben sind gespeichert.",
       "titel": "{anzahl, plural, one {Noch ein Extra offen} other {Noch # Extras offen}}",
       "text": "Die Grundlagen stehen. Macht weiter, wann es passt.",
       "titelGewichte": "Gewichte noch geschätzt",
