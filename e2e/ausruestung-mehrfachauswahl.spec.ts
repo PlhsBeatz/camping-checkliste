@@ -242,6 +242,10 @@ test.describe('Smartphone', () => {
 
 test.describe('Offline', () => {
   test('Auswahl offline: sofort sichtbar, nach dem Verbinden gespeichert', async ({ page, context }) => {
+    // Verbindung bricht ab, bevor der Service Worker installiert ist: `ready` wird dann nie erfüllt
+    await page.addInitScript(() => {
+      Object.defineProperty(ServiceWorkerContainer.prototype, 'ready', { get: () => new Promise(() => {}) })
+    })
     const { neu, neuId, suche, namen } = await legeAn(page, 2)
     await oeffneGefiltert(page, suche)
     await starteUeberKopfmenue(page)
