@@ -19,7 +19,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Search, Filter, Star, MoreVertical, Pencil, Trash2, ExternalLink, Sigma, Wrench, RefreshCw } from 'lucide-react'
+import { CircleCheck, Search, Filter, Star, MoreVertical, Pencil, Trash2, ExternalLink, Sigma, Wrench, RefreshCw } from 'lucide-react'
+import { BulkSelectButton } from '@/components/bulk-select-button'
+import type { BulkSelection } from '@/hooks/use-bulk-selection'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -70,13 +72,22 @@ interface EquipmentTableProps {
   faelligkeitAmpelByEquipmentId?: Map<string, FaelligkeitAmpelStatus>
   /** Fälligkeits-ID pro Ausrüstungs-ID (für Wartung bearbeiten) */
   faelligkeitIdByEquipmentId?: Map<string, string>
+  /** Mehrfachauswahl – fehlt sie, gibt es keine Auswahl (nur lesen) */
+  selection?: BulkSelection
+  /** Meldet die nach Suche und Filter sichtbaren Gegenstände */
+  onFilteredItemsChange?: (items: EquipmentItem[]) => void
 }
 
 const LONG_PRESS_MS = 500
 const LONG_PRESS_MOVE_THRESHOLD = 24
 const LONG_PRESS_MENU_WIDTH = 168
-const LONG_PRESS_MENU_HEIGHT = 148
+const LONG_PRESS_MENU_HEIGHT = 180
 const LONG_PRESS_MENU_PADDING = 8
+/** Platz unter der letzten Zeile, damit die Auswahlleiste nichts verdeckt */
+const AUSWAHLLEISTE_ABSTAND = 96
+/** Hervorhebung wie in der Packliste */
+const AUSGEWAEHLT_KLASSEN = 'bg-[rgb(237,242,233)] dark:bg-[rgb(38,48,34)]'
+const auswahlKnopfId = (itemId: string) => `ausruestung-auswahl-${itemId}`
 
 function clampLongPressMenuPosition(x: number, y: number) {
   const maxX = window.innerWidth - LONG_PRESS_MENU_WIDTH - LONG_PRESS_MENU_PADDING
@@ -102,6 +113,8 @@ export const EquipmentTable = React.memo(({
   dynamicHeight = false,
   faelligkeitAmpelByEquipmentId,
   faelligkeitIdByEquipmentId,
+  selection,
+  onFilteredItemsChange,
 }: EquipmentTableProps) => {
   const te = useTranslations('equipment.table')
   const tmt = useTranslations('equipment.mitreisendenTyp')
@@ -334,6 +347,39 @@ export const EquipmentTable = React.memo(({
     })
   }, [equipmentItems, searchTerm, filterMainCategory, filterCategory, filterTransport, filterStatus, filterTag, filterStandard, filterLifecycleYear, filterLifecycleField, getMainCategoryId])
 
+  useEffect(() => {
+    onFilteredItemsChange?.(filteredItems)
+  }, [filteredItems, onFilteredItemsChange])
+
+  const auswahlAktiv = !!selection?.active
+
+  const auswahlBeginnen = (itemId: string) => {
+    selection?.start(itemId)
+    // Das Menü, das den Fokus hatte, verschwindet – per Tastatur geht es am Auswahlknopf der Zeile weiter
+    setTimeout(() => document.getElementById(auswahlKnopfId(itemId))?.focus({ preventScroll: true }), 50)
+  }
+
+  const gruppenAuswahl = (ids: string[]): boolean | 'mixed' => {
+    const anzahl = ids.filter((id) => selection?.ids.has(id)).length
+    return anzahl === 0 ? false : anzahl === ids.length ? true : 'mixed'
+  }
+
+  /** Auswahlknopf für eine ganze Kategorie bzw. alle angezeigten Gegenstände */
+  const gruppenKnopf = (ids: string[], label: string, verdeckt = false) => {
+    if (!auswahlAktiv || ids.length === 0) return null
+    const stand = gruppenAuswahl(ids)
+    return (
+      <span className="pointer-events-auto relative -ml-1 mr-1 flex h-6 w-6 shrink-0" aria-hidden={verdeckt || undefined}>
+        <BulkSelectButton
+          selected={stand}
+          aria-label={label}
+          tabIndex={verdeckt ? -1 : undefined}
+          onToggle={() => selection?.setMany(ids, stand !== true)}
+        />
+      </span>
+    )
+  }
+
   // Group by main category and then by category, sortiert nach reihenfolge (nicht alphabetisch)
   const groupedItems = useMemo(() => {
     if (filteredItems.length === 0) return []
@@ -392,7 +438,7 @@ export const EquipmentTable = React.memo(({
   const flatRows = useMemo(() => {
     const rows: Array<
       | { type: 'main-category'; id: string; name: string }
-      | { type: 'category'; id: string; categoryId: string; name: string; count: number }
+      | { type: 'category'; id: string; categoryId: string; name: string; count: number; itemIds: string[] }
       | { type: 'item'; id: string; item: EquipmentItem }
     > = []
     for (const mainGroup of groupedItems) {
@@ -407,6 +453,7 @@ export const EquipmentTable = React.memo(({
           categoryId: group.categoryId,
           name: group.categoryName,
           count: group.items?.length ?? 0,
+          itemIds: (group.items ?? []).map((i) => i.id),
         })
         for (const item of group.items ?? []) {
           rows.push({ type: 'item', id: item.id, item })
@@ -437,6 +484,7 @@ export const EquipmentTable = React.memo(({
       return ITEM_HEIGHT
     },
     overscan: 5,
+    paddingEnd: auswahlAktiv ? AUSWAHLLEISTE_ABSTAND : 0,
   })
 
   // Spaltenkopfhöhe messen für korrekte top-Offsets der Sticky-Bänder.
@@ -504,7 +552,7 @@ export const EquipmentTable = React.memo(({
   // sticky übernimmt → kein Zittern.
   const stickyState = useMemo<{
     main: { name: string; pushY: number } | null
-    category: { categoryId: string; name: string; count: number; pushY: number } | null
+    category: { categoryId: string; name: string; count: number; itemIds: string[]; pushY: number } | null
   }>(() => {
     if (flatRows.length === 0) return { main: null, category: null }
 
@@ -562,7 +610,7 @@ export const EquipmentTable = React.memo(({
       }
     }
 
-    let categoryData: { categoryId: string; name: string; count: number; pushY: number } | null = null
+    let categoryData: { categoryId: string; name: string; count: number; itemIds: string[]; pushY: number } | null = null
     if (activeCategoryIdx !== -1) {
       const activeCategoryRow = flatRows[activeCategoryIdx]
       if (activeCategoryRow && activeCategoryRow.type === 'category') {
@@ -586,6 +634,7 @@ export const EquipmentTable = React.memo(({
           categoryId: activeCategoryRow.categoryId,
           name: activeCategoryRow.name,
           count: activeCategoryRow.count,
+          itemIds: activeCategoryRow.itemIds,
           pushY: categoryPushY,
         }
       }
@@ -898,7 +947,10 @@ export const EquipmentTable = React.memo(({
                 className="grid gap-px bg-border border-b bg-muted sticky top-0 z-20"
                 style={{ gridTemplateColumns: gridCols }}
               >
-                <div className={`px-4 py-3 font-medium text-sm ${colAlign.was}`}>{te('col.was')}</div>
+                <div className={cn('px-4 font-medium text-sm flex items-center', colAlign.was)}>
+                  {gruppenKnopf(filteredItems.map((i) => i.id), te('selectAll'))}
+                  {te('col.was')}
+                </div>
                 <div className={`px-4 py-3 font-medium text-sm ${colAlign.transport}`}>{te('col.transport')}</div>
                 <div className={`px-4 py-3 font-medium text-sm ${colAlign.gewicht}`}>{te('col.gewicht')}</div>
                 <div className={`px-4 py-3 font-medium text-sm ${colAlign.anzahl}`}>{te('col.anzahl')}</div>
@@ -973,6 +1025,10 @@ export const EquipmentTable = React.memo(({
                         willChange: 'transform',
                       }}
                     >
+                      {gruppenKnopf(
+                        stickyState.category.itemIds,
+                        te('selectCategory', { name: stickyState.category.name })
+                      )}
                       {stickyState.category.name} ({stickyState.category.count})
                     </div>
                   )}
@@ -1004,6 +1060,12 @@ export const EquipmentTable = React.memo(({
                           className="absolute left-0 right-0 flex items-center bg-muted/70 font-semibold px-4 isolate"
                           style={{ height: size, top: 0, transform: `translate3d(0,${translateY}px,0)` }}
                         >
+                          {/* Unter dem Sticky-Band derselben Kategorie liegt der Knopf dort */}
+                          {gruppenKnopf(
+                            row.itemIds,
+                            te('selectCategory', { name: row.name }),
+                            stickyState.category?.categoryId === row.categoryId
+                          )}
                           {row.name} ({row.count})
                         </div>
                       )
@@ -1011,7 +1073,8 @@ export const EquipmentTable = React.memo(({
                     const item = row.item
                     const leftMenuId = `links:${item.id}`
                     const leftMenuOpen = openMenuId === leftMenuId
-                    const longPressHandlers = !readOnly ? getLongPressHandlers(item.id) : {}
+                    const ausgewaehlt = auswahlAktiv && !!selection?.ids.has(item.id)
+                    const longPressHandlers = !readOnly && !auswahlAktiv ? getLongPressHandlers(item.id) : {}
 
                     /** Einträge des Drei-Punkte-Menüs – identisch links (Hover) und rechts */
                     const menuItems = (
@@ -1025,6 +1088,17 @@ export const EquipmentTable = React.memo(({
                           <Pencil className="h-4 w-4 mr-2" />
                           {tc('edit')}
                         </DropdownMenuItem>
+                        {selection && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setOpenMenuId(null)
+                              auswahlBeginnen(item.id)
+                            }}
+                          >
+                            <CircleCheck className="h-4 w-4 mr-2" />
+                            {te('select')}
+                          </DropdownMenuItem>
+                        )}
                         {onAddFaelligkeit && (
                           <DropdownMenuItem
                             onSelect={() => {
@@ -1064,7 +1138,12 @@ export const EquipmentTable = React.memo(({
 
                     const rowInner = (
                       <div
-                        className="group absolute left-0 right-0 grid gap-px bg-card hover:bg-muted/30 border-b border-border/50 isolate select-none touch-manipulation [touch-callout:none]"
+                        className={cn(
+                          'group absolute left-0 right-0 grid gap-px border-b border-border/50 isolate select-none touch-manipulation [touch-callout:none]',
+                          ausgewaehlt ? AUSGEWAEHLT_KLASSEN : 'bg-card hover:bg-muted/30',
+                          auswahlAktiv && 'cursor-pointer'
+                        )}
+                        onClick={auswahlAktiv ? () => selection?.toggle(item.id) : undefined}
                         style={{
                           height: size,
                           top: 0,
@@ -1072,7 +1151,7 @@ export const EquipmentTable = React.memo(({
                           gridTemplateColumns: gridCols,
                           WebkitTouchCallout: 'none',
                         }}
-                        title={!readOnly ? te('longPressHint') : undefined}
+                        title={!readOnly && !auswahlAktiv ? te('longPressHint') : undefined}
                         onContextMenu={(e) => {
                           if (readOnly) return
                           e.preventDefault()
@@ -1082,7 +1161,15 @@ export const EquipmentTable = React.memo(({
                         <div className={`px-4 py-2 text-sm flex items-center gap-2 ${colAlign.was}`}>
                           {/* Fester Platz für den Stern; bei Hover überlagert ihn das Menü (#476) – kein Layout-Sprung */}
                           <span className="relative flex h-4 w-4 flex-shrink-0 items-center justify-center">
-                            {item.is_standard && (
+                            {auswahlAktiv && (
+                              <BulkSelectButton
+                                id={auswahlKnopfId(item.id)}
+                                selected={ausgewaehlt}
+                                aria-label={te('selectItem', { name: item.was })}
+                                onToggle={() => selection?.toggle(item.id)}
+                              />
+                            )}
+                            {item.is_standard && !auswahlAktiv && (
                               <Star
                                 className={cn(
                                   'h-4 w-4',
@@ -1092,7 +1179,7 @@ export const EquipmentTable = React.memo(({
                                 style={{ color: 'rgb(230,126,34)', fill: 'rgb(230,126,34)' }}
                               />
                             )}
-                            {!readOnly && (
+                            {!readOnly && !auswahlAktiv && (
                               <DropdownMenu
                                 open={leftMenuOpen}
                                 onOpenChange={(o) => setOpenMenuId(o ? leftMenuId : null)}
@@ -1182,6 +1269,7 @@ export const EquipmentTable = React.memo(({
                         <div
                           className={`px-4 py-2 flex items-center ${colAlign.links}`}
                           onPointerDown={(e) => e.stopPropagation()}
+                          onClick={item.links?.length ? (e) => e.stopPropagation() : undefined}
                         >
                           {item.links && item.links.length > 0 ? (
                             <DropdownMenu open={openLinksMenuId === item.id} onOpenChange={(o) => setOpenLinksMenuId(o ? item.id : null)}>
@@ -1212,10 +1300,16 @@ export const EquipmentTable = React.memo(({
                           {anschaffungsjahr(item.anschaffungsdatum) ?? ''}
                         </div>
                         <div
-                          className={`px-1 py-2 sticky right-0 z-25 flex items-center justify-center bg-card group-hover:[background-color:color-mix(in_srgb,hsl(var(--muted))_30%,hsl(var(--card)))] ${colAlign.actions}`}
+                          className={cn(
+                            'px-1 py-2 sticky right-0 z-25 flex items-center justify-center',
+                            ausgewaehlt
+                              ? AUSGEWAEHLT_KLASSEN
+                              : 'bg-card group-hover:[background-color:color-mix(in_srgb,hsl(var(--muted))_30%,hsl(var(--card)))]',
+                            colAlign.actions
+                          )}
                           onPointerDown={(e) => e.stopPropagation()}
                         >
-                          {!readOnly && (
+                          {!readOnly && !auswahlAktiv && (
                           <DropdownMenu open={openMenuId === item.id} onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}>
                             <DropdownMenuTrigger asChild>
                               <Button aria-label={te('moreActionsFor', { name: item.was })} variant="ghost" size="sm" className="h-7 w-7 min-w-7 p-0">
@@ -1275,6 +1369,20 @@ export const EquipmentTable = React.memo(({
                     <Pencil className="h-4 w-4 mr-2" />
                     {tc('edit')}
                   </button>
+                  {selection && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="relative flex w-full cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                      onClick={() => {
+                        setLongPressMenu(null)
+                        auswahlBeginnen(longPressMenuItem.id)
+                      }}
+                    >
+                      <CircleCheck className="h-4 w-4 mr-2" />
+                      {te('select')}
+                    </button>
+                  )}
                   {onAddFaelligkeit && (
                     <button
                       type="button"

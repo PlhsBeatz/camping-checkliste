@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { BulkEditField } from '@/components/bulk-edit-field'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -95,14 +95,11 @@ export function BulkPackingEditModal({
       contentClassName="sm:max-w-md"
     >
       <div className="space-y-4 pt-2">
-        <div className="space-y-2 rounded-lg border border-subtle p-3">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Checkbox
-              checked={changeTransport}
-              onCheckedChange={(c) => setChangeTransport(!!c)}
-            />
-            <span className="text-sm font-medium">{t('changeTransport')}</span>
-          </label>
+        <BulkEditField
+          label={t('changeTransport')}
+          active={changeTransport}
+          onActiveChange={setChangeTransport}
+        >
           {changeTransport && (
             <Select
               value={transportId || undefined}
@@ -120,22 +117,15 @@ export function BulkPackingEditModal({
               </SelectContent>
             </Select>
           )}
-        </div>
+        </BulkEditField>
 
         {showBemerkung && (
-        <div className="space-y-2 rounded-lg border border-subtle p-3">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Checkbox
-              checked={changeBemerkung}
-              onCheckedChange={(c) => setChangeBemerkung(!!c)}
-            />
-            <span className="text-sm font-medium">{t('changeBemerkung')}</span>
-          </label>
-          {bemerkungMode === 'mixed' && (
-            <p className="text-xs text-muted-foreground">
-              {t('bemerkungMixed')}
-            </p>
-          )}
+        <BulkEditField
+          label={t('changeBemerkung')}
+          active={changeBemerkung}
+          onActiveChange={setChangeBemerkung}
+          hint={bemerkungMode === 'mixed' ? t('bemerkungMixed') : undefined}
+        >
           {changeBemerkung && (
             <Input
               value={bemerkung}
@@ -143,17 +133,14 @@ export function BulkPackingEditModal({
               placeholder={t('bemerkungPlaceholder')}
             />
           )}
-        </div>
+        </BulkEditField>
         )}
 
-        <div className="space-y-2 rounded-lg border border-subtle p-3">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Checkbox
-              checked={changeAnzahl}
-              onCheckedChange={(c) => setChangeAnzahl(!!c)}
-            />
-            <span className="text-sm font-medium">{t('changeAnzahl')}</span>
-          </label>
+        <BulkEditField
+          label={t('changeAnzahl')}
+          active={changeAnzahl}
+          onActiveChange={setChangeAnzahl}
+        >
           {changeAnzahl && (
             <>
               <Input
@@ -167,7 +154,7 @@ export function BulkPackingEditModal({
               </p>
             </>
           )}
-        </div>
+        </BulkEditField>
 
         <Button
           type="button"

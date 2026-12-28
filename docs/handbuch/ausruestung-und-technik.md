@@ -27,6 +27,19 @@ deren Kategorien an. Habt ihr noch keine Kategorien, stehen unsere Vorschläge d
 der Import legt sie an. Passt eine Kategorie nicht zur Hauptkategorie, färbt Excel sie orange. Auch die Vorschau weist darauf
 hin und bietet an, die vorhandene Hauptkategorie zu verwenden.
 
+**Mehrere auf einmal ändern:** Gerade am Anfang landet vieles in der falschen Kategorie. Haltet einen Gegenstand gedrückt und
+tippt auf **Auswählen**; am PC steht das im Menü der Zeile oder oben im Menü unter **Mehrere auswählen**. Danach genügt ein
+Tipp auf jede weitere Zeile. Der Kreis neben einer Kategorie wählt alle darin aus, der Kreis ganz oben alle angezeigten.
+Mit der Suche und den Filtern findet ihr vorher genau die richtigen.
+
+- **Bearbeiten** ändert Kategorie, Transport, Status, „Gepackt für“, „Als Standard“, „Erst am Abreisetag packen“ und Tags. Nur
+  was ihr anhakt, wird geändert, alles andere bleibt bei jedem Gegenstand, wie es war.
+- **Löschen** entfernt die Gegenstände auch aus allen Packlisten. Ab vier Gegenständen bestätigt ihr das mit einem Haken, ab zehn
+  tippt ihr zusätzlich die Anzahl ein. Direkt danach holt **Rückgängig** alles samt Packlisten-Einträgen zurück. Wer nur etwas
+  aussortieren will, setzt besser den Status auf *Ausgemustert*.
+
+Was ein Filter ausblendet, bleibt unberührt, auch wenn es vorher ausgewählt war.
+
 ## Checklisten
 
 <img src="../bilder/checkliste-handy.webp" alt="Checkliste Abfahrt mit dem Wohnwagen" width="260" align="right">

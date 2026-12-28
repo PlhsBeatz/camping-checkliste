@@ -18,7 +18,9 @@ interface EquipmentFaelligkeitDispositionDialogProps {
   onOpenChange: (open: boolean) => void
   mode: 'replace' | 'retire'
   items: Faelligkeit[]
-  sourceName: string
+  sourceName?: string
+  /** Statt `sourceName`, wenn mehrere Gegenstände auf einmal ausgemustert werden */
+  sourceCount?: number
   onConfirm: (disposition: EquipmentFaelligkeitDisposition) => void
   isLoading?: boolean
 }
@@ -28,7 +30,8 @@ export function EquipmentFaelligkeitDispositionDialog({
   onOpenChange,
   mode,
   items,
-  sourceName,
+  sourceName = '',
+  sourceCount,
   onConfirm,
   isLoading = false,
 }: EquipmentFaelligkeitDispositionDialogProps) {
@@ -41,7 +44,9 @@ export function EquipmentFaelligkeitDispositionDialog({
       description={
         mode === 'replace'
           ? t('replaceDescription', { name: sourceName })
-          : t('retireDescription', { name: sourceName })
+          : sourceCount !== undefined
+            ? t('retireManyDescription', { count: sourceCount })
+            : t('retireDescription', { name: sourceName })
       }
       contentClassName="max-w-lg"
     >

@@ -162,6 +162,8 @@ interface CategoryGroupedSelectFieldProps {
   mainCategories: MainCategory[]
   scrollTarget?: CategorySelectScrollTarget | null
   triggerId?: string
+  /** Nur ohne sichtbares Label */
+  ariaLabel?: string
   placeholder?: string
 }
 
@@ -176,6 +178,7 @@ export function CategoryGroupedSelectField({
   mainCategories,
   scrollTarget = null,
   triggerId,
+  ariaLabel,
   placeholder = 'Kategorie wählen',
 }: CategoryGroupedSelectFieldProps) {
   const [open, setOpen] = useState(false)
@@ -234,7 +237,7 @@ export function CategoryGroupedSelectField({
 
   return (
     <Select open={open} onOpenChange={setOpen} value={value} onValueChange={onValueChange}>
-      <SelectTrigger id={triggerId}>
+      <SelectTrigger id={triggerId} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContentPlain ref={contentRef}>

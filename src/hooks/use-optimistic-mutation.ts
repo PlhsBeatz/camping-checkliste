@@ -270,6 +270,21 @@ async function defaultSend(opts: MutationOptions): Promise<{ ok: boolean; status
         url = `/api/equipment-items?id=${encodeURIComponent(opts.key)}`
       }
       break
+    case 'equipment-items-batch-update':
+      method = 'PATCH'
+      url = '/api/equipment-items/batch-update'
+      body = opts.payload
+      break
+    case 'equipment-items-batch-delete':
+      method = 'POST'
+      url = '/api/equipment-items/batch-delete'
+      body = opts.payload
+      break
+    case 'equipment-items-batch-restore':
+      method = 'POST'
+      url = '/api/equipment-items/batch-restore'
+      body = opts.payload
+      break
     case 'equipment-items-replace':
       method = 'POST'
       url = '/api/equipment-items/replace'
