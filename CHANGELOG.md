@@ -5,6 +5,10 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
+## 2.5.0 – Leichter Einstieg für neue Teams, Ausrüstung in einem Rutsch ändern
+
+[Release-Notizen](docs/releases/v2.5.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.5.0)
+
 ## 2.4.0 – Rastplätze zuverlässig erkennen, Restzahlung im Blick
 
 [Release-Notizen](docs/releases/v2.4.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.4.0)
