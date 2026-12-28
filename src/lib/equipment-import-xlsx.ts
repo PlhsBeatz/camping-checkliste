@@ -77,7 +77,8 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<ReadWorkbookResult>
 
 export interface TemplateStamm {
   hauptkategorien: string[]
-  kategorien: string[]
+  /** Kategorien samt Hauptkategorie – die Vorlage bietet nur die der gewählten Hauptkategorie an */
+  kategorien: { titel: string; hauptkategorie: string }[]
   transports: string[]
   tags: string[]
   mitreisende: { id: string; name: string }[]
@@ -125,7 +126,7 @@ export async function buildTemplate(stamm: TemplateStamm, rows: TemplateRowValue
   // Auswahllisten im versteckten Blatt
   const listDefs: [string, string[]][] = [
     ['Hauptkategorien', stamm.hauptkategorien],
-    ['Kategorien', stamm.kategorien],
+    ['Kategorien', [...new Set(stamm.kategorien.map((k) => k.titel))]],
     ['Transportmittel', stamm.transports],
     ['Status', [...EQUIPMENT_STATUS_VALUES]],
     ['Typ', MITREISENDEN_TYPEN.map((t) => MITREISENDEN_TYP_LABELS[t])],
@@ -141,6 +142,31 @@ export async function buildTemplate(stamm: TemplateStamm, rows: TemplateRowValue
     })
     ranges[name] = values.length > 0 ? `${LISTS_SHEET}!$${col}$2:$${col}$${values.length + 1}` : ''
   })
+
+  // Kategorien je Hauptkategorie als zusammenhängende Blöcke: Spalte 1 Hauptkategorie, Spalte 2 Kategorie.
+  // Hauptkategorien ohne Kategorie bekommen eine leere Zeile, damit ihre Auswahl leer bleibt.
+  const paare = stamm.hauptkategorien.flatMap((hk) => {
+    const titel = stamm.kategorien.filter((k) => k.hauptkategorie === hk).map((k) => k.titel)
+    return (titel.length > 0 ? titel : ['']).map((k) => [hk, k] as const)
+  })
+  const spalteHk = colLetter(listDefs.length + 1)
+  const spalteKat = colLetter(listDefs.length + 2)
+  lists.getCell(`${spalteHk}1`).value = 'Kategorien je Hauptkategorie'
+  paare.forEach(([hk, k], i) => {
+    lists.getCell(`${spalteHk}${i + 2}`).value = hk
+    lists.getCell(`${spalteKat}${i + 2}`).value = k || null
+  })
+  const bereich = (spalte: string) => `${LISTS_SHEET}!$${spalte}$2:$${spalte}$${paare.length + 1}`
+  const buchstabe = (field: ImportField) => colLetter(cols.findIndex((c) => c.field === field) + 1)
+
+  /** Ohne oder mit neu getippter Hauptkategorie alle Kategorien, sonst nur den passenden Block */
+  const kategorieFormel = (zeile: number) => {
+    const hk = `$${buchstabe('hauptkategorie')}${zeile}`
+    return (
+      `IF(COUNTIF(${bereich(spalteHk)},${hk})=0,${ranges.Kategorien},` +
+      `OFFSET(${LISTS_SHEET}!$${spalteKat}$1,MATCH(${hk},${bereich(spalteHk)},0),0,COUNTIF(${bereich(spalteHk)},${hk}),1))`
+    )
+  }
 
   const validationFor = (c: Col): string | null => {
     if (c.personId) return ranges.X!
@@ -180,19 +206,42 @@ export async function buildTemplate(stamm: TemplateStamm, rows: TemplateRowValue
     const formula = validationFor(c)
     if (!formula) return
     const letter = colLetter(ci + 1)
+    const kategorie = c.field === 'kategorie'
     for (let r = 2; r <= lastRow; r++) {
       sheet.getCell(`${letter}${r}`).dataValidation = {
         type: 'list',
         allowBlank: true,
-        formulae: [formula],
+        formulae: [kategorie ? kategorieFormel(r) : formula],
         // Warnung statt Sperre: neue Kategorien/Transportmittel dürfen getippt werden
         showErrorMessage: true,
         errorStyle: 'warning',
         errorTitle: 'Neuer Wert',
-        error: 'Der Wert steht nicht in der Liste. Beim Import wird er neu angelegt.',
+        error: kategorie
+          ? 'Diese Kategorie gibt es in der gewählten Hauptkategorie nicht. Beim Import wird sie dort neu angelegt.'
+          : 'Der Wert steht nicht in der Liste. Beim Import wird er neu angelegt.',
       }
     }
   })
+
+  // Hauptkategorie nachträglich geändert: Excel prüft die Kategorie nicht erneut, deshalb orange hinterlegen
+  if (ranges.Kategorien) {
+    const hk = `$${buchstabe('hauptkategorie')}2`
+    const k = `$${buchstabe('kategorie')}2`
+    sheet.addConditionalFormatting({
+      ref: `${k.replaceAll('$', '')}:${buchstabe('kategorie')}${lastRow}`,
+      rules: [
+        {
+          type: 'expression',
+          priority: 1,
+          formulae: [
+            `AND(${hk}<>"",${k}<>"",COUNTIF(${bereich(spalteKat)},${k})>0,` +
+              `COUNTIFS(${bereich(spalteHk)},${hk},${bereich(spalteKat)},${k})=0)`,
+          ],
+          style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFFD9A8' } } },
+        },
+      ],
+    })
+  }
 
   // Hilfe-Blatt
   const help = wb.addWorksheet(HELP_SHEET)
@@ -201,7 +250,8 @@ export async function buildTemplate(stamm: TemplateStamm, rows: TemplateRowValue
     ['CampCheck – Ausrüstungsvorlage', ''],
     ['', ''],
     ['Gegenstand', 'Pflicht. Name des Gegenstands.'],
-    ['Hauptkategorie / Kategorie', 'Aus der Liste wählen oder neu eintippen – fehlende Kategorien werden beim Import angelegt.'],
+    ['Hauptkategorie / Kategorie', 'Erst die Hauptkategorie wählen, dann zeigt die Kategorie nur die passenden Einträge. Neue Namen einfach eintippen, der Import legt sie an.'],
+    ['Kategorie orange', 'Die Kategorie gehört zu einer anderen Hauptkategorie. Neu auswählen, sonst legt der Import sie zusätzlich an.'],
     ['Transportmittel', 'Wo der Gegenstand transportiert wird. Neue Namen werden als Transportmittel angelegt (Gewichte danach ergänzen).'],
     ['Gewicht (kg)', 'Einzelgewicht, z. B. 1,5'],
     ['Anzahl', 'Standard-Anzahl (ganze Zahl)'],

@@ -1992,7 +1992,12 @@
       "saved": "Heimatadresse gespeichert. Routen-Caches werden beim nächsten Aufruf neu berechnet.",
       "saving": "Speichert…",
       "save": "Heimatadresse speichern",
-      "placeholderDefault": "Heimatadresse eingeben"
+      "placeholderDefault": "Heimatadresse eingeben",
+      "vorschlaege": "Adressvorschläge",
+      "sucht": "Adressen werden gesucht …",
+      "keineTreffer": "Keine Adresse gefunden. Prüfe die Schreibweise oder ergänze den Ort.",
+      "suchfehler": "Die Adresssuche antwortet gerade nicht. Bitte noch einmal versuchen.",
+      "auswaehlen": "Bitte einen Vorschlag auswählen, sonst kennt die App Entfernung und Fahrzeit nicht."
     },
     "diagnose": {
       "title": "Rastplatz-Erkennung prüfen",
@@ -2799,7 +2804,8 @@
         "tagUnknown": "Tag „{value}“ unbekannt – ignoriert",
         "invalidLinks": "Ungültige Links ignoriert (nur http/https)",
         "duplicateInFile": "Doppelt in der Datei – übersprungen",
-        "alreadyExists": "Bereits vorhanden"
+        "alreadyExists": "Bereits vorhanden",
+        "kategorieAndereHaupt": "Gibt es schon unter „{value}“ – wird hier zusätzlich angelegt"
       },
       "kategorieNeu": "{label} (neu)",
       "noRows": "Keine Datenzeilen gefunden – erste Zeile muss die Überschriften enthalten.",
@@ -2833,7 +2839,7 @@
       "paste": "Einfügen",
       "pasteHint": "aus Excel oder Google Sheets kopiert",
       "downloadTemplate": "Vorlage herunterladen",
-      "downloadTemplateHint": "mit Auswahllisten deiner Stammdaten",
+      "downloadTemplateHint": "mit Auswahllisten eurer Stammdaten",
       "pasteLabel": "Zellen inkl. Überschriftenzeile markieren, kopieren und hier einfügen",
       "pastePlaceholder": "Gegenstand\tKategorie\tGewicht\nTopf\tKüche\t0,8",
       "sourceHint": "Die ausgefüllte Vorlage wird beim Import ohne Zuordnung erkannt. Fehlende Kategorien, Transportmittel und Tags werden angelegt. Max. {max} Zeilen je Import.",
@@ -2908,7 +2914,11 @@
           "links": "Links",
           "anschaffungsdatum": "Anschaffungsdatum"
         }
-      }
+      },
+      "stattdessen": "„{haupt}“ verwenden",
+      "stattdessenFuer": "Zeile {line}: Hauptkategorie „{haupt}“ verwenden",
+      "downloadTemplateHintVorschlag": "mit unseren Kategorien als Vorschlag",
+      "sourceHintVorschlag": "Ihr habt noch keine Kategorien, deshalb enthält die Vorlage unsere Vorschläge. Angelegt wird nur, was ihr benutzt."
     },
     "tags": {
       "empty": "Noch keine Tags angelegt."
@@ -3726,9 +3736,9 @@
         "googleText": "Adresssuche und Strecken kommen von Google. Dafür gehen Adresse und Ziele an Google.",
         "googleFehler": "Das Umschalten hat nicht geklappt. Bitte noch einmal versuchen.",
         "adresse": "Heimatadresse",
-        "platzhalter": "Straße, Ort suchen …",
-        "auswaehlen": "Bitte einen Vorschlag aus der Liste auswählen.",
-        "gefunden": "Gefunden: {adresse}",
+        "platzhalter": "Straße, Hausnummer, Ort",
+        "auswaehlen": "Tippt los und wählt einen Vorschlag aus.",
+        "gefunden": "Adresse gefunden",
         "nurDu": "Die Adresse gehört zu deinem Konto. Andere im Team tragen ihre eigene ein."
       },
       "funktionen": {

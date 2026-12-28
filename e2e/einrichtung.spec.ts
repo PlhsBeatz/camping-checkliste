@@ -237,7 +237,7 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
     await expect(page.getByRole('heading', { name: 'Noch kein Urlaub geplant' })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(/Extras? offen|bisher nur Schätzwerte/)).toHaveCount(0)
 
-    // Heimatadresse mit nachgestelltem Google-Adressfeld: erst zustimmen, dann einen Vorschlag wählen
+    // Heimatadresse mit nachgestellter Google-Suche: erst zustimmen, dann einen Vorschlag wählen
     let googleAn = false
     let gespeichert: unknown = null
     await page.route('**/api/onboarding/extras', async (route) => {
@@ -263,32 +263,56 @@ test('Zweites Team mit gleichem Fahrzeugnamen am Smartphone, nur Kategorien, Hin
       await route.fulfill({ json: { success: true } })
     })
     await page.addInitScript(() => {
-      class Adressfeld extends HTMLElement {
-        connectedCallback() {
-          const knopf = document.createElement('button')
-          knopf.type = 'button'
-          knopf.textContent = 'Seeweg 1, Kassel'
-          knopf.onclick = () =>
-            this.dispatchEvent(
-              Object.assign(new Event('gmp-select'), {
-                placePrediction: {
-                  toPlace: async () => ({ formattedAddress: 'Seeweg 1, 34117 Kassel', location: { lat: 51.3, lng: 9.5 } }),
-                },
-              })
-            )
-          this.appendChild(knopf)
-        }
+      const vorschlag = {
+        mainText: { text: 'Seeweg 1' },
+        secondaryText: { text: 'Kassel, Deutschland' },
+        toPlace: () => ({
+          formattedAddress: 'Seeweg 1, 34117 Kassel',
+          location: { lat: () => 51.3, lng: () => 9.5 },
+          fetchFields: async () => undefined,
+        }),
       }
-      customElements.define('test-adressfeld', Adressfeld)
-      const places = { PlaceAutocompleteElement: Adressfeld }
+      const places = {
+        AutocompleteSessionToken: class {},
+        AutocompleteSuggestion: {
+          fetchAutocompleteSuggestions: async ({ input }: { input: string }) => ({
+            suggestions: input.startsWith('Seeweg') ? [{ placePrediction: vorschlag }] : [],
+          }),
+        },
+      }
       Object.assign(window, { google: { maps: { places, importLibrary: async () => places } } })
     })
     await page.goto('/einrichtung?extra=heimatadresse')
     await frage(page, 'Wo startet ihr?')
-    await expect(page.getByRole('button', { name: 'Seeweg 1, Kassel' })).toHaveCount(0)
+    const adressfeld = page.getByLabel('Heimatadresse', { exact: true })
+    await expect(adressfeld).toHaveCount(0)
     await page.getByRole('switch', { name: 'Google-Dienste einschalten' }).click()
-    await page.getByRole('button', { name: 'Seeweg 1, Kassel' }).click()
-    await expect(page.getByText('Gefunden: Seeweg 1, 34117 Kassel')).toBeVisible()
+    await adressfeld.fill('Nirgendwo')
+    await expect(page.getByText(/Keine Adresse gefunden/)).toBeVisible()
+    await adressfeld.fill('Seeweg')
+    const treffer = page.getByRole('option', { name: /Seeweg 1/ })
+    await expect(treffer).toBeVisible()
+    await ohneVerstoesse(page, 'Adressvorschläge')
+    if (process.env.E2E_SCREENSHOT_DIR) {
+      for (const farbe of ['light', 'dark'] as const) {
+        await page.evaluate((dunkel) => document.documentElement.classList.toggle('dark', dunkel), farbe === 'dark')
+        for (const [name, width, height] of [['handy', 390, 844], ['pc', 1440, 900]] as const) {
+          await page.setViewportSize({ width, height })
+          await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/adresse-${name}-${farbe}.png` })
+        }
+      }
+      await page.evaluate(() => document.documentElement.classList.remove('dark'))
+      await page.setViewportSize({ width: 390, height: 844 })
+    }
+    // Tastatur: Auswahl mit Pfeil und Eingabetaste, Weitertippen verwirft sie wieder
+    await adressfeld.press('ArrowDown')
+    await adressfeld.press('Enter')
+    await expect(adressfeld).toHaveValue('Seeweg 1, 34117 Kassel')
+    await adressfeld.press('End')
+    await adressfeld.pressSequentially('x')
+    await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeDisabled()
+    await treffer.click()
+    await expect(page.getByText('Adresse gefunden')).toBeVisible()
     await ohneVerstoesse(page, 'Heimatadresse')
     await weiter(page)
     await frage(page, 'Was soll CampCheck noch können?')

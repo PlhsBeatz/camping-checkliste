@@ -263,18 +263,19 @@ function HeimatSchritt({ steuerung }: { steuerung: Steuerung }) {
           </p>
         )}
         {googleAn && (
-          <div role="group" aria-labelledby="einrichtung-adresse" className="space-y-1.5">
-            <p id="einrichtung-adresse" className="text-sm font-medium">
-              {t('adresse')}
-            </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="einrichtung-adresse">{t('adresse')}</Label>
             <HomeAddressAutocomplete
+              id="einrichtung-adresse"
+              inputClassName={FELD}
               value={adresse}
               onChange={setAdresse}
               onResolve={aufgeloest}
               placeholder={t('platzhalter')}
             />
-            <p aria-live="polite" className="text-sm text-muted-foreground">
-              {ort ? t('gefunden', { adresse }) : t('auswaehlen')}
+            <p aria-live="polite" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              {ort && <Check aria-hidden className="h-4 w-4 shrink-0 text-brand-heading" />}
+              {t(ort ? 'gefunden' : 'auswaehlen')}
             </p>
           </div>
         )}
