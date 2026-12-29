@@ -28,7 +28,8 @@ Free-Tier: 200.000 Log-Ereignisse pro Tag, 3 Tage Aufbewahrung. Wird es knapp, i
 
 ## Uptime-Check
 
-`/api/health` ist ohne Anmeldung erreichbar und gibt nur `ok` und einen Zeitstempel zurück.
+`/api/health` ist ohne Anmeldung erreichbar und gibt nur `ok` und einen Zeitstempel zurück,
+mit `check=db` zusätzlich die Build-ID (Kurz-SHA). Daran erkennt der Deploy-Workflow, ob die neue Version live ist.
 
 | Aufruf | Prüft | Antwort bei Fehler |
 |---|---|---|

@@ -1,7 +1,9 @@
 name: CI
 
-# Prüft jeden neuen Code-Stand eines Pull-Requests (und wird vom Deploy-Workflow vor dem Deploy
-# aufgerufen). Für den Branch-Schutz auf `main` den Check „CI / Checks“ als erforderlich eintragen.
+# Prüft jeden neuen Code-Stand eines Pull-Requests. Der Deploy-Workflow ruft die CI nur auf, wenn der
+# Code nicht schon im PR grün war – er sucht die Jobs dort über ihre Namen „Checks“ und „E2E-Smoke“
+# (scripts/release/checks-noetig.mjs, beim Umbenennen anpassen).
+# Für den Branch-Schutz auf `main` den Check „CI / Checks“ als erforderlich eintragen.
 #
 # Nur Ereignisse, die den Code ändern – so gibt es je Commit genau einen Lauf und kein „skipped“,
 # das einen roten E2E-Lauf verdecken könnte. Die Release-Prüfung (reagiert zusätzlich auf

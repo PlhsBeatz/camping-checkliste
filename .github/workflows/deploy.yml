@@ -6,13 +6,15 @@ name: Deploy to Cloudflare Workers
 #   1. Version prüfen: Hat die Version aus package.json schon einen Tag vX.Y.Z?
 #        ja   → kein Build, kein Deploy (Änderungen sammeln sich fürs nächste Release)
 #        nein → weiter mit 2.
-#   2. Checks (Typprüfung + Lint) – schlagen sie fehl, passiert nichts weiter
+#   2. Checks (ci.yml) – nur, wenn derselbe Code nicht schon im PR grün getestet wurde
+#      (scripts/release/checks-noetig.mjs). Schlagen sie fehl, passiert nichts weiter
 #   3. Build
 #   4. D1-Migrationen auf die Produktions-DB anwenden
 #   5. Worker deployen – nur wenn die Migrationen erfolgreich waren
-#   6. Tag vX.Y.Z + GitHub-Release (Text aus docs/releases/vX.Y.Z.md), Milestone schließen
-#   7. Nach erfolgreichem Deploy: Workflow „Deploy Staging“ für `main` auslösen
-#   8. Immer: Issue „🚀 Nicht veröffentlichte Änderungen“ aktualisieren bzw. schließen
+#   6. Health-Check: antwortet die neue Version live, inkl. Datenbank?
+#   7. Tag vX.Y.Z + GitHub-Release (Text aus docs/releases/vX.Y.Z.md), Milestone schließen
+#   8. Nach erfolgreichem Deploy: Workflow „Deploy Staging“ für `main` auslösen
+#   9. Immer: Issue „🚀 Nicht veröffentlichte Änderungen“ aktualisieren bzw. schließen
 #
 # Ein Release startest du mit `pnpm release …` (lokal) oder Actions → „Release vorbereiten“.
 # Der CLOUDFLARE_API_TOKEN braucht neben „Workers Scripts: Edit“ auch „D1: Edit“.
@@ -31,6 +33,7 @@ permissions:
   contents: write # Tag + Release
   issues: write # Tracker-Issue, Milestone schließen
   pull-requests: read
+  checks: read # Ergebnis der PR-Checks abfragen
 
 jobs:
   version:
@@ -39,6 +42,7 @@ jobs:
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
       version: ${{ steps.gate.outputs.version }}
+      checks: ${{ steps.checks.outputs.checks }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,15 +57,26 @@ jobs:
         id: gate
         run: node scripts/release/deploy-gate.mjs
 
+      - name: Schon im PR getestet?
+        id: checks
+        if: steps.gate.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/checks-noetig.mjs
+
   checks:
     needs: version
-    if: needs.version.outputs.deploy == 'true'
+    if: needs.version.outputs.deploy == 'true' && needs.version.outputs.checks != 'false'
     name: Checks
     uses: ./.github/workflows/ci.yml
 
   deploy:
     needs: [version, checks]
-    if: needs.version.outputs.deploy == 'true'
+    # Übersprungene Checks nur akzeptieren, wenn sie ausdrücklich nicht nötig waren.
+    if: >-
+      !cancelled() && needs.version.result == 'success' && needs.version.outputs.deploy == 'true' &&
+      (needs.checks.result == 'success' ||
+      (needs.checks.result == 'skipped' && needs.version.outputs.checks == 'false'))
     runs-on: ubuntu-latest
     name: Deploy ${{ needs.version.outputs.version }}
 
@@ -119,6 +134,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # Vor dem Tag: Antwortet die neue Version nicht, gilt sie nicht als veröffentlicht. Der nächste
+      # Merge auf main (z. B. ein Fix) deployt dann erneut; alternativ „Re-run jobs“.
+      - name: Health-Check (live)
+        env:
+          APP_URL: https://camping-checkliste.andi-melli.de
+        run: node scripts/release/health-check.mjs
+
       # Erst nach erfolgreichem Deploy: Tag + Release markieren genau den Stand, der live ist.
       - name: Tag + GitHub-Release
         env:
@@ -130,7 +152,8 @@ jobs:
   # GITHUB_TOKEN ist erlaubt (anders als Push-Events startet er Folge-Workflows).
   staging:
     needs: [version, deploy]
-    if: needs.deploy.result == 'success'
+    # `!cancelled()`: sonst würden übersprungene Checks auch diesen Job überspringen
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     name: Staging nachziehen
     permissions:

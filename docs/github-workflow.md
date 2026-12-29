@@ -136,8 +136,12 @@ fix/…  ─PR─▶ main   (dito)
                 │
 release/1.4.0 ─PR „Release 1.4.0“─▶ main
                 │
-   Checks → Build → D1-Migrationen → Deploy → Tag v1.4.0 + Release → Milestone zu
+   (Checks) → Build → D1-Migrationen → Deploy → Health-Check → Tag v1.4.0 + Release → Milestone zu
 ```
+
+**Checks im Deploy nur bei Bedarf:** War derselbe Code schon im Release-PR grün („Checks“ und „E2E-Smoke“), geht es direkt zum Build. Wurde vor dem Ende der Tests gemergt, war ein Test rot oder der Branch nicht auf dem Stand von `main`, laufen sie im Deploy nach. Der Grund steht in der Zusammenfassung des Laufs (`scripts/release/checks-noetig.mjs`).
+
+**Health-Check:** Nach dem Deploy fragt der Workflow bis zu zwei Minuten lang `/api/health?check=db` auf der Live-Adresse ab, bis die neue Build-ID antwortet. Klappt das nicht, ist der Lauf rot und es gibt weder Tag noch Release. Der neue Stand ist dann trotzdem schon live, es gibt keinen automatischen Rücksprung: App prüfen, danach „Re-run jobs“ oder einen Fix mergen (deployt erneut).
 
 ### Release lokal
 
@@ -164,7 +168,7 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 | Wo | Was |
 |----|-----|
 | PR-Check **Release-Prüfung** (eigener Workflow `release-check.yml`, läuft auch bei Milestone/„Closes #…“) | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
-| Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, danach Tag + Release + Milestone schließen. |
+| Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, Health-Check, danach Tag + Release + Milestone schließen. |
 | Issue **🚀 Nicht veröffentlichte Änderungen** | Automatisch nach jedem Merge: Liste der unveröffentlichten PRs, Milestone-Fortschritt, Hinweis „Release X bereit“. Schließt sich nach dem Release. |
 | Workflow **Deploy Staging** | PR mit Label `staging` (oder Run workflow) → Build, Migrationen und Deploy auf die Staging-Umgebung, URL als PR-Kommentar. Siehe [staging.md](staging.md). |
 
