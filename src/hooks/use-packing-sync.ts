@@ -9,11 +9,14 @@ const PING_INTERVAL_MS = 30_000
 
 /**
  * WebSocket-Hook für Echtzeit-Sync der Packliste via Durable Object.
- * `onUpdate` erhält optional die Sync-Nachricht (Delta-Patch oder Full-Reload).
+ * `onUpdate` erhält optional die Sync-Nachricht (Delta-Patch oder Full-Reload) und die
+ * Empfangszeit der letzten gebündelten Nachricht.
+ * Nach einer Unterbrechung meldet der Hook selbst „Liste geändert“: Was in der Zwischenzeit
+ * gesendet wurde, ist verloren (#554).
  */
 export function usePackingSync(
   vacationId: string | null,
-  onUpdate: (message?: PackingSyncMessage) => void
+  onUpdate: (message?: PackingSyncMessage, empfangenUm?: number) => void
 ): void {
   const onUpdateRef = useRef(onUpdate)
   onUpdateRef.current = onUpdate
@@ -32,14 +35,18 @@ export function usePackingSync(
     let debounceTimeout: ReturnType<typeof setTimeout> | null = null
     /** Patches in der Debounce-Fenster sammeln; Full-Reload überschreibt. */
     let pending: PackingSyncMessage | undefined
+    let empfangenUm = 0
+    /** Verbindung war getrennt oder kam nicht zustande – Nachrichten können fehlen */
+    let unterbrochen = false
 
     const flushUpdate = () => {
       const msg = pending
       pending = undefined
-      onUpdateRef.current(msg)
+      onUpdateRef.current(msg, empfangenUm)
     }
 
     const scheduleUpdate = (message: PackingSyncMessage) => {
+      empfangenUm = Date.now()
       if (message.type === 'packing-list-changed') {
         pending = message
       } else if (message.type === 'packing-patch') {
@@ -69,6 +76,10 @@ export function usePackingSync(
         // sonst fragt ein abgelehnter Client (401/403) alle ~3 s erneut an
         ws.onopen = () => {
           reconnectDelay = 3000
+          if (unterbrochen) {
+            unterbrochen = false
+            scheduleUpdate({ type: 'packing-list-changed' })
+          }
         }
         ws.onmessage = (event) => {
           try {
@@ -82,6 +93,7 @@ export function usePackingSync(
         }
         ws.onclose = () => {
           ws = null
+          unterbrochen = true
           if (pingInterval) {
             clearInterval(pingInterval)
             pingInterval = null

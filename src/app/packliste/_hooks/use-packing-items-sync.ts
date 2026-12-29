@@ -13,11 +13,13 @@ import {
 import { usePackingSync } from '@/hooks/use-packing-sync'
 import type { PackingSyncMessage } from '@/lib/packing-sync'
 import { applyPackingSyncPatches } from '@/lib/packing-sync-apply'
+import { erstelleSyncNachholer, type SyncNachholer } from '@/lib/packing-sync-nachholen'
 import {
   fetchAndCache,
   getCachedPackingItems,
   subscribeToOnlineStatus,
   getSyncQueueCount,
+  OUTBOX_CHANGED_EVENT_NAME,
   OUTBOX_SYNCED_EVENT_NAME,
   EQUIPMENT_CHANGED_EVENT_NAME,
 } from '@/lib/offline-sync'
@@ -27,7 +29,7 @@ import { cachePackingItems } from '@/lib/offline-db'
 const PACKING_REFRESH_DEBOUNCE_MS = 400
 /** Mindestabstand zwischen Post-Reconnect-Refreshes (verhindert doppeltes Laden). */
 const POST_RECONNECT_REFRESH_GAP_MS = 2500
-/** Nach manuellem Refresh: WS-Events ignorieren (Sync sendet viele packing-list-changed). */
+/** Nach einem Refresh: WS-Events so lange zurückhalten (Sync sendet viele packing-list-changed). */
 const WS_FETCH_COOLDOWN_MS = 6000
 
 /**
@@ -35,7 +37,8 @@ const WS_FETCH_COOLDOWN_MS = 6000
  * - Versionszähler gegen veraltete Antworten, Debounce und In-Flight-Bündelung
  * - WebSocket-Deltas (`usePackingSync`), Reconnect- und Outbox-Refresh mit Cooldowns
  * - Spiegelung in Memory und IndexedDB (Remount, Offline)
- * - `pendingMutationsRef`: solange eigene Mutationen laufen, keine Server-Stände übernehmen
+ * - `pendingMutationsRef`: solange eigene Mutationen laufen, keine Server-Stände übernehmen –
+ *   Nachrichten anderer Geräte warten im Nachholer und folgen danach (#554)
  */
 export function usePackingItemsSync({
   selectedVacationId,
@@ -63,10 +66,15 @@ export function usePackingItemsSync({
   // Zähler ausstehender eigener Mutationen: Refetch nur wenn 0 (Änderung von anderem Gerät
   // oder alle eigenen PUTs abgeschlossen – verhindert partielle Daten bei schnellem Abhaken)
   const pendingMutationsRef = useRef(0)
+  const nachholerRef = useRef<SyncNachholer | null>(null)
 
   const applyPackingItemsFromFetch = useCallback(
-    (next: PackingItem[]) => {
+    (next: PackingItem[], gestartetUm?: number) => {
       if (!selectedVacationId) return
+      // Server-Stand: „Liste geändert“-Meldungen von vor dem Abruf sind damit erledigt
+      if (gestartetUm !== undefined && !(next.length === 0 && pendingMutationsRef.current > 0)) {
+        nachholerRef.current?.abgerufen(gestartetUm)
+      }
       packingListReadyVacationIdRef.current = selectedVacationId
       setGeladenFuerUrlaub(selectedVacationId)
       setPackingItems((prev) => {
@@ -88,13 +96,14 @@ export function usePackingItemsSync({
 
   const refetchPackingItemsFromServer = useCallback(async () => {
     if (!selectedVacationId) return
+    const gestartetUm = Date.now()
     try {
       const itemsRes = await fetch(`/api/packing-items?vacationId=${selectedVacationId}`, {
         cache: 'no-store',
       })
       const itemsData = (await itemsRes.json()) as ApiResponse<PackingItem[]>
       if (itemsData.success && itemsData.data) {
-        applyPackingItemsFromFetch(itemsData.data)
+        applyPackingItemsFromFetch(itemsData.data, gestartetUm)
       }
     } catch (error) {
       console.error('Failed to refetch packing items:', error)
@@ -128,6 +137,7 @@ export function usePackingItemsSync({
     if (!selectedVacationId) return
     const vacationId = selectedVacationId
     const myVersion = ++fetchPackingVersionRef.current
+    const gestartetUm = Date.now()
 
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -150,7 +160,7 @@ export function usePackingItemsSync({
 
       // Autoritative Server-Antwort (auch leere Packliste nach Löschen des letzten Eintrags)
       if (ok && data !== null && !fromCache) {
-        applyPackingItemsFromFetch(data)
+        applyPackingItemsFromFetch(data, gestartetUm)
         return
       }
 
@@ -253,23 +263,52 @@ export function usePackingItemsSync({
     void fetchPackingItemsNowRef.current()
   }, [selectedVacationId])
 
-  // WebSocket: Delta-Patches lokal mergen (kein D1-Full-Fetch); sonst Full-Reload
-  const handlePackingSyncUpdate = useCallback(
-    (message?: PackingSyncMessage) => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) return
-      if (Date.now() < wsRefreshSuppressUntilRef.current) return
-      if (pendingMutationsRef.current > 0) return
+  // WebSocket: Delta-Patches lokal mergen (kein D1-Full-Fetch); sonst Full-Reload.
+  // Was gerade nicht übernommen werden darf, holt der Nachholer später nach.
+  useEffect(() => {
+    if (!selectedVacationId) return
+    const vacationId = selectedVacationId
+    const nachholer = erstelleSyncNachholer({
+      istOffline: () => !navigator.onLine,
+      istBeschaeftigt: () =>
+        pendingMutationsRef.current > 0 ||
+        packingRefreshInFlightRef.current !== null ||
+        packingListReadyVacationIdRef.current !== vacationId,
+      sperreMs: () => wsRefreshSuppressUntilRef.current - Date.now(),
+      abrufPauseMs: () => lastPackingFetchAtRef.current + WS_FETCH_COOLDOWN_MS - Date.now(),
+      wendePatchesAn: (patches) => setPackingItems((prev) => applyPackingSyncPatches(prev, patches)),
+      ladeNach: async (istAktuell) => {
+        // Eigene Änderungen noch nicht beim Server: sonst käme der alte Stand zurück
+        if ((await getSyncQueueCount()) > 0) return 'wartet'
+        const vorher = packingItemsRef.current
+        const gestartetUm = Date.now()
+        const res = await fetch(`/api/packing-items?vacationId=${vacationId}`, { cache: 'no-store' })
+        const json = (await res.json()) as ApiResponse<PackingItem[]>
+        if (!json.success || !json.data) return 'fehler'
+        if (!istAktuell()) return 'ok'
+        // Inzwischen abgehakt: Antwort kann älter sein, der eigene Haken spränge zurück
+        if (pendingMutationsRef.current > 0 || packingItemsRef.current !== vorher) return 'veraltet'
+        applyPackingItemsFromFetch(json.data, gestartetUm)
+        return 'ok'
+      },
+    })
+    nachholerRef.current = nachholer
+    const anstossen = () => nachholer.anstossen()
+    window.addEventListener('online', anstossen)
+    window.addEventListener(OUTBOX_CHANGED_EVENT_NAME, anstossen)
+    window.addEventListener(OUTBOX_SYNCED_EVENT_NAME, anstossen)
+    return () => {
+      window.removeEventListener('online', anstossen)
+      window.removeEventListener(OUTBOX_CHANGED_EVENT_NAME, anstossen)
+      window.removeEventListener(OUTBOX_SYNCED_EVENT_NAME, anstossen)
+      nachholer.beende()
+      nachholerRef.current = null
+    }
+  }, [selectedVacationId, applyPackingItemsFromFetch])
 
-      if (message?.type === 'packing-patch' && message.patches.length > 0) {
-        setPackingItems((prev) => applyPackingSyncPatches(prev, message.patches))
-        return
-      }
-
-      if (Date.now() - lastPackingFetchAtRef.current < WS_FETCH_COOLDOWN_MS) return
-      schedulePackingRefresh()
-    },
-    [schedulePackingRefresh]
-  )
+  const handlePackingSyncUpdate = useCallback((message?: PackingSyncMessage, empfangenUm?: number) => {
+    nachholerRef.current?.melde(message ?? { type: 'packing-list-changed' }, empfangenUm ?? Date.now())
+  }, [])
   usePackingSync(selectedVacationId, handlePackingSyncUpdate)
 
   // Bei Reconnect: Sync über OfflineBanner; hier nur gebündelter Daten-Refresh (kein doppeltes processSyncQueue)
