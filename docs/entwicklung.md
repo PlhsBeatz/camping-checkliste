@@ -89,6 +89,7 @@ Lokale Migrationen: `npx wrangler d1 migrations apply camping-db --local`.
 - `scripts/hilfe/handbuch-loader.mjs` wandelt die Kapitel beim Bauen in fertige Daten um (Webpack und Turbopack). Der Worker verarbeitet kein Markdown.
 - Unterstützt wird nur, was das Handbuch nutzt. Anderes Markdown bricht Build und Tests mit einer Meldung ab; dann `scripts/hilfe/markdown.mjs` und `hilfe-inhalt.tsx` erweitern.
 - Ein neues Kapitel gehört zusätzlich in `HILFE_KAPITEL`, ein Sprungziel in `HILFE_ZIELE` (`src/lib/hilfe/ziele.ts`). Wird eine Überschrift umbenannt, meldet der Test das tote Ziel.
+- Aktuell halten: `pnpm handbuch:abgleich` zeigt, was seit dem letzten Release im Handbuch fehlt und welche Bilder veraltet sein können, mit `--pr` nur für den aktuellen Branch. Welche Dateien zu welchem Kapitel gehören, steht in `scripts/hilfe/abgleich-regeln.mjs`. Ablauf: [GitHub-Workflow](github-workflow.md#handbuch-aktuell-halten).
 - Ohne Netz: Nach dem ersten Öffnen sind alle Kapitel lesbar, Bilder nur, wenn sie schon einmal geladen waren. Bilder stehen nicht im Precache (`exclude` in `next.config.mjs`), sondern im Laufzeit-Cache `hilfe-bilder`.
 
 ## Weitere Dokumentation

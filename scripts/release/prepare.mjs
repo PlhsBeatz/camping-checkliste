@@ -10,6 +10,7 @@
 // In GitHub Actions (Workflow „Release vorbereiten“) läuft dasselbe Skript mit `--ci`.
 
 import { schreibeChangelog } from '../changelog.mjs'
+import { releaseAbgleich } from '../hilfe/abgleich.mjs'
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import {
   BUMP_LABEL,
@@ -113,6 +114,14 @@ if (!milestone) {
   warn(`Milestone ${next} hat noch ${milestone.open_issues} offene(s) Issue(s). Diese kommen nicht mit ins Release.`)
 }
 
+// --- Handbuch ----------------------------------------------------------------
+// Nur ein Hinweis: Lücken lassen sich noch auf dem Release-Branch schließen.
+try {
+  releaseAbgleich()
+} catch (e) {
+  warn(`Handbuch-Abgleich nicht möglich: ${e.message}`)
+}
+
 // --- Branch, Version, Notizen ----------------------------------------------
 git('switch', '-c', releaseBranch)
 writeVersion(next)
@@ -133,8 +142,10 @@ if (!ci) {
 Nächste Schritte:
   1. ${notesRelPath(next)} ausformulieren und die ENTWURF-Zeile entfernen
      (geht auch später noch im PR auf GitHub).
-  2. pnpm release:publish   → committet, pusht und öffnet den PR „Release ${next}“
-  3. PR auf GitHub mergen   → Deploy + Tag v${next} + GitHub-Release laufen automatisch
+  2. Offene Punkte aus dem Handbuch-Abgleich oben erledigen und committen
+     (in Claude Code: /handbuch-abgleich)
+  3. pnpm release:publish   → committet, pusht und öffnet den PR „Release ${next}“
+  4. PR auf GitHub mergen   → Deploy + Tag v${next} + GitHub-Release laufen automatisch
 
 Abbrechen: git restore . ; git clean -fq docs/releases ; git switch main ; git branch -D ${releaseBranch}`)
 }

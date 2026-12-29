@@ -32,6 +32,11 @@ keine schreibenden Befehle aus (kein `git add/commit/push/checkout`, keine Migra
 - `parseJsonBody` nur für Routen ohne `withAuth` oder multipart-/JSON-Mischformen.
 - `.nullish().transform(legacyNull)` nur dort, wo Alt-Clients wirklich `null` schicken.
 
+### Handbuch
+- Ändert der Diff sichtbares Verhalten (Funktion, Ablauf, Bezeichnung), muss das passende Kapitel in
+  `docs/handbuch/` mitgeändert sein. `node scripts/hilfe/abgleich.mjs --pr` nennt die Kapitel; das Kapitel lesen
+  und nur melden, wenn dort wirklich etwas fehlt oder falsch ist.
+
 ### Mandantentrennung (#403)
 - Funktionen in `src/lib/db/*` nehmen `mandantId` als ersten Parameter nach `db`; Routen reichen `tenant.id` durch.
 - Jede SQL-Anweisung auf einer Tabelle mit `mandant_id` filtert bzw. setzt `mandant_id` – auch bei UPDATE/DELETE

@@ -176,6 +176,14 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 
 **Notfall-Redeploy** desselben Stands: im Actions-Lauf des Releases „Re-run jobs“ – kein neuer Build ohne Version.
 
+### Handbuch aktuell halten
+
+Das Handbuch (`docs/handbuch/`, in der App unter `/hilfe`) wächst mit der Entwicklung und geht mit jedem Release live.
+
+1. **Im PR:** Wer sichtbares Verhalten ändert, passt das Kapitel im selben PR an. Fehlt das, warnt der Schritt „Handbuch-Abgleich“ in der Release-Prüfung. Er blockiert nie. Ist nichts anzupassen, reicht eine Zeile in der PR-Beschreibung: `Handbuch: nicht nötig – <Grund>`.
+2. **Vor dem Release:** `pnpm release …` und der Release-PR zeigen, welche PRs seit der letzten Version ohne Handbuch-Änderung gemergt wurden und welche Bilder veraltet sein können. Jederzeit abrufbar mit `pnpm handbuch:abgleich`.
+3. **Lücken schließen:** In Claude Code `/handbuch-abgleich` – vergleicht die Änderungen mit den Kapiteln, ergänzt die Texte und nimmt Screenshots neu auf. Läuft vor `pnpm release` auf einem eigenen Branch oder danach auf dem Release-Branch.
+
 ### Einmalig einrichten
 
 1. Branch-Schutz für `main` (Settings → Branches → Add rule): *Require a pull request* + *Require status checks*: `CI / Checks`, `CI / E2E-Smoke` und `Release-Prüfung / Release-Prüfung`.

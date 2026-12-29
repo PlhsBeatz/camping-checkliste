@@ -16,6 +16,7 @@
     "release": "node scripts/release/prepare.mjs",
     "release:publish": "node scripts/release/publish.mjs",
     "release:status": "node scripts/release/status.mjs",
+    "handbuch:abgleich": "node scripts/hilfe/abgleich.mjs",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv env.d.ts",
     "test": "vitest run",
     "test:watch": "vitest",
