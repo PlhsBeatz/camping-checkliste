@@ -44,3 +44,14 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/release/check.mjs
+
+      # Nur ein Hinweis, macht den Check nie rot. Reagiert über „edited“ auch auf eine nachgetragene
+      # Zeile „Handbuch: nicht nötig – <Grund>“. Release-PR: Abgleich über alles seit dem letzten Tag.
+      - name: Handbuch-Abgleich
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/hilfe/abgleich.mjs

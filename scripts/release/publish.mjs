@@ -66,6 +66,7 @@ Beim Merge dieses PRs:
 
 - [ ] Release-Notizen ausformuliert (ENTWURF-Zeile entfernt)
 - [ ] Alle geplanten Issues erledigt
+- [ ] Handbuch abgeglichen (Ergebnis in der Zusammenfassung der „Release-Prüfung“)
 
 ---
 

@@ -22,6 +22,10 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   die CI („E2E-Smoke“, gegen den gebauten Worker wie in Produktion). Ein lokaler Gesamtlauf nur, wenn die
   Änderung querschnittlich ist (Auth, `api-handler`, Layout/Shells, Offline-Sync). Achtung: `query-pages.spec.ts`
   hängt vom Projekt `chromium` ab – wer ihn auswählt, startet damit alle übrigen Specs mit.
+- **Handbuch mitführen:** Wer sichtbares Verhalten ändert (neue Funktion, anderer Ablauf, umbenannter Knopf,
+  entfallene Option), passt im selben PR das Kapitel in `docs/handbuch/` an – daraus entsteht die Hilfe in der App.
+  Vor dem PR `pnpm handbuch:abgleich --pr` ausführen. Ist nichts anzupassen, kommt eine Zeile
+  `Handbuch: nicht nötig – <Grund>` in die PR-Beschreibung. Vor einem Release: Skill `handbuch-abgleich`.
 - Kleine, in sich geschlossene Änderungen; pro Aufgabe ein Branch.
 - Nichts deployen und keine Migrationen mit `--remote` ausführen – das macht Andreas selbst.
 
