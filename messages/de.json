@@ -751,6 +751,11 @@
     "filterTransportFallback": "Transportmittel",
     "removeFilter": "Filter entfernen",
     "create": "Neue Fälligkeit",
+    "meldung": {
+      "erledigt": "„{name}“ ist erledigt",
+      "erledigtBis": "„{name}“ ist erledigt, wieder fällig am {datum}",
+      "quittiert": "„{name}“ zur Kenntnis genommen"
+    },
     "confirmDelete": {
       "title": "Fälligkeit löschen?",
       "description": "„{name}\" wird unwiderruflich gelöscht (inkl. Historie)."

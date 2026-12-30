@@ -12,7 +12,12 @@ import { BrandFab } from '@/components/brand-fab'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import { X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import type { ApiResponse } from '@/lib/api-types'
+import { todayInAppTimezone } from '@/lib/app-timezone'
+import { formatCalendarDateDe } from '@/lib/booking-stay-dates'
+import { useBottomToast } from '@/components/undo-toast'
+import { toast } from 'sonner'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import {
@@ -55,6 +60,8 @@ async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
 
 function WartungPageContent() {
   const t = useTranslations('wartung')
+  const tCommon = useTranslations('common')
+  const { showBottomToast, bottomToast } = useBottomToast()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canReadWartung, canWriteWartung, loading: authLoading } = useAuth()
@@ -92,6 +99,24 @@ function WartungPageContent() {
     await refetchDashboard()
   }, [refetchDashboard])
 
+  const handleQuittiert = async (item: Faelligkeit, typ: 'quittiert' | 'erledigt') => {
+    const { data } = await refetchDashboard()
+    if (typ === 'quittiert') {
+      showBottomToast(t('meldung.quittiert', { name: item.name }))
+      return
+    }
+    const termin = data
+      ? flattenFaelligkeitDashboard(data).find((f) => f.id === item.id)?.naechste_faelligkeit?.slice(0, 10)
+      : null
+    const neuerTermin =
+      termin && termin !== item.naechste_faelligkeit?.slice(0, 10) && termin > todayInAppTimezone() ? termin : null
+    showBottomToast(
+      neuerTermin
+        ? t('meldung.erledigtBis', { name: item.name, datum: formatCalendarDateDe(neuerTermin) })
+        : t('meldung.erledigt', { name: item.name })
+    )
+  }
+
   const handleEdit = (item: Faelligkeit) => {
     setEditItem(item)
     setInitialEquipmentId(null)
@@ -116,12 +141,13 @@ function WartungPageContent() {
       const res = await fetch(`/api/faelligkeiten/${id}`, { method: 'DELETE' })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !data.success) {
-        console.error('Fälligkeit löschen fehlgeschlagen:', data.error)
+        toast.error(tCommon('deleteFailed'), { description: apiFehlertext(data) })
         return
       }
       await refreshDashboard()
     } catch (error) {
       console.error('Fälligkeit löschen fehlgeschlagen:', error)
+      toast.error(tCommon('deleteFailed'), { description: tCommon('networkError') })
     }
   }
 
@@ -252,8 +278,9 @@ function WartungPageContent() {
         open={!!quittItem}
         onOpenChange={(o) => !o && setQuittItem(null)}
         item={quittItem}
-        onDone={() => void refreshDashboard()}
+        onDone={(item, typ) => void handleQuittiert(item, typ)}
       />
+      {bottomToast}
 
       <FaelligkeitHistorieList
         open={!!historieItem}

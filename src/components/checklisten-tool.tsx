@@ -74,6 +74,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
+import { useNachlauf } from '@/hooks/use-nachlauf'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
 import { queryKeys } from '@/lib/query-keys'
@@ -603,6 +604,22 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const activeChecklist = useMemo(
     () => (detailId ? data.find(c => c.id === detailId) : null),
     [data, detailId]
+  )
+
+  const abhakStand = useMemo(() => {
+    const offen = new Set<string>()
+    const erledigt = new Set<string>()
+    for (const k of activeChecklist?.kategorien ?? []) {
+      for (const e of k.eintraege) (e.erledigt ? erledigt : offen).add(e.id)
+    }
+    return { offen, erledigt }
+  }, [activeChecklist])
+  /** Hält Überschrift und Liste, bis der letzte abgehakte Eintrag zusammengeklappt ist */
+  const nochEinklappend = useNachlauf(
+    abhakStand.offen,
+    abhakStand.erledigt,
+    `${detailId}|${hideErledigteEinträge}|${editMode}`,
+    ZEILE_ZU_MS
   )
 
   useEffect(() => {
@@ -1198,7 +1215,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
               </Button>
             </div>
             <div className="space-y-6">
-              {allRunnerErledigt && hideErledigteEinträge ? (
+              {allRunnerErledigt && hideErledigteEinträge && nochEinklappend.size === 0 ? (
                 <BrandEmptyState
                   className="min-h-[50vh]"
                   illustration={
@@ -1209,7 +1226,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                 />
               ) : (
                 catsSorted.map(kat => {
-                  if (hideErledigteEinträge && !kat.eintraege.some(e => !e.erledigt)) {
+                  if (hideErledigteEinträge && !kat.eintraege.some(e => !e.erledigt || nochEinklappend.has(e.id))) {
                     return null
                   }
                   return (

@@ -48,6 +48,8 @@ import {
   rememberAttentionPosition,
 } from '@/lib/attention-geo-client'
 import type { GeoPoint } from '@/lib/sonnen-hub-arrival'
+import { EinklappZeile, ZEILE_ZU_MS } from '@/components/einklapp-zeile'
+import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import { BrandIconWell } from '@/components/brand-icon-well'
 import { HEUTE_KACHELN, HEUTE_RASTER, HeuteSkeleton } from '@/components/heute/heute-skeleton'
 import { PacklisteKachel } from '@/components/heute/packliste-kachel'
@@ -128,6 +130,8 @@ function SnoozedCountToggle({
 
 /** Längste Wartezeit auf Offline-Daten (Position, Feed-Kopie), bevor der Feed ohne sie weitermacht */
 const OFFLINE_FRIST_MS = 1_500
+
+const aufgabenKey = (item: AttentionItem) => item.key
 
 function HeuteHubContent() {
   const router = useRouter()
@@ -294,7 +298,8 @@ function HeuteHubContent() {
       }
       const neu = { ...json.data, einrichtung: feedRef.current?.einrichtung }
       setFeed(neu)
-      setSnoozeOpenKey(null)
+      // Die Auswahl erst schließen, wenn die Karte weg ist, sonst springt ihre Höhe beim Einklappen
+      setTimeout(() => setSnoozeOpenKey((key) => (key === item.key ? null : key)), ZEILE_ZU_MS)
       await cacheAttentionFeed(neu)
       notifyAttentionChanged(json.data.badgeCount)
     } finally {
@@ -304,6 +309,7 @@ function HeuteHubContent() {
 
   const items =
     feed?.items.filter((item) => item.kind !== 'vacation_next').slice(0, MAX_ATTENTION_ITEMS) ?? []
+  const aufgaben = useEinklappListe(items, aufgabenKey, feed ? 'geladen' : 'laedt')
   const snoozedItems = (feed?.snoozedItems ?? []).filter(
     (item) => item.kind !== 'vacation_next'
   )
@@ -373,7 +379,7 @@ function HeuteHubContent() {
                       }}
                     />
                   ) : null}
-                  {items.length > 0 ? (
+                  {aufgaben.length > 0 ? (
                     <section aria-label={t('nowImportant')} className="space-y-3">
                       <div className="flex items-baseline justify-between gap-2">
                         <h2 className="text-base font-bold text-brand-heading">{t('nowImportant')}</h2>
@@ -384,8 +390,8 @@ function HeuteHubContent() {
                         />
                       </div>
                       {error ? <p className="text-xs text-destructive">{error}</p> : null}
-                      <ul className="space-y-2">
-                        {items.map((item) => {
+                      <ul>
+                        {aufgaben.map(({ key, item, bewegung }) => {
                           const meta = KIND_META[item.kind] ?? { labelKey: 'hinweis' as const, icon: 'info' }
                           const danger =
                             item.kind === 'wartung_sicherheit' ||
@@ -434,103 +440,105 @@ function HeuteHubContent() {
                             </>
                           )
                           return (
-                            <li key={item.key}>
-                              <Card className={cn(danger && 'border-destructive/40')}>
-                                <CardContent className="p-3 space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    {canPromoteTemp ? (
-                                      <button
-                                        type="button"
-                                        className={bodyClassName}
-                                        disabled={itemBusy}
-                                        onClick={() => openTempPromote(item.suggestionId!)}
-                                      >
-                                        {body}
-                                      </button>
-                                    ) : (
-                                      <Link href={item.href} prefetch={false} className={bodyClassName}>
-                                        {body}
-                                      </Link>
-                                    )}
-                                    {item.snoozeAllowed && snoozeOpenKey !== item.key ? (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        className="-mr-1 shrink-0 px-2 text-muted-foreground"
-                                        disabled={itemBusy}
-                                        onClick={() => setSnoozeOpenKey(item.key)}
-                                      >
-                                        <Clock className="mr-1 h-3.5 w-3.5" aria-hidden />
-                                        {t('later')}
-                                      </Button>
-                                    ) : null}
-                                  </div>
-                                  {canAddToPacklist || canPromoteTemp || snoozeOpenKey === item.key ? (
-                                    <div className="pl-11 flex flex-wrap gap-1.5 items-center">
-                                      {canAddToPacklist && snoozeOpenKey !== item.key ? (
-                                        <Button
+                            <li key={key}>
+                              <EinklappZeile bewegung={bewegung}>
+                                <Card className={cn('mb-2', danger && 'border-destructive/40')}>
+                                  <CardContent className="p-3 space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      {canPromoteTemp ? (
+                                        <button
                                           type="button"
-                                          size="sm"
-                                          className="h-8 bg-primary hover:bg-primary/90 text-white"
-                                          disabled={itemBusy}
-                                          onClick={() => void acceptPackingAdd(item)}
-                                        >
-                                          {acceptingKey === item.key ? t('adding') : t('addToPackliste')}
-                                        </Button>
-                                      ) : null}
-                                      {canPromoteTemp && snoozeOpenKey !== item.key ? (
-                                        <Button
-                                          type="button"
-                                          size="sm"
-                                          className="h-8 bg-primary hover:bg-primary/90 text-white"
+                                          className={bodyClassName}
                                           disabled={itemBusy}
                                           onClick={() => openTempPromote(item.suggestionId!)}
                                         >
-                                          {promotingThis ? t('opening') : t('createInEquipment')}
+                                          {body}
+                                        </button>
+                                      ) : (
+                                        <Link href={item.href} prefetch={false} className={bodyClassName}>
+                                          {body}
+                                        </Link>
+                                      )}
+                                      {item.snoozeAllowed && snoozeOpenKey !== item.key ? (
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          className="-mr-1 shrink-0 px-2 text-muted-foreground"
+                                          disabled={itemBusy}
+                                          onClick={() => setSnoozeOpenKey(item.key)}
+                                        >
+                                          <Clock className="mr-1 h-3.5 w-3.5" aria-hidden />
+                                          {t('later')}
                                         </Button>
                                       ) : null}
-                                      {snoozeOpenKey === item.key ? (
-                                          <>
-                                            {SNOOZE_PRESET_DAYS.map((d) => (
+                                    </div>
+                                    {canAddToPacklist || canPromoteTemp || snoozeOpenKey === item.key ? (
+                                      <div className="pl-11 flex flex-wrap gap-1.5 items-center">
+                                        {canAddToPacklist && snoozeOpenKey !== item.key ? (
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            className="h-8 bg-primary hover:bg-primary/90 text-white"
+                                            disabled={itemBusy}
+                                            onClick={() => void acceptPackingAdd(item)}
+                                          >
+                                            {acceptingKey === item.key ? t('adding') : t('addToPackliste')}
+                                          </Button>
+                                        ) : null}
+                                        {canPromoteTemp && snoozeOpenKey !== item.key ? (
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            className="h-8 bg-primary hover:bg-primary/90 text-white"
+                                            disabled={itemBusy}
+                                            onClick={() => openTempPromote(item.suggestionId!)}
+                                          >
+                                            {promotingThis ? t('opening') : t('createInEquipment')}
+                                          </Button>
+                                        ) : null}
+                                        {snoozeOpenKey === item.key ? (
+                                            <>
+                                              {SNOOZE_PRESET_DAYS.map((d) => (
+                                                <Button
+                                                  key={d}
+                                                  type="button"
+                                                  size="sm"
+                                                  variant="outline"
+                                                  disabled={itemBusy}
+                                                  onClick={() => void snooze(item, { days: d })}
+                                                >
+                                                  {tCommon('days', { count: d })}
+                                                </Button>
+                                              ))}
+                                              {customDateAllowed ? (
+                                                <CalendarDatePicker
+                                                  value=""
+                                                  onChange={(until) => void snooze(item, { until })}
+                                                  placeholder={t('snoozeDatePlaceholder')}
+                                                  dialogTitle={t('snoozeUntilTitle')}
+                                                  minDate={snoozeMinYmd}
+                                                  maxDate={snoozeMaxYmd ?? undefined}
+                                                  size="sm"
+                                                  showIcon={false}
+                                                  disabled={itemBusy}
+                                                />
+                                              ) : null}
                                               <Button
-                                                key={d}
                                                 type="button"
                                                 size="sm"
-                                                variant="outline"
-                                                disabled={itemBusy}
-                                                onClick={() => void snooze(item, { days: d })}
+                                                variant="ghost"
+                                                onClick={() => setSnoozeOpenKey(null)}
                                               >
-                                                {tCommon('days', { count: d })}
+                                                {tCommon('cancel')}
                                               </Button>
-                                            ))}
-                                            {customDateAllowed ? (
-                                              <CalendarDatePicker
-                                                value=""
-                                                onChange={(until) => void snooze(item, { until })}
-                                                placeholder={t('snoozeDatePlaceholder')}
-                                                dialogTitle={t('snoozeUntilTitle')}
-                                                minDate={snoozeMinYmd}
-                                                maxDate={snoozeMaxYmd ?? undefined}
-                                                size="sm"
-                                                showIcon={false}
-                                                disabled={itemBusy}
-                                              />
-                                            ) : null}
-                                            <Button
-                                              type="button"
-                                              size="sm"
-                                              variant="ghost"
-                                              onClick={() => setSnoozeOpenKey(null)}
-                                            >
-                                              {tCommon('cancel')}
-                                            </Button>
-                                          </>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                </CardContent>
-                              </Card>
+                                            </>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+                                  </CardContent>
+                                </Card>
+                              </EinklappZeile>
                             </li>
                           )
                         })}
@@ -569,7 +577,7 @@ function HeuteHubContent() {
                     <section aria-label={t('snoozed.heading')} className="space-y-3">
                       <div className="flex items-baseline justify-between gap-2">
                         <h2 className="text-base font-bold text-brand-heading">{t('snoozed.heading')}</h2>
-                        {items.length === 0 ? (
+                        {aufgaben.length === 0 ? (
                           <SnoozedCountToggle
                             count={feed.snoozedCount}
                             showSnoozed={showSnoozed}
