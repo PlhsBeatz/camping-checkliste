@@ -54,7 +54,11 @@ Personen, fragt die App, für wen die Änderung gilt.
 </tr></table>
 
 Gepackt wird meistens gleichzeitig, an verschiedenen Ecken im Haus. Hakt jemand etwas ab, erscheint das sofort auf den
-anderen Geräten. Das gilt für alle, die im selben [Team](einrichten.md#team-und-rechte) sind.
+anderen Geräten und leuchtet dort kurz grün auf – im Profil „Alle“ am Kreis der Person, die gepackt hat. Das gilt für alle, die im selben [Team](einrichten.md#team-und-rechte) sind.
+
+Im Profil **Alle** hat jeder Eintrag ein rundes Badge je Person eures Haushalts. Antippen hakt nur diese Person ab, noch
+einmal antippen nimmt den Haken zurück. Oben an den Hauptkategorien steht, wie viele Einträge noch offen sind. Die Zahl
+richtet sich nach dem gewählten Profil und der Ansicht; ein Haken heißt: alles gepackt.
 
 Unter **Ansicht** blendet ihr Gepacktes aus. Dann schrumpft die Liste, bis nichts mehr übrig ist. Dort lässt sich auch die
 **Dauerausstattung** einblenden, also alles, was ohnehin immer im Wohnwagen liegt.
@@ -76,6 +80,7 @@ Wollt ihr etwas für einen anderen Haushalt ändern, fragt die App vorsichtshalb
 
 Kinder haken ihre Sachen selbst ab, und ihr schaut noch einmal drüber. Mit eingeschalteter **Elternkontrolle** gilt ein
 Eintrag zunächst als **vorgemerkt** und ist orange. Erst wenn ein Erwachsener bestätigt, wird er grün.
+Im Profil **Alle** genügt dafür ein Tipp auf das orange Badge.
 
 So klärt sich vor der Abfahrt, ob der Roller wirklich in der Dachbox liegt.
 
@@ -89,6 +94,9 @@ Erwachsene aus demselben Haushalt.
 Kuscheltier, Zahnbürste und Kühlbox kann man nicht drei Tage vorher einpacken. Solche Gegenstände bekommen die
 Markierung **Erst am Abreisetag**. Bis dahin stören sie nicht und zählen nicht als offen. Am Tag der Abfahrt stehen sie
 auf der Liste.
+
+Was noch dazukommt, steht vorher am Ende der jeweiligen Hauptkategorie unter *Erst am Abreisetag*. Antippen klappt die
+Einträge auf.
 
 ## Entweder – oder
 

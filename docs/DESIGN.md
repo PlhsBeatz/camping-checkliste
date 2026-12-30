@@ -219,6 +219,16 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 - **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
 - **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
 
+### Bewegung
+
+Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, nie das Weitertippen blockieren, nichts in Dauerschleife. Keyframes in `tailwind.config.ts`, keine Animationsbibliothek. Bewegung nur über `motion-safe:` bzw. mit `motion-reduce:transition-none`.
+
+- **Haken:** `Haken` zeichnet den Strich (`Checkbox`, Personen-Badges); beim Laden wird nichts animiert.
+- **Zeile verschwindet oder kommt zurück:** `EinklappZeile` – erst der Haken, dann klappt die Zeile zusammen. Nur bei geändertem Packstand, nicht bei Profil-, Filter- oder Tabwechsel. `useNachlauf` hält Überschrift und Tab so lange fest.
+- **Grünes Aufleuchten** heißt immer: Ein anderes Gerät hat etwas geändert (`findeFremdeAenderungen`), nie der eigene Tipp.
+- **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt; Zahlen rollen beim Abhaken nach oben weiter.
+- **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`UndoToast`).
+
 ### Packprofil (Packliste)
 
 Zwei Karten „Packprofil“ und „Ansicht“ (`PackingSettingsCards`): ab `xl` als Randspalte direkt neben der Liste, darunter dieselben Karten in der Schublade von rechts (`PackingSettingsSidebar`). Die Spalte läuft beim Scrollen mit und hat keine eigene Scrollleiste (`useAdaptiveStickyTop` mit `scrollBereich`).

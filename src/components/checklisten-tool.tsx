@@ -34,6 +34,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandEmptyState } from '@/components/brand-empty-state'
+import { EinklappZeile, ZEILE_AUF_MS, ZEILE_ZU_MS, type ZeilenBewegung } from '@/components/einklapp-zeile'
 import { ListTile } from '@/components/list-tile'
 import { BrandFab } from '@/components/brand-fab'
 import {
@@ -113,17 +114,9 @@ function ChecklisteRunnerEintrag({
   onShowUndo?: (message: string, undoAction: () => void) => void
 }) {
   const t = useTranslations('checklisten')
-  const [tickAnim, setTickAnim] = useState(false)
-  const [isExiting, setIsExiting] = useState(false)
+  const [bewegung, setBewegung] = useState<ZeilenBewegung>(null)
   const [hasExited, setHasExited] = useState(false)
-  const tickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const previousShouldHideRef = useRef<boolean | 'init'>('init')
-
-  useEffect(() => {
-    return () => {
-      if (tickTimeoutRef.current != null) clearTimeout(tickTimeoutRef.current)
-    }
-  }, [])
 
   /** Ausblenden wie in der Packliste: Micro-Animation beim frischen Abhaken, nicht beim Laden schon erledigter Einträge. */
   const shouldHide = hideErledigteEinträge && entry.erledigt
@@ -137,28 +130,23 @@ function ChecklisteRunnerEintrag({
       const wasVisible = !previousShouldHideRef.current
       previousShouldHideRef.current = true
       if (wasVisible) {
-        setIsExiting(true)
-        const t = setTimeout(() => setHasExited(true), 280)
+        setBewegung('zu')
+        const t = setTimeout(() => setHasExited(true), ZEILE_ZU_MS)
         return () => clearTimeout(t)
       }
       setHasExited(true)
       return undefined
     }
+    const warVersteckt = previousShouldHideRef.current
     previousShouldHideRef.current = false
-    setIsExiting(false)
     setHasExited(false)
-    return undefined
+    setBewegung(warVersteckt ? 'auf' : null)
+    if (!warVersteckt) return undefined
+    const t = setTimeout(() => setBewegung(null), ZEILE_AUF_MS)
+    return () => clearTimeout(t)
   }, [shouldHide])
 
   const handleChecked = (checked: boolean) => {
-    if (checked) {
-      if (tickTimeoutRef.current != null) clearTimeout(tickTimeoutRef.current)
-      setTickAnim(true)
-      tickTimeoutRef.current = setTimeout(() => {
-        tickTimeoutRef.current = null
-        setTickAnim(false)
-      }, 360)
-    }
     onToggle(checklistId, entry.id, checked)
     if (checked && hideErledigteEinträge && onShowUndo) {
       const textPart = truncateForUndoToast(entry.text, 72)
@@ -173,34 +161,34 @@ function ChecklisteRunnerEintrag({
   }
 
   return (
-    <ListTile
-      className={cn(
-        'mb-2 py-2 px-3 overflow-hidden transition-all duration-200',
-        tickAnim && 'animate-checklist-row-tick',
-        isExiting && 'animate-pack-item-out',
-        !isExiting && (entry.erledigt ? 'opacity-60' : 'hover:shadow-md')
-      )}
-    >
-      <div className="flex items-start space-x-3">
-        <div className="mt-0.5 flex-shrink-0">
-          <Checkbox
-            id={`chk-runner-${entry.id}`}
-            checked={entry.erledigt}
-            onCheckedChange={v => handleChecked(v === true)}
-            className={CHECKLIST_RUNNER_CHECKBOX_CLASS}
-          />
+    <EinklappZeile bewegung={bewegung}>
+      <ListTile
+        className={cn(
+          'mb-2 py-2 px-3 overflow-hidden transition-all duration-200',
+          bewegung !== 'zu' && (entry.erledigt ? 'opacity-60' : 'hover:shadow-md')
+        )}
+      >
+        <div className="flex items-start space-x-3">
+          <div className="mt-0.5 flex-shrink-0">
+            <Checkbox
+              id={`chk-runner-${entry.id}`}
+              checked={entry.erledigt}
+              onCheckedChange={v => handleChecked(v === true)}
+              className={CHECKLIST_RUNNER_CHECKBOX_CLASS}
+            />
+          </div>
+          <label
+            htmlFor={`chk-runner-${entry.id}`}
+            className={cn(
+              'text-sm font-medium leading-snug cursor-pointer transition-colors flex-1 min-w-0 pt-0.5',
+              entry.erledigt ? 'line-through text-muted-foreground' : 'text-foreground'
+            )}
+          >
+            {entry.text}
+          </label>
         </div>
-        <label
-          htmlFor={`chk-runner-${entry.id}`}
-          className={cn(
-            'text-sm font-medium leading-snug cursor-pointer transition-colors flex-1 min-w-0 pt-0.5',
-            entry.erledigt ? 'line-through text-muted-foreground' : 'text-foreground'
-          )}
-        >
-          {entry.text}
-        </label>
-      </div>
-    </ListTile>
+      </ListTile>
+    </EinklappZeile>
   )
 }
 

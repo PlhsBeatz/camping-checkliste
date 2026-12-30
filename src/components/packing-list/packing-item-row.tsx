@@ -13,11 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { MoreVertical, Edit2, Trash2, RotateCcw, Check, Clock, AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import {
@@ -26,7 +21,10 @@ import {
   type TransportVehicle,
 } from '@/lib/db/types';
 import { MarkAllConfirmationDialog, type TravelerForMarkAll } from "@/components/mark-all-confirmation-dialog";
-import { cn, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { EinklappZeile, ZEILE_AUF_MS, ZEILE_ZU_MS, type ZeilenBewegung } from "@/components/einklapp-zeile";
+import { GANZER_EINTRAG } from "@/lib/packing-fremde-aenderungen";
+import { PersonenBadges } from "@/components/packing-list/personen-badges";
 import { TransportIcon } from "@/lib/transport-icons";
 import { sortMitreisendenZeilenNachStammdaten } from "@/lib/mitreisenden-sort";
 import { buildPackProfileGroups } from '@/lib/pack-profile-groups';
@@ -89,8 +87,10 @@ export interface PackingItemProps {
   onMarkAllConfirm?: (selectedTravelerIds: string[]) => void;
   onShowToast?: (itemName: string, travelerName: string | undefined, undoAction: () => void) => void;
   isTemporaer?: boolean;
-  /** true: „x/y Personen“-Button mit Popup; false: Personen inline mit Kürzel + Checkbox */
-  showPersonStatusAsPopover?: boolean;
+  /** Personen (bzw. ganzer Eintrag), deren Packstand gerade ein anderes Gerät geändert hat */
+  fremdGeaendert?: ReadonlySet<string>;
+  /** Avatar-Farben für die Personen-Badges im Profil „Alle“ */
+  personFarben?: Map<string, { backgroundColor: string; color: string }>;
   multiGroupActive?: boolean;
   ownGruppeId?: string | null;
   isAdmin?: boolean;
@@ -146,7 +146,8 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   onMarkAllConfirm,
   onShowToast,
   isTemporaer = false,
-  showPersonStatusAsPopover = true,
+  personFarben,
+  fremdGeaendert,
   multiGroupActive = false,
   ownGruppeId = null,
   isAdmin = false,
@@ -169,14 +170,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   const tc = useTranslations('common');
   const tp = useTranslations('packliste.profile');
   const [showMarkAllDialog, setShowMarkAllDialog] = useState(false);
-  const [personListPopoverOpen, setPersonListPopoverOpen] = useState(false);
-  const [isExiting, setIsExiting] = useState(false);
-  const [hasExited, setHasExited] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const previousShouldHideRef = useRef<boolean | 'init'>('init');
-  const allowHideAnimationRef = useRef(false);
-  const lastPackListTabKeyRef = useRef(packListTabKey);
-  const lastPauschalFilterRef = useRef(pauschalGruppenFilter);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
   /** Nach Long-Press den folgenden Klick ignorieren (sonst sofort wieder abgewählt). */
@@ -290,7 +284,9 @@ export const PackingItem: React.FC<PackingItemProps> = ({
       }
       if (!bulkSelectionMode || !bulkSelectable || !onBulkSelectionToggle) return;
       const target = event.target as HTMLElement;
+      // Personen-Badges haken in der Mehrfachauswahl nichts ab, sondern wählen die Zeile
       if (
+        !target.closest('[data-personen-badges]') &&
         target.closest(
           'button, a, input, label, [role="checkbox"], [role="menuitem"], [data-no-bulk-select]'
         )
@@ -305,32 +301,6 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   useEffect(() => () => clearLongPressTimer(), [clearLongPressTimer]);
 
   const showBulkSelectCheckbox = bulkSelectionMode && bulkSelectable;
-
-  // Sanftes Hervorheben, wenn sich der Status dieser Zeile ändert (eigene Aktion oder Remote-Sync).
-  const statusSignature = useMemo(() => {
-    const mit = (mitreisende ?? [])
-      .map((m) => `${m.mitreisender_id}:${m.gepackt ? 1 : 0}:${m.gepackt_vorgemerkt ? 1 : 0}:${m.anzahl ?? ''}`)
-      .sort()
-      .join('|');
-    const grup = (fullItem.gruppen ?? [])
-      .map((g) => `${g.gruppe_id}:${g.gepackt ? 1 : 0}:${g.gepackt_vorgemerkt ? 1 : 0}`)
-      .sort()
-      .join('|');
-    return `${gepackt ? 1 : 0}:${gepackt_vorgemerkt ? 1 : 0}:${anzahl}:${mit}:${grup}`;
-  }, [gepackt, gepackt_vorgemerkt, anzahl, mitreisende, fullItem.gruppen]);
-  const prevStatusSignatureRef = useRef<string | null>(null);
-  const [justUpdated, setJustUpdated] = useState(false);
-  useEffect(() => {
-    if (prevStatusSignatureRef.current === null) {
-      prevStatusSignatureRef.current = statusSignature;
-      return;
-    }
-    if (prevStatusSignatureRef.current === statusSignature) return;
-    prevStatusSignatureRef.current = statusSignature;
-    setJustUpdated(true);
-    const t = setTimeout(() => setJustUpdated(false), 1100);
-    return () => clearTimeout(t);
-  }, [statusSignature]);
 
   const effectivePacked = (g: boolean, v?: boolean) => g || !!v;
 
@@ -583,37 +553,8 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     return mitreisendeRowsForScope.length > 0 && mitreisendeRowsForScope.every((m) => m.gepackt);
   }, [mitreisenden_typ, gepackt, mitreisendeRowsForScope, usesGruppenCheckboxes, fullItem.gruppen]);
 
-  // Calculate packed count for individual items (gepackt OR vorgemerkt zählt als gepackt für Anzeige)
-  const packedCount = useMemo(() => {
-    if (mitreisenden_typ === 'pauschal') return effectivePacked(gepackt, gepackt_vorgemerkt) ? 1 : 0;
-    const rows = selectedProfile === null ? mitreisendeRowsForUi : (mitreisende ?? []);
-    return rows.filter((m) => effectivePacked(m.gepackt, m.gepackt_vorgemerkt)).length;
-  }, [mitreisenden_typ, gepackt, gepackt_vorgemerkt, mitreisende, selectedProfile, mitreisendeRowsForUi]);
-
-  /** Nur final gepackt – für Admin-Anzeige x/4 Personen */
-  const packedCountFinal = useMemo(() => {
-    if (mitreisenden_typ === 'pauschal') return gepackt ? 1 : 0;
-    const rows = selectedProfile === null ? mitreisendeRowsForUi : (mitreisende ?? []);
-    return rows.filter((m) => m.gepackt).length;
-  }, [mitreisenden_typ, gepackt, mitreisende, selectedProfile, mitreisendeRowsForUi]);
-
-  /** Namen der Mitreisenden mit Vormerkung – für Admin-Anzeige "(Prüfen: …)" */
-  const vorgemerktNames = useMemo(() => {
-    if (mitreisenden_typ === 'pauschal') return [];
-    const rows = selectedProfile === null ? mitreisendeRowsForUi : (mitreisende ?? []);
-    return rows
-      .filter((m) => !!m.gepackt_vorgemerkt && !m.gepackt)
-      .map((m) => m.mitreisender_name);
-  }, [mitreisenden_typ, mitreisende, selectedProfile, mitreisendeRowsForUi]);
-
-  const totalCount = useMemo(() => {
-    if (mitreisenden_typ === 'pauschal') return 1;
-    const rows = selectedProfile === null ? mitreisendeRowsForUi : (mitreisende ?? []);
-    return rows.length;
-  }, [mitreisenden_typ, mitreisende, selectedProfile, mitreisendeRowsForUi]);
-
   /** Reihenfolge „Admin → Kind → …“ wie in Packprofil-Sidebar (Stammdaten aus Urlaub) */
-  const mitreisendeFuerPopover = useMemo(() => {
+  const mitreisendeSortiert = useMemo(() => {
     const list = selectedProfile === null ? mitreisendeRowsForUi : (mitreisende ?? []);
     if (!list.length) return list;
     const order = sortMitreisendenZeilenNachStammdaten(
@@ -747,55 +688,33 @@ export const PackingItem: React.FC<PackingItemProps> = ({
 
   const hidePackedActive = hidePackedItems && shouldHideInProfileView;
 
-  const requestHideAnimation = () => {
-    allowHideAnimationRef.current = true;
-  };
-
-  // Tab- / Filterwechsel: sofort ausblenden, keine Animation (nicht bei hidePackedActive-Wechsel!)
+  // Zusammen- und Aufklappen nur, wenn sich der Packstand ändert – nicht bei Tab-, Profil- oder Filterwechsel
+  const kontextKey = `${packListTabKey}|${pauschalGruppenFilter}|${hidePackedItems}`;
+  const kontextKeyRef = useRef(kontextKey);
+  const warVerstecktRef = useRef<boolean | null>(null);
+  const [bewegung, setBewegung] = useState<ZeilenBewegung>(null);
+  const [istWeg, setIstWeg] = useState(hidePackedActive);
   useLayoutEffect(() => {
-    const tabChanged = lastPackListTabKeyRef.current !== packListTabKey;
-    const filterChanged = lastPauschalFilterRef.current !== pauschalGruppenFilter;
-    if (!tabChanged && !filterChanged) return;
-
-    lastPackListTabKeyRef.current = packListTabKey;
-    lastPauschalFilterRef.current = pauschalGruppenFilter;
-    previousShouldHideRef.current = 'init';
-    allowHideAnimationRef.current = false;
-    setIsExiting(false);
-  }, [packListTabKey, pauschalGruppenFilter]);
-
-  // Micro-Animation nur beim Abhaken (Übergang sichtbar → ausblenden)
-  useLayoutEffect(() => {
-    if (!hidePackedActive) {
-      previousShouldHideRef.current = false;
-      allowHideAnimationRef.current = false;
-      setIsExiting(false);
-      setHasExited(false);
+    const warVersteckt = warVerstecktRef.current;
+    const gleicherKontext = kontextKeyRef.current === kontextKey;
+    warVerstecktRef.current = hidePackedActive;
+    kontextKeyRef.current = kontextKey;
+    if (warVersteckt === null || !gleicherKontext || warVersteckt === hidePackedActive) {
+      setBewegung(null);
+      setIstWeg(hidePackedActive);
       return;
     }
-
-    const shouldAnimate =
-      allowHideAnimationRef.current &&
-      previousShouldHideRef.current !== 'init' &&
-      previousShouldHideRef.current === false;
-
-    previousShouldHideRef.current = true;
-    allowHideAnimationRef.current = false;
-
-    if (shouldAnimate) {
-      setIsExiting(true);
-      setHasExited(false);
-      const t = setTimeout(() => {
-        setHasExited(true);
-        setIsExiting(false);
-      }, 280);
-      return () => clearTimeout(t);
-    }
-
-    setIsExiting(false);
-    setHasExited(true);
-    return undefined;
-  }, [hidePackedActive]);
+    setIstWeg(false);
+    setBewegung(hidePackedActive ? 'zu' : 'auf');
+    const timer = setTimeout(
+      () => {
+        setBewegung(null);
+        setIstWeg(hidePackedActive);
+      },
+      hidePackedActive ? ZEILE_ZU_MS : ZEILE_AUF_MS
+    );
+    return () => clearTimeout(timer);
+  }, [hidePackedActive, kontextKey]);
 
   const handleGruppenMainToggle = () => {
     if (!onToggleGruppe || !toggleGruppeId || !toggleGruppeEntry || !canToggleOwnGruppeMain) return;
@@ -805,7 +724,6 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     const wasUnpacked = !currentEffective;
     const itemId = id;
     const gruppeId = toggleGruppeId;
-    if (hidePackedItems && wasUnpacked) requestHideAnimation();
     onToggleGruppe(id, toggleGruppeId, currentEffective);
     if (hidePackedItems && wasUnpacked && onShowToast) {
       const nextGruppen = (fullItem.gruppen ?? []).map((g) => {
@@ -862,13 +780,11 @@ export const PackingItem: React.FC<PackingItemProps> = ({
       return;
     }
     if (isVorgemerktPauschal && canConfirmVorgemerkt && onConfirmVorgemerkt) {
-      if (hidePackedItems) requestHideAnimation();
       onConfirmVorgemerkt(id);
       return;
     }
     const wasUnpacked = !gepackt;
     const itemId = id;
-    if (hidePackedItems && wasUnpacked) requestHideAnimation();
     onToggle(itemId);
     if (hidePackedItems && wasUnpacked && onShowToast) {
       const undoAction = () => {
@@ -885,32 +801,37 @@ export const PackingItem: React.FC<PackingItemProps> = ({
   const isVorgemerktPauschal = !!gepackt_vorgemerkt && !gepackt;
   const selectedTravelerVorgemerkt = selectedTravelerItem ? (!!selectedTravelerItem.gepackt_vorgemerkt && !selectedTravelerItem.gepackt) : false;
 
-  // Handle individual toggle (for selected profile)
-  const handleIndividualToggle = () => {
-    if (selectedProfile) {
-      if (selectedTravelerVorgemerkt && canConfirmVorgemerkt && onConfirmVorgemerkt) {
-        if (hidePackedItems) requestHideAnimation();
-        onConfirmVorgemerkt(id, selectedProfile);
-        return;
-      }
-      const currentEffective = selectedTravelerItem ? effectivePacked(selectedTravelerItem.gepackt, selectedTravelerItem.gepackt_vorgemerkt) : false;
-      const wasUnpacked = !currentEffective;
-      const itemId = id;
-      const profileId = selectedProfile;
-      const currentStatus = currentEffective;
-      if (hidePackedItems && wasUnpacked) requestHideAnimation();
-      onToggleMitreisender(itemId, profileId, currentStatus);
-      if (hidePackedItems && wasUnpacked && onShowToast) {
-        const undoAction = () => {
-          if (onSetMitreisenderPacked) {
-            onSetMitreisenderPacked(itemId, profileId, false);
-          } else {
-            onToggleMitreisender(itemId, profileId, true);
-          }
-        }
-        onShowToast(was, selectedTravelerItem?.mitreisender_name, undoAction)
-      }
+  /** Eine Person abhaken bzw. zurücksetzen – im Personen-Profil und über die Badges im Profil „Alle“ */
+  const togglePerson = (personId: string, eintrag: MitreisendeRow | null | undefined) => {
+    // Im Profil „Alle“ verschwindet die Zeile erst, wenn auch alle anderen Personen gepackt haben
+    const istLetzte =
+      selectedProfile !== null ||
+      mitreisendeRowsForUi.every(
+        (m) =>
+          m.mitreisender_id === personId ||
+          (canConfirmVorgemerkt ? m.gepackt : effectivePacked(m.gepackt, m.gepackt_vorgemerkt))
+      );
+    const wirdAusgeblendet = hidePackedItems && istLetzte;
+    if (eintrag?.gepackt_vorgemerkt && !eintrag.gepackt && canConfirmVorgemerkt && onConfirmVorgemerkt) {
+      onConfirmVorgemerkt(id, personId);
+      return;
     }
+    const currentStatus = eintrag ? effectivePacked(eintrag.gepackt, eintrag.gepackt_vorgemerkt) : false;
+    const itemId = id;
+    onToggleMitreisender(itemId, personId, currentStatus);
+    if (wirdAusgeblendet && !currentStatus && onShowToast) {
+      onShowToast(was, eintrag?.mitreisender_name, () => {
+        if (onSetMitreisenderPacked) {
+          onSetMitreisenderPacked(itemId, personId, false);
+        } else {
+          onToggleMitreisender(itemId, personId, true);
+        }
+      });
+    }
+  };
+
+  const handleIndividualToggle = () => {
+    if (selectedProfile) togglePerson(selectedProfile, selectedTravelerItem);
   };
 
   // Handle "mark all" or "unmark all" toggle (for Zentral/Alle mode)
@@ -932,58 +853,8 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     () =>
       vacationMitreisende.length > 0
         ? vacationMitreisende.map((m) => m.name)
-        : mitreisendeFuerPopover.map((m) => m.mitreisender_name),
-    [vacationMitreisende, mitreisendeFuerPopover]
-  );
-
-  const renderPersonListPopoverContent = () => (
-    <>
-      <div className="px-3 pt-3 pb-0 bg-muted/30">
-        <p className="text-xs font-semibold text-foreground">{t('packedPerPerson')}</p>
-      </div>
-      <ul className="max-h-48 overflow-y-auto py-1 pt-4">
-        {mitreisendeFuerPopover.map((m) => {
-          const packed = canConfirmVorgemerkt ? m.gepackt : (m.gepackt || !!m.gepackt_vorgemerkt);
-          const vorgemerkt = !!m.gepackt_vorgemerkt && !m.gepackt;
-          const canConfirmThis = vorgemerkt && canConfirmVorgemerkt && onConfirmVorgemerkt;
-          return (
-            <li
-              key={m.mitreisender_id}
-              className={cn(
-                "flex items-center gap-2 px-3 py-2 text-sm",
-                canConfirmThis && "cursor-pointer hover:bg-muted/50 active:bg-muted transition-colors"
-              )}
-              onClick={canConfirmThis ? () => {
-                if (hidePackedItems) requestHideAnimation();
-                onConfirmVorgemerkt(id, m.mitreisender_id);
-              } : undefined}
-              role={canConfirmThis ? "button" : undefined}
-            >
-              <Checkbox
-                checked={packed || vorgemerkt}
-                disabled
-                className={cn(
-                  "h-4 w-4 min-h-4 min-w-4 rounded-md border-2 border-gray-300 shrink-0 cursor-default",
-                  packed && "data-[state=checked]:bg-primary data-[state=checked]:border-primary",
-                  vorgemerkt && !packed && "data-[state=checked]:bg-[rgb(230,126,34)] data-[state=checked]:border-[rgb(230,126,34)]"
-                )}
-                aria-hidden
-              />
-              <span className={cn(
-                "truncate",
-                packed && "text-muted-foreground",
-                vorgemerkt && "text-amber-700"
-              )}>
-                {m.mitreisender_name}
-              </span>
-              {vorgemerkt && canConfirmVorgemerkt && (
-                <span className="text-xs text-amber-600 ml-auto shrink-0">{t('clickToConfirm')}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
+        : mitreisendeSortiert.map((m) => m.mitreisender_name),
+    [vacationMitreisende, mitreisendeSortiert]
   );
 
   const travelersForMarkAll: TravelerForMarkAll[] = useMemo(() => {
@@ -1009,19 +880,16 @@ export const PackingItem: React.FC<PackingItemProps> = ({
     return sortMitreisendenZeilenNachStammdaten(rows, vacationMitreisende);
   }, [mitreisendeRowsForScope, vacationMitreisende, isScopeFullyPackedFinal]);
 
-  // Hide if packed – sofort beim Laden/Tab-Wechsel, Animation nur nach Abhaken
-  const tabContextChanged = packListTabKey !== lastPackListTabKeyRef.current;
-  const skipRenderForHide =
-    hidePackedActive &&
-    !isExiting &&
-    (hasExited ||
-      (tabContextChanged && !allowHideAnimationRef.current) ||
-      (previousShouldHideRef.current === 'init' && !allowHideAnimationRef.current));
-
-  if (skipRenderForHide) {
+  if (hidePackedActive && (istWeg || kontextKeyRef.current !== kontextKey)) {
     return null;
   }
 
+  const zeigtBadges =
+    selectedProfile === null && mitreisenden_typ !== 'pauschal' && mitreisendeSortiert.length > 0;
+  // Im Profil „Alle“ zeigt das Badge der Person, wer gepackt hat – sonst die Zeile
+  const zeileFremd =
+    !!fremdGeaendert &&
+    (fremdGeaendert.has(GANZER_EINTRAG) || (selectedProfile !== null && fremdGeaendert.has(selectedProfile)));
   const isAusgemustert = isAusgemustertStatus(fullItem);
   const showAusgemustertHighlight = isAusgemustert && highlightAusgemustert;
   const ausgemustertHintInfo = isAusgemustert
@@ -1035,22 +903,23 @@ export const PackingItem: React.FC<PackingItemProps> = ({
 
   return (
     <>
+      <EinklappZeile bewegung={bewegung}>
       <div
         data-packing-item-id={id}
+        data-fremd={zeileFremd || undefined}
         data-ausgemustert={isAusgemustert ? 'true' : undefined}
         className={cn(
           "relative p-4 mb-3 bg-card rounded-xl border shadow-sm transition-colors duration-200 overflow-hidden box-border",
-          isExiting && "animate-pack-item-out",
-          !isExiting && justUpdated && "animate-pack-item-update",
-          !isExiting && searchFocusHighlight && "ring-2 ring-[rgb(230,126,34)] border-[rgb(230,126,34)]/50",
-          !isExiting && isPackedForOpacity && !isAusgemustert && "opacity-60",
+          zeileFremd && "animate-pack-item-update",
+          searchFocusHighlight && "ring-2 ring-[rgb(230,126,34)] border-[rgb(230,126,34)]/50",
+          bewegung !== "zu" && isPackedForOpacity && !isAusgemustert && "opacity-60",
           !bulkSelected && "border-subtle dark:border-white/10",
           showAusgemustertHighlight && !bulkSelected &&
             "border-red-400/80 bg-red-50 dark:border-red-500/60 dark:bg-red-950/35",
           bulkSelectionMode && bulkSelectable && !bulkSelected && "border-dashed border-primary/30",
           bulkSelected &&
             "border-primary/40 bg-[rgb(237,242,233)] dark:bg-[rgb(38,48,34)] hover:bg-[rgb(229,236,224)] dark:hover:bg-[rgb(42,52,38)]",
-          !bulkSelected && !isExiting && !isPackedForOpacity && "hover:shadow-md",
+          !bulkSelected && !isPackedForOpacity && "hover:shadow-md",
           bulkSelectionMode && !bulkSelectable && "opacity-50 border-subtle dark:border-white/10",
           bulkSelectionMode && bulkSelectable && "touch-manipulation",
           bulkSelectable && !bulkSelectionMode && "[touch-action:manipulation]",
@@ -1075,7 +944,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             aria-hidden
           />
         )}
-        <div className="flex items-start space-x-3">
+        <div className={cn("flex items-start gap-x-3", zeigtBadges && "flex-wrap lg:flex-nowrap lg:items-center")}>
           {showBulkSelectCheckbox && (
             <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center" data-no-bulk-select>
               <BulkSelectButton
@@ -1146,7 +1015,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             </div>
           )}
           
-          <div className="flex-grow min-w-0">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <label
                 htmlFor={`item-${id}`}
@@ -1316,84 +1185,28 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             )}
             
             {/* Status indicator based on mode */}
-            {mitreisenden_typ !== 'pauschal' && (
+            {selectedProfile !== null && mitreisenden_typ !== 'pauschal' && selectedTravelerItem && (
               <div className="mt-1.5">
-                {selectedProfile !== null && selectedTravelerItem && (
-                  <span className="text-xs text-muted-foreground">
-                    {t('forPerson', { name: selectedTravelerItem.mitreisender_name })}
-                  </span>
-                )}
-                {selectedProfile === null && mitreisendeRowsForUi.length > 0 && (
-                  <Popover open={personListPopoverOpen} onOpenChange={setPersonListPopoverOpen}>
-                    {showPersonStatusAsPopover ? (
-                      <>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            className="text-xs text-accent font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-primary/20 rounded px-1 -mx-1"
-                          >
-                            {t('personCount', {
-                              packed: canConfirmVorgemerkt ? packedCountFinal : packedCount,
-                              total: totalCount,
-                            })}
-                            {canConfirmVorgemerkt && vorgemerktNames.length > 0 &&
-                              t('toCheck', { names: vorgemerktNames.join(', ') })}
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-0" align="start">
-                          {renderPersonListPopoverContent()}
-                        </PopoverContent>
-                      </>
-                    ) : (
-                      <>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            className="inline-flex flex-wrap items-center gap-x-1 gap-y-1 text-left rounded px-0.5 -mx-0.5 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            aria-label={t('showPersonStatus')}
-                          >
-                            {mitreisendeFuerPopover.map((m) => {
-                              const packed = canConfirmVorgemerkt ? m.gepackt : (m.gepackt || !!m.gepackt_vorgemerkt);
-                              const vorgemerkt = !!m.gepackt_vorgemerkt && !m.gepackt;
-                              const initials = getInitials(m.mitreisender_name, personInitialsContext);
-                              return (
-                                <span
-                                  key={m.mitreisender_id}
-                                  className="inline-flex items-center gap-1 w-10 shrink-0"
-                                  title={m.mitreisender_name}
-                                >
-                                  <span
-                                    className={cn(
-                                      "inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border-2 border-gray-300",
-                                      (packed || vorgemerkt) &&
-                                        (vorgemerkt
-                                          ? "border-[rgb(230,126,34)] bg-[rgb(230,126,34)] text-white"
-                                          : "border-primary bg-primary text-white")
-                                    )}
-                                    aria-hidden
-                                  >
-                                    {(packed || vorgemerkt) && (
-                                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                                    )}
-                                  </span>
-                                  <span className="text-[10px] font-semibold leading-none text-left shrink-0 text-muted-foreground">
-                                    {initials}
-                                  </span>
-                                </span>
-                              );
-                            })}
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-0" align="start">
-                          {renderPersonListPopoverContent()}
-                        </PopoverContent>
-                      </>
-                    )}
-                  </Popover>
-                )}
+                <span className="text-xs text-muted-foreground">
+                  {t('forPerson', { name: selectedTravelerItem.mitreisender_name })}
+                </span>
               </div>
             )}
           </div>
+
+          {zeigtBadges && (
+            <PersonenBadges
+              was={was}
+              personen={mitreisendeSortiert}
+              farben={personFarben}
+              namen={personInitialsContext}
+              kannBestaetigen={!!canConfirmVorgemerkt}
+              gesperrt={bulkSelectionMode}
+              fremdGeaendert={fremdGeaendert}
+              onToggle={(m) => togglePerson(m.mitreisender_id, m)}
+              className="order-last basis-full pl-[30px] lg:order-none lg:basis-auto lg:pl-0"
+            />
+          )}
 
           {/* Transport-Icons und Three-dot menu */}
           <div className="flex items-center gap-0.5 flex-shrink-0">
@@ -1490,6 +1303,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           </div>
         </div>
       </div>
+      </EinklappZeile>
 
       {/* Mark All Confirmation Dialog */}
       {travelersForMarkAll.length > 0 && (

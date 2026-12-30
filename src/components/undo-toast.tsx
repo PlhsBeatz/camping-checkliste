@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 
 const SWIPE_DISMISS_THRESHOLD = 72
 const SWIPE_DRAG_LOCK_PX = 8
+const HINAUS_MS = 200
 
 export interface UndoToastProps {
   isVisible: boolean
@@ -40,25 +41,32 @@ export function UndoToast({
   const pointerIdRef = useRef<number | null>(null)
   const didSwipeRef = useRef(false)
 
-  useEffect(() => {
-    if (!isVisible) return
-    
-    const timer = setTimeout(() => {
-      onDismiss()
-    }, duration)
-    
-    return () => clearTimeout(timer)
-  }, [isVisible, duration, onDismiss])
+  const [gehtHinaus, setGehtHinaus] = useState(false)
+  /** Zählt die Meldungen: Jede neue startet Restzeit und Balken von vorn */
+  const [lauf, setLauf] = useState(0)
+  const onDismissRef = useRef(onDismiss)
+  onDismissRef.current = onDismiss
 
+  // Je Meldung: Bewegung zurücksetzen, Restzeit starten
   useEffect(() => {
-    if (!isVisible) {
-      setDragX(0)
-      setIsDragging(false)
-      startXRef.current = null
-      pointerIdRef.current = null
-      didSwipeRef.current = false
-    }
-  }, [isVisible])
+    setDragX(0)
+    setIsDragging(false)
+    setGehtHinaus(false)
+    startXRef.current = null
+    pointerIdRef.current = null
+    didSwipeRef.current = false
+    if (!isVisible) return
+    setLauf((n) => n + 1)
+    const timer = setTimeout(() => setGehtHinaus(true), duration)
+    return () => clearTimeout(timer)
+  }, [isVisible, duration, message, itemName, onUndo])
+
+  // Erst nach unten hinausgleiten, dann abmelden; eine neue Meldung bricht das ab
+  useEffect(() => {
+    if (!gehtHinaus) return
+    const timer = setTimeout(() => onDismissRef.current(), HINAUS_MS)
+    return () => clearTimeout(timer)
+  }, [gehtHinaus])
 
   const dismissWithSwipe = useCallback(
     (direction: 'left' | 'right') => {
@@ -137,7 +145,10 @@ export function UndoToast({
     <div
       data-undo-toast
       className={cn(
-        'fixed bottom-6 left-4 right-4 z-50 animate-in slide-in-from-bottom-5 md:left-auto md:right-6 md:max-w-md',
+        'fixed bottom-6 left-4 right-4 z-50 md:left-auto md:right-6 md:max-w-md',
+        gehtHinaus
+          ? 'pointer-events-none duration-200 fill-mode-forwards motion-safe:animate-out motion-safe:fade-out-0 motion-safe:slide-out-to-bottom-10'
+          : 'motion-safe:animate-in motion-safe:slide-in-from-bottom-5',
         className
       )}
       onTouchStart={stopTouchPropagation}
@@ -147,7 +158,7 @@ export function UndoToast({
     >
       <div
         className={cn(
-          'bg-primary text-primary-foreground rounded-lg shadow-xl p-4 flex items-center border border-primary-foreground/10 touch-pan-y cursor-grab active:cursor-grabbing',
+          'relative overflow-hidden bg-primary text-primary-foreground rounded-lg shadow-xl p-4 flex items-center border border-primary-foreground/10 touch-pan-y cursor-grab active:cursor-grabbing',
           showUndo ? 'justify-between' : 'justify-start'
         )}
         style={{
@@ -173,8 +184,9 @@ export function UndoToast({
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation()
+              if (gehtHinaus) return
               onUndo!()
-              onDismiss()
+              setGehtHinaus(true)
             }}
             className={cn(
               "bg-orange-500 hover:bg-orange-600 text-white font-bold uppercase tracking-wide",
@@ -185,6 +197,15 @@ export function UndoToast({
             <Undo2 className="h-4 w-4" />
             {tc('undo')}
           </Button>
+        )}
+        {showUndo && (
+          <span
+            key={lauf}
+            aria-hidden
+            data-restzeit
+            className="absolute inset-x-0 bottom-0 h-1 origin-left bg-primary-foreground/50 motion-safe:animate-restzeit motion-reduce:hidden"
+            style={{ animationDuration: `${duration}ms` }}
+          />
         )}
       </div>
     </div>
