@@ -7,6 +7,8 @@ import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { CardGridSkeleton } from '@/components/list-skeleton'
 import { SeiteLaedt } from '@/components/seite-laedt'
+import { EinklappZeile } from '@/components/einklapp-zeile'
+import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import { SmartSuggestionCard } from '@/components/smart-suggestion-card'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
@@ -25,6 +27,8 @@ import { useTempPromoteEquipment } from '@/hooks/use-temp-promote-equipment'
 
 const EMPTY_SUGGESTIONS: SmartSuggestion[] = []
 
+const vorschlagKey = (s: SmartSuggestion) => s.id
+
 function VorschlaegePageContent() {
   const t = useTranslations('vorschlaege')
   const focusId = useSuggestionFocusId()
@@ -39,6 +43,7 @@ function VorschlaegePageContent() {
     // Vorschläge ändern sich serverseitig (Cron/Ingest) – beim Öffnen immer frisch
     staleTime: 0,
   })
+  const eintraege = useEinklappListe(items, vorschlagKey, isLoading ? 'laedt' : 'geladen')
   const load = useCallback(async () => {
     await refetch()
   }, [refetch])
@@ -78,7 +83,7 @@ function VorschlaegePageContent() {
 
       {isLoading ? (
         <VorschlaegeSkeleton />
-      ) : items.length === 0 ? (
+      ) : eintraege.length === 0 ? (
         <BrandEmptyState
           illustration={
             <SuggestionsEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
@@ -87,16 +92,19 @@ function VorschlaegePageContent() {
           description={t('emptyDescription')}
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2 min-w-0">
-          {items.map((s) => (
-            <SmartSuggestionCard
-              key={s.id}
-              suggestion={s}
-              busy={busyId === s.id || (opening && openingId === s.id)}
-              highlighted={flashing && s.id === focusId}
-              canCreateEquipment={canAccessConfig}
-              onAct={(action, extra) => handleCardAct(s, action, extra)}
-            />
+        <div className="grid gap-x-4 xl:grid-cols-2 min-w-0">
+          {eintraege.map(({ key, item: s, bewegung }) => (
+            <EinklappZeile key={key} bewegung={bewegung}>
+              <div className="h-full pb-4">
+                <SmartSuggestionCard
+                  suggestion={s}
+                  busy={busyId === s.id || (opening && openingId === s.id)}
+                  highlighted={flashing && s.id === focusId}
+                  canCreateEquipment={canAccessConfig}
+                  onAct={(action, extra) => handleCardAct(s, action, extra)}
+                />
+              </div>
+            </EinklappZeile>
           ))}
         </div>
       )}

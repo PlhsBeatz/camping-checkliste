@@ -225,6 +225,7 @@ Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, 
 
 - **Haken:** `Haken` zeichnet den Strich (`Checkbox`, Personen-Badges); beim Laden wird nichts animiert.
 - **Zeile verschwindet oder kommt zurück:** `EinklappZeile` – erst der Haken, dann klappt die Zeile zusammen. Nur bei geändertem Packstand, nicht bei Profil-, Filter- oder Tabwechsel. `useNachlauf` hält Überschrift und Tab so lange fest.
+- **Eintrag fällt aus den Daten** (erledigt, verschoben, quittiert, gelöscht): `useEinklappListe` hält ihn kurz an seiner Stelle; Überschriften und Leerzustand richten sich nach der Rückgabe des Hooks. Der Abstand zwischen den Zeilen gehört in die Zeile (`mb-2`/`pb-2`), nicht in `gap`/`space-y`, sonst springt er am Ende. So in Optimierungen, Heute, Vorschläge und Wartung.
 - **Grünes Aufleuchten** heißt immer: Ein anderes Gerät hat etwas geändert (`findeFremdeAenderungen`), nie der eigene Tipp.
 - **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt; Zahlen rollen beim Abhaken nach oben weiter.
 - **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`UndoToast`).

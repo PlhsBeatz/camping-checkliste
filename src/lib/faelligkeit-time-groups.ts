@@ -15,7 +15,7 @@ export type FaelligkeitTimeBlock =
 
 // Anzeigenamen: messages/de.json → wartung.timeBlock (#350)
 
-const BLOCK_ORDER: FaelligkeitTimeBlock[] = [
+export const BLOCK_ORDER: FaelligkeitTimeBlock[] = [
   'ueberfaellig',
   'this_month',
   'next_month',

@@ -12,7 +12,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { computeAlterJahre } from '@/lib/faelligkeit-status'
+import { EinklappZeile } from '@/components/einklapp-zeile'
+import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import {
+  BLOCK_ORDER,
   flattenFaelligkeitDashboard,
   groupFaelligkeitenByDuePeriod,
   type FaelligkeitTimeBlock,
@@ -25,6 +28,9 @@ import {
   MaintenanceEmptyIllustration,
   SearchEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
+
+type Zeile = { block: FaelligkeitTimeBlock; item: Faelligkeit }
+const zeilenKey = (z: Zeile) => `${z.block}|${z.item.id}`
 
 function TimeBlockHeading({ block, count }: { block: FaelligkeitTimeBlock; count: number }) {
   const t = useTranslations('wartung.timeBlock')
@@ -197,10 +203,20 @@ export function FaelligkeitDashboardView({
     }
   }, [dashboard, filterTransportId, filterEquipmentId])
 
-  const all = flattenFaelligkeitDashboard(filteredDashboard)
-  const groups = groupFaelligkeitenByDuePeriod(all)
+  const zeilen = useMemo<Zeile[]>(
+    () =>
+      groupFaelligkeitenByDuePeriod(flattenFaelligkeitDashboard(filteredDashboard)).flatMap(({ block, items }) =>
+        items.map((item) => ({ block, item }))
+      ),
+    [filteredDashboard]
+  )
+  const eintraege = useEinklappListe(zeilen, zeilenKey, `${filterTransportId ?? ''}|${filterEquipmentId ?? ''}`)
+  const groups = BLOCK_ORDER.map((block) => ({
+    block,
+    eintraege: eintraege.filter((e) => e.item.block === block),
+  })).filter((g) => g.eintraege.length > 0)
 
-  if (all.length === 0) {
+  if (eintraege.length === 0) {
     const filtered = Boolean(filterTransportId || filterEquipmentId)
     return (
       <BrandEmptyState
@@ -219,23 +235,26 @@ export function FaelligkeitDashboardView({
   }
 
   return (
-    <div className="space-y-6">
-      {groups.map(({ block, items }) => (
+    <div className="space-y-4">
+      {groups.map(({ block, eintraege: gruppe }) => (
         <section key={block}>
-          <TimeBlockHeading block={block} count={items.length} />
-          <div className="space-y-2">
-            {items.map((item) => (
-              <FaelligkeitCard
-                key={item.id}
-                item={item}
-                canAdmin={canAdmin}
-                openMenuId={openMenuId}
-                setOpenMenuId={setOpenMenuId}
-                onQuittieren={onQuittieren}
-                onHistorie={onHistorie}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
+          <TimeBlockHeading block={block} count={gruppe.filter((e) => e.bewegung !== 'zu').length} />
+          <div>
+            {gruppe.map(({ key, item: { item }, bewegung }) => (
+              <EinklappZeile key={key} bewegung={bewegung}>
+                <div className="pb-2">
+                  <FaelligkeitCard
+                    item={item}
+                    canAdmin={canAdmin}
+                    openMenuId={openMenuId}
+                    setOpenMenuId={setOpenMenuId}
+                    onQuittieren={onQuittieren}
+                    onHistorie={onHistorie}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
+                </div>
+              </EinklappZeile>
             ))}
           </div>
         </section>

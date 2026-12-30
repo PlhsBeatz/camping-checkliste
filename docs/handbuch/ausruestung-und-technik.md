@@ -150,7 +150,7 @@ stellt den Termin auf „Heute“ nach ganz oben.
 wurde. Bei allen anderen tragt ihr über **Bearbeiten** die letzte Erledigung ein. Beim Quittieren habt ihr zwei Möglichkeiten,
 und beide landen in der **Historie**:
 
-- **Erledigt / getauscht** heißt, die Arbeit ist gemacht. Bei Reifen und Schläuchen tragt ihr gleich die neuen Daten ein.
+- **Erledigt / getauscht** heißt, die Arbeit ist gemacht. Bei einem Intervall nennt euch die App den nächsten Termin. Bei Reifen und Schläuchen tragt ihr gleich die neuen Daten ein.
 - **Zur Kenntnis genommen** heißt, ihr wisst Bescheid.
 
 Bei einem Intervall rechnet die App in beiden Fällen ab dem eingetragenen Datum weiter. Habt ihr die Gasprüfung also nur
