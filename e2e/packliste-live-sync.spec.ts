@@ -57,7 +57,10 @@ test('Packliste: Änderungen anderer Geräte gehen nicht verloren', async ({ pag
     ws.send(JSON.stringify({ type: 'packing-patch', patches: [{ op: 'item-gepackt', id: fremdId, gepackt: true }] }))
   }
   await page.waitForTimeout(1000)
+  // Der eigene Haken leuchtet nicht auf, der vom anderen Gerät schon
+  await expect(page.locator('[data-fremd]')).toHaveCount(0)
   weiter()
+  await expect(page.locator(`[data-packing-item-id="${fremdId}"][data-fremd]`)).toHaveCount(1)
   await expect(page.getByText('Fremdes')).toBeHidden()
   expect(abrufe).toBe(vorher)
 

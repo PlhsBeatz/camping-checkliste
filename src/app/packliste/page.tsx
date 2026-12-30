@@ -162,6 +162,7 @@ function HomeContent() {
     pendingMutationsRef,
     applyPackingItemsFromFetch,
     refetchPackingItemsFromServer,
+    fremdeAenderungen,
   } = usePackingItemsSync({ selectedVacationId, refreshEquipmentItems })
   const [vacationMitreisende, setVacationMitreisende] = useVacationMitreisende(selectedVacationId)
   const transportVehicles = usePacklisteTransportVehicles(selectedVacationId, packingItems)
@@ -3127,6 +3128,7 @@ function HomeContent() {
               />
               <PackingList
                   items={packingItemsForDisplay}
+                  fremdeAenderungen={fremdeAenderungen}
                   onToggle={handleTogglePacked}
                   onSetPacked={handleSetPacked}
                   onSetMitreisenderPacked={handleSetMitreisenderPacked}

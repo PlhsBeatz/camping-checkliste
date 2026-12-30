@@ -94,20 +94,41 @@ export default {
   					height: '0'
   				}
   			},
-  			'pack-item-out': {
-  				from: {
-  					opacity: '1',
-  					transform: 'translateY(0) scale(1)'
-  				},
-  				to: {
-  					opacity: '0',
-  					transform: 'translateY(-8px) scale(0.97)'
-  				}
-  			},
+			/** Zeile klappt zusammen bzw. auf (EinklappZeile) – die folgenden rücken weich nach */
+			'zeile-zu': {
+				from: { gridTemplateRows: '1fr', opacity: '1' },
+				to: { gridTemplateRows: '0fr', opacity: '0' }
+			},
+			'zeile-auf': {
+				from: { gridTemplateRows: '0fr', opacity: '0' },
+				to: { gridTemplateRows: '1fr', opacity: '1' }
+			},
+			'haken-zeichnen': {
+				from: { strokeDashoffset: '1' },
+				to: { strokeDashoffset: '0' }
+			},
+			/** Zahl am Tab: --rollt 1 = nach oben, -1 = nach unten */
+			'zahl-raus': {
+				from: { opacity: '1', transform: 'translateY(0)' },
+				to: { opacity: '0', transform: 'translateY(calc(var(--rollt) * -100%))' }
+			},
+			'zahl-rein': {
+				from: { opacity: '0', transform: 'translateY(calc(var(--rollt) * 100%))' },
+				to: { opacity: '1', transform: 'translateY(0)' }
+			},
+			fertig: {
+				from: { opacity: '0', transform: 'scale(0.4)' },
+				to: { opacity: '1', transform: 'scale(1)' }
+			},
+			/** Restzeit der Rückgängig-Meldung */
+			restzeit: {
+				from: { transform: 'scaleX(1)' },
+				to: { transform: 'scaleX(0)' }
+			},
   			'tab-swipe-in-from-right': {
   				from: {
-  					opacity: '0.92',
-  					transform: 'translateX(10px)'
+  					opacity: '0.3',
+  					transform: 'translateX(24px)'
   				},
   				to: {
   					opacity: '1',
@@ -116,34 +137,39 @@ export default {
   			},
 			'tab-swipe-in-from-left': {
 				from: {
-					opacity: '0.92',
-					transform: 'translateX(-10px)'
+					opacity: '0.3',
+					transform: 'translateX(-24px)'
 				},
 				to: {
 					opacity: '1',
 					transform: 'translateX(0)'
 				}
 			},
-			/** Kurzes Einschnappen beim Abhaken (Checklisten, kompakter als Packliste) */
-			'checklist-row-tick': {
-				'0%': { transform: 'scale(1)' },
-				'40%': { transform: 'scale(0.985)' },
-				'100%': { transform: 'scale(1)' }
-			},
-			/** Sanftes Hervorheben einer Zeile, deren Status sich extern geändert hat (z. B. Sync). */
+			/** Sanftes Hervorheben einer Zeile, deren Packstand ein anderes Gerät geändert hat. */
 			'pack-item-update': {
 				'0%': { boxShadow: '0 0 0 2px hsl(var(--brand-green) / 0.5), 0 1px 2px 0 rgb(0 0 0 / 0.05)' },
 				'100%': { boxShadow: '0 0 0 0 hsl(var(--brand-green) / 0), 0 1px 2px 0 rgb(0 0 0 / 0.05)' }
+			},
+			/** Dasselbe am Badge der Person */
+			'badge-fremd': {
+				'0%': { boxShadow: '0 0 0 0 hsl(var(--brand-green-heading) / 0.7)' },
+				'100%': { boxShadow: '0 0 0 9px hsl(var(--brand-green-heading) / 0)' }
 			}
 		},
 		animation: {
 			'accordion-down': 'accordion-down 0.2s ease-out',
 			'accordion-up': 'accordion-up 0.2s ease-out',
-			'pack-item-out': 'pack-item-out 0.25s ease-out forwards',
+			'zeile-zu': 'zeile-zu 0.25s ease-in-out 0.15s both',
+			'zeile-auf': 'zeile-auf 0.25s ease-out',
+			'haken-zeichnen': 'haken-zeichnen 0.15s ease-out 0.05s both',
+			'zahl-raus': 'zahl-raus 0.22s ease-out forwards',
+			'zahl-rein': 'zahl-rein 0.22s ease-out',
+			fertig: 'fertig 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+			restzeit: 'restzeit linear forwards',
 			'tab-swipe-in-from-right': 'tab-swipe-in-from-right 0.22s ease-out forwards',
 			'tab-swipe-in-from-left': 'tab-swipe-in-from-left 0.22s ease-out forwards',
-			'checklist-row-tick': 'checklist-row-tick 0.32s ease-out',
-			'pack-item-update': 'pack-item-update 1.1s ease-out'
+			'pack-item-update': 'pack-item-update 1.1s ease-out',
+			'badge-fremd': 'badge-fremd 0.55s ease-out 2'
 		}
   	}
   },

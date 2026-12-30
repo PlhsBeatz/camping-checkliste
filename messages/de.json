@@ -3133,7 +3133,6 @@
         "remove": "Ausgemustert – von der Packliste entfernen."
       },
       "packedPerPerson": "Gepackt pro Person",
-      "clickToConfirm": "Klicken zum Abhaken",
       "deselect": "Auswahl aufheben",
       "selectForBulk": "Für Mehrfach-Zuordnung auswählen",
       "tempOnly": "Nur für diese Packliste",
@@ -3141,15 +3140,21 @@
       "ausgemustertHistoric": "In der Ausrüstung ausgemustert (historischer Eintrag)",
       "ausgemustert": "Ausgemustert",
       "forPerson": "Für {name}",
-      "personCount": "{packed}/{total} Personen",
-      "toCheck": " (Prüfen: {names})",
-      "showPersonStatus": "Gepackt-Status pro Person anzeigen",
+      "personOpen": "{item}, {name}: offen",
+      "personPacked": "{item}, {name}: gepackt",
+      "personVorgemerkt": "{item}, {name}: vorgemerkt",
+      "personToConfirm": "{item}, {name}: vorgemerkt, zum Bestätigen tippen",
       "removeVorgemerkt": "Vormerkung entfernen",
       "weightOverride": "Gewicht",
       "replaceWith": "Durch „{name}“ ersetzen",
       "quantity": "({count}x)"
     },
+    "abreisetag": {
+      "title": "Erst am Abreisetag",
+      "all": "für alle"
+    },
     "list": {
+      "tabOpen": "{count} offen",
       "itemWithPersons": "{item} ({persons})",
       "assignedCount": "{count, plural, one {# Eintrag zugeordnet} other {# Einträge zugeordnet}}",
       "entriesCount": "{count} Einträge",

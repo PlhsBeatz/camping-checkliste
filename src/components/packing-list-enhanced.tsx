@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCheck, Clock, ChevronRight, Search, X } from "lucide-react";
-import { useId, useMemo, useState, useEffect, useRef, useCallback, type MutableRefObject, type ReactNode } from "react";
+import { useId, useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type MutableRefObject, type ReactNode } from "react";
 import {
   PackingItem as DBPackingItem,
   type Mitreisender,
@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { cn, getInitials } from "@/lib/utils";
 import {
   DEFAULT_USER_COLOR_BG,
+  getMitreisenderAvatarStyle,
   getMitreisenderBackgroundColor,
   USER_COLORS,
 } from "@/lib/user-colors";
@@ -60,7 +61,13 @@ import {
   isAusgemustertStatus,
 } from '@/lib/packlist-visibility';
 import { PackingItem } from '@/components/packing-list/packing-item-row';
+import { TabZaehler } from '@/components/packing-list/tab-zaehler';
+import { ZEILE_ZU_MS } from '@/components/einklapp-zeile';
+import { useNachlauf } from '@/hooks/use-nachlauf';
+import type { FremdeAenderungen } from '@/lib/packing-fremde-aenderungen';
+import { AbreisetagHinweis } from '@/components/packing-list/abreisetag-hinweis';
 import {
+  filterAbreisetagItems,
   filterPersonAssignedItems,
   filterVisibleItemsForProfile,
   type VisibleItemsFilterOpts,
@@ -71,6 +78,8 @@ import { useAdaptiveStickyTop } from '@/hooks/use-adaptive-sticky-top';
 
 interface PackingListProps {
   items: DBPackingItem[];
+  /** Gerade von anderen Geräten geänderte Einträge – werden kurz hervorgehoben */
+  fremdeAenderungen?: FremdeAenderungen;
   onToggle: (id: string) => void;
   onSetPacked?: (id: string, gepackt: boolean) => void;
   onSetMitreisenderPacked?: (packingItemId: string, mitreisenderId: string, gepackt: boolean) => void;
@@ -92,7 +101,7 @@ interface PackingListProps {
   onOpenSettings: () => void;
   vacationMitreisende?: Mitreisender[];
   transportVehicles?: TransportVehicle[];
-  /** Im Packprofil sichtbare Mitreisende (Berechtigungen) – für Schwellwert Inline vs. Popup */
+  /** Im Packprofil sichtbare Mitreisende (Berechtigungen) */
   visiblePackProfileMitreisende?: Mitreisender[];
   /** Eigene Reisegruppe – für gruppierte Personen-Übersicht */
   ownGruppeId?: string | null;
@@ -146,6 +155,7 @@ interface PackingListProps {
 
 export function PackingList({
   items,
+  fremdeAenderungen,
   onToggle,
   onSetPacked,
   onSetMitreisenderPacked,
@@ -471,8 +481,11 @@ export function PackingList({
     return ids
   }, [items])
 
-  /** Inline-Haken vs. „x/y Personen“-Popup: Schwellwert nach eigener Gruppe (Modus „Alle“) */
-  const showPersonStatusAsPopover = ownGroupMitreisende.length > 4;
+  /** Farben der Personen-Badges – gleiche Reihenfolge wie die Avatare im Packprofil */
+  const personFarben = useMemo(
+    () => new Map(ownGroupMitreisende.map((m, i) => [m.id, getMitreisenderAvatarStyle(m, i)])),
+    [ownGroupMitreisende]
+  );
 
   const effectiveScopeMitreisende = useMemo(
     () =>
@@ -536,6 +549,13 @@ export function PackingList({
     );
   }, [profileVisibleItems, searchActive, searchQueryTrimmed]);
 
+  /** Während der Suche leer: Ausgeblendete Treffer nennt die Suche selbst, mit Grund */
+  const abreisetagItems = useMemo(
+    () => (searchActive ? [] : filterAbreisetagItems(items, selectedProfile, visibleItemsFilterOpts)),
+    [items, selectedProfile, visibleItemsFilterOpts, searchActive]
+  );
+  const [abreisetagOffen, setAbreisetagOffen] = useState(false);
+
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
 
   // Sidebar-Suchtreffer: Kategorie wechseln, scrollen, kurz hervorheben
@@ -591,7 +611,19 @@ export function PackingList({
     return grouped;
   }, [visibleItems]);
 
-  const mainCategories = Object.keys(itemsByMainCategory);
+  const abreisetagByMainCategory = useMemo(() => {
+    const grouped: Record<string, DBPackingItem[]> = {};
+    for (const item of abreisetagItems) (grouped[item.hauptkategorie ?? 'Sonstiges'] ??= []).push(item);
+    return grouped;
+  }, [abreisetagItems]);
+
+  // In Listenreihenfolge; auch Hauptkategorien, in denen erst am Abreisetag etwas dazukommt
+  const mainCategories = useMemo(() => {
+    const gezeigt = new Set([...visibleItems, ...abreisetagItems]);
+    return [
+      ...new Set(items.filter((i) => gezeigt.has(i)).map((i) => i.hauptkategorie ?? 'Sonstiges')),
+    ];
+  }, [items, visibleItems, abreisetagItems]);
 
   // Erste Hauptkategorie nur setzen, wenn noch keine gewählt (Parent speichert Auswahl)
   useEffect(() => {
@@ -739,6 +771,26 @@ export function PackingList({
       return isItemFullyPackedForView(item)
     },
     [hidePackedItems, highlightAusgemustert, isItemFullyPackedForView]
+  );
+
+  const packedFilterIds = useMemo(() => {
+    const sichtbar = new Set<string>();
+    const ausgeblendet = new Set<string>();
+    for (const item of visibleItems) (isHiddenByPackedFilter(item) ? ausgeblendet : sichtbar).add(item.id);
+    return { sichtbar, ausgeblendet };
+  }, [visibleItems, isHiddenByPackedFilter]);
+  /** Ändert sich die Ansicht statt des Packstands, wird nichts animiert */
+  const ansichtKey = [selectedProfile, pauschalGruppenFilter, hidePackedItems, listDisplayMode, searchQueryTrimmed].join('|');
+  const nochEinklappend = useNachlauf(
+    packedFilterIds.sichtbar,
+    packedFilterIds.ausgeblendet,
+    `${ansichtKey}|${activeMainCategory}`,
+    ZEILE_ZU_MS
+  );
+  /** Zeile ist ganz weg – erst dann dürfen Überschrift, Tab und Liste folgen */
+  const istWeg = useCallback(
+    (item: DBPackingItem) => isHiddenByPackedFilter(item) && !nochEinklappend.has(item.id),
+    [isHiddenByPackedFilter, nochEinklappend]
   );
 
   const sortedProfileMitreisende = useMemo(
@@ -962,12 +1014,12 @@ export function PackingList({
   const allPackedFromCurrentView =
     !searchActive &&
     hasItems &&
-    profileVisibleItems.every((item) => isHiddenByPackedFilter(item));
+    profileVisibleItems.every((item) => istWeg(item));
   const showTeamPackOverview = allPackedFromCurrentView && hidePackedItems && canSelectOtherProfiles && !allPersonsFullyPacked;
   const showAllPackedCelebration = allPackedFromCurrentView && hidePackedItems && (!canSelectOtherProfiles || allPersonsFullyPacked);
   const hasDisplayableSearchHits =
     visibleItems.length > 0 &&
-    (!hidePackedItems || visibleItems.some((item) => !isHiddenByPackedFilter(item)));
+    (!hidePackedItems || visibleItems.some((item) => !istWeg(item)));
   const showNoSearchResults = searchActive && !hasDisplayableSearchHits;
   const currentProfileName = selectedProfile
     ? vacationMitreisende.find(m => m.id === selectedProfile)?.name
@@ -975,11 +1027,24 @@ export function PackingList({
   const visibleMainCategories = useMemo(() => {
     if (!hidePackedItems) return mainCategories;
     return mainCategories.filter(mainCat => {
+      if (abreisetagByMainCategory[mainCat]) return true;
       const cats = itemsByMainCategory[mainCat] ?? {};
       const allItems = Object.values(cats).flat();
-      return allItems.some(item => !isHiddenByPackedFilter(item));
+      return allItems.some(item => !istWeg(item));
     });
-  }, [mainCategories, itemsByMainCategory, hidePackedItems, isHiddenByPackedFilter]);
+  }, [mainCategories, itemsByMainCategory, abreisetagByMainCategory, hidePackedItems, istWeg]);
+
+  /** Offene Einträge je Hauptkategorie – folgt Profil, Filtern und Suche wie die Liste */
+  const offenByMainCategory = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(itemsByMainCategory).map(([mainCat, cats]) => [
+          mainCat,
+          Object.values(cats).flat().filter((item) => !isItemFullyPackedForView(item)).length,
+        ])
+      ),
+    [itemsByMainCategory, isItemFullyPackedForView]
+  );
 
   // Aktive Tab nur korrigieren wenn die aktuelle Hauptkategorie wirklich nicht mehr sichtbar ist
   const visibleMainCategoriesKey = visibleMainCategories.join('\u0001');
@@ -993,9 +1058,11 @@ export function PackingList({
       lastTabCorrectionKeyRef.current = null;
       return;
     }
+    // Möglichst kein Tab, in dem nur der Hinweis auf den Abreisetag steht
     const preferredFirst =
-      mainCategories.find((cat) => visibleMainCategories.includes(cat)) ??
-      visibleMainCategories[0]!
+      visibleMainCategories.find((cat) =>
+        Object.values(itemsByMainCategory[cat] ?? {}).flat().some((item) => !istWeg(item))
+      ) ?? visibleMainCategories[0]!
     const next = preferredFirst;
     const correctionKey = `${visibleMainCategoriesKey}\u0001${next}\u0001${activeMainCategory ?? ''}`;
     if (lastTabCorrectionKeyRef.current === correctionKey) return;
@@ -1005,32 +1072,52 @@ export function PackingList({
     visibleMainCategoriesKey,
     activeMainCategory,
     visibleMainCategories,
-    mainCategories,
+    itemsByMainCategory,
+    istWeg,
     setActiveMainCategory,
   ]);
 
   // Kategorien anzeigen: wenn hidePackedItems, nur wenn mind. ein Eintrag noch sichtbar
   const shouldShowCategory = (categoryItems: DBPackingItem[]) => {
     if (!hidePackedItems) return true;
-    return categoryItems.some(item => !isHiddenByPackedFilter(item));
+    return categoryItems.some(item => !istWeg(item));
   };
 
   const tabsForSwipe = (allPackedFromCurrentView && hidePackedItems)
     ? []
     : (hidePackedItems ? visibleMainCategories : mainCategories);
 
+  /** Der neue Inhalt kommt aus der Richtung, in der der Tab liegt – beim Tippen wie beim Wischen */
+  const waehleTab = (mainCat: string) => {
+    const von = tabsForSwipe.indexOf(activeMainCategory);
+    const nach = tabsForSwipe.indexOf(mainCat);
+    if (von >= 0 && nach >= 0 && von !== nach) setTabSwipeDirection(nach > von ? 'left' : 'right');
+    setActiveMainCategory(mainCat);
+  };
+
   const handleTabSwipe = (direction: 'left' | 'right') => {
-    if (tabsForSwipe.length === 0) return;
     const idx = tabsForSwipe.indexOf(activeMainCategory);
     if (idx < 0) return;
-    if (direction === 'left' && idx < tabsForSwipe.length - 1) {
-      setTabSwipeDirection('left');
-      setActiveMainCategory(tabsForSwipe[idx + 1]!);
-    } else if (direction === 'right' && idx > 0) {
-      setTabSwipeDirection('right');
-      setActiveMainCategory(tabsForSwipe[idx - 1]!);
-    }
+    const ziel = tabsForSwipe[idx + (direction === 'left' ? 1 : -1)];
+    if (ziel) waehleTab(ziel);
   };
+
+  // Oranger Strich unter dem aktiven Tab: gleitet mit, auch wenn sich Zahlen und Breiten ändern
+  const tabListeRef = useRef<HTMLDivElement | null>(null);
+  const [strichX, setStrichX] = useState<number | null>(null);
+  const tabsKey = tabsForSwipe.join('\u0001');
+  useLayoutEffect(() => {
+    const liste = tabListeRef.current;
+    if (!liste) return;
+    const messe = () => {
+      const aktiv = liste.querySelector<HTMLElement>('[data-state="active"]');
+      setStrichX(aktiv ? aktiv.offsetLeft + aktiv.offsetWidth / 2 - 25 : null);
+    };
+    messe();
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(liste);
+    return () => beobachter.disconnect();
+  }, [activeMainCategory, tabsKey]);
 
   // Swipe-Microanimation zurücksetzen nach Ende der Animation
   useEffect(() => {
@@ -1065,7 +1152,7 @@ export function PackingList({
   }, [activeMainCategory, tabsForSwipe.length]);
 
   return (
-    <Tabs value={activeMainCategory} onValueChange={setActiveMainCategory} className="flex flex-col flex-1 min-h-0 min-w-0 w-full max-w-full">
+    <Tabs value={activeMainCategory} onValueChange={waehleTab} className="flex flex-col flex-1 min-h-0 min-w-0 w-full max-w-full">
       {/* Sticky-Bereich: Progress + Tabs – scrollt nie. Schatten liegt nun sicher über dem Inhalt. */}
       <div className="flex-shrink-0 bg-card shadow relative z-10">
         <div className="px-4 lg:px-8 bg-card">
@@ -1086,7 +1173,7 @@ export function PackingList({
                   aria-label={isProgressBarClickable ? t(`progressToggleLabel.${progressBarMode === 'all' ? 'all' : 'own'}`) : undefined}
                 >
                   <div
-                    className="h-full transition-all duration-500 ease-out"
+                    className="h-full transition-all duration-500 ease-out motion-reduce:transition-none"
                     style={{
                       width: `${displayProgressPercentage}%`,
                       backgroundColor: progressBarColor,
@@ -1116,18 +1203,28 @@ export function PackingList({
             }, 800);
           }}
         >
-          <TabsList className="inline-flex w-max justify-start bg-transparent p-0 h-auto rounded-none">
+          <TabsList ref={tabListeRef} className="relative inline-flex w-max justify-start bg-transparent p-0 h-auto rounded-none">
             {tabsForSwipe.map(mainCat => (
               <TabsTrigger
                 key={mainCat}
                 value={mainCat}
                 id={tabIdFor('trigger', mainCat)}
                 aria-controls={tabIdFor('content', mainCat)}
-                className="flex-shrink-0 uppercase text-xs font-semibold tracking-wide px-6 py-3 rounded-none border-b-4 border-transparent data-[state=active]:border-[#e67e22] data-[state=active]:text-brand-heading data-[state=inactive]:text-[rgb(168,162,158)] dark:data-[state=inactive]:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors relative data-[state=active]:bg-transparent data-[state=inactive]:bg-transparent data-[state=active]:after:content-[''] data-[state=active]:after:absolute data-[state=active]:after:bottom-0 data-[state=active]:after:left-1/2 data-[state=active]:after:-translate-x-1/2 data-[state=active]:after:w-[50px] data-[state=active]:after:h-1 data-[state=active]:after:bg-[#e67e22] data-[state=active]:after:rounded-full data-[state=active]:border-b-transparent data-[state=active]:shadow-none"
+                className="flex-shrink-0 uppercase text-xs font-semibold tracking-wide px-6 py-3 rounded-none border-b-4 border-transparent data-[state=active]:text-brand-heading data-[state=inactive]:text-[rgb(168,162,158)] dark:data-[state=inactive]:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors relative data-[state=active]:bg-transparent data-[state=inactive]:bg-transparent data-[state=active]:border-b-transparent data-[state=active]:shadow-none"
               >
                 {mainCat}
+                {itemsByMainCategory[mainCat] && (
+                  <TabZaehler offen={offenByMainCategory[mainCat] ?? 0} kontext={ansichtKey} />
+                )}
               </TabsTrigger>
             ))}
+            {strichX !== null && (
+              <span
+                aria-hidden
+                className="absolute bottom-1 left-0 h-1 w-[50px] rounded-full bg-[#e67e22] transition-transform duration-200 ease-out motion-reduce:transition-none"
+                style={{ transform: `translateX(${strichX}px)` }}
+              />
+            )}
           </TabsList>
         </div>
       </div>
@@ -1161,8 +1258,8 @@ export function PackingList({
           className={cn(
             "min-w-0 flex-1 pt-6 pb-6 lg:pb-24 select-none [webkit-touch-callout:none]",
             bulkSelectionMode && "pb-24 touch-manipulation",
-            tabSwipeDirection === 'left' && "animate-tab-swipe-in-from-right",
-            tabSwipeDirection === 'right' && "animate-tab-swipe-in-from-left"
+            tabSwipeDirection === 'left' && "motion-safe:animate-tab-swipe-in-from-right",
+            tabSwipeDirection === 'right' && "motion-safe:animate-tab-swipe-in-from-left"
           )}
         >
         {multiGroupActive &&
@@ -1368,12 +1465,13 @@ export function PackingList({
                               canConfirmVorgemerkt={canConfirmVorgemerkt}
                               details={item.details}
                               fullItem={item}
+                              fremdGeaendert={fremdeAenderungen?.get(item.id)}
                               selectedProfile={selectedProfile}
                               hidePackedItems={hidePackedItems}
                               vacationMitreisende={effectiveScopeMitreisende}
                               ownGroupMitreisende={ownGroupMitreisende}
                               transportVehicles={transportVehicles}
-                              showPersonStatusAsPopover={showPersonStatusAsPopover}
+                              personFarben={personFarben}
                               onMarkAllConfirm={(ids) => handleMarkAllForItem(item, ids)}
                               onShowToast={showToast}
                               canEditPauschalEntries={canEditPauschalEntries}
@@ -1409,6 +1507,16 @@ export function PackingList({
                   </div>
                 );
               })}
+              {abreisetagByMainCategory[mainCat] && (
+                <AbreisetagHinweis
+                  items={abreisetagByMainCategory[mainCat]}
+                  selectedProfile={selectedProfile}
+                  mitreisende={effectiveScopeMitreisende}
+                  transportVehicles={transportVehicles}
+                  offen={abreisetagOffen}
+                  onOffenChange={setAbreisetagOffen}
+                />
+              )}
             </TabsContent>
           ))}
         </>

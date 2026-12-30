@@ -13,6 +13,7 @@ import {
 import { usePackingSync } from '@/hooks/use-packing-sync'
 import type { PackingSyncMessage } from '@/lib/packing-sync'
 import { applyPackingSyncPatches } from '@/lib/packing-sync-apply'
+import { findeFremdeAenderungen, type FremdeAenderungen } from '@/lib/packing-fremde-aenderungen'
 import { erstelleSyncNachholer, type SyncNachholer } from '@/lib/packing-sync-nachholen'
 import {
   fetchAndCache,
@@ -29,6 +30,9 @@ import { cachePackingItems } from '@/lib/offline-db'
 const PACKING_REFRESH_DEBOUNCE_MS = 400
 /** Mindestabstand zwischen Post-Reconnect-Refreshes (verhindert doppeltes Laden). */
 const POST_RECONNECT_REFRESH_GAP_MS = 2500
+/** So lange ist eine Änderung von einem anderen Gerät hervorgehoben. */
+const FREMD_HERVORHEBEN_MS = 1200
+const KEINE_FREMDEN: FremdeAenderungen = new Map()
 /** Nach einem Refresh: WS-Events so lange zurückhalten (Sync sendet viele packing-list-changed). */
 const WS_FETCH_COOLDOWN_MS = 6000
 
@@ -67,6 +71,18 @@ export function usePackingItemsSync({
   // oder alle eigenen PUTs abgeschlossen – verhindert partielle Daten bei schnellem Abhaken)
   const pendingMutationsRef = useRef(0)
   const nachholerRef = useRef<SyncNachholer | null>(null)
+
+  /** Gerade von anderen Geräten geänderte Einträge – nur kurz, für die Hervorhebung */
+  const [fremdeAenderungen, setFremdeAenderungen] = useState(KEINE_FREMDEN)
+  const meldeFremde = useCallback((nachher: PackingItem[]) => {
+    const neu = findeFremdeAenderungen(packingItemsRef.current, nachher)
+    if (neu.size > 0) setFremdeAenderungen((prev) => new Map([...prev, ...neu]))
+  }, [])
+  useEffect(() => {
+    if (fremdeAenderungen.size === 0) return
+    const timer = setTimeout(() => setFremdeAenderungen(KEINE_FREMDEN), FREMD_HERVORHEBEN_MS)
+    return () => clearTimeout(timer)
+  }, [fremdeAenderungen])
 
   const applyPackingItemsFromFetch = useCallback(
     (next: PackingItem[], gestartetUm?: number) => {
@@ -276,7 +292,10 @@ export function usePackingItemsSync({
         packingListReadyVacationIdRef.current !== vacationId,
       sperreMs: () => wsRefreshSuppressUntilRef.current - Date.now(),
       abrufPauseMs: () => lastPackingFetchAtRef.current + WS_FETCH_COOLDOWN_MS - Date.now(),
-      wendePatchesAn: (patches) => setPackingItems((prev) => applyPackingSyncPatches(prev, patches)),
+      wendePatchesAn: (patches) => {
+        meldeFremde(applyPackingSyncPatches(packingItemsRef.current, patches))
+        setPackingItems((prev) => applyPackingSyncPatches(prev, patches))
+      },
       ladeNach: async (istAktuell) => {
         // Eigene Änderungen noch nicht beim Server: sonst käme der alte Stand zurück
         if ((await getSyncQueueCount()) > 0) return 'wartet'
@@ -288,6 +307,7 @@ export function usePackingItemsSync({
         if (!istAktuell()) return 'ok'
         // Inzwischen abgehakt: Antwort kann älter sein, der eigene Haken spränge zurück
         if (pendingMutationsRef.current > 0 || packingItemsRef.current !== vorher) return 'veraltet'
+        meldeFremde(json.data)
         applyPackingItemsFromFetch(json.data, gestartetUm)
         return 'ok'
       },
@@ -304,7 +324,7 @@ export function usePackingItemsSync({
       nachholer.beende()
       nachholerRef.current = null
     }
-  }, [selectedVacationId, applyPackingItemsFromFetch])
+  }, [selectedVacationId, applyPackingItemsFromFetch, meldeFremde])
 
   const handlePackingSyncUpdate = useCallback((message?: PackingSyncMessage, empfangenUm?: number) => {
     nachholerRef.current?.melde(message ?? { type: 'packing-list-changed' }, empfangenUm ?? Date.now())
@@ -374,5 +394,6 @@ export function usePackingItemsSync({
     pendingMutationsRef,
     applyPackingItemsFromFetch,
     refetchPackingItemsFromServer,
+    fremdeAenderungen,
   }
 }
