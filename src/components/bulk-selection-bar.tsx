@@ -34,7 +34,7 @@ export function BulkSelectionBar({
   const hasSelection = count > 0
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 lg:left-[280px] border-t border-subtle bg-card/95 backdrop-blur-sm shadow-[0_-4px_20px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]">
+    <div className="fixed bottom-0 left-0 right-0 z-40 lg:left-[280px] border-t border-subtle bg-card/95 backdrop-blur-sm shadow-[0_-4px_20px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)] motion-safe:animate-in motion-safe:slide-in-from-bottom motion-safe:duration-200 motion-safe:ease-out">
       <div className="flex items-center gap-1.5 px-2 py-2.5 sm:px-4 max-w-3xl mx-auto lg:mx-0 lg:max-w-[1000px] lg:px-8">
         <Button
           type="button"

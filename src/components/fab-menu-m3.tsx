@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { RAHMEN_FAB, useImSeitenrahmen } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
@@ -56,7 +56,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
           type="button"
           tabIndex={-1}
           data-rahmenlos
-          className="fixed inset-0 z-20 cursor-default bg-black/[0.32] motion-reduce:animate-none"
+          className="fixed inset-0 z-20 cursor-default bg-black/[0.32] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
           aria-hidden
           onClick={() => onOpenChange(false)}
         />
@@ -87,11 +87,12 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
           )}
         >
-          {open ? (
-            <X className="h-6 w-6" strokeWidth={2} aria-hidden />
-          ) : (
-            <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden />
-          )}
+          {/* Dreht sich zum X */}
+          <Plus
+            className={cn('h-6 w-6 transition-transform duration-200 ease-out', open && 'rotate-45')}
+            strokeWidth={2.5}
+            aria-hidden
+          />
         </button>
 
         {open ? (

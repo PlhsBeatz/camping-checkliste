@@ -229,6 +229,8 @@ Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, 
 - **Eintrag fällt aus den Daten** (erledigt, verschoben, quittiert, gelöscht): `useEinklappListe` hält ihn kurz an seiner Stelle; Überschriften und Leerzustand richten sich nach der Rückgabe des Hooks. Der Abstand zwischen den Zeilen gehört in die Zeile (`mb-2`/`pb-2`), nicht in `gap`/`space-y`, sonst springt er am Ende. So in Optimierungen, Heute, Vorschläge und Wartung.
 - **Auf- und Zuklappen:** `Aufklappen` (200 ms), Radix-`Collapsible` bringt dieselbe Bewegung mit. Kein `{offen && …}` für sichtbare Bereiche.
 - **Grünes Aufleuchten** heißt immer: Ein anderes Gerät hat etwas geändert (`findeFremdeAenderungen`), nie der eigene Tipp. Ein über einen Link geöffneter Eintrag leuchtet orange (`suggestion-focus-flash`).
+- **Reserve im Pack-Status:** `ReserveZahl` rollt nach einer Änderung weiter, beim Laden nicht; die Karte leuchtet nur bei Änderungen anderer Geräte.
+- **Mehrfachauswahl und FAB-Menü:** Die Leiste gleitet von unten herein, der Auswahlknopf zeichnet den Haken nur beim Auswählen, das Plus dreht sich zum X.
 - **Balken:** 250 ms (`Progress`; eigene Balken mit `transition-[width] duration-[250ms]`).
 - **Reduzierte Bewegung:** Dialoge und Menüs blenden nur ein und aus, `transition-transform`/`transition-all` sind abgeschaltet (`globals.css`). Eigene `transition-[…]` brauchen weiter `motion-reduce:transition-none`.
 - **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt; Zahlen rollen beim Abhaken nach oben weiter.

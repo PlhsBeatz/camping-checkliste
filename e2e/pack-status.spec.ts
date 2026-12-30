@@ -88,8 +88,14 @@ test('Pack-Status: Reserve je Fahrzeug, Randspalte und Gewicht nachtragen', asyn
   await bild(page, 'pc-1280')
   // Smartphone: Fortschritt vor den Einträgen ohne Gewicht, kein seitliches Scrollen
   await page.setViewportSize({ width: 390, height: 844 })
-  expect((await box('Packfortschritt')).y).toBeGreaterThan((await box('Anhänger')).y)
-  expect((await box('Packfortschritt')).y).toBeLessThan((await box('Einträge ohne Gewicht')).y)
+  // Alle Positionen in einem Zug messen: Nach dem Umbau kann sich die Scrollposition noch verschieben
+  const reihenfolge = await page.evaluate(() =>
+    ['Anhänger', 'Packfortschritt', 'Einträge ohne Gewicht'].map(
+      (name) => document.querySelector(`section[aria-label="${name}"]`)?.getBoundingClientRect().y ?? NaN
+    )
+  )
+  expect(reihenfolge).toEqual([...reihenfolge].sort((a, b) => a - b))
+  expect(new Set(reihenfolge).size).toBe(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await bild(page, 'mobil')
   if (process.env.E2E_SCREENSHOT_DIR) {
