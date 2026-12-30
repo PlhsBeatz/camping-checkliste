@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { CloudOff, RefreshCw, AlertCircle, AlertTriangle, RotateCcw, X } from 'lucide-react'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import {
   getSyncQueueStats,
@@ -379,7 +380,7 @@ export function OfflineBanner() {
         )}
       </div>
 
-      {showDetails && entries.length > 0 && (
+      <Aufklappen offen={showDetails && entries.length > 0}>
         <div className="px-3 pb-3 pt-1 space-y-1.5 max-h-64 overflow-y-auto">
           {sortFailedFirst(entries).map((e) => {
             const failed = e.status === 'failed'
@@ -436,7 +437,7 @@ export function OfflineBanner() {
             )
           })}
         </div>
-      )}
+      </Aufklappen>
     </div>
     </div>
   )

@@ -59,7 +59,7 @@ export default function ChecklistenPage() {
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0 h-2.5 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-500 ease-out"
+                  className="h-full bg-primary transition-[width] duration-[250ms] ease-out motion-reduce:transition-none"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>

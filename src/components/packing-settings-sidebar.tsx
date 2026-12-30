@@ -466,7 +466,7 @@ export function PackingSettingsSidebar({
         aria-label={t('drawerTitle')}
         className={cn(
           'fixed inset-y-0 right-0 z-50 flex w-[21rem] max-w-[calc(100vw-3rem)] flex-col bg-background shadow-xl',
-          'transition-[transform,visibility] duration-300 ease-in-out',
+          'transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none',
           'pb-[env(safe-area-inset-bottom)]',
           isOpen ? 'translate-x-0' : 'invisible translate-x-full'
         )}

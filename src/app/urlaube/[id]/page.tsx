@@ -6,6 +6,7 @@ import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-pa
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
@@ -501,9 +502,9 @@ export default function UrlaubDetailPage() {
         mapAvailable={mapAvailable && !isDesktop}
       />
 
-      {!isDesktop && mapOpen && mapAvailable && (
+      <Aufklappen offen={!isDesktop && mapOpen && mapAvailable}>
         <div id="urlaub-karte">{renderMap({ highlight: false })}</div>
-      )}
+      </Aufklappen>
 
       <section aria-labelledby="reiseplan-heading" className="space-y-3">
         <h2 id="reiseplan-heading" className="text-sm font-semibold text-brand-heading">

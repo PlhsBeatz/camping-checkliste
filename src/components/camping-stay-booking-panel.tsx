@@ -3,6 +3,7 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -232,7 +233,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
             aria-hidden
           />
         </button>
-        {moreOpen && (
+        <Aufklappen offen={moreOpen}>
           <div id={`booking-${stay.id}-more`} className="mt-2 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               {field('zugangscode', t('zugangscode'))}
@@ -264,7 +265,7 @@ export function StayBookingForm({ stay, onSaved, onCancel }: FormProps) {
               />
             </div>
           </div>
-        )}
+        </Aufklappen>
       </div>
 
       <div className="flex gap-2">
@@ -410,7 +411,7 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
           )}
         </div>
 
-        {canEdit && open && (
+        <Aufklappen offen={canEdit && open}>
           <div className="mt-3 border-t pt-3">
             <StayBookingForm
               stay={stay}
@@ -420,7 +421,7 @@ export function CampingStayBookingPanel({ stay, emails = [], canEdit = false, on
               }}
             />
           </div>
-        )}
+        </Aufklappen>
       </div>
       {mail && <BuchungsmailAnsicht email={mail} open={mailOffen} onOpenChange={setMailOffen} />}
       {bottomToast}

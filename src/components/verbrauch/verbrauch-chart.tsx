@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { VerbrauchMedium, VerbrauchMessung } from '@/lib/db/verbrauch'
 import { formatVerbrauchMitEinheit, verbrauchDifferenz } from '@/lib/verbrauch-format'
-import { cn } from '@/lib/utils'
 
 /** Einfacher Vergleich: Verbrauch pro Tag der abgeschlossenen Messungen (Balken). */
 export function VerbrauchChart({
@@ -75,7 +74,7 @@ export function VerbrauchChart({
             </div>
             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
               <div
-                className={cn('h-full rounded-full bg-primary transition-all duration-500')}
+                className="h-full rounded-full bg-primary transition-[width] duration-[250ms] ease-out motion-reduce:transition-none"
                 style={{ width: `${b.pct}%` }}
               />
             </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -10,7 +11,7 @@ import type { ApiResponse } from '@/lib/api-types'
 import type { PackEntryWeightScope, PackStatusData, PackStatusEntryOhneGewicht } from '@/lib/db/pack-status'
 import { enqueueSync } from '@/lib/offline-sync'
 import { isOffline, showOfflineToast } from '@/lib/offline-toast'
-import { formatWeight, parseWeightInput } from '@/lib/utils'
+import { cn, formatWeight, parseWeightInput } from '@/lib/utils'
 
 function MissingWeightEntryRow({
   entry,
@@ -92,15 +93,14 @@ function MissingWeightEntryRow({
           <span className="text-muted-foreground tabular-nums text-right whitespace-nowrap">
             {t('menge', { count: effectiveQty })}
           </span>
-          {expanded ? (
-            <ChevronUp className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          )}
+          <ChevronDown
+            className={cn('h-4 w-4 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')}
+            aria-hidden
+          />
         </span>
       </button>
 
-      {expanded && (
+      <Aufklappen offen={expanded}>
         <div className="p-3 space-y-4 bg-card border-t border-subtle">
           <div>
             <Label htmlFor={`weight-${entry.id}`} className="text-xs text-muted-foreground mb-1.5 block">
@@ -175,7 +175,7 @@ function MissingWeightEntryRow({
             )}
           </Button>
         </div>
-      )}
+      </Aufklappen>
     </li>
   )
 }

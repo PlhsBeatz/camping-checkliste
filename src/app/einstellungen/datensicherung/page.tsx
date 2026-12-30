@@ -430,28 +430,30 @@ export default function DatensicherungPage() {
                       )}
                     />
                   </CollapsibleTrigger>
-                  <CollapsibleContent className="space-y-2 pt-3">
-                    <div className="flex items-start gap-1.5">
-                      <p className="text-xs text-muted-foreground">{t('vacationsHint')}</p>
-                      <DetailHint>{t('vacationsDetail')}</DetailHint>
-                    </div>
-                    <div className="max-h-40 overflow-y-auto border rounded-md p-2 space-y-2 text-sm">
-                      {vacations.length === 0 ? (
-                        <span className="text-muted-foreground">{t('noVacations')}</span>
-                      ) : (
-                        vacations.map((v) => (
-                          <div key={v.id} className="flex items-center gap-2">
-                            <Checkbox
-                              id={`v-${v.id}`}
-                              checked={selectedVacationIds.has(v.id)}
-                              onCheckedChange={() => toggleVac(v.id)}
-                            />
-                            <Label htmlFor={`v-${v.id}`} className="cursor-pointer font-normal">
-                              {v.titel}
-                            </Label>
-                          </div>
-                        ))
-                      )}
+                  <CollapsibleContent>
+                    <div className="space-y-2 pt-3">
+                      <div className="flex items-start gap-1.5">
+                        <p className="text-xs text-muted-foreground">{t('vacationsHint')}</p>
+                        <DetailHint>{t('vacationsDetail')}</DetailHint>
+                      </div>
+                      <div className="max-h-40 overflow-y-auto border rounded-md p-2 space-y-2 text-sm">
+                        {vacations.length === 0 ? (
+                          <span className="text-muted-foreground">{t('noVacations')}</span>
+                        ) : (
+                          vacations.map((v) => (
+                            <div key={v.id} className="flex items-center gap-2">
+                              <Checkbox
+                                id={`v-${v.id}`}
+                                checked={selectedVacationIds.has(v.id)}
+                                onCheckedChange={() => toggleVac(v.id)}
+                              />
+                              <Label htmlFor={`v-${v.id}`} className="cursor-pointer font-normal">
+                                {v.titel}
+                              </Label>
+                            </div>
+                          ))
+                        )}
+                      </div>
                     </div>
                   </CollapsibleContent>
                 </Collapsible>
