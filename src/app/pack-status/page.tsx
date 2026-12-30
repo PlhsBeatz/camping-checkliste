@@ -92,6 +92,8 @@ function PackStatusContent() {
   const queryClient = useQueryClient()
   /** Echtzeit-Nachladen ohne Lade-Anzeige */
   const silentRefreshRef = useRef(false)
+  /** Letzte Änderung kam über den Live-Sync, nicht aus dieser Ansicht */
+  const [fremd, setFremd] = useState(false)
   const { data: vacations, isLoading: vacationsLoading } = useVacationsQuery()
   const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
   const lastPackStatusFetchAtRef = useRef(0)
@@ -153,6 +155,7 @@ function PackStatusContent() {
     if (!selectedVacationId) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
     silentRefreshRef.current = true
+    setFremd(true)
     try {
       await refetchStatus()
     } finally {
@@ -216,6 +219,7 @@ function PackStatusContent() {
                       <FahrzeugKarte
                         key={ov.transportId}
                         data={ov}
+                        fremd={fremd}
                         ohneGewicht={
                           packStatus.entriesOhneGewicht.filter((e) => e.transport_id === ov.transportId).length
                         }
@@ -233,6 +237,7 @@ function PackStatusContent() {
                 entries={packStatus.entriesOhneGewicht}
                 vacationId={selectedVacationId}
                 onSaved={(data) => {
+                  setFremd(false)
                   setPackStatus(data)
                   void cachePackStatus(selectedVacationId, data)
                 }}
