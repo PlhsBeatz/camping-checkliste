@@ -1173,7 +1173,7 @@ export function PackingList({
                   aria-label={isProgressBarClickable ? t(`progressToggleLabel.${progressBarMode === 'all' ? 'all' : 'own'}`) : undefined}
                 >
                   <div
-                    className="h-full transition-all duration-500 ease-out motion-reduce:transition-none"
+                    className="h-full transition-[width] duration-[250ms] ease-out motion-reduce:transition-none"
                     style={{
                       width: `${displayProgressPercentage}%`,
                       backgroundColor: progressBarColor,
@@ -1210,7 +1210,7 @@ export function PackingList({
                 value={mainCat}
                 id={tabIdFor('trigger', mainCat)}
                 aria-controls={tabIdFor('content', mainCat)}
-                className="flex-shrink-0 uppercase text-xs font-semibold tracking-wide px-6 py-3 rounded-none border-b-4 border-transparent data-[state=active]:text-brand-heading data-[state=inactive]:text-[rgb(168,162,158)] dark:data-[state=inactive]:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors relative data-[state=active]:bg-transparent data-[state=inactive]:bg-transparent data-[state=active]:border-b-transparent data-[state=active]:shadow-none"
+                className="flex-shrink-0 uppercase text-xs font-semibold tracking-wide px-3.5 py-3 md:px-6 rounded-none border-b-4 border-transparent data-[state=active]:text-brand-heading data-[state=inactive]:text-[rgb(168,162,158)] dark:data-[state=inactive]:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors relative data-[state=active]:bg-transparent data-[state=inactive]:bg-transparent data-[state=active]:border-b-transparent data-[state=active]:shadow-none"
               >
                 {mainCat}
                 {itemsByMainCategory[mainCat] && (

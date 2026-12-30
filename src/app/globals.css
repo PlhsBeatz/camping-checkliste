@@ -399,13 +399,40 @@ body > span[data-radix-focus-guard] {
   z-index: 7 !important;
 }
 
+/*
+ * Reduzierte Bewegung für die Grundbausteine: Dialoge, Menüs und Tooltips (tailwindcss-animate:
+ * enter/exit) blenden nur noch ein und aus, Schubladen, Navigation, Schalter und Pfeile springen um.
+ */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes enter {
+    from {
+      opacity: var(--tw-enter-opacity, 1);
+    }
+  }
+  @keyframes exit {
+    to {
+      opacity: var(--tw-exit-opacity, 1);
+    }
+  }
+  .transition-transform,
+  .transition-all {
+    transition-property: none;
+  }
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Orange, weil Grün „von einem anderen Gerät geändert“ bedeutet */
 @keyframes suggestion-focus-flash {
   0%,
   20% {
-    box-shadow: 0 0 0 3px rgb(45 79 30 / 0.7);
+    box-shadow: 0 0 0 3px hsl(var(--brand-orange) / 0.8);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(45 79 30 / 0);
+    box-shadow: 0 0 0 0 hsl(var(--brand-orange) / 0);
   }
 }
 
@@ -416,7 +443,7 @@ body > span[data-radix-focus-guard] {
 @media (prefers-reduced-motion: reduce) {
   .suggestion-focus-flash {
     animation: none;
-    box-shadow: 0 0 0 3px rgb(45 79 30 / 0.55);
+    box-shadow: 0 0 0 3px hsl(var(--brand-orange) / 0.7);
   }
 }
 

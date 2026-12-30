@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { parseISO } from 'date-fns'
 import { ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Aufklappen } from '@/components/aufklappen'
 import { EntityThumb } from '@/components/entity-thumb'
 import { firstCampingplatzCoverSrc } from '@/lib/campingplatz-photo-url'
 import type { UrlaubCampingplatz, Vacation } from '@/lib/db/types'
@@ -129,13 +130,13 @@ export function JahresStreifen({
                 />
               </button>
             </h3>
-            {istOffen ? (
+            <Aufklappen offen={istOffen}>
               <ul id={panelId} className="grid gap-x-6 px-4 pb-3 sm:grid-cols-2 md:px-6 2xl:grid-cols-3">
                 {urlaube.map((v) => (
                   <VergangenerUrlaub key={v.id} vacation={v} plaetze={plaetze?.[v.id]} />
                 ))}
               </ul>
-            ) : null}
+            </Aufklappen>
           </div>
         )
       })}

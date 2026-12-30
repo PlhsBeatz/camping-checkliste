@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useMemo, useState, type ReactNode } from 'react'
 import { format, parseISO, differenceInCalendarDays } from 'date-fns'
 import { Car, CheckCircle2, ChevronDown, ChevronRight, Map as MapIcon, MoreVertical, Route } from 'lucide-react'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -241,14 +242,14 @@ function LegRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {open && (
+      <Aufklappen offen={open}>
         <SegmentRastSuggestions
           segment={segment}
           rastplaetze={plan.rastplaetze}
           routeMatch={routeMatch}
           rastplaetzeAlongRoute={alongRoute}
         />
-      )}
+      </Aufklappen>
     </div>
   )
 }
@@ -419,14 +420,135 @@ export function TravelTimeline({
   const pastHidden = canCollapsePast && !showPast && !selectedIsPast
   const pastCount = Math.max(todayIdx, 0)
 
+  /** Einklappbarer Teil vor „Heute“; steht sonst fest in der Liste */
+  const pastItems = canCollapsePast && !selectedIsPast ? items.slice(0, todayIdx) : []
+
   // Datum nur anzeigen, wenn es sich vom vorherigen (sichtbaren) Eintrag unterscheidet
   let lastDate: string | null = null
-  const visible = (pastHidden ? items.slice(todayIdx) : items).map((item) => {
+  const zeilen = items.map((item, i) => {
+    if (pastHidden && i === todayIdx) lastDate = null
     const date = 'date' in item && item.kind !== 'today' ? item.date : null
     const shown = date && date !== lastDate ? date : null
     if (date) lastDate = date
     return { item, shown }
   })
+
+  const renderZeile = ({ item, shown }: (typeof zeilen)[number]) => {
+    switch (item.kind) {
+      case 'departure':
+      case 'home-arrival': {
+        const label =
+          item.kind === 'departure'
+            ? hasHome
+              ? 'Abfahrt zu Hause'
+              : 'Abfahrt'
+            : hasHome
+              ? 'Ankunft zu Hause'
+              : 'Reiseende'
+        return (
+          <Row
+            key={item.key}
+            date={shown}
+            dot={
+              <span
+                className={cn(
+                  dotBase,
+                  'h-3.5 w-3.5 border-[3px] bg-card',
+                  item.past ? 'border-border' : 'border-primary'
+                )}
+              />
+            }
+          >
+            <p
+              className={cn(
+                'flex items-center gap-1.5 pt-0.5 text-sm font-semibold',
+                item.past ? 'text-muted-foreground' : 'text-foreground'
+              )}
+            >
+              {item.past && <CheckCircle2 className="h-4 w-4" aria-hidden />}
+              {label}
+            </p>
+          </Row>
+        )
+      }
+      case 'today':
+        return (
+          <Row
+            key={item.key}
+            date={null}
+            dot={
+              <span
+                className={cn(dotBase, 'h-3 w-3 bg-brand-orange ring-4 ring-brand-orange/25')}
+              />
+            }
+          >
+            <p className="flex items-center gap-2 pt-px text-[11px] font-bold uppercase tracking-wide text-accent-orange">
+              {t('heute', { date: format(parseISO(item.date), 'EEE, d. MMM', { locale: dateFnsLocale() }) })}
+              <span className="h-0.5 flex-1 rounded bg-brand-orange/40" aria-hidden />
+            </p>
+          </Row>
+        )
+      case 'same-place':
+        return (
+          <Row
+            key={item.key}
+            date={null}
+            dot={<span className={cn(dotBase, 'mt-1 h-2 w-2 bg-border')} />}
+          >
+            <p className="pt-0.5 text-xs italic text-muted-foreground">{t('selberPlatz')}</p>
+          </Row>
+        )
+      case 'leg':
+        return (
+          <Row
+            key={item.key}
+            date={shown}
+            dot={
+              <span
+                className={cn(
+                  dotBase,
+                  'mt-1 h-2.5 w-2.5 border-2 bg-card',
+                  item.phase === 'past' ? 'border-border' : 'border-primary'
+                )}
+              />
+            }
+          >
+            <LegRow
+              item={item}
+              plan={plan}
+              href={legHref?.(item.segment.id)}
+              selected={selectedKey === `abschnitt:${item.segment.id}`}
+            />
+          </Row>
+        )
+      case 'stay':
+        return (
+          <Row
+            key={item.key}
+            date={shown}
+            dot={
+              <span
+                className={cn(
+                  dotBase,
+                  'mt-0.5 h-3.5 w-3.5',
+                  item.state === 'past' ? 'bg-border' : 'bg-primary'
+                )}
+              />
+            }
+          >
+            <StayRow
+              item={item}
+              today={today}
+              href={stationHref(item.stay.id)}
+              onOpen={onStationOpen ? () => onStationOpen(item.stay.id) : undefined}
+              selected={selectedKey === `station:${item.stay.id}`}
+              linkScroll={linkScroll}
+              focus={item.stay.id === focusStayId}
+            />
+          </Row>
+        )
+    }
+  }
 
   return (
     <div>
@@ -448,122 +570,14 @@ export function TravelTimeline({
             </button>
           </Row>
         )}
-        {visible.map(({ item, shown }) => {
-          switch (item.kind) {
-            case 'departure':
-            case 'home-arrival': {
-              const label =
-                item.kind === 'departure'
-                  ? hasHome
-                    ? 'Abfahrt zu Hause'
-                    : 'Abfahrt'
-                  : hasHome
-                    ? 'Ankunft zu Hause'
-                    : 'Reiseende'
-              return (
-                <Row
-                  key={item.key}
-                  date={shown}
-                  dot={
-                    <span
-                      className={cn(
-                        dotBase,
-                        'h-3.5 w-3.5 border-[3px] bg-card',
-                        item.past ? 'border-border' : 'border-primary'
-                      )}
-                    />
-                  }
-                >
-                  <p
-                    className={cn(
-                      'flex items-center gap-1.5 pt-0.5 text-sm font-semibold',
-                      item.past ? 'text-muted-foreground' : 'text-foreground'
-                    )}
-                  >
-                    {item.past && <CheckCircle2 className="h-4 w-4" aria-hidden />}
-                    {label}
-                  </p>
-                </Row>
-              )
-            }
-            case 'today':
-              return (
-                <Row
-                  key={item.key}
-                  date={null}
-                  dot={
-                    <span
-                      className={cn(dotBase, 'h-3 w-3 bg-brand-orange ring-4 ring-brand-orange/25')}
-                    />
-                  }
-                >
-                  <p className="flex items-center gap-2 pt-px text-[11px] font-bold uppercase tracking-wide text-accent-orange">
-                    {t('heute', { date: format(parseISO(item.date), 'EEE, d. MMM', { locale: dateFnsLocale() }) })}
-                    <span className="h-0.5 flex-1 rounded bg-brand-orange/40" aria-hidden />
-                  </p>
-                </Row>
-              )
-            case 'same-place':
-              return (
-                <Row
-                  key={item.key}
-                  date={null}
-                  dot={<span className={cn(dotBase, 'mt-1 h-2 w-2 bg-border')} />}
-                >
-                  <p className="pt-0.5 text-xs italic text-muted-foreground">{t('selberPlatz')}</p>
-                </Row>
-              )
-            case 'leg':
-              return (
-                <Row
-                  key={item.key}
-                  date={shown}
-                  dot={
-                    <span
-                      className={cn(
-                        dotBase,
-                        'mt-1 h-2.5 w-2.5 border-2 bg-card',
-                        item.phase === 'past' ? 'border-border' : 'border-primary'
-                      )}
-                    />
-                  }
-                >
-                  <LegRow
-                    item={item}
-                    plan={plan}
-                    href={legHref?.(item.segment.id)}
-                    selected={selectedKey === `abschnitt:${item.segment.id}`}
-                  />
-                </Row>
-              )
-            case 'stay':
-              return (
-                <Row
-                  key={item.key}
-                  date={shown}
-                  dot={
-                    <span
-                      className={cn(
-                        dotBase,
-                        'mt-0.5 h-3.5 w-3.5',
-                        item.state === 'past' ? 'bg-border' : 'bg-primary'
-                      )}
-                    />
-                  }
-                >
-                  <StayRow
-                    item={item}
-                    today={today}
-                    href={stationHref(item.stay.id)}
-                    onOpen={onStationOpen ? () => onStationOpen(item.stay.id) : undefined}
-                    selected={selectedKey === `station:${item.stay.id}`}
-                    linkScroll={linkScroll}
-                    focus={item.stay.id === focusStayId}
-                  />
-                </Row>
-              )
-          }
-        })}
+        {pastItems.length > 0 && (
+          <li>
+            <Aufklappen offen={!pastHidden}>
+              <ol>{zeilen.slice(0, pastItems.length).map(renderZeile)}</ol>
+            </Aufklappen>
+          </li>
+        )}
+        {zeilen.slice(pastItems.length).map(renderZeile)}
       </ol>
     </div>
   )
