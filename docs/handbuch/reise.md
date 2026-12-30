@@ -15,7 +15,36 @@
 </tr></table>
 
 Die Startseite ändert sich mit der Reise. Unter **Jetzt wichtig** steht nur, was bald zu tun ist. Passt es gerade nicht,
-verschwindet ein Hinweis mit **Später** bis zu einem Datum eurer Wahl.
+verschwindet ein Hinweis mit **Später** bis zu einem Datum eurer Wahl. Zurückgestelltes lässt sich jederzeit wieder einblenden.
+
+Dort tauchen zum Beispiel auf: offene Packlisten, fällige [Wartung](ausruestung-und-technik.md#wartung), Restzahlungen in den
+nächsten 30 Tagen, geplante Optimierungen und die passende [Checkliste](ausruestung-und-technik.md#checklisten). Sicherheitsrelevante
+Wartung könnt ihr in den letzten drei Wochen vor dem Termin nicht mehr verschieben.
+
+## Urlaub anlegen
+
+<img src="../bilder/urlaube-anlegen-pc.webp" alt="Urlaub bearbeiten: Titel, Reisezeitraum und drei Campingplätze mit ihrer Dauer">
+
+Für den Anfang reichen Titel und Zeitraum. Der Rest darf kommen, wenn er feststeht.
+
+1. *Urlaube → +* öffnen, Titel und **Reisedatum** eintragen.
+2. **Campingplatz hinzufügen** und An- und Abreise je Platz wählen. Fehlt ein Platz in eurer Sammlung, legt ihr ihn an Ort
+   und Stelle an.
+3. **Mitreisende** prüfen. Wer meistens mitfährt, ist schon ausgewählt.
+4. **Transportmittel** prüfen, also Zugfahrzeug oder Wohnmobil, Wohnwagen und Dachbox.
+
+Gut zu wissen:
+
+- **Rundreise:** Fügt mehrere Plätze hinzu. Beim Bearbeiten ergibt sich der Reisezeitraum dann aus ihrer Dauer.
+- **Früher losfahren:** Startet ihr am Vorabend, tragt ihr das als **Reisebeginn** ein. Danach richtet sich auch, was erst am
+  Abreisetag auf die Packliste kommt.
+- **Wer sitzt wo?** Die Frage erscheint nur, wenn mehr als ein Zugfahrzeug mitfährt. Sie ist wichtig für die
+  [Zuladung](packen.md#zuladung-pack-status), denn Personen wiegen mit. Auf *Automatisch* verteilt die App selbst.
+- **Fahrzeug fehlt in der Auswahl?** Angeboten werden nur Fahrzeuge der Haushalte, die mitreisen.
+- **Dauerausstattung:** Über das Zahnrad oben im Formular legt ihr fest, ob die Packliste auch zeigt, was immer im Wohnwagen
+  bleibt.
+
+Ändern und löschen könnt ihr den Urlaub im Menü oben auf dem [Reiseplan](#der-reiseplan). Anlegen dürfen ihn Inhaber und Admins.
 
 ## Der Reiseplan
 
@@ -42,7 +71,16 @@ An jeder Station findet ihr:
 <img src="../bilder/abschnitt-pc.webp" alt="Anreise mit Strecke, Fahrzeit und drei empfohlenen Rastplätzen">
 
 Ein Tipp auf eine Fahrt zeigt Strecke, Fahrzeit und eure Rastplatz-Empfehlungen entlang der Route. **Google Maps** oder
-**ADAC** öffnen die Strecke zur Navigation und übernehmen die Empfehlungen als Zwischenziele.
+**ADAC** öffnen die Strecke zur Navigation und übernehmen die Empfehlungen als Zwischenziele. Google Maps nimmt auf dem
+Smartphone nur wenige Zwischenziele an, bei langen Strecken fehlen deshalb manche.
+
+## Buchung eintragen
+
+Am Aufenthalt steht unter **Buchung**, was ihr an der Schranke braucht: Status, Platznummer, Buchungsnummer, Preis,
+Check-in und Check-out. Unter **Weitere Felder** ist Platz für Zugangscode, Kontakt, Anzahlung, Stornierungsfrist und Notizen.
+
+Habt ihr einen Tag länger gebucht, als ihr bleibt, weist die App darauf hin. War es Absicht, bestätigt ihr das einmal,
+sonst passt ihr den Aufenthalt an.
 
 ## Buchungsmails weiterleiten
 
@@ -84,7 +122,8 @@ Rastplatz vor, an dem ihr steht. Ein Tipp auf **Empfehlung** oder **No-Go** gen�
 oder *Wohnwagen-Parkplätze* sind freiwillig.
 
 **Kommt kein Vorschlag**, hilft auf „Heute“ der Knopf **Ich mache gerade Rast**. Warum die Automatik geschwiegen hat, steht
-unter *Einstellungen → Standort*.
+unter *Einstellungen → Standort*. Die häufigsten Gründe: Der Standort war zu ungenau, ihr wart noch keine 15 km von Start oder Ziel
+entfernt, oder im Umkreis von 300 m gibt es keinen passenden Ort.
 
 Auf der nächsten Fahrt tauchen die Empfehlungen im Fahrtabschnitt auf. Auf Wunsch kommt ein Hinweis, wenn ihr in die Nähe
 kommt.

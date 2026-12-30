@@ -10,7 +10,7 @@ Eine Packliste gehört immer zu einem Urlaub. Sie weiß, wie lange ihr fahrt und
 
 Ihr müsst nicht jedes Mal von vorn überlegen, was in den Wohnwagen gehört.
 
-1. Urlaub mit Zeitraum und Mitreisenden anlegen (*Urlaube → +*).
+1. [Urlaub anlegen](reise.md#urlaub-anlegen), mit Zeitraum und Mitreisenden.
 2. Packliste öffnen und **Packliste automatisch generieren** wählen.
 3. Tags antippen, die zur Reise passen, zum Beispiel *Sommer*, *Strand* oder *Berge*.
 4. Vorschau durchsehen und hinzufügen.
@@ -22,8 +22,26 @@ See, die Wanderschuhe für die Berge. Auch was ihr auf den letzten Reisen zusät
 Waschmittel „pro Woche eins“. Für Kinder lassen sich eigene Werte eintragen, denn sie brauchen erfahrungsgemäß mehr.
 Die Regeln stehen beim Gegenstand in der [Ausrüstung](ausruestung-und-technik.md#ausrüstung).
 
-**Etwas nur für diese Reise** legt ihr als temporären Eintrag an. Das Geburtstagsgeschenk landet so auf der Packliste,
-aber nicht dauerhaft in der Ausrüstung.
+## Einträge ergänzen und ändern
+
+Der Zeltnachbar bringt sein Kanu mit, also müssen die Schwimmwesten noch auf die Liste. Das **+** öffnet
+**Gegenstände hinzufügen**:
+
+- **Aus der Ausrüstung:** suchen, mehrere antippen, hinzufügen. Angeboten wird nur, was noch nicht auf der Liste steht.
+- **Nur für diese Reise:** Mit **Neu anlegen** tragt ihr etwas ein, das nicht zur Ausrüstung gehört, etwa das
+  Geburtstagsgeschenk. Wollt ihr es doch behalten, hakt ihr **In Ausrüstung speichern** an.
+
+Im Menü eines Eintrags ändert **Bearbeiten** die Anzahl, das Fahrzeug und die Bemerkung. Auch das Gewicht lässt sich nur für
+diesen Urlaub anpassen: Das Vorzelt ist nach einer verregneten Woche eben schwerer als im Prospekt. In der Ausrüstung
+bleibt der normale Wert stehen, und mit einem Tipp gilt er wieder.
+
+**Etwas ist nicht zu finden?** Die Suche steht unter **Ansicht** neben der Liste, am Smartphone hinter dem runden oder eckigen
+Knopf oben rechts. Sie findet auch, was gerade ausgeblendet ist, und nennt den Grund: *Dauerausstattung*, *Erst am Abreisetag*
+oder *Bereits gepackt*.
+
+**Mehrere auf einmal:** Haltet einen Eintrag gedrückt und tippt danach die übrigen an. In der Leiste unten könnt ihr alle
+zusammen bearbeiten, zuordnen oder löschen. Aus Versehen gelöscht? **Rückgängig** holt sie zurück. Hat ein Eintrag mehrere
+Personen, fragt die App, für wen die Änderung gilt.
 
 ## Jede Person hat ihre eigene Liste
 
@@ -38,7 +56,19 @@ aber nicht dauerhaft in der Ausrüstung.
 Gepackt wird meistens gleichzeitig, an verschiedenen Ecken im Haus. Hakt jemand etwas ab, erscheint das sofort auf den
 anderen Geräten. Das gilt für alle, die im selben [Team](einrichten.md#team-und-rechte) sind.
 
-Unter **Ansicht** blendet ihr Gepacktes aus. Dann schrumpft die Liste, bis nichts mehr übrig ist.
+Unter **Ansicht** blendet ihr Gepacktes aus. Dann schrumpft die Liste, bis nichts mehr übrig ist. Dort lässt sich auch die
+**Dauerausstattung** einblenden, also alles, was ohnehin immer im Wohnwagen liegt.
+
+## Gemeinsame Sachen
+
+Zahnbürsten braucht jeder, einen Grill nur einer. Solche Sachen sind **pauschal**: ein Eintrag für alle, ein Haken.
+
+Fahren zwei Familien zusammen, stellt sich schnell die Frage, wer den Grill mitbringt. Sind mehrere
+[Haushalte](einrichten.md#haushalte) dabei, steht an jedem pauschalen Eintrag, wer sich darum kümmert. Tippt auf
+**Nicht zugeordnet** und wählt einen oder mehrere Haushalte. Unter **Ansicht → Gemeinsame Einträge** seht ihr alle, nur die
+eigenen oder die, für die sich noch niemand gemeldet hat.
+
+Wollt ihr etwas für einen anderen Haushalt ändern, fragt die App vorsichtshalber nach.
 
 ## Kinder packen mit
 
@@ -49,7 +79,8 @@ Eintrag zunächst als **vorgemerkt** und ist orange. Erst wenn ein Erwachsener b
 
 So klärt sich vor der Abfahrt, ob der Roller wirklich in der Dachbox liegt.
 
-Eingestellt wird das bei den Berechtigungen der Person unter *Einstellungen → Personen*.
+Eingestellt wird das bei den Berechtigungen der Person unter *Einstellungen → Personen*. Bestätigen dürfen Admins und
+Erwachsene aus demselben Haushalt.
 
 <br clear="both">
 
@@ -67,6 +98,9 @@ herunter, bietet sie das andere an.
 
 Eine Seite darf auch aus mehreren Teilen bestehen, etwa Sofa und Hocker gegen zwei Campingstühle.
 
+Angelegt wird das beim Bearbeiten eines Gegenstands in der [Ausrüstung](ausruestung-und-technik.md#ausrüstung). Eine Übersicht
+steht dort im Menü unter **Entweder-oder-Gruppen**.
+
 ## Zuladung: Pack-Status
 
 <table><tr>
@@ -80,9 +114,13 @@ hundert Kilo. **Pack-Status** zeigt für jedes Fahrzeug die **Reserve**, also wa
 - Grün ist in Ordnung, unter 10 % wird die Zahl orange, bei Überladung rot.
 - Der Balken zeigt, woraus sich das Gewicht zusammensetzt: Beladung, Personen, fest Eingebautes, Anbauten.
 - Die Dachbox zählt zweimal: mit ihrer eigenen Traglast und als Last auf dem Auto.
-- Einträge ohne Gewicht stehen in einer eigenen Liste. Dort lässt sich das Gewicht direkt nachtragen.
+- Einträge ohne Gewicht stehen in einer eigenen Liste. Dort lässt sich das Gewicht direkt nachtragen, für die Ausrüstung
+  oder nur für diesen Urlaub.
+- Beim Gespann steht auch das Stützlast-Limit dabei. Es gilt der kleinere Wert von Auto und Wohnwagen. Wie schwer die
+  Deichsel tatsächlich drückt, kann die App nicht wissen.
 
-Wird es im Wohnwagen eng, weist ihr einem Eintrag ein anderes Fahrzeug zu und seht sofort, was es bringt.
+Wird es im Wohnwagen eng, weist ihr einem Eintrag ein anderes Fahrzeug zu und seht sofort, was es bringt. Leergewicht,
+Gesamtgewicht und Traglast tragt ihr einmal bei den [Fahrzeugen](ausruestung-und-technik.md#fahrzeuge) ein.
 
 > Die Rechnung ist so genau wie die eingetragenen Gewichte. Die Waage ersetzt sie nicht, sie erspart aber die Überraschung dort.
 
@@ -92,7 +130,8 @@ Wird es im Wohnwagen eng, weist ihr einem Eintrag ein anderes Fahrzeug zu und se
 
 Manche haken lieber mit dem Stift ab, und beim Beladen in der Einfahrt ist ein Zettel praktisch. Im Menü der Packliste
 öffnet **Drucken** eine Vorschau. Ihr gruppiert nach Kategorie, Person oder Fahrzeug, blendet Erledigtes aus oder druckt
-nur den Abreisetag. Eigene Zusammenstellungen speichert ihr als Voreinstellung.
+nur den Abreisetag. Fertige Voreinstellungen gibt es zum Beispiel fürs Beladen und für die Kinder, eigene Zusammenstellungen
+speichert ihr dazu.
 
 ---
 
