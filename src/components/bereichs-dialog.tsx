@@ -1,11 +1,23 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { cn } from '@/lib/utils'
+
+/** Dezentes Hereingleiten aus der Richtung, in der der neue Inhalt liegt (1 = rechts, -1 = links). */
+function gleiteHerein(el: HTMLElement | null, richtung: 1 | -1) {
+  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.animate(
+    [
+      { transform: `translateX(${richtung * 28}px)`, opacity: 0.5 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+  )
+}
 
 interface BereichsDialogProps {
   open: boolean
@@ -18,6 +30,8 @@ interface BereichsDialogProps {
   /** Offener Bereich; `null` = Übersicht. Am PC steht dann der Standardbereich rechts. */
   aktiv: string | null
   onAktivChange: (aktiv: string | null) => void
+  /** Reihenfolge der Bereiche, wenn sich direkt zwischen ihnen wechseln lässt – bestimmt die Bewegungsrichtung */
+  reihenfolge?: readonly string[]
   uebersicht: ReactNode
   /** Nur Smartphone: direkter Wechsel zwischen den Bereichen */
   sprungmarken?: ReactNode
@@ -39,6 +53,7 @@ export function BereichsDialog({
   bereichTitel,
   aktiv,
   onAktivChange,
+  reihenfolge,
   uebersicht,
   sprungmarken,
   fuss,
@@ -49,16 +64,32 @@ export function BereichsDialog({
   const tc = useTranslations('common')
   const titelRef = useRef<HTMLHeadingElement>(null)
   const inhaltRef = useRef<HTMLDivElement>(null)
+  const uebersichtRef = useRef<HTMLDivElement>(null)
   const vorherRef = useRef(aktiv)
+  const offenRef = useRef(open)
+  const browserAnimiertRef = useRef(false)
   const imBereich = aktiv !== null
 
-  useEffect(() => {
-    if (vorherRef.current === aktiv) return
+  // Vor dem Zeichnen, sonst stünde der neue Inhalt kurz still und spränge dann zurück
+  useLayoutEffect(() => {
+    const warOffen = offenRef.current
+    offenRef.current = open
+    const vorher = vorherRef.current
+    if (vorher === aktiv) return
     vorherRef.current = aktiv
+    const browserAnimiert = browserAnimiertRef.current
+    browserAnimiertRef.current = false
     inhaltRef.current?.scrollTo({ top: 0 })
     // Am Smartphone verschwindet der angetippte Knopf – der Fokus geht zum neuen Titel
-    if (window.matchMedia('(max-width: 767px)').matches) titelRef.current?.focus({ preventScroll: true })
-  }, [aktiv])
+    if (!window.matchMedia('(max-width: 767px)').matches) return
+    titelRef.current?.focus({ preventScroll: true })
+    // Beim Öffnen bewegt sich schon der ganze Dialog
+    if (!open || !warOffen || browserAnimiert) return
+    if (aktiv === null) return gleiteHerein(uebersichtRef.current, -1)
+    const zurueck =
+      vorher !== null && !!reihenfolge && reihenfolge.indexOf(aktiv) < reihenfolge.indexOf(vorher)
+    gleiteHerein(inhaltRef.current, zurueck ? -1 : 1)
+  }, [aktiv, open, reihenfolge])
 
   return (
     <ResponsiveModal
@@ -68,8 +99,9 @@ export function BereichsDialog({
       customContent
       hideCloseButton
       zurueckMoeglich={imBereich}
-      onZurueck={() => {
+      onZurueck={(animiert) => {
         if (!imBereich) return false
+        browserAnimiertRef.current = !!animiert
         onAktivChange(null)
         return true
       }}
@@ -110,8 +142,9 @@ export function BereichsDialog({
 
       {imBereich && sprungmarken && <div className="shrink-0 px-3 pt-3 md:hidden">{sprungmarken}</div>}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 overflow-x-clip">
         <div
+          ref={uebersichtRef}
           className={cn(
             'min-h-0 w-full overflow-y-auto overscroll-y-none px-2 py-3 md:block md:w-[300px] md:shrink-0 md:border-r md:border-subtle md:bg-muted/40 md:px-3 md:py-4',
             imBereich && 'hidden'

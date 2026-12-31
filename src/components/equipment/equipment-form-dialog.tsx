@@ -161,6 +161,7 @@ export function EquipmentFormDialog({
       }
       aktiv={aktiv}
       onAktivChange={(id) => setAktiv(id as Bereich | null)}
+      reihenfolge={BEREICHE}
       uebersicht={
         <div className="space-y-1">
           {hinweis && <div className="px-2 pb-2 md:hidden">{hinweis}</div>}

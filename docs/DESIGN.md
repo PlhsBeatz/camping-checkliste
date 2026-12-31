@@ -226,7 +226,7 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 
 Dialoge mit vielen Feldern nutzen den `BereichsDialog` (#572); kleine Formulare bleiben beim `ResponsiveModal`.
 
-- **Übersicht** zeigt je Bereich den aktuellen Wert, ein Tipp öffnet ihn. Ab `md` stehen Übersicht und Bereich nebeneinander, darunter einzeln; Pfeil und Zurück-Taste führen zur Übersicht. Die Zurück-Geste läuft dabei über `CloseWatcher` (`zurueckMoeglich`), damit der Browser keinen Seitenwechsel animiert; Safari kennt das nicht und nutzt weiter den Verlauf.
+- **Übersicht** zeigt je Bereich den aktuellen Wert, ein Tipp öffnet ihn. Ab `md` stehen Übersicht und Bereich nebeneinander, darunter einzeln; Pfeil und Zurück-Taste führen zur Übersicht. Die Zurück-Geste läuft dabei über `CloseWatcher` (`zurueckMoeglich`), damit der Browser keinen Seitenwechsel animiert; Safari kennt das nicht und nutzt weiter den Verlauf. Am Smartphone gleitet der neue Inhalt 200 ms aus seiner Richtung herein (`gleiteHerein`), bei Pfeil, Geste, Zeilen, Sprungmarken und „Fertig“ gleich; Kopf und Leiste stehen still.
 - **Sprungmarken** (Ausrüstung) wechseln am Smartphone direkt zwischen wenigen festen Bereichen. Der Urlaub hat beliebig viele Stationen und deshalb keine; seine Bereiche enden mit „Fertig“.
 - **Ein Speichern für alles:** Kein Bereich speichert für sich. Fehlt eine Pflichtangabe, springt der Dialog dorthin.
 - **Neu** beginnt am Smartphone im ersten Bereich, Bearbeiten in der Übersicht.

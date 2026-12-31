@@ -419,3 +419,47 @@ test('Zurück-Geste im Bereich läuft ohne Verlaufsschritt', async ({ page }) =>
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/ausruestung/)
 })
+
+for (const bewegung of ['no-preference', 'reduce'] as const) {
+  test(`Bereichswechsel am Smartphone gleitet in die passende Richtung (${bewegung})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: bewegung })
+    await page.setViewportSize(PHONE)
+    await page.addInitScript(() => {
+      const w = window as unknown as { starts: string[] }
+      w.starts = []
+      const original = Element.prototype.animate
+      Element.prototype.animate = function (keyframes, optionen) {
+        const erstes = Array.isArray(keyframes) ? keyframes[0]?.transform : undefined
+        if (typeof erstes === 'string' && erstes.startsWith('translateX')) w.starts.push(erstes)
+        return original.call(this, keyframes, optionen)
+      }
+    })
+    const starts = () => page.evaluate(() => (window as unknown as { starts: string[] }).starts.splice(0))
+    const erwarte = async (px: number) =>
+      expect(await starts()).toEqual(bewegung === 'reduce' ? [] : [`translateX(${px}px)`])
+
+    await gotoHydrated(page, '/ausruestung')
+    await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click()
+    const dialog = page.getByRole('dialog')
+    const marken = dialog.getByRole('navigation', { name: 'Bereiche' })
+    await expect(marken).toBeVisible()
+    // Beim Öffnen bewegt sich nur der Dialog
+    expect(await starts()).toEqual([])
+
+    await marken.getByRole('button', { name: 'Packen' }).click()
+    await expect(dialog.getByRole('radio', { name: 'Pauschal' })).toBeVisible()
+    await erwarte(28)
+    await marken.getByRole('button', { name: 'Menge' }).click()
+    await expect(dialog.getByRole('radio', { name: 'Feste Menge' })).toBeVisible()
+    await erwarte(-28)
+    await dialog.getByRole('button', { name: 'Zur Übersicht' }).click()
+    await expect(marken).toBeHidden()
+    await erwarte(-28)
+    await dialog.getByRole('button', { name: /^Details/ }).click()
+    await expect(marken).toBeVisible()
+    await erwarte(28)
+    await page.goBack()
+    await expect(marken).toBeHidden()
+    await erwarte(-28)
+  })
+}

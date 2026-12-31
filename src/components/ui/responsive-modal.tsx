@@ -25,7 +25,7 @@ const DRAWER_STATE_KEY = 'responsive_modal_drawer'
 type DrawerEintrag = {
   close: () => void
   /** Zurück innerhalb des Drawers; `true` = erledigt, der Drawer bleibt offen */
-  zurueck: () => boolean
+  zurueck: (animiert?: boolean) => boolean
   /** Verlaufseintrag anlegen, den die Zurück-Taste verbraucht */
   verlauf: () => void
 }
@@ -42,14 +42,14 @@ let drawerHistoryIdSeq = 0
  */
 let ignoreNextPopState = false
 
-function handleDrawerPopState() {
+function handleDrawerPopState(event: PopStateEvent) {
   if (ignoreNextPopState) {
     ignoreNextPopState = false
     return
   }
   const oben = drawerCloseStack[drawerCloseStack.length - 1]
   if (!oben) return
-  if (oben.zurueck()) {
+  if (oben.zurueck(event.hasUAVisualTransition)) {
     oben.verlauf()
     return
   }
@@ -90,9 +90,10 @@ export interface ResponsiveModalProps {
   hideCloseButton?: boolean
   /**
    * Zurück-Taste am Smartphone: `true` zurückgeben, wenn innerhalb des Dialogs zurückgegangen wurde
-   * (z. B. vom Bereich zur Übersicht). Dann bleibt er offen.
+   * (z. B. vom Bereich zur Übersicht). Dann bleibt er offen. `animiert`: Der Browser hat dabei schon
+   * selbst einen Übergang gezeigt.
    */
-  onZurueck?: () => boolean
+  onZurueck?: (animiert?: boolean) => boolean
   /**
    * Innerhalb des Dialogs geht es gerade zurück. Die Zurück-Geste läuft dann über einen `CloseWatcher`
    * statt über den Verlauf, sonst zeigt der Browser dabei seine Animation für einen Seitenwechsel.
@@ -151,7 +152,7 @@ export function ResponsiveModal({
     const drawerId = ++drawerHistoryIdSeq
     const eintrag: DrawerEintrag = {
       close: () => onOpenChangeRef.current(false),
-      zurueck: () => onZurueckRef.current?.() ?? false,
+      zurueck: (animiert) => onZurueckRef.current?.(animiert) ?? false,
       verlauf: () => {
         const prev =
           typeof window.history.state === 'object' && window.history.state != null
