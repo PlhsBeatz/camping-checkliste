@@ -73,7 +73,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { useNachlauf } from '@/hooks/use-nachlauf'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
@@ -83,6 +83,7 @@ import {
   OUTBOX_SYNCED_EVENT_NAME,
 } from '@/lib/offline-sync'
 import { cacheChecklisten } from '@/lib/offline-db'
+import { showCacheToast } from '@/lib/offline-toast'
 import { UndoToast } from '@/components/undo-toast'
 import {
   CHECKLISTE_HUB_ANLAESSE,
@@ -489,7 +490,6 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const tCommon = useTranslations('common')
   const tPrint = useTranslations('print')
   const { canAccessConfig } = useAuth()
-  const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const checklistenQuery = useOfflineApiQuery<ChecklisteMitStruktur[]>({
     queryKey: queryKeys.checklisten.tree,
@@ -499,13 +499,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     cacheRead: async () => {
       const cached = await getCachedChecklisten()
       if (cached.length > 0) {
-        toast({
-          title:
-            typeof navigator !== 'undefined' && !navigator.onLine
-              ? t('offlineMode')
-              : t('limitedConnection'),
-          description: t('cached'),
-        })
+        showCacheToast(t('cached'))
       }
       return cached
     },
@@ -551,8 +545,8 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   )
 
   useEffect(() => {
-    if (loadFailed) toast({ title: t('loadFailed'), variant: 'destructive' })
-  }, [loadFailed, toast, t])
+    if (loadFailed) toast.error(t('loadFailed'), { id: 'checklisten-laden' })
+  }, [loadFailed, t])
 
   const refetchChecklisten = checklistenQuery.refetch
   const load = useCallback(async () => {
@@ -659,19 +653,25 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     return ids
   }, [activeChecklist, editMode])
 
+  /** Diese Änderungen laufen nicht über die Outbox – ohne Verbindung sagt das die Fehlermeldung */
+  const sende = async (url: string, init: RequestInit): Promise<Response> => {
+    try {
+      return await fetch(url, init)
+    } catch {
+      return Response.json({ success: false, error: t('nurOnline') }, { status: 503 })
+    }
+  }
+
   const persistEntryOrder = async (c: ChecklisteMitStruktur) => {
     const updates = buildEntryReorderPayload(c)
-    const res = await fetch(`/api/checklisten/${c.id}/eintraege/reorder`, {
+    const res = await sende(`/api/checklisten/${c.id}/eintraege/reorder`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ updates }),
     })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({
-        title: apiFehlertext(j) || t('sortSaveFailed'),
-        variant: 'destructive',
-      })
+      toast.error(apiFehlertext(j) || t('sortSaveFailed'))
       await load()
       return
     }
@@ -689,17 +689,14 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (oldIndex < 0 || newIndex < 0) return
     const reordered = arrayMove([...sortedLists], oldIndex, newIndex)
     const orderedIds = reordered.map(c => c.id)
-    const res = await fetch('/api/checklisten', {
+    const res = await sende('/api/checklisten', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderedIds }),
     })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({
-        title: apiFehlertext(j) || t('orderSaveFailed'),
-        variant: 'destructive',
-      })
+      toast.error(apiFehlertext(j) || t('orderSaveFailed'))
     }
     await load()
   }
@@ -725,14 +722,14 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return
       const reordered = arrayMove(cats, oldIndex, newIndex)
       const orderedIds = reordered.map(k => k.id)
-      const res = await fetch(`/api/checklisten/${activeChecklist.id}/kategorien/reorder`, {
+      const res = await sende(`/api/checklisten/${activeChecklist.id}/kategorien/reorder`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderedIds }),
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success)
-        toast({ title: apiFehlertext(j) || t('error'), variant: 'destructive' })
+        toast.error(apiFehlertext(j) || t('error'))
       await load()
       return
     }
@@ -817,7 +814,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       })
       if (!r.ok && !r.queued) {
         await load()
-        toast({ title: r.error ?? tCommon('saveFailed'), variant: 'destructive' })
+        toast.error(r.error ?? tCommon('saveFailed'))
         return
       }
       setData((prev) => {
@@ -825,38 +822,38 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
         return prev
       })
     },
-    [mutate, load, setData, toast, tCommon]
+    [mutate, load, setData, tCommon]
   )
 
   const createList = async () => {
     const titel = newListTitel.trim()
     if (!titel) return
-    const res = await fetch('/api/checklisten', {
+    const res = await sende('/api/checklisten', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ titel, hub_anlass: newListAnlass }),
     })
     const j = (await res.json()) as { success?: boolean; id?: string; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
+      toast.error(apiFehlertext(j) || tc('createFailed'))
       return
     }
     setNewListOpen(false)
     setNewListTitel('')
     setNewListAnlass('keine')
-    toast({ title: t('created') })
+    toast.success(t('created'))
     await load()
   }
 
   const saveHubAnlass = async (checklistId: string, hubAnlass: ChecklisteHubAnlass) => {
-    const res = await fetch(`/api/checklisten/${checklistId}`, {
+    const res = await sende(`/api/checklisten/${checklistId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ hub_anlass: hubAnlass }),
     })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
+      toast.error(apiFehlertext(j) || tCommon('saveFailed'))
       return
     }
     setData((prev) =>
@@ -866,10 +863,10 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   const confirmDeleteList = async () => {
     if (!deleteListId) return
-    const res = await fetch(`/api/checklisten/${deleteListId}`, { method: 'DELETE' })
+    const res = await sende(`/api/checklisten/${deleteListId}`, { method: 'DELETE' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: apiFehlertext(j) || tCommon('deleteFailed'), variant: 'destructive' })
+      toast.error(apiFehlertext(j) || tCommon('deleteFailed'))
       return
     }
     if (detailId === deleteListId) {
@@ -877,20 +874,20 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       setEditMode(false)
     }
     setDeleteListId(null)
-    toast({ title: t('deletedList') })
+    toast.success(t('deletedList'))
     await load()
   }
 
   const confirmReset = async () => {
     if (!resetListId) return
-    const res = await fetch(`/api/checklisten/${resetListId}/reset`, { method: 'POST' })
+    const res = await sende(`/api/checklisten/${resetListId}/reset`, { method: 'POST' })
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: apiFehlertext(j) || t('resetFailed'), variant: 'destructive' })
+      toast.error(apiFehlertext(j) || t('resetFailed'))
       return
     }
     setResetListId(null)
-    toast({ title: t('resetDone') })
+    toast.success(t('resetDone'))
     await load()
   }
 
@@ -898,11 +895,11 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (!entryModal) return
     const text = entryText.trim()
     if (!text) {
-      toast({ title: t('textRequired'), variant: 'destructive' })
+      toast.error(t('textRequired'))
       return
     }
     if (entryModal.entry) {
-      const res = await fetch(
+      const res = await sende(
         `/api/checklisten/${entryModal.checklistId}/eintraege/${entryModal.entry.id}`,
         {
           method: 'PUT',
@@ -912,18 +909,18 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
+        toast.error(apiFehlertext(j) || tCommon('saveFailed'))
         return
       }
     } else {
-      const res = await fetch(`/api/checklisten/${entryModal.checklistId}/eintraege`, {
+      const res = await sende(`/api/checklisten/${entryModal.checklistId}/eintraege`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kategorieId: entryModal.kategorieId, text }),
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
+        toast.error(apiFehlertext(j) || tc('createFailed'))
         return
       }
     }
@@ -936,11 +933,11 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (!katModal) return
     const titel = katTitel.trim()
     if (!titel) {
-      toast({ title: t('titleRequired'), variant: 'destructive' })
+      toast.error(t('titleRequired'))
       return
     }
     if (katModal.katId) {
-      const res = await fetch(
+      const res = await sende(
         `/api/checklisten/${katModal.checklistId}/kategorien/${katModal.katId}`,
         {
           method: 'PUT',
@@ -950,18 +947,18 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       )
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: apiFehlertext(j) || tCommon('saveFailed'), variant: 'destructive' })
+        toast.error(apiFehlertext(j) || tCommon('saveFailed'))
         return
       }
     } else {
-      const res = await fetch(`/api/checklisten/${katModal.checklistId}/kategorien`, {
+      const res = await sende(`/api/checklisten/${katModal.checklistId}/kategorien`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ titel }),
       })
       const j = (await res.json()) as { success?: boolean; error?: string }
       if (!res.ok || !j.success) {
-        toast({ title: apiFehlertext(j) || tc('createFailed'), variant: 'destructive' })
+        toast.error(apiFehlertext(j) || tc('createFailed'))
         return
       }
     }
@@ -972,17 +969,17 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   const deleteKategorieConfirmed = async () => {
     if (!deleteKat) return
-    const res = await fetch(
+    const res = await sende(
       `/api/checklisten/${deleteKat.checklistId}/kategorien/${deleteKat.katId}`,
       { method: 'DELETE' }
     )
     const j = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !j.success) {
-      toast({ title: apiFehlertext(j) || tCommon('deleteFailed'), variant: 'destructive' })
+      toast.error(apiFehlertext(j) || tCommon('deleteFailed'))
       return
     }
     setDeleteKat(null)
-    toast({ title: t('deletedKategorie') })
+    toast.success(t('deletedKategorie'))
     await load()
   }
 
@@ -1162,16 +1159,13 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
                               setEntryText(e.text)
                             }}
                             onDelete={async () => {
-                              const res = await fetch(
+                              const res = await sende(
                                 `/api/checklisten/${detailId}/eintraege/${e.id}`,
                                 { method: 'DELETE' }
                               )
                               const j = (await res.json()) as { success?: boolean; error?: string }
                               if (!res.ok || !j.success)
-                                toast({
-                                  title: apiFehlertext(j) || tCommon('deleteFailed'),
-                                  variant: 'destructive',
-                                })
+                                toast.error(apiFehlertext(j) || tCommon('deleteFailed'))
                               else await load()
                             }}
                           />
