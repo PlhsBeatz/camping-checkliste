@@ -241,7 +241,7 @@ Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, 
 - **Mehrfachauswahl und FAB-Menü:** Die Leiste gleitet von unten herein, der Auswahlknopf zeichnet den Haken nur beim Auswählen, das Plus dreht sich zum X.
 - **Balken:** 250 ms (`Progress`; eigene Balken mit `transition-[width] duration-[250ms]`).
 - **Reduzierte Bewegung:** Dialoge und Menüs blenden nur ein und aus, `transition-transform`/`transition-all` sind abgeschaltet (`globals.css`). Eigene `transition-[…]` brauchen weiter `motion-reduce:transition-none`.
-- **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt; Zahlen rollen beim Abhaken nach oben weiter.
+- **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt – alte und neue Liste gleiten nebeneinander weiter (`useTabWechsel`), ohne Überblenden, das wirkt wie Flackern; Zahlen rollen beim Abhaken nach oben weiter.
 - **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`UndoToast`).
 
 ### Packprofil (Packliste)

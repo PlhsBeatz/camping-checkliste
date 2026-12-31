@@ -62,6 +62,7 @@ import {
 } from '@/lib/packlist-visibility';
 import { PackingItem } from '@/components/packing-list/packing-item-row';
 import { TabZaehler } from '@/components/packing-list/tab-zaehler';
+import { useTabWechsel } from '@/components/packing-list/use-tab-wechsel';
 import { ZEILE_ZU_MS } from '@/components/einklapp-zeile';
 import { useNachlauf } from '@/hooks/use-nachlauf';
 import type { FremdeAenderungen } from '@/lib/packing-fremde-aenderungen';
@@ -267,7 +268,6 @@ export function PackingList({
       `${tabIdBase}-${kind}-${value.replace(/[^A-Za-z0-9_-]/g, (c) => `_${c.charCodeAt(0).toString(36)}`)}`,
     [tabIdBase]
   );
-  const [tabSwipeDirection, setTabSwipeDirection] = useState<'left' | 'right' | null>(null);
   /** Im Packprofil einer Person mit Berechtigung Pauschal: Umschaltung Fortschritt „alle berechtigten“ vs. „nur eigene“. Kein Button – Klick auf Balken. */
   const [progressBarMode, setProgressBarMode] = useState<'all' | 'own'>('all');
   const tabsScrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -496,6 +496,7 @@ export function PackingList({
   );
 
   const [scrollBereich, setScrollBereich] = useState<HTMLElement | null>(null);
+  const { wechselLaeuft, starteWechsel, listenProps } = useTabWechsel(activeMainCategory, scrollBereich);
   const [randspalteEl, setRandspalteEl] = useState<HTMLElement | null>(null);
   const randspalteTop = useAdaptiveStickyTop(randspalteEl, 24, 24, scrollBereich);
 
@@ -1091,7 +1092,7 @@ export function PackingList({
   const waehleTab = (mainCat: string) => {
     const von = tabsForSwipe.indexOf(activeMainCategory);
     const nach = tabsForSwipe.indexOf(mainCat);
-    if (von >= 0 && nach >= 0 && von !== nach) setTabSwipeDirection(nach > von ? 'left' : 'right');
+    if (von >= 0 && nach >= 0 && von !== nach) starteWechsel(activeMainCategory, mainCat, nach > von ? 1 : -1);
     setActiveMainCategory(mainCat);
   };
 
@@ -1118,13 +1119,6 @@ export function PackingList({
     beobachter.observe(liste);
     return () => beobachter.disconnect();
   }, [activeMainCategory, tabsKey]);
-
-  // Swipe-Microanimation zurücksetzen nach Ende der Animation
-  useEffect(() => {
-    if (tabSwipeDirection === null) return;
-    const t = setTimeout(() => setTabSwipeDirection(null), 240);
-    return () => clearTimeout(t);
-  }, [tabSwipeDirection, activeMainCategory]);
 
   // Tab-Leiste zum aktiven Tab scrollen (nur den Tab-Container, nicht die ganze Seite)
   useEffect(() => {
@@ -1253,14 +1247,14 @@ export function PackingList({
           }
         }}
       >
-        <div className="flex min-h-full flex-col px-4 sm:px-6 lg:px-8">
+        {/* Beim Blättern abgeschnitten: am Smartphone am Bildschirmrand, ab xl vor der Randspalte */}
+        <div className={cn("flex min-h-full flex-col px-4 sm:px-6 lg:px-8", wechselLaeuft && "overflow-clip")}>
         <div className={cn("flex w-full flex-1 flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-6", RAHMEN_BREITE)}>
         <div
           className={cn(
             "min-w-0 flex-1 pt-6 pb-6 lg:pb-24 select-none [webkit-touch-callout:none]",
             bulkSelectionMode && "pb-24 touch-manipulation",
-            tabSwipeDirection === 'left' && "motion-safe:animate-tab-swipe-in-from-right",
-            tabSwipeDirection === 'right' && "motion-safe:animate-tab-swipe-in-from-left"
+            wechselLaeuft && "xl:overflow-x-clip"
           )}
         >
         {multiGroupActive &&
@@ -1409,14 +1403,17 @@ export function PackingList({
             </p>
           </BrandEmptyState>
         ) : (
-        <>
-        {tabsForSwipe.map(mainCat => (
+        <div className="relative">
+        {tabsForSwipe.map(mainCat => {
+          const wechselProps = listenProps(mainCat);
+          return (
             <TabsContent
               key={mainCat}
+              {...wechselProps}
               value={mainCat}
               id={tabIdFor('content', mainCat)}
               aria-labelledby={tabIdFor('trigger', mainCat)}
-              className="space-y-6 mt-14 m-0"
+              className={cn("space-y-6 m-0", wechselProps?.className)}
             >
               {Object.entries(itemsByMainCategory[mainCat] ?? {}).map(([category, categoryItems]) => {
                 if (!shouldShowCategory(categoryItems)) return null;
@@ -1498,7 +1495,7 @@ export function PackingList({
                               onBulkSelectionStart={
                                 showBulkSelectionUi ? () => startBulkSelection(item.id) : undefined
                               }
-                              packListTabKey={`${activeMainCategory}|${selectedProfile ?? 'alle'}|${pauschalGruppenFilter}`}
+                              packListTabKey={`${mainCat}|${selectedProfile ?? 'alle'}|${pauschalGruppenFilter}`}
                               searchFocusHighlight={highlightedItemId === item.id}
                               highlightAusgemustert={highlightAusgemustert}
                             />
@@ -1519,8 +1516,9 @@ export function PackingList({
                 />
               )}
             </TabsContent>
-          ))}
-        </>
+          );
+        })}
+        </div>
         )}
         </div>
         {randspalte && (
