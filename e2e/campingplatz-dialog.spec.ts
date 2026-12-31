@@ -1,6 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { apiJson, gotoHydrated, unique } from './helpers'
 
+// Im gebauten Worker liefe der Fotoabruf sonst am nachgestellten Google vorbei
+test.use({ serviceWorkers: 'block' })
+
 /** Campingplatz-Dialog: Anlegen über die Google-Suche, Vergleich gefundener Werte, Fotos erst mit dem Speichern */
 
 const PHONE = { width: 390, height: 844 }
