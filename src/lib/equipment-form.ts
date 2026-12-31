@@ -12,6 +12,7 @@ import {
   shouldPrefillReplaceAcquisitionDate,
   type AgeRelevanceNeighbor,
 } from '@/lib/equipment-age-relevance'
+import { bereinigeRegel } from '@/lib/mengen-regel-form'
 import { regelToStandardAnzahl, type MengenRegel } from '@/lib/packing-quantity'
 import { parseWeightInput } from '@/lib/utils'
 
@@ -172,6 +173,8 @@ export function normalizeEquipmentFormForStatus(form: EquipmentFormValues): Equi
       erst_abreisetag_gepackt: false,
       mitreisenden_typ: 'pauschal',
       standard_mitreisende: [],
+      // Fest Installiertes ist immer in derselben Anzahl dabei (#572)
+      mengenregel: null,
     }
   }
   if (isAusgemustertStatus(form.status)) {
@@ -394,7 +397,7 @@ export function buildEquipmentApiPayload(form: EquipmentFormValues) {
     standard_mitreisende: normalized.standard_mitreisende,
     tags: normalized.tags,
     links: normalized.links.filter((link) => link.url.trim() !== '').map((link) => link.url),
-    mengenregel: normalized.mengenregel,
+    mengenregel: bereinigeRegel(normalized.mengenregel),
     anschaffungsdatum: normalized.anschaffungsdatum || null,
     ausgemustert_am: isAusgemustertStatus(normalized.status)
       ? normalized.ausgemustert_am || null

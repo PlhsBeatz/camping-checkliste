@@ -22,8 +22,16 @@ const useIsMobile = () => {
 
 const DRAWER_STATE_KEY = 'responsive_modal_drawer'
 
+type DrawerEintrag = {
+  close: () => void
+  /** Zurück innerhalb des Drawers; `true` = erledigt, der Drawer bleibt offen */
+  zurueck: () => boolean
+  /** Verlaufseintrag anlegen, den die Zurück-Taste verbraucht */
+  verlauf: () => void
+}
+
 /** Stack der geöffneten Drawer (zuletzt geöffneter = oben). Nur der oberste reagiert auf Zurück. */
-const drawerCloseStack: Array<() => void> = []
+const drawerCloseStack: DrawerEintrag[] = []
 
 /** Einmalig hochzählen, damit jeder Drawer seinen History-Eintrag eindeutig erkennt. */
 let drawerHistoryIdSeq = 0
@@ -39,8 +47,14 @@ function handleDrawerPopState() {
     ignoreNextPopState = false
     return
   }
-  const closeTop = drawerCloseStack.pop()
-  if (closeTop) closeTop()
+  const oben = drawerCloseStack[drawerCloseStack.length - 1]
+  if (!oben) return
+  if (oben.zurueck()) {
+    oben.verlauf()
+    return
+  }
+  drawerCloseStack.pop()
+  oben.close()
 }
 
 let globalPopstateListenerAdded = false
@@ -66,6 +80,11 @@ export interface ResponsiveModalProps {
   customContent?: boolean
   /** Schließen-Button (X) oben rechts ausblenden – z. B. wenn unten ein Abbrechen-Button existiert */
   hideCloseButton?: boolean
+  /**
+   * Zurück-Taste am Smartphone: `true` zurückgeben, wenn innerhalb des Dialogs zurückgegangen wurde
+   * (z. B. vom Bereich zur Übersicht). Dann bleibt er offen.
+   */
+  onZurueck?: () => boolean
 }
 
 /**
@@ -85,11 +104,14 @@ export function ResponsiveModal({
   noPadding,
   customContent = false,
   hideCloseButton = false,
+  onZurueck,
 }: ResponsiveModalProps) {
   const isMobile = useIsMobile()
   const openedAtRef = React.useRef<number>(0)
   const onOpenChangeRef = React.useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
+  const onZurueckRef = React.useRef(onZurueck)
+  onZurueckRef.current = onZurueck
 
   if (open && isMobile) {
     openedAtRef.current = Date.now()
@@ -112,19 +134,24 @@ export function ResponsiveModal({
   React.useEffect(() => {
     if (!open || !isMobile || typeof window === 'undefined') return
 
-    const close = () => onOpenChangeRef.current(false)
-    drawerCloseStack.push(close)
-    ensureGlobalPopstateListener()
-
     const drawerId = ++drawerHistoryIdSeq
-    const prev =
-      typeof window.history.state === 'object' && window.history.state != null
-        ? window.history.state
-        : {}
-    window.history.pushState({ ...prev, [DRAWER_STATE_KEY]: drawerId }, '')
+    const eintrag: DrawerEintrag = {
+      close: () => onOpenChangeRef.current(false),
+      zurueck: () => onZurueckRef.current?.() ?? false,
+      verlauf: () => {
+        const prev =
+          typeof window.history.state === 'object' && window.history.state != null
+            ? window.history.state
+            : {}
+        window.history.pushState({ ...prev, [DRAWER_STATE_KEY]: drawerId }, '')
+      },
+    }
+    drawerCloseStack.push(eintrag)
+    ensureGlobalPopstateListener()
+    eintrag.verlauf()
 
     return () => {
-      const idx = drawerCloseStack.indexOf(close)
+      const idx = drawerCloseStack.indexOf(eintrag)
       // Bereits per Zurück geschlossen: popstate hat uns aus dem Stack genommen und History ist schon zurück.
       if (idx === -1) return
 

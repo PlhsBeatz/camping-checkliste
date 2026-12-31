@@ -4,15 +4,11 @@ import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
+import { AuswahlChip } from '@/components/auswahl-felder'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import { sortMitreisendeNachRolleUndName } from '@/lib/mitreisenden-sort'
 import type { MitreisendenZeile } from '@/lib/equipment-form'
-
-/** shadcn-Checkbox, dunkelgrün, gleiche Größe wie zuvor (h-3 w-3) */
-export const EQUIPMENT_CHIP_CHECKBOX_CLASS =
-  'h-3 w-3 shrink-0 border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white data-[state=checked]:border-primary [&_svg]:h-2.5 [&_svg]:w-2.5'
 
 interface IndividuelleMitreisendeAuswahlProps {
   mitreisende: MitreisendenZeile[]
@@ -20,7 +16,6 @@ interface IndividuelleMitreisendeAuswahlProps {
   onStandardMitreisendeChange: (next: string[]) => void
   extraOpen: boolean
   onExtraOpenChange: (open: boolean) => void
-  disabled?: boolean
 }
 
 export function IndividuelleMitreisendeAuswahl({
@@ -29,7 +24,6 @@ export function IndividuelleMitreisendeAuswahl({
   onStandardMitreisendeChange,
   extraOpen,
   onExtraOpenChange,
-  disabled = false,
 }: IndividuelleMitreisendeAuswahlProps) {
   const t = useTranslations('equipment.mitreisende')
   const standardMit = useMemo(
@@ -45,7 +39,6 @@ export function IndividuelleMitreisendeAuswahl({
   const kannEinklappen = standardMit.length > 0 && weitereMit.length > 0
 
   const toggleOne = (id: string, checked: boolean) => {
-    if (disabled) return
     if (checked) {
       if (!standardMitreisendeIds.includes(id))
         onStandardMitreisendeChange([...standardMitreisendeIds, id])
@@ -55,23 +48,15 @@ export function IndividuelleMitreisendeAuswahl({
   }
 
   const renderChips = (rows: MitreisendenZeile[]) => (
-    <div className={cn('flex flex-wrap gap-2 mt-2', disabled && 'opacity-60')}>
+    <div className="mt-2 flex flex-wrap gap-2">
       {rows.map((m) => (
-        <label
+        <AuswahlChip
           key={m.id}
-          className={cn(
-            'flex items-center gap-1.5 text-xs bg-muted px-2 py-1 rounded',
-            disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-muted/80'
-          )}
+          checked={standardMitreisendeIds.includes(m.id)}
+          onCheckedChange={(checked) => toggleOne(m.id, checked)}
         >
-          <Checkbox
-            checked={standardMitreisendeIds.includes(m.id)}
-            disabled={disabled}
-            onCheckedChange={(c) => toggleOne(m.id, !!c)}
-            className={EQUIPMENT_CHIP_CHECKBOX_CLASS}
-          />
           {m.name}
-        </label>
+        </AuswahlChip>
       ))}
     </div>
   )
@@ -88,7 +73,7 @@ export function IndividuelleMitreisendeAuswahl({
             <button
               type="button"
               className={cn(
-                'flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mt-2',
+                'mt-1 flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm px-1 -ml-1'
               )}
             >

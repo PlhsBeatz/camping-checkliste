@@ -23,25 +23,30 @@ Wartung könnt ihr in den letzten drei Wochen vor dem Termin nicht mehr verschie
 
 ## Urlaub anlegen
 
-<img src="../bilder/urlaube-anlegen-pc.webp" alt="Urlaub bearbeiten: Titel, Reisezeitraum und drei Campingplätze mit ihrer Dauer">
+<img src="../bilder/urlaube-anlegen-pc.webp" alt="Urlaub bearbeiten: links der Ablauf mit drei Campingplätzen und ihren Nächten, rechts Titel und Reisezeitraum">
 
 Für den Anfang reichen Titel und Zeitraum. Der Rest darf kommen, wenn er feststeht.
 
 1. *Urlaube → +* öffnen, Titel und **Reisedatum** eintragen.
-2. **Campingplatz hinzufügen** und An- und Abreise je Platz wählen. Fehlt ein Platz in eurer Sammlung, legt ihr ihn an Ort
+2. Mit **+ Campingplatz** Plätze hinzufügen und An- und Abreise je Platz wählen. Fehlt ein Platz in eurer Sammlung, legt ihr ihn an Ort
    und Stelle an.
 3. **Mitreisende** prüfen. Wer meistens mitfährt, ist schon ausgewählt.
-4. **Transportmittel** prüfen, also Zugfahrzeug oder Wohnmobil, Wohnwagen und Dachbox.
+4. **Fahrzeuge** prüfen, also Zugfahrzeug oder Wohnmobil, Wohnwagen und Dachbox.
+
+Die Übersicht zeigt den ganzen Urlaub, ein Tipp auf eine Zeile öffnet sie zum Bearbeiten. Gespeichert wird erst mit
+**Speichern**, dann alles zusammen.
 
 Gut zu wissen:
 
-- **Rundreise:** Fügt mehrere Plätze hinzu. Beim Bearbeiten ergibt sich der Reisezeitraum dann aus ihrer Dauer.
+- **Rundreise:** Fügt mehrere Plätze hinzu, der Reisezeitraum ergibt sich dann aus ihrer Dauer. Der Balken zeigt die Nächte je
+  Platz; bei vielen Plätzen lässt er sich zur Seite schieben. Fehlt für eine Nacht noch ein Platz, steht dort ein Warnzeichen.
+- **Buchung:** Platznummer, Preis und Fristen tragt ihr direkt beim Campingplatz ein.
 - **Früher losfahren:** Startet ihr am Vorabend, tragt ihr das als **Reisebeginn** ein. Danach richtet sich auch, was erst am
   Abreisetag auf die Packliste kommt.
 - **Wer sitzt wo?** Die Frage erscheint nur, wenn mehr als ein Zugfahrzeug mitfährt. Sie ist wichtig für die
   [Zuladung](packen.md#zuladung-pack-status), denn Personen wiegen mit. Auf *Automatisch* verteilt die App selbst.
 - **Fahrzeug fehlt in der Auswahl?** Angeboten werden nur Fahrzeuge der Haushalte, die mitreisen.
-- **Dauerausstattung:** Über das Zahnrad oben im Formular legt ihr fest, ob die Packliste auch zeigt, was immer im Wohnwagen
+- **Dauerausstattung:** Unter *Packliste* legt ihr fest, ob die Packliste auch zeigt, was immer im Wohnwagen
   bleibt.
 
 Ändern und löschen könnt ihr den Urlaub im Menü oben auf dem [Reiseplan](#der-reiseplan). Anlegen dürfen ihn Inhaber und Admins.

@@ -19,6 +19,17 @@ const profilUndReiter = (profil, reiter) => async (page) => {
   await page.getByRole('tab', { name: reiter }).click()
 }
 
+/** Gegenstand suchen und über das Menü seiner Zeile bearbeiten */
+const gegenstandBearbeiten = (was) => async (page) => {
+  await page.getByPlaceholder(/such/i).fill(was)
+  const zeile = page.locator('div.group', { hasText: was }).first()
+  // Am PC erscheint das Menü beim Mouseover
+  await zeile.hover()
+  await zeile.getByRole('button', { name: /aktionen|menü/i }).last().click()
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+  await page.getByRole('dialog').waitFor()
+}
+
 /** Halt an der Demo-Strecke: Ortssuche mit erfundenem Rasthof beantworten, damit Google nicht gefragt wird */
 async function rastOrte({ page, kontext }) {
   await kontext.setGeolocation({ latitude: 50.05, longitude: 9.95 })
@@ -55,6 +66,8 @@ export const MOTIVE = [
       // Urlaub und Platznamen kommen nach dem Öffnen
       await p.getByRole('dialog').getByText('Camping Mühlwiese').first().waitFor()
       await p.getByText('Unbekannter Campingplatz').first().waitFor({ state: 'detached' })
+      // Fahrzeuge laden zuletzt
+      await p.getByRole('dialog').getByRole('button', { name: /^Fahrzeuge/ }).filter({ hasNotText: 'geladen' }).waitFor()
     },
   }),
   motiv('sonne-pc', 'pc', 'urlaub', `/tools/sonnen-ausrichtung?mode=planung&stayId=${REISE}-2`, { warten: 6000 }),
@@ -64,6 +77,24 @@ export const MOTIVE = [
   motiv('campingplatz-handy', 'handy', 'vorher', '/campingplaetze/allgaeu', { warten: 2000 }),
   motiv('rastplaetze-handy', 'handy', 'vorher', '/rastplaetze'),
   motiv('ausruestung-pc', 'pc', 'vorher', '/ausruestung'),
+  motiv('ausruestung-bearbeiten-handy', 'handy', 'vorher', '/ausruestung', { warten: 1000, aktion: gegenstandBearbeiten('T-Shirts') }),
+  motiv('ausruestung-menge-pc', 'pc', 'vorher', '/ausruestung', {
+    warten: 1000,
+    aktion: async (p) => {
+      await gegenstandBearbeiten('T-Shirts')(p)
+      await p.getByRole('dialog').getByRole('button', { name: /^Menge/ }).first().click()
+    },
+  }),
+  motiv('ausruestung-auswahl-pc', 'pc', 'vorher', '/ausruestung', {
+    warten: 1000,
+    aktion: async (p) => {
+      await p.getByRole('button', { name: 'Weitere Aktionen', exact: true }).first().click()
+      await p.getByRole('menuitem', { name: 'Mehrere auswählen' }).click()
+      for (const was of ['CEE-Kabel 25 m', 'Mehrfachsteckdose', 'Lichterkette']) {
+        await p.getByRole('button', { name: `${was} auswählen`, exact: true }).click()
+      }
+    },
+  }),
   motiv('ausruestung-fahrzeug-pc', 'pc', 'vorher', '/einstellungen/transportmittel', {
     warten: 1500,
     aktion: async (p) => {

@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button'
 import { PageShell } from '@/components/page-shell'
 import { PageHeader } from '@/components/page-header'
 import { EquipmentTable } from '@/components/equipment-table'
-import { EquipmentItemFormFields } from '@/components/equipment/equipment-item-form-fields'
 import { EquipmentBulkActions } from '@/components/equipment/equipment-bulk-actions'
 import { useBulkSelection } from '@/hooks/use-bulk-selection'
-import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
+import { EquipmentFormDialog } from '@/components/equipment/equipment-form-dialog'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { BrandFab } from '@/components/brand-fab'
 import { SeiteLaedt } from '@/components/seite-laedt'
@@ -273,6 +272,8 @@ function AusruestungPageContent() {
     }, 500)
     return () => window.clearTimeout(timer)
   }, [formData.details, formData.einzelgewicht, replacingItem, showAddDialog])
+
+  const verknuepft = (item: EquipmentItem | undefined) => (item ? { id: item.id, was: item.was } : null)
 
   const resetForm = () => {
     setFormData(createDefaultEquipmentFormValues())
@@ -750,7 +751,9 @@ function AusruestungPageContent() {
         />
       )}
 
-      <EquipmentAddDialog
+      <EquipmentFormDialog
+        neu={!replacingItem}
+        idPrefix="add-eq"
         open={showAddDialog}
         onOpenChange={(open) => {
           setShowAddDialog(open)
@@ -774,12 +777,11 @@ function AusruestungPageContent() {
         categorySelectScrollTarget={addEquipmentCategoryScrollTarget}
         individuelleMitreisendeExtraOpen={individuelleMitreisendeExtraOffen}
         onIndividuelleMitreisendeExtraOpenChange={setIndividuelleMitreisendeExtraOffen}
-        ageNeighbors={ageNeighbors}
-        lifecycleSessionKey={replacingItem ? `replace:${replacingItem.id}` : 'create'}
+        sessionKey={replacingItem ? `replace:${replacingItem.id}` : 'create'}
         onSave={handleSaveEquipment}
         isSaving={isSaving}
-        saveLabel={replacingItem ? t('replace') : tc('save')}
-        footerExtra={
+        saveLabel={replacingItem ? t('replace') : t('hinzufuegen')}
+        gegenstandExtra={
           replacingItem ? (
             <div className="space-y-2">
               <div className="flex items-start gap-2 rounded-md border px-3 py-2">
@@ -813,24 +815,22 @@ function AusruestungPageContent() {
             </div>
           ) : null
         }
-        afterFields={
-          <>
+        kategorieHinweis={
+          <div className="space-y-1 empty:hidden">
             {addCategoryLoading && (
-              <p className="text-xs text-muted-foreground">{t('categorySuggesting')}</p>
+              <p className="text-sm text-muted-foreground">{t('categorySuggesting')}</p>
             )}
             {!replacingItem && addCategorySuggestion?.duplicate && (
-              <p className="text-xs text-amber-800 dark:text-amber-200">
+              <p className="text-sm text-amber-800 dark:text-amber-200">
                 {tf('similarTo', { name: addCategorySuggestion.duplicate.was })}
               </p>
             )}
             {addCategorySuggestion?.kategorie_id && !addCategorySuggestion.duplicate && (
-              <p className="text-xs text-muted-foreground">{addCategorySuggestion.begruendung}</p>
+              <p className="text-sm text-muted-foreground">{addCategorySuggestion.begruendung}</p>
             )}
-            {addCategorySuggestion?.gepackt_fuer && (
-              <p className="text-xs text-muted-foreground">{tf('gepacktFuerVorschlag')}</p>
-            )}
-          </>
+          </div>
         }
+        gepacktFuerVorgeschlagen={!!addCategorySuggestion?.gepackt_fuer}
       />
 
       <ResponsiveModal
@@ -886,86 +886,57 @@ function AusruestungPageContent() {
         isLoading={isLoading}
       />
 
-      {/* Edit Equipment Dialog – Padding wie Packliste */}
-      <ResponsiveModal
+      <EquipmentFormDialog
+        idPrefix="edit-eq"
         open={showEditDialog}
         onOpenChange={(open) => {
           setShowEditDialog(open)
           if (!open) setIndividuelleMitreisendeExtraOffen(false)
         }}
-        title={t('editItem')}
-        titleAside={
-          editAngelegtHint ? (
-            <span className="text-[11px] font-normal text-muted-foreground">{editAngelegtHint}</span>
-          ) : undefined
+        title={formData.was.trim() || t('editItem')}
+        value={formData}
+        onChange={setFormData}
+        sessionKey={editingItem ? `edit:${editingItem.id}` : 'edit'}
+        categories={categories}
+        mainCategories={mainCategories}
+        transportVehicles={transportVehicles}
+        tagGroups={tagGroupsForEquipment}
+        mitreisende={mitreisende}
+        individuelleMitreisendeExtraOpen={individuelleMitreisendeExtraOffen}
+        onIndividuelleMitreisendeExtraOpenChange={setIndividuelleMitreisendeExtraOffen}
+        ersetztDurch={verknuepft(
+          editingItem?.ersetzt_durch_id
+            ? equipmentItems.find((e) => e.id === editingItem.ersetzt_durch_id)
+            : undefined
+        )}
+        vorgaenger={verknuepft(
+          editingItem ? equipmentItems.find((e) => e.ersetzt_durch_id === editingItem.id) : undefined
+        )}
+        onOpenRelatedItem={openRelatedEquipment}
+        angelegtHinweis={editAngelegtHint}
+        detailsExtra={
+          editingItem ? (
+            <EquipmentAlternativeEditor
+              ref={alternativeEditorRef}
+              key={editingItem.id}
+              currentItem={editingItem}
+              equipmentItems={equipmentItems}
+              groups={editingAltGroups}
+              canEdit={canEditEquipment}
+              onGroupsChange={(next) => {
+                setAlternativeGroups((prev) => {
+                  const replaceIds = new Set(editingAltGroups.map((g) => g.id))
+                  const merged = [...prev.filter((g) => !replaceIds.has(g.id)), ...next]
+                  void cacheAlternativeGroups(merged)
+                  return merged
+                })
+              }}
+            />
+          ) : null
         }
-        contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
-        noPadding
-      >
-        <div className="space-y-4 px-6 pt-4 pb-6">
-          <EquipmentItemFormFields
-            value={formData}
-            onChange={setFormData}
-            idPrefix="edit-eq"
-            categories={categories}
-            mainCategories={mainCategories}
-            transportVehicles={transportVehicles}
-            tagGroups={tagGroupsForEquipment}
-            mitreisende={mitreisende}
-            individuelleMitreisendeExtraOpen={individuelleMitreisendeExtraOffen}
-            onIndividuelleMitreisendeExtraOpenChange={setIndividuelleMitreisendeExtraOffen}
-            categorySelectMode="grouped"
-            ersetztDurch={
-              editingItem?.ersetzt_durch_id
-                ? (() => {
-                    const next = equipmentItems.find((e) => e.id === editingItem.ersetzt_durch_id)
-                    return next ? { id: next.id, was: next.was } : null
-                  })()
-                : null
-            }
-            vorgaenger={
-              editingItem
-                ? (() => {
-                    const prev = equipmentItems.find((e) => e.ersetzt_durch_id === editingItem.id)
-                    return prev ? { id: prev.id, was: prev.was } : null
-                  })()
-                : null
-            }
-            onOpenRelatedItem={openRelatedEquipment}
-            ageNeighbors={ageNeighbors}
-            lifecycleSessionKey={editingItem ? `edit:${editingItem.id}` : 'edit'}
-            notesExtra={
-              editingItem ? (
-                <EquipmentAlternativeEditor
-                  ref={alternativeEditorRef}
-                  key={editingItem.id}
-                  currentItem={editingItem}
-                  equipmentItems={equipmentItems}
-                  groups={editingAltGroups}
-                  canEdit={canEditEquipment}
-                  onGroupsChange={(next) => {
-                    setAlternativeGroups((prev) => {
-                      const replaceIds = new Set(editingAltGroups.map((g) => g.id))
-                      const merged = [...prev.filter((g) => !replaceIds.has(g.id)), ...next]
-                      void cacheAlternativeGroups(merged)
-                      return merged
-                    })
-                  }}
-                />
-              ) : null
-            }
-          />
-
-          <div className="flex gap-2 pt-4">
-            <Button onClick={handleUpdateEquipment} disabled={isSaving} className="flex-1">
-              {isSaving ? tc('saving') : tc('updateSubmit')}
-            </Button>
-            <Button variant="outline" onClick={() => setShowEditDialog(false)} disabled={isSaving}>
-              {tc('cancel')}
-            </Button>
-          </div>
-        </div>
-      </ResponsiveModal>
+        onSave={handleUpdateEquipment}
+        isSaving={isSaving}
+      />
 
       <ConfirmDialog
         open={showWeightCopyPrompt}

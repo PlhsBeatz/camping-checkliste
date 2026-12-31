@@ -538,10 +538,8 @@ export function AddSingleItemDialog({
             transportVehicles={transportVehicles}
             tagGroups={tagGroupsForEquipment}
             mitreisende={alleMitreisendeSortiert}
-            categorySelectScrollTarget={categorySelectScrollTarget}
             individuelleMitreisendeExtraOpen={individuelleMitreisendeExtraOffen}
             onIndividuelleMitreisendeExtraOpenChange={setIndividuelleMitreisendeExtraOffen}
-            variant="details-only"
           />
         )}
 
