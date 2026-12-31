@@ -181,28 +181,33 @@ test('Fahrzeuge und Sitzplätze: Auswahl bleibt erhalten und wird mit dem Urlaub
   expect(await holen()).toEqual({ ids: [kombi.id, zweit.id].sort(), sitz: kombi.id })
 })
 
-test('Aus dem Cache geöffneter Urlaub verliert beim Speichern keine Stationen', async ({ page }) => {
-  const { id, titel } = await legeUrlaubAn(page.request, [
-    { ab: 0, naechte: 3 },
-    { ab: 3, naechte: 2 },
-  ])
-  await gotoHydrated(page, `/urlaube/${id}`)
-  // Urlaubsliste in den Offline-Speicher holen, dann antwortet nur noch die Detail-Route nicht
-  await gotoHydrated(page, '/urlaube')
-  await expect(page.getByText(titel).first()).toBeVisible()
-  await gotoHydrated(page, `/urlaube/${id}`)
-  await expect(page.getByRole('heading', { name: titel }).first()).toBeVisible()
-  await page.route(`**/api/vacations/${id}`, (route) => route.abort())
-  await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
-  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.locator('#titel')).toHaveValue(titel)
-  await dialog.locator('#titel').fill(`${titel} neu`)
-  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click()
-  await expect(page.getByText('Ohne Verbindung lassen sich hier nur Fahrzeuge', { exact: false })).toBeVisible()
-  const { data } = await holeJson<Detail>(page.request, `/api/vacations/${id}`)
-  expect(data.stays).toHaveLength(2)
-  expect(data.vacation.titel).toBe(titel)
+test.describe('Detail-Route gestört', () => {
+  // Anfragen über den Service Worker erreicht `page.route` nicht
+  test.use({ serviceWorkers: 'block' })
+
+  test('Aus dem Cache geöffneter Urlaub verliert beim Speichern keine Stationen', async ({ page }) => {
+    const { id, titel } = await legeUrlaubAn(page.request, [
+      { ab: 0, naechte: 3 },
+      { ab: 3, naechte: 2 },
+    ])
+    await gotoHydrated(page, `/urlaube/${id}`)
+    // Urlaubsliste in den Offline-Speicher holen, dann antwortet nur noch die Detail-Route nicht
+    await gotoHydrated(page, '/urlaube')
+    await expect(page.getByText(titel).first()).toBeVisible()
+    await gotoHydrated(page, `/urlaube/${id}`)
+    await expect(page.getByRole('heading', { name: titel }).first()).toBeVisible()
+    await page.route(`**/api/vacations/${id}`, (route) => route.abort())
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+    await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('#titel')).toHaveValue(titel)
+    await dialog.locator('#titel').fill(`${titel} neu`)
+    await dialog.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(page.getByText('Ohne Verbindung lassen sich hier nur Fahrzeuge', { exact: false })).toBeVisible()
+    const { data } = await holeJson<Detail>(page.request, `/api/vacations/${id}`)
+    expect(data.stays).toHaveLength(2)
+    expect(data.vacation.titel).toBe(titel)
+  })
 })
 
 test('Neue Station bekommt ihre Buchung gleich beim ersten Speichern', async ({ page }) => {
