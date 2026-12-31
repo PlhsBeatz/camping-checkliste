@@ -751,6 +751,11 @@
     "filterTransportFallback": "Transportmittel",
     "removeFilter": "Filter entfernen",
     "create": "Neue Fälligkeit",
+    "meldung": {
+      "erledigt": "„{name}“ ist erledigt",
+      "erledigtBis": "„{name}“ ist erledigt, wieder fällig am {datum}",
+      "quittiert": "„{name}“ zur Kenntnis genommen"
+    },
     "confirmDelete": {
       "title": "Fälligkeit löschen?",
       "description": "„{name}\" wird unwiderruflich gelöscht (inkl. Historie)."
@@ -1089,8 +1094,7 @@
     "progress": "{done}/{total} erledigt",
     "hub": " · Hub: {anlass}",
     "umbenennen": "Umbenennen",
-    "offlineMode": "Offline-Modus",
-    "limitedConnection": "Eingeschränkte Verbindung",
+    "nurOnline": "Keine Verbindung. Diese Änderung ist nur online möglich.",
     "cached": "Checklisten werden aus dem lokalen Cache angezeigt.",
     "loadFailed": "Checklisten konnten nicht geladen werden.",
     "loading": "Checklisten werden geladen",
@@ -1951,14 +1955,9 @@
       "link": "Datenschutz"
     },
     "offlineHinweis": {
-      "cacheTitel": "Offline-Modus",
-      "cacheText": "Daten werden aus dem lokalen Cache angezeigt.",
+      "cacheTitel": "Eingeschränkte Verbindung",
       "gespeichertTitel": "Offline gespeichert",
-      "gespeichertText": "Die Änderung wird automatisch synchronisiert, sobald die Verbindung wieder steht.",
-      "synchronisiertTitel": "Synchronisiert",
-      "synchronisiertText": "{anzahl, plural, one {# Änderung erfolgreich gesendet.} other {# Änderungen erfolgreich gesendet.}}",
-      "fehlerTitel": "Offline – Daten unvollständig",
-      "fehlerText": "Es ist offline kein zwischengespeicherter Wert verfügbar. Bitte erneut versuchen, sobald Internet vorhanden ist."
+      "gespeichertText": "Die Änderung wird automatisch synchronisiert, sobald die Verbindung wieder steht."
     }
   },
   "standort": {

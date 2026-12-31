@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
+import { ReserveZahl } from '@/components/pack-status/reserve-zahl'
 import type { PackStatusTransportOverview } from '@/lib/db/pack-status'
 import { formatNumber } from '@/lib/i18n/format'
 import { cn, formatWeight } from '@/lib/utils'
@@ -11,10 +12,13 @@ import { cn, formatWeight } from '@/lib/utils'
 export function FahrzeugKarte({
   data,
   ohneGewicht = 0,
+  fremd = false,
 }: {
   data: PackStatusTransportOverview
   /** Einträge dieses Transportmittels ohne Gewicht – die Reserve ist dann eher zu hoch */
   ohneGewicht?: number
+  /** Die Daten kamen zuletzt durch die Änderung eines anderen Geräts */
+  fremd?: boolean
 }) {
   const t = useTranslations('packStatus.transport')
   const { zuladung, reserve, stuetzlastLimit } = data
@@ -35,7 +39,7 @@ export function FahrzeugKarte({
   return (
     <section
       aria-label={data.transportName}
-      className="flex flex-col gap-3.5 rounded-xl border border-subtle bg-card p-4 shadow-sm"
+      className="relative flex flex-col gap-3.5 rounded-xl border border-subtle bg-card p-4 shadow-sm"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -46,9 +50,7 @@ export function FahrzeugKarte({
           {data.traegerHinweis && <p className="text-[13px] text-muted-foreground">{data.traegerHinweis}</p>}
         </div>
         <div className="shrink-0 text-right">
-          <p className={cn('text-xl font-bold leading-tight tabular-nums', reserveFarbe)}>
-            {formatWeight(reserve, 0)}
-          </p>
+          <ReserveZahl kg={reserve} fremd={fremd} className={reserveFarbe} />
           <p className="text-[13px] text-muted-foreground">{t('reserve')}</p>
         </div>
       </div>

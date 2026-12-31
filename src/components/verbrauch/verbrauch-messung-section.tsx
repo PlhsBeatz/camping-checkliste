@@ -3,6 +3,7 @@
 import { currentLocale } from '@/lib/i18n/format'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -583,7 +584,7 @@ export function VerbrauchMessungSection({
                   )}
                 </div>
 
-                {expanded && (
+                <Aufklappen offen={expanded}>
                 <div className="border-t border-border/60">
                   {m.notizen?.trim() ? (
                     <p className="px-3 pt-2.5 text-sm text-foreground/90 whitespace-pre-wrap break-words leading-snug">
@@ -704,7 +705,7 @@ export function VerbrauchMessungSection({
                   )}
                 </ol>
                 </div>
-                )}
+                </Aufklappen>
               </li>
             )
           })}

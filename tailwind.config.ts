@@ -103,6 +103,15 @@ export default {
 				from: { gridTemplateRows: '0fr', opacity: '0' },
 				to: { gridTemplateRows: '1fr', opacity: '1' }
 			},
+			/** Radix-Collapsible; abgeschnitten wird nur während der Bewegung (Fokusrahmen) */
+			'collapsible-auf': {
+				from: { height: '0', opacity: '0', overflow: 'hidden' },
+				to: { height: 'var(--radix-collapsible-content-height)', opacity: '1', overflow: 'hidden' }
+			},
+			'collapsible-zu': {
+				from: { height: 'var(--radix-collapsible-content-height)', opacity: '1', overflow: 'hidden' },
+				to: { height: '0', opacity: '0', overflow: 'hidden' }
+			},
 			'haken-zeichnen': {
 				from: { strokeDashoffset: '1' },
 				to: { strokeDashoffset: '0' }
@@ -161,6 +170,10 @@ export default {
 			'accordion-up': 'accordion-up 0.2s ease-out',
 			'zeile-zu': 'zeile-zu 0.25s ease-in-out 0.15s both',
 			'zeile-auf': 'zeile-auf 0.25s ease-out',
+			aufklappen: 'zeile-auf 0.2s ease-out',
+			zuklappen: 'zeile-zu 0.2s ease-out both',
+			'collapsible-auf': 'collapsible-auf 0.2s ease-out',
+			'collapsible-zu': 'collapsible-zu 0.2s ease-out both',
 			'haken-zeichnen': 'haken-zeichnen 0.15s ease-out 0.05s both',
 			'zahl-raus': 'zahl-raus 0.22s ease-out forwards',
 			'zahl-rein': 'zahl-rein 0.22s ease-out',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { RAHMEN_FAB, useImSeitenrahmen } from '@/components/page-shell'
 import { cn } from '@/lib/utils'
@@ -56,7 +56,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
           type="button"
           tabIndex={-1}
           data-rahmenlos
-          className="fixed inset-0 z-20 cursor-default bg-black/[0.32] motion-reduce:animate-none"
+          className="fixed inset-0 z-20 cursor-default bg-black/[0.32] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
           aria-hidden
           onClick={() => onOpenChange(false)}
         />
@@ -81,17 +81,18 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
           className={cn(
             'pointer-events-auto flex h-14 min-h-14 w-14 min-w-14 items-center justify-center rounded-full text-white',
             'shadow-[0_4px_8px_3px_rgba(0,0,0,0.15),0_1px_3px_rgba(0,0,0,0.3)]',
-            'bg-primary transition-[box-shadow,transform] duration-200 ease-out',
+            'bg-primary transition-[box-shadow,transform] duration-200 ease-out motion-reduce:transition-none',
             'hover:shadow-[0_6px_10px_4px_rgba(0,0,0,0.15),0_2px_3px_rgba(0,0,0,0.3)]',
             'active:scale-[0.96] active:shadow-[0_2px_6px_2px_rgba(0,0,0,0.15),0_1px_2px_rgba(0,0,0,0.3)]',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
           )}
         >
-          {open ? (
-            <X className="h-6 w-6" strokeWidth={2} aria-hidden />
-          ) : (
-            <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden />
-          )}
+          {/* Dreht sich zum X */}
+          <Plus
+            className={cn('h-6 w-6 transition-transform duration-200 ease-out', open && 'rotate-45')}
+            strokeWidth={2.5}
+            aria-hidden
+          />
         </button>
 
         {open ? (
@@ -129,7 +130,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
                   className={cn(
                     'flex max-w-[min(90vw,18rem)] flex-row items-stretch gap-0 overflow-hidden rounded-full border border-black/[0.08]',
                     'bg-card text-left text-brand-heading shadow-[0_3px_4px_0_rgba(0,0,0,0.15),0_1px_3px_0_rgba(0,0,0,0.3)]',
-                    'transition-[box-shadow,transform,background-color] duration-200 ease-out',
+                    'transition-[box-shadow,transform,background-color] duration-200 ease-out motion-reduce:transition-none',
                     'hover:bg-neutral-50 dark:hover:bg-muted hover:shadow-[0_4px_8px_3px_rgba(0,0,0,0.12)]',
                     'active:scale-[0.98]',
                     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',

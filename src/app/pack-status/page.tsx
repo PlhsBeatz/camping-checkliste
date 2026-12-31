@@ -27,7 +27,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { queryKeys } from '@/lib/query-keys'
 import { usePackingSync } from '@/hooks/use-packing-sync'
-import { showOfflineToast, showOfflineErrorToast, isOffline } from '@/lib/offline-toast'
+import { isOffline } from '@/lib/offline-toast'
 import { PullToRefreshWrapper } from '@/components/pull-to-refresh-wrapper'
 
 /**
@@ -55,11 +55,7 @@ async function loadPackStatus(vacationId: string): Promise<PackStatusResult> {
     console.error('Failed to fetch pack status:', e)
     if (!isOffline()) return { packStatus: null, error: 'Netzwerkfehler beim Laden.' }
     const cached = await getCachedPackStatus(vacationId)
-    if (cached) {
-      showOfflineToast({ description: 'Pack-Status aus dem lokalen Cache.' })
-      return { packStatus: cached, error: null }
-    }
-    showOfflineErrorToast('Pack-Status für diesen Urlaub ist offline noch nicht verfügbar.')
+    if (cached) return { packStatus: cached, error: null }
     return {
       packStatus: null,
       error: 'Offline und kein zwischengespeicherter Pack-Status für diesen Urlaub.',
@@ -92,6 +88,8 @@ function PackStatusContent() {
   const queryClient = useQueryClient()
   /** Echtzeit-Nachladen ohne Lade-Anzeige */
   const silentRefreshRef = useRef(false)
+  /** Letzte Änderung kam über den Live-Sync, nicht aus dieser Ansicht */
+  const [fremd, setFremd] = useState(false)
   const { data: vacations, isLoading: vacationsLoading } = useVacationsQuery()
   const [selectedVacationId, setSelectedVacationId] = useState<string | null>(null)
   const lastPackStatusFetchAtRef = useRef(0)
@@ -153,6 +151,7 @@ function PackStatusContent() {
     if (!selectedVacationId) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
     silentRefreshRef.current = true
+    setFremd(true)
     try {
       await refetchStatus()
     } finally {
@@ -216,6 +215,7 @@ function PackStatusContent() {
                       <FahrzeugKarte
                         key={ov.transportId}
                         data={ov}
+                        fremd={fremd}
                         ohneGewicht={
                           packStatus.entriesOhneGewicht.filter((e) => e.transport_id === ov.transportId).length
                         }
@@ -233,6 +233,7 @@ function PackStatusContent() {
                 entries={packStatus.entriesOhneGewicht}
                 vacationId={selectedVacationId}
                 onSaved={(data) => {
+                  setFremd(false)
                   setPackStatus(data)
                   void cachePackStatus(selectedVacationId, data)
                 }}

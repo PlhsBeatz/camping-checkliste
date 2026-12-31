@@ -6,24 +6,32 @@ Urlauben anfällt, und zum Schluss die Einrichtung.
 | Kapitel | Darum geht es |
 |---|---|
 | [1. Packen](packen.md) | Packliste erstellen, zu mehreren packen, Kinder beteiligen, Zuladung im Blick, Liste drucken |
-| [2. Reise und Fahrt](reise.md) | „Heute“, Reiseplan, Wetter, Buchungen und Buchungsmails, Rastplätze |
+| [2. Reise und Fahrt](reise.md) | „Heute“, Urlaub anlegen, Reiseplan, Wetter, Buchungen und Buchungsmails, Rastplätze |
 | [3. Am Platz](am-platz.md) | Sonnen-Ausrichtung, Campingplätze sammeln und vergleichen |
-| [4. Ausrüstung und Technik](ausruestung-und-technik.md) | Ausrüstung pflegen, Checklisten, Wartung, Gas und Strom, Optimierungen, Vorschläge |
-| [5. Einrichten und gemeinsam nutzen](einrichten.md) | Erste Schritte, App installieren, Team und Rechte, offline, Benachrichtigungen, Sicherung, Kalender |
+| [4. Ausrüstung und Technik](ausruestung-und-technik.md) | Ausrüstung pflegen, Fahrzeuge, Checklisten, Wartung, Gas und Strom, Optimierungen, Vorschläge |
+| [5. Einrichten und gemeinsam nutzen](einrichten.md) | Erste Schritte, App installieren, Team und Rechte, offline, Benachrichtigungen, Sicherung, Kalender, Hilfe bei Problemen |
 
 ## Wo finde ich was?
 
 | Ich möchte … | Hier entlang |
 |---|---|
 | für den nächsten Urlaub eine Packliste | [Packliste automatisch erstellen](packen.md#packliste-automatisch-erstellen) |
+| noch schnell etwas auf die Liste setzen | [Einträge ergänzen](packen.md#einträge-ergänzen-und-ändern) |
+| klären, wer den Grill mitbringt | [Gemeinsame Sachen](packen.md#gemeinsame-sachen) |
 | wissen, ob der Wohnwagen zu schwer wird | [Pack-Status](packen.md#zuladung-pack-status) |
 | dass die Kinder ihre Sachen selbst abhaken | [Kinder packen mit](packen.md#kinder-packen-mit) |
+| eine Rundreise planen | [Urlaub anlegen](reise.md#urlaub-anlegen) |
 | die Buchungsbestätigung nicht mehr suchen | [Buchungsmails](reise.md#buchungsmails-weiterleiten) |
 | einen guten Rastplatz wiederfinden | [Rastplätze](reise.md#rastplätze-merken) |
 | morgens Sonne im Vorzelt | [Sonnen-Ausrichtung](am-platz.md#sonnen-ausrichtung) |
+| mir einen empfohlenen Platz merken | [Platz anlegen](am-platz.md#platz-anlegen) |
+| ein neues Auto eintragen | [Fahrzeuge](ausruestung-und-technik.md#fahrzeuge) |
 | die Gasprüfung nicht vergessen | [Wartung](ausruestung-und-technik.md#wartung) |
 | wissen, ob das Gas reicht | [Verbrauch](ausruestung-und-technik.md#gas-und-strom) |
 | jemanden einladen | [Team und Rechte](einrichten.md#team-und-rechte) |
+| wieder hineinkommen | [Passwort vergessen](einrichten.md#passwort-vergessen) |
+| ein Problem lösen | [Wenn etwas klemmt](einrichten.md#wenn-etwas-klemmt) |
+| einen Fehler melden | [Fehler oder Idee melden](einrichten.md#fehler-oder-idee-melden) |
 
 Manche Funktionen sind **Module**. Fehlt ein Menüpunkt aus diesem Handbuch, ist das Modul wahrscheinlich
 ausgeschaltet: [Module](einrichten.md#module).

@@ -23,7 +23,7 @@ export function FaelligkeitQuittierungDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   item: Faelligkeit | null
-  onDone: () => void
+  onDone: (item: Faelligkeit, typ: 'quittiert' | 'erledigt') => void
 }) {
   const t = useTranslations('wartung.quittierung')
   const tCommon = useTranslations('common')
@@ -79,7 +79,7 @@ export function FaelligkeitQuittierungDialog({
         setError(apiFehlertext(data) ?? tCommon('saveFailed'))
         return
       }
-      onDone()
+      onDone(item, typ)
       onOpenChange(false)
     } catch {
       setError(tCommon('networkError'))

@@ -1,6 +1,8 @@
 'use client'
 
-import { Check, Minus } from 'lucide-react'
+import { useState } from 'react'
+import { Minus } from 'lucide-react'
+import { Haken } from '@/components/haken'
 import { cn } from '@/lib/utils'
 
 interface BulkSelectButtonProps {
@@ -15,7 +17,9 @@ interface BulkSelectButtonProps {
 
 /** Runder Auswahlknopf der Mehrfachauswahl (Packliste, Ausrüstung) */
 export function BulkSelectButton({ selected, onToggle, id, tabIndex, className, ...aria }: BulkSelectButtonProps) {
-  const Symbol = selected === 'mixed' ? Minus : Check
+  // Der Haken zeichnet sich nur beim Auswählen, nicht wenn eine gewählte Zeile ins Bild kommt
+  const [stand, setStand] = useState({ selected, gezeichnet: false })
+  if (stand.selected !== selected) setStand({ selected, gezeichnet: selected === true })
   return (
     <button
       type="button"
@@ -34,8 +38,14 @@ export function BulkSelectButton({ selected, onToggle, id, tabIndex, className, 
         className
       )}
     >
-      {selected ? (
-        <Symbol className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+      {selected === 'mixed' ? (
+        <Minus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+      ) : selected ? (
+        <Haken
+          className="h-3.5 w-3.5"
+          strokeWidth={3}
+          strichKlassen={cn(stand.gezeichnet && 'motion-safe:animate-haken-zeichnen')}
+        />
       ) : (
         <span className="h-2 w-2 rounded-full bg-primary/30" aria-hidden />
       )}

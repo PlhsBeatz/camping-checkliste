@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { Aufklappen } from '@/components/aufklappen'
 import { cn, getInitials } from '@/lib/utils'
 import { getMitreisenderAvatarStyle } from '@/lib/user-colors'
 import type { Mitreisender } from '@/lib/db/types'
@@ -127,7 +128,9 @@ export function PackProfilePersonGroups({
                     aria-hidden
                   />
                 </button>
-                {open && <div className="space-y-0.5">{zeilen(group.members)}</div>}
+                <Aufklappen offen={open}>
+                  <div className="space-y-0.5">{zeilen(group.members)}</div>
+                </Aufklappen>
               </div>
             )
           })}
@@ -184,7 +187,7 @@ export function PackProfileGroupOverviewList({
               </span>
               {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
-            {open && (
+            <Aufklappen offen={open}>
               <ul className="space-y-2 px-2 pb-2 border-t border-border/40">
                 {group.members.map((person, index) =>
                   renderRow(person, index, {
@@ -193,7 +196,7 @@ export function PackProfileGroupOverviewList({
                   })
                 )}
               </ul>
-            )}
+            </Aufklappen>
           </div>
         )
       })}

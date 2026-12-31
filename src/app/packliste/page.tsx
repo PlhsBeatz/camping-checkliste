@@ -119,7 +119,7 @@ import {
   packingItemMutationKey,
   packingMitreisenderMutationKey,
 } from '@/lib/packing-mutation-queue'
-import { isOffline, showOfflineToast } from '@/lib/offline-toast'
+import { isOffline, showQueuedToast } from '@/lib/offline-toast'
 import {
   cachePackingItems,
 } from '@/lib/offline-db'
@@ -2203,7 +2203,7 @@ function HomeContent() {
           await enqueueSync('pack-status-entry-weight', 'patch', body.packEntryId, body, {
             vacationId: selectedVacationId,
           })
-          showOfflineToast({
+          showQueuedToast({
             description: t('weightOffline'),
           })
           if (optimistic) {

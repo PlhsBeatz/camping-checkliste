@@ -30,6 +30,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
 | **StayDateRangePicker** | [`stay-date-range-picker.tsx`](../src/components/stay-date-range-picker.tsx) | Zeitraum eines Aufenthalts (An-/Abreise) |
 | **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
+| **Aufklappen** | [`aufklappen.tsx`](../src/components/aufklappen.tsx) | Bereich, der auf- und zuklappt; siehe [Bewegung](#bewegung) |
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
 | **TravelTimeline** | [`travel-timeline.tsx`](../src/components/travel-timeline.tsx) | Reiseplan der Urlaubs-Detailseite (Datum · Linie · Inhalt); Daten aus `buildTravelTimeline` (`lib/travel-timeline.ts`) |
@@ -219,13 +220,27 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 - **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
 - **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
 
+### Meldungen
+
+Kurze Meldungen laufen nur über `sonner` (`toast.success`, `toast.error` …), Rückgängig über `UndoToast`. Je Ereignis genau ein Hinweis:
+
+- **Offline und offene Änderungen** zeigt das `OfflineBanner`. Beim Laden aus dem Cache kommt offline deshalb nichts dazu; `showCacheToast` meldet sich nur, wenn der Server trotz Verbindung nicht antwortet, und höchstens alle fünf Minuten.
+- **Offline gespeichert** (`showQueuedToast`) bestätigt Speichern und Löschen, nicht das Abhaken.
+- **Wiederkehrende Meldungen** bekommen eine feste `id`, damit sie sich ersetzen statt zu stapeln.
+
 ### Bewegung
 
 Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, nie das Weitertippen blockieren, nichts in Dauerschleife. Keyframes in `tailwind.config.ts`, keine Animationsbibliothek. Bewegung nur über `motion-safe:` bzw. mit `motion-reduce:transition-none`.
 
 - **Haken:** `Haken` zeichnet den Strich (`Checkbox`, Personen-Badges); beim Laden wird nichts animiert.
 - **Zeile verschwindet oder kommt zurück:** `EinklappZeile` – erst der Haken, dann klappt die Zeile zusammen. Nur bei geändertem Packstand, nicht bei Profil-, Filter- oder Tabwechsel. `useNachlauf` hält Überschrift und Tab so lange fest.
-- **Grünes Aufleuchten** heißt immer: Ein anderes Gerät hat etwas geändert (`findeFremdeAenderungen`), nie der eigene Tipp.
+- **Eintrag fällt aus den Daten** (erledigt, verschoben, quittiert, gelöscht): `useEinklappListe` hält ihn kurz an seiner Stelle; Überschriften und Leerzustand richten sich nach der Rückgabe des Hooks. Der Abstand zwischen den Zeilen gehört in die Zeile (`mb-2`/`pb-2`), nicht in `gap`/`space-y`, sonst springt er am Ende. So in Optimierungen, Heute, Vorschläge und Wartung.
+- **Auf- und Zuklappen:** `Aufklappen` (200 ms), Radix-`Collapsible` bringt dieselbe Bewegung mit. Kein `{offen && …}` für sichtbare Bereiche.
+- **Grünes Aufleuchten** heißt immer: Ein anderes Gerät hat etwas geändert (`findeFremdeAenderungen`), nie der eigene Tipp. Ein über einen Link geöffneter Eintrag leuchtet orange (`suggestion-focus-flash`).
+- **Reserve im Pack-Status:** `ReserveZahl` rollt nach einer Änderung weiter, beim Laden nicht; die Karte leuchtet nur bei Änderungen anderer Geräte.
+- **Mehrfachauswahl und FAB-Menü:** Die Leiste gleitet von unten herein, der Auswahlknopf zeichnet den Haken nur beim Auswählen, das Plus dreht sich zum X.
+- **Balken:** 250 ms (`Progress`; eigene Balken mit `transition-[width] duration-[250ms]`).
+- **Reduzierte Bewegung:** Dialoge und Menüs blenden nur ein und aus, `transition-transform`/`transition-all` sind abgeschaltet (`globals.css`). Eigene `transition-[…]` brauchen weiter `motion-reduce:transition-none`.
 - **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt; Zahlen rollen beim Abhaken nach oben weiter.
 - **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`UndoToast`).
 

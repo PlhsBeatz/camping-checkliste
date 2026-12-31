@@ -15,7 +15,8 @@ import type {
   OptimierungPrioritaet,
   OptimierungStatus,
 } from '@/lib/db/types'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
+import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
@@ -27,11 +28,12 @@ import {
   cacheOptimierungen,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
-import { isOffline, showOfflineToast, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, showCacheToast, showQueuedToast } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BrandEmptyState } from '@/components/brand-empty-state'
+import { EinklappZeile } from '@/components/einklapp-zeile'
 import { ListTile } from '@/components/list-tile'
 import { BrandFab } from '@/components/brand-fab'
 import {
@@ -86,6 +88,9 @@ export type OptimierungenToolProps = {
   onCreatePrefillConsumed?: () => void
 }
 
+type Zeile = { status: OptimierungStatus; item: Optimierung }
+const zeilenKey = (z: Zeile) => `${z.status}|${z.item.id}`
+
 export function OptimierungenTool({
   headerTrailingRef,
   canWrite = true,
@@ -97,9 +102,7 @@ export function OptimierungenTool({
   const tToast = useTranslations('optimierungen.toast')
   const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
-  const tCommon = useTranslations('common')
   const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
-  const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const {
     data: items,
@@ -115,7 +118,7 @@ export function OptimierungenTool({
     cacheRead: async () => {
       const cached = await getCachedOptimierungen()
       if (cached.length > 0) {
-        showOfflineToast({ description: t('cachedList') })
+        showCacheToast(t('cachedList'))
       }
       return cached
     },
@@ -150,12 +153,8 @@ export function OptimierungenTool({
 
   useEffect(() => {
     if (!loadFailed) return
-    toast({
-      title: tCommon('loadFailed'),
-      description: t('loadFailed'),
-      variant: 'destructive',
-    })
-  }, [loadFailed, toast, t, tCommon])
+    toast.error(t('loadFailed'), { id: 'optimierungen-laden' })
+  }, [loadFailed, t])
 
   const load = useCallback(async () => {
     await refetchItems()
@@ -187,17 +186,18 @@ export function OptimierungenTool({
     })
   }, [items, nurOffene, filterPrio])
 
-  const grouped = useMemo(() => {
-    const map = new Map<OptimierungStatus, Optimierung[]>()
-    for (const s of STATUS_LIST_ORDER) map.set(s, [])
-    for (const item of filtered) {
-      map.get(item.status)?.push(item)
-    }
-    return STATUS_LIST_ORDER.map((status) => ({
-      status,
-      items: map.get(status) || [],
-    })).filter((g) => g.items.length > 0)
-  }, [filtered])
+  const zeilen = useMemo<Zeile[]>(
+    () =>
+      STATUS_LIST_ORDER.flatMap((status) =>
+        filtered.filter((item) => item.status === status).map((item) => ({ status, item }))
+      ),
+    [filtered]
+  )
+  const eintraege = useEinklappListe(zeilen, zeilenKey, `${loading}|${nurOffene}|${filterPrio}`)
+  const grouped = STATUS_LIST_ORDER.map((status) => ({
+    status,
+    eintraege: eintraege.filter((e) => e.item.status === status),
+  })).filter((g) => g.eintraege.length > 0)
 
   const openCreate = () => {
     setIsCreate(true)
@@ -233,11 +233,7 @@ export function OptimierungenTool({
         key: deletedId,
       })
       if (!result.ok && !result.queued) {
-        toast({
-          title: tc('deleteFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tc('deleteFailed'), { description: result.error || tc('unknownError') })
         return
       }
       setDeleteTarget(null)
@@ -252,15 +248,11 @@ export function OptimierungenTool({
         /* ignore */
       }
       if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast({ title: tc('deleted') })
+      else toast.success(tc('deleted'))
       if (!isOffline()) await load()
     } catch (e) {
       console.error(e)
-      toast({
-        title: tc('deleteFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tc('deleteFailed'), { description: tc('networkError') })
     } finally {
       setDeleting(false)
     }
@@ -283,11 +275,7 @@ export function OptimierungenTool({
             item.id === id ? { ...item, status: previousStatus } : item
           )
         )
-        toast({
-          title: tToast('statusFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tToast('statusFailed'), { description: result.error || tc('unknownError') })
         return false
       }
       setItems((prev) => {
@@ -297,10 +285,9 @@ export function OptimierungenTool({
         void cacheOptimierungen(next).catch(() => {})
         return next
       })
-      if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItems, toast, tc, tToast]
+    [mutate, setItems, tc, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -405,162 +392,164 @@ export function OptimierungenTool({
           }
         />
       ) : (
-        <div className="flex flex-col gap-6">
-          {grouped.map(({ status, items: groupItems }) => (
+        <div className="flex flex-col gap-4">
+          {grouped.map(({ status, eintraege: gruppe }) => (
             <div key={status}>
               <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1">
                 {t(`status.${status}`)}
               </h3>
-              <ul className="flex flex-col gap-2">
-                {groupItems.map((item) => {
+              <ul className="flex flex-col">
+                {gruppe.map(({ key, item: zeile, bewegung }) => {
+                  // Beim Einklappen den aktuellen Stand zeigen: Der Haken soll noch zu sehen sein
+                  const item = items.find((i) => i.id === zeile.item.id) ?? zeile.item
                   const faelligLine = faelligkeitListLine(item, vacations)
                   const isErledigt = item.status === 'erledigt'
                   const linkCount = item.links?.length ?? 0
                   const fotoCount = item.foto_count ?? 0
                   return (
-                    <ListTile
-                      key={item.id}
-                      asChild
-                      className={cn(
-                        'py-2 px-3 overflow-hidden transition-all duration-200',
-                        isErledigt ? 'opacity-60' : 'hover:shadow-md'
-                      )}
-                    >
-                    <li>
-                      <div className="flex items-start space-x-3">
-                        <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
-                          <Checkbox
-                            id={`opt-check-${item.id}`}
-                            checked={isErledigt}
-                            disabled={!canWrite}
-                            onCheckedChange={(v) => {
-                              if (!canWrite) return
-                              void handleToggleErledigt(item, v === true)
-                            }}
-                            className={OPT_CHECKBOX_CLASS}
-                            aria-label={tList('markDoneAria', { titel: item.titel })}
-                          />
-                        </div>
-                        <div className="flex-grow min-w-0">
-                          <div className="flex items-start gap-2">
-                            <Link
-                              href={`/tools/optimierungen/${item.id}`}
-                              className="flex min-w-0 flex-1 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                            >
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={cn(
-                                    'text-sm font-medium leading-none break-words',
-                                    isErledigt
-                                      ? 'line-through text-muted-foreground'
-                                      : 'text-foreground'
-                                  )}
+                    <li key={key}>
+                      <EinklappZeile bewegung={bewegung}>
+                        <ListTile
+                          className={cn(
+                            'mb-2 py-2 px-3 overflow-hidden transition-all duration-200',
+                            bewegung !== 'zu' && (isErledigt ? 'opacity-60' : 'hover:shadow-md')
+                          )}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+                              <Checkbox
+                                id={`opt-check-${item.id}`}
+                                checked={isErledigt}
+                                disabled={!canWrite}
+                                onCheckedChange={(v) => {
+                                  if (!canWrite) return
+                                  void handleToggleErledigt(item, v === true)
+                                }}
+                                className={OPT_CHECKBOX_CLASS}
+                                aria-label={tList('markDoneAria', { titel: item.titel })}
+                              />
+                            </div>
+                            <div className="flex-grow min-w-0">
+                              <div className="flex items-start gap-2">
+                                <Link
+                                  href={`/tools/optimierungen/${item.id}`}
+                                  className="flex min-w-0 flex-1 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                 >
-                                  {item.titel}
-                                </span>
-                                {item.prioritaet ? (
-                                  <PrioritaetIcon prio={item.prioritaet} />
-                                ) : (
-                                  <PrioritaetIcon prio="mittel" />
-                                )}
-                                {fotoCount > 0 ? (
-                                  <span
-                                    className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums"
-                                    aria-label={tList('fotosAria', { count: fotoCount })}
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span
+                                      className={cn(
+                                        'text-sm font-medium leading-none break-words',
+                                        isErledigt
+                                          ? 'line-through text-muted-foreground'
+                                          : 'text-foreground'
+                                      )}
+                                    >
+                                      {item.titel}
+                                    </span>
+                                    {item.prioritaet ? (
+                                      <PrioritaetIcon prio={item.prioritaet} />
+                                    ) : (
+                                      <PrioritaetIcon prio="mittel" />
+                                    )}
+                                    {fotoCount > 0 ? (
+                                      <span
+                                        className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums"
+                                        aria-label={tList('fotosAria', { count: fotoCount })}
+                                      >
+                                        {fotoCount}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  {faelligLine ? (
+                                    <p className="text-xs text-muted-foreground mt-1 truncate">
+                                      {faelligLine}
+                                    </p>
+                                  ) : null}
+                                  {item.notiz ? (
+                                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                                      {item.notiz}
+                                    </p>
+                                  ) : null}
+                                </Link>
+                                {linkCount > 0 ? (
+                                  <DropdownMenu
+                                    open={openLinksMenuId === item.id}
+                                    onOpenChange={(o) =>
+                                      setOpenLinksMenuId(o ? item.id : null)
+                                    }
                                   >
-                                    {fotoCount}
-                                  </span>
+                                    <DropdownMenuTrigger asChild>
+                                      <button
+                                        type="button"
+                                        className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-slate-100 px-1.5 text-slate-700 hover:bg-slate-200 transition-colors"
+                                        title={tList('linksTitle', { count: linkCount })}
+                                        aria-label={tList('linksAria', { count: linkCount })}
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <Globe2 className="h-3 w-3" />
+                                      </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="start" className="max-w-[min(90vw,20rem)]">
+                                      {(item.links ?? []).map((link) => (
+                                        <DropdownMenuItem
+                                          key={link.id}
+                                          onSelect={() => {
+                                            setOpenLinksMenuId(null)
+                                            openExternalUrl(link.url)
+                                          }}
+                                          className="cursor-pointer"
+                                        >
+                                          <ExternalLink className="h-3.5 w-3.5 mr-2 shrink-0 text-muted-foreground" />
+                                          <span className="truncate">{formatLinkMenuLabel(link.url)}</span>
+                                        </DropdownMenuItem>
+                                      ))}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                ) : null}
+                                {canWrite ? (
+                                <DropdownMenu
+                                  open={openMenuId === item.id}
+                                  onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}
+                                >
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0 shrink-0 -mt-1"
+                                      aria-label={tc('actions')}
+                                    >
+                                      <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                      onSelect={() => {
+                                        setOpenMenuId(null)
+                                        openEdit(item)
+                                      }}
+                                    >
+                                      <Pencil className="h-4 w-4 mr-2" />
+                                      {tc('edit')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onSelect={() => {
+                                        setOpenMenuId(null)
+                                        setDeleteTarget(item)
+                                      }}
+                                      className="text-destructive focus:text-destructive"
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      {tc('delete')}
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                                 ) : null}
                               </div>
-                              {faelligLine ? (
-                                <p className="text-xs text-muted-foreground mt-1 truncate">
-                                  {faelligLine}
-                                </p>
-                              ) : null}
-                              {item.notiz ? (
-                                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                                  {item.notiz}
-                                </p>
-                              ) : null}
-                            </Link>
-                            {linkCount > 0 ? (
-                              <DropdownMenu
-                                open={openLinksMenuId === item.id}
-                                onOpenChange={(o) =>
-                                  setOpenLinksMenuId(o ? item.id : null)
-                                }
-                              >
-                                <DropdownMenuTrigger asChild>
-                                  <button
-                                    type="button"
-                                    className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-slate-100 px-1.5 text-slate-700 hover:bg-slate-200 transition-colors"
-                                    title={tList('linksTitle', { count: linkCount })}
-                                    aria-label={tList('linksAria', { count: linkCount })}
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <Globe2 className="h-3 w-3" />
-                                  </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="max-w-[min(90vw,20rem)]">
-                                  {(item.links ?? []).map((link) => (
-                                    <DropdownMenuItem
-                                      key={link.id}
-                                      onSelect={() => {
-                                        setOpenLinksMenuId(null)
-                                        openExternalUrl(link.url)
-                                      }}
-                                      className="cursor-pointer"
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5 mr-2 shrink-0 text-muted-foreground" />
-                                      <span className="truncate">{formatLinkMenuLabel(link.url)}</span>
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            ) : null}
-                            {canWrite ? (
-                            <DropdownMenu
-                              open={openMenuId === item.id}
-                              onOpenChange={(o) => setOpenMenuId(o ? item.id : null)}
-                            >
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 shrink-0 -mt-1"
-                                  aria-label={tc('actions')}
-                                >
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onSelect={() => {
-                                    setOpenMenuId(null)
-                                    openEdit(item)
-                                  }}
-                                >
-                                  <Pencil className="h-4 w-4 mr-2" />
-                                  {tc('edit')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onSelect={() => {
-                                    setOpenMenuId(null)
-                                    setDeleteTarget(item)
-                                  }}
-                                  className="text-destructive focus:text-destructive"
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  {tc('delete')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                            ) : null}
+                            </div>
                           </div>
-                        </div>
-                      </div>
+                        </ListTile>
+                      </EinklappZeile>
                     </li>
-                    </ListTile>
                   )
                 })}
               </ul>

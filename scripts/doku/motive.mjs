@@ -47,6 +47,15 @@ export const MOTIVE = [
   motiv('module-pc', 'pc', 'vorher', '/einstellungen/module'),
   motiv('urlaube-pc', 'pc', 'vorher', '/urlaube'),
   motiv('urlaube-handy', 'handy', 'vorher', '/urlaube'),
+  motiv('urlaube-anlegen-pc', 'pc', 'vorher', `/urlaube/${REISE}`, {
+    warten: 1500,
+    aktion: async (p) => {
+      await p.getByRole('button', { name: 'Weitere Aktionen' }).first().click()
+      await p.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+      // Platznamen kommen nach dem Öffnen
+      await p.getByText('Unbekannter Campingplatz').first().waitFor({ state: 'detached' })
+    },
+  }),
   motiv('sonne-pc', 'pc', 'urlaub', `/tools/sonnen-ausrichtung?mode=planung&stayId=${REISE}-2`, { warten: 6000 }),
   motiv('sonne-handy', 'handy', 'urlaub', `/tools/sonnen-ausrichtung?mode=planung&stayId=${REISE}-2`, { warten: 6000 }),
   motiv('campingplaetze-pc', 'pc', 'vorher', '/campingplaetze'),
@@ -54,11 +63,27 @@ export const MOTIVE = [
   motiv('campingplatz-handy', 'handy', 'vorher', '/campingplaetze/allgaeu', { warten: 2000 }),
   motiv('rastplaetze-handy', 'handy', 'vorher', '/rastplaetze'),
   motiv('ausruestung-pc', 'pc', 'vorher', '/ausruestung'),
+  motiv('ausruestung-fahrzeug-pc', 'pc', 'vorher', '/einstellungen/transportmittel', {
+    warten: 1500,
+    aktion: async (p) => {
+      // vorletztes Fahrzeug = Wohnwagen
+      await p.getByRole('button', { name: 'Weitere Aktionen' }).nth(-2).click()
+      await p.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+    },
+  }),
   motiv('checkliste-handy', 'handy', 'vorher', '/tools/checklisten?id=c0'),
   motiv('wartung-pc', 'pc', 'vorher', '/tools/wartung'),
   motiv('wartung-handy', 'handy', 'vorher', '/tools/wartung'),
+  motiv('wartung-anlegen-handy', 'handy', 'vorher', '/tools/wartung?bearbeiten=w1', { warten: 1500 }),
   motiv('verbrauch-pc', 'pc', 'vorher', '/tools/verbrauch', { warten: 2000 }),
   motiv('verbrauch-handy', 'handy', 'vorher', '/tools/verbrauch', { warten: 2000 }),
+  motiv('verbrauch-messung-handy', 'handy', 'vorher', '/tools/verbrauch', {
+    warten: 1500,
+    aktion: async (p) => {
+      await p.getByRole('button', { name: 'Auffüllung' }).first().click()
+      await p.getByPlaceholder('z. B. 11 kg').fill('11')
+    },
+  }),
   motiv('optimierungen-handy', 'handy', 'vorher', '/tools/optimierungen'),
   motiv('vorschlaege-handy', 'handy', 'vorher', '/tools/vorschlaege'),
   motiv('drucken-pc', 'pc', 'vorher', `/packliste/druck?urlaub=${REISE}`),
