@@ -20,7 +20,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **NavigationSidebar** | [`navigation-sidebar.tsx`](../src/components/navigation-sidebar.tsx) | App-Hauptmenü (nur über Shells, nicht manuell duplizieren) |
 | **BrandEmptyState** | [`brand-empty-state.tsx`](../src/components/brand-empty-state.tsx) | Seiten-Leerzustand mit Illustration |
 | **ResponsiveModal** | [`ui/responsive-modal.tsx`](../src/components/ui/responsive-modal.tsx) | Formular-Dialoge (Desktop Dialog / Mobile Drawer) |
-| **BereichsDialog** / **BereichsZeile** / **Sprungmarken** | [`bereichs-dialog.tsx`](../src/components/bereichs-dialog.tsx) | Umfangreiche Bearbeiten-Dialoge (Urlaub, Ausrüstung) – siehe [Bearbeiten in Bereichen](#bearbeiten-in-bereichen) |
+| **BereichsDialog** / **BereichsZeile** / **Sprungmarken** | [`bereichs-dialog.tsx`](../src/components/bereichs-dialog.tsx) | Umfangreiche Bearbeiten-Dialoge (Urlaub, Ausrüstung, Campingplatz) – siehe [Bearbeiten in Bereichen](#bearbeiten-in-bereichen) |
 | **SegmentZeile** / **AuswahlListe** / **AuswahlChip** / **HakenZeile** | [`auswahl-felder.tsx`](../src/components/auswahl-felder.tsx) | Auswahl in Formularen: kurze Alternativen nebeneinander, Alternativen mit Erklärung untereinander (alle Beschreibungen auf einen Blick), Mehrfachauswahl als Chips, einzelner Haken |
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
@@ -206,7 +206,7 @@ An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`Ra
 
 ### Campingplatz-Detail
 
-Bausteine unter [`components/campingplatz-detail/`](../src/components/campingplatz-detail/). Hauptspalte: Fotos, Vor- und Nachteile, Platzplan. Randspalte „Lage und Anfahrt“: Landkarte mit fester Höhe (220 px), Adresse, Fahrt, Webseite, ADAC, darunter die Urlaube an diesem Platz. Am Smartphone steht sie direkt nach den Fotos. Fotos: Standardbild groß, höchstens fünf Felder inklusive Video, weitere über „+N“ in der Vollbildansicht. Zurück als Pfeil im Seitenkopf.
+Bausteine unter [`components/campingplatz-detail/`](../src/components/campingplatz-detail/). Hauptspalte: Fotos, Vor- und Nachteile, Platzplan. Randspalte „Lage und Anfahrt“: Landkarte mit fester Höhe (220 px), Adresse, Fahrt, Webseite, ADAC, darunter die Urlaube an diesem Platz. Am Smartphone steht sie direkt nach den Fotos. Fotos: Titelbild groß, höchstens fünf Felder inklusive Video, weitere über „+N“ in der Vollbildansicht. Zurück als Pfeil im Seitenkopf.
 
 ### Hilfe
 
@@ -227,9 +227,13 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 Dialoge mit vielen Feldern nutzen den `BereichsDialog` (#572); kleine Formulare bleiben beim `ResponsiveModal`.
 
 - **Übersicht** zeigt je Bereich den aktuellen Wert, ein Tipp öffnet ihn. Ab `md` stehen Übersicht und Bereich nebeneinander, darunter einzeln; Pfeil und Zurück-Taste führen zur Übersicht. Die Zurück-Geste läuft dabei über `CloseWatcher` (`zurueckMoeglich`), damit der Browser keinen Seitenwechsel animiert; Safari kennt das nicht und nutzt weiter den Verlauf. Am Smartphone gleitet der neue Inhalt 200 ms aus seiner Richtung herein (`gleiteHerein`), bei Pfeil, Geste, Zeilen, Sprungmarken und „Fertig“ gleich; Kopf und Leiste stehen still.
-- **Sprungmarken** (Ausrüstung) wechseln am Smartphone direkt zwischen wenigen festen Bereichen. Der Urlaub hat beliebig viele Stationen und deshalb keine; seine Bereiche enden mit „Fertig“.
+- **Sprungmarken** (Ausrüstung, Campingplatz) wechseln am Smartphone direkt zwischen wenigen festen Bereichen. Der Urlaub hat beliebig viele Stationen und deshalb keine; seine Bereiche enden mit „Fertig“.
 - **Ein Speichern für alles:** Kein Bereich speichert für sich. Fehlt eine Pflichtangabe, springt der Dialog dorthin.
 - **Neu** beginnt am Smartphone im ersten Bereich, Bearbeiten in der Übersicht.
+- **Schritt für Schritt anlegen** (Campingplatz): Der Hauptknopf unten heißt „Weiter zu …“ und erst im letzten Bereich „… anlegen“. Jeder Schritt beginnt oben; wechselt der Inhalt innerhalb eines Bereichs, sorgt `ansicht` dafür.
+- **Gefundene Werte** (Google, Webseite) stehen gesammelt oben im Bereich als „Bisher“/„Neu gefunden“ und nicht zusätzlich im Formular.
+- **Fotos** (`campingplatz-edit/fotos-bereich.tsx`): Kacheln, die letzte ist der gestrichelte Platzhalter „Foto hinzufügen“. Google-Fotos liegen als gleich große Kacheln darunter, ein Tipp übernimmt sie. Hochgeladen und gelöscht wird erst beim Speichern (`usePlatzFotos`).
+- **Auswahl mit Symbol:** `AuswahlListe` zeigt mit `icon` statt des Kreises ein Symbol und rechts den Haken; nebeneinander stehende Listen sind gleich hoch.
 - **Nächte-Balken** (`NaechteBalken`): Breite nach Nächten, mindestens 44 px je Station, bei vielen Stationen waagerecht scrollbar mit weichem Rand. Lücken gestrichelt mit Warnzeichen.
 - **Mengenregel:** Menge, Reserve und Höchstmenge als Schrittzeilen in ganzen Worten („+ 2 Reserve“), dieselben Farben im Balken der Vorschau.
 

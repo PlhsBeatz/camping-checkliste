@@ -128,6 +128,10 @@ export function ResponsiveModal({
   const onZurueckRef = React.useRef(onZurueck)
   onZurueckRef.current = onZurueck
 
+  const drawerRef = React.useRef<HTMLDivElement>(null)
+  const openRef = React.useRef(open)
+  openRef.current = open
+
   if (open && isMobile) {
     openedAtRef.current = Date.now()
   }
@@ -139,6 +143,12 @@ export function ResponsiveModal({
         if (elapsed < OPEN_GRACE_MS) return
       }
       onOpenChange(nextOpen)
+      // Bleibt der Drawer trotz Wischen offen (z. B. Rückfrage), rutscht er an seinen Platz zurück
+      if (!nextOpen && isMobile) {
+        window.setTimeout(() => {
+          if (openRef.current && drawerRef.current) drawerRef.current.style.transform = 'translate3d(0, 0, 0)'
+        }, 50)
+      }
     },
     [onOpenChange, isMobile, open]
   )
@@ -207,7 +217,7 @@ export function ResponsiveModal({
     if (isMobile) {
       return (
         <Drawer open={open} onOpenChange={handleOpenChange} repositionInputs={false}>
-          <DrawerContent className={cn('max-h-[90dvh] flex flex-col p-0', contentClassName)}>
+          <DrawerContent ref={drawerRef} className={cn('max-h-[90dvh] flex flex-col p-0', contentClassName)}>
             <DrawerTitle className="sr-only">{accessibleTitle}</DrawerTitle>
             {children}
           </DrawerContent>
@@ -228,6 +238,7 @@ export function ResponsiveModal({
     return (
       <Drawer open={open} onOpenChange={handleOpenChange} repositionInputs={false}>
         <DrawerContent
+          ref={drawerRef}
           className={cn(
             'max-h-[90dvh] flex flex-col w-full max-w-[100vw]',
             noPadding ? 'p-0' : 'p-0',

@@ -52,7 +52,11 @@ function loadScriptOnce(apiKey: string): Promise<boolean> {
     script.onload = () => {
       void waitForImportLibrary(READY_TIMEOUT_MS).then(resolve)
     }
-    script.onerror = () => resolve(false)
+    script.onerror = () => {
+      // Bliebe es stehen, würde der nächste Versuch bis zum Zeitlimit auf ein totes Skript warten
+      script.remove()
+      resolve(false)
+    }
     document.head.appendChild(script)
   })
 }

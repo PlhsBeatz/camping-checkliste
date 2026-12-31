@@ -112,6 +112,7 @@ export function CampingplaetzeTable({
   showArchived = false,
 }: CampingplaetzeTableProps) {
   const t = useTranslations('campingplaetze.table')
+  const tv = useTranslations('campingplaetze.vorhaben')
   const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()
@@ -532,8 +533,8 @@ export function CampingplaetzeTable({
               {top && (
                 <span
                   className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-amber-100 px-1.5 text-amber-800"
-                  title="Top-Favorit"
-                  aria-label="Top-Favorit"
+                  title={tv('liebling.name')}
+                  aria-label={tv('liebling.name')}
                 >
                   <Star className="h-3 w-3 fill-current" />
                 </span>
@@ -541,7 +542,7 @@ export function CampingplaetzeTable({
               <span className="min-w-0 truncate font-semibold text-sm">{item.name}</span>
               {!aufWunsch && !item.is_archived && (
                 <span className="inline-flex rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-medium">
-                  {t('keinWunschziel')}
+                  {top ? t('ausgeblendet') : tv('nicht.name')}
                 </span>
               )}
               {(item.urlaube_zuordnungen ?? 0) > 0 && (
@@ -781,7 +782,7 @@ export function CampingplaetzeTable({
               </Select>
             </div>
             <div>
-              <Label>{t('wunschliste')}</Label>
+              <Label>{tv('titel')}</Label>
               <Select
                 value={filterWunsch}
                 onValueChange={(v) => setFilterWunsch(v as FilterWunsch)}
@@ -791,8 +792,8 @@ export function CampingplaetzeTable({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('alleAktiven')}</SelectItem>
-                  <SelectItem value="wish">{t('nurWunschliste')}</SelectItem>
-                  <SelectItem value="nowish">{t('ohneWunschliste')}</SelectItem>
+                  <SelectItem value="wish">{t('filterInfrage')}</SelectItem>
+                  <SelectItem value="nowish">{t('filterNicht')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

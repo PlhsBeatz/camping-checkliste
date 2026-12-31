@@ -38,6 +38,10 @@ interface BereichsDialogProps {
   fuss: ReactNode
   /** Nur Smartphone: eigene Fußzeile, solange ein Bereich offen ist */
   fussImBereich?: ReactNode
+  /** Neuer Wert = im selben Bereich steht jetzt anderer Inhalt, der oben beginnt */
+  ansicht?: string | number
+  /** Zurück-Taste in der Übersicht; `true` = der Dialog bleibt offen (z. B. Rückfrage) */
+  onZurueckInUebersicht?: () => boolean
   children: ReactNode
 }
 
@@ -58,6 +62,8 @@ export function BereichsDialog({
   sprungmarken,
   fuss,
   fussImBereich,
+  ansicht,
+  onZurueckInUebersicht,
   children,
 }: BereichsDialogProps) {
   const t = useTranslations('bereichsDialog')
@@ -91,6 +97,10 @@ export function BereichsDialog({
     gleiteHerein(inhaltRef.current, zurueck ? -1 : 1)
   }, [aktiv, open, reihenfolge])
 
+  useLayoutEffect(() => {
+    inhaltRef.current?.scrollTo({ top: 0 })
+  }, [ansicht])
+
   return (
     <ResponsiveModal
       open={open}
@@ -100,7 +110,7 @@ export function BereichsDialog({
       hideCloseButton
       zurueckMoeglich={imBereich}
       onZurueck={(animiert) => {
-        if (!imBereich) return false
+        if (!imBereich) return onZurueckInUebersicht?.() ?? false
         browserAnimiertRef.current = !!animiert
         onAktivChange(null)
         return true
@@ -184,13 +194,15 @@ interface BereichsZeileProps {
   marke?: ReactNode
   titel: string
   wert?: ReactNode
+  /** Kleine Marke hinter dem Titel, z. B. Zahl neuer Werte */
+  zusatz?: string
   /** Am PC rechts geöffnet */
   gewaehlt: boolean
   onClick: () => void
 }
 
 /** Zeile der Übersicht: Bereich mit seinem aktuellen Wert, ein Tipp öffnet ihn. */
-export function BereichsZeile({ icon: Icon, marke, titel, wert, gewaehlt, onClick }: BereichsZeileProps) {
+export function BereichsZeile({ icon: Icon, marke, titel, wert, zusatz, gewaehlt, onClick }: BereichsZeileProps) {
   return (
     <button
       type="button"
@@ -204,7 +216,14 @@ export function BereichsZeile({ icon: Icon, marke, titel, wert, gewaehlt, onClic
     >
       {marke ?? (Icon && <Icon className="h-5 w-5 shrink-0" aria-hidden />)}
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{titel}</span>
+        <span className="block text-sm font-semibold">
+          {titel}
+          {zusatz && (
+            <span className="ml-2 inline-block rounded-full bg-orange-100 px-2 py-px text-xs font-medium text-orange-900">
+              {zusatz}
+            </span>
+          )}
+        </span>
         {wert && (
           <span
             className={cn(
