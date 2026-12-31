@@ -20,7 +20,7 @@ import {
   describeFaelligkeit,
   FAELLIGKEIT_MODI,
 } from '@/lib/optimierung-faelligkeit'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { isOffline, showQueuedToast } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
@@ -81,7 +81,6 @@ export function OptimierungEditDialog({
   const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
   const { hinweisText, modusLabel } = useFaelligkeitTexte()
-  const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
 
   const statusOptions = useMemo(
@@ -180,7 +179,7 @@ export function OptimierungEditDialog({
     if (!isCreate && !item) return
     const titel = form.titel.trim()
     if (!titel) {
-      toast({ title: tToast('titleRequired'), variant: 'destructive' })
+      toast.error(tToast('titleRequired'))
       return
     }
 
@@ -209,11 +208,7 @@ export function OptimierungEditDialog({
           payload: { ...payload, id: clientId },
         })
         if (!result.ok && !result.queued) {
-          toast({
-            title: tc('createFailed'),
-            description: result.error || tc('unknownError'),
-            variant: 'destructive',
-          })
+          toast.error(tc('createFailed'), { description: result.error || tc('unknownError') })
           return
         }
         queued = result.queued
@@ -227,11 +222,7 @@ export function OptimierungEditDialog({
           payload,
         })
         if (!result.ok && !result.queued) {
-          toast({
-            title: tc('saveFailed'),
-            description: result.error || tc('unknownError'),
-            variant: 'destructive',
-          })
+          toast.error(tc('saveFailed'), { description: result.error || tc('unknownError') })
           return
         }
         queued = result.queued
@@ -240,8 +231,7 @@ export function OptimierungEditDialog({
 
       if (pendingFiles.length > 0 && newId) {
         if (isOffline() || queued) {
-          toast({
-            title: queued ? tToast('savedOffline') : tToast('savedEntry'),
+          toast.info(queued ? tToast('savedOffline') : tToast('savedEntry'), {
             description: tToast('fotosOnlineOnly'),
           })
           close()
@@ -252,11 +242,7 @@ export function OptimierungEditDialog({
           await uploadPendingFiles(newId, pendingFiles)
         } catch (e) {
           console.error(e)
-          toast({
-            title: tToast('savedUploadFailed'),
-            description: e instanceof Error ? e.message : tc('unknownError'),
-            variant: 'destructive',
-          })
+          toast.error(tToast('savedUploadFailed'), { description: e instanceof Error ? e.message : tc('unknownError') })
           close()
           await onSaved(isCreate ? { createdId: newId } : undefined)
           return
@@ -266,7 +252,7 @@ export function OptimierungEditDialog({
       close()
       if (!queued) {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
-        toast({ title: isCreate ? tToast('created') : tc('saved') })
+        toast.success(isCreate ? tToast('created') : tc('saved'))
       } else {
         await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
         showQueuedToast({
@@ -275,11 +261,7 @@ export function OptimierungEditDialog({
       }
     } catch (e) {
       console.error(e)
-      toast({
-        title: isCreate ? tc('createFailed') : tc('saveFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(isCreate ? tc('createFailed') : tc('saveFailed'), { description: tc('networkError') })
     } finally {
       setSaving(false)
     }
@@ -295,25 +277,17 @@ export function OptimierungEditDialog({
         key: item.id,
       })
       if (!result.ok && !result.queued) {
-        toast({
-          title: tc('deleteFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tc('deleteFailed'), { description: result.error || tc('unknownError') })
         return
       }
       setDeleteOpen(false)
       close()
       await onDeleted?.(item.id)
       if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast({ title: tc('deleted') })
+      else toast.success(tc('deleted'))
     } catch (e) {
       console.error(e)
-      toast({
-        title: tc('deleteFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tc('deleteFailed'), { description: tc('networkError') })
     } finally {
       setDeleting(false)
     }
@@ -330,25 +304,17 @@ export function OptimierungEditDialog({
         payload: { status: 'verworfen' },
       })
       if (!result.ok && !result.queued) {
-        toast({
-          title: tToast('discardFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tToast('discardFailed'), { description: result.error || tc('unknownError') })
         return
       }
       setDiscardOpen(false)
       close()
       await onSaved()
       if (result.queued) showQueuedToast()
-      else toast({ title: tToast('discarded') })
+      else toast.success(tToast('discarded'))
     } catch (e) {
       console.error(e)
-      toast({
-        title: tToast('discardFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tToast('discardFailed'), { description: tc('networkError') })
     } finally {
       setDiscarding(false)
     }
@@ -372,16 +338,10 @@ export function OptimierungEditDialog({
       await uploadPendingFiles(item.id, compressed)
       await loadFotos(item.id)
       await onSaved()
-      toast({
-        title: tToast('fotosAdded', { count: compressed.length }),
-      })
+      toast.success(tToast('fotosAdded', { count: compressed.length }))
     } catch (err) {
       console.error(err)
-      toast({
-        title: tToast('uploadFailed'),
-        description: err instanceof Error ? err.message : tc('unknownError'),
-        variant: 'destructive',
-      })
+      toast.error(tToast('uploadFailed'), { description: err instanceof Error ? err.message : tc('unknownError') })
     } finally {
       setFotoBusy(false)
       void mode
@@ -397,22 +357,14 @@ export function OptimierungEditDialog({
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!res.ok || !json.success) {
-        toast({
-          title: tToast('fotoDeleteFailed'),
-          description: apiFehlertext(json) || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tToast('fotoDeleteFailed'), { description: apiFehlertext(json) || tc('unknownError') })
         return
       }
       setEditFotos((prev) => prev.filter((f) => f.id !== fotoId))
       await onSaved()
     } catch (e) {
       console.error(e)
-      toast({
-        title: tToast('fotoDeleteFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tToast('fotoDeleteFailed'), { description: tc('networkError') })
     } finally {
       setFotoBusy(false)
     }

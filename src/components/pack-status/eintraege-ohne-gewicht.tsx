@@ -10,7 +10,7 @@ import { apiFehlertext } from '@/lib/api-fehlertext'
 import type { ApiResponse } from '@/lib/api-types'
 import type { PackEntryWeightScope, PackStatusData, PackStatusEntryOhneGewicht } from '@/lib/db/pack-status'
 import { enqueueSync } from '@/lib/offline-sync'
-import { isOffline, showOfflineToast } from '@/lib/offline-toast'
+import { isOffline, showQueuedToast } from '@/lib/offline-toast'
 import { cn, formatWeight, parseWeightInput } from '@/lib/utils'
 
 function MissingWeightEntryRow({
@@ -68,7 +68,7 @@ function MissingWeightEntryRow({
     } catch {
       if (isOffline()) {
         await enqueueSync('pack-status-entry-weight', 'patch', entry.id, payload, { vacationId })
-        showOfflineToast({ description: t('offlineGespeichert') })
+        showQueuedToast({ description: t('offlineGespeichert') })
         setExpanded(false)
         setWeightStr('')
         setError(null)

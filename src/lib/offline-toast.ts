@@ -1,14 +1,16 @@
 /**
- * Hilfsfunktionen für einheitliche Offline-Hinweise im UI.
- *
- * Die UI-Seite ruft `showOfflineToast()` aus einem Catch-Block, wenn ein Lese-Pfad auf den
- * Cache zurückgefallen ist, oder einen Mutations-Fehler offline behandelt.
+ * Einheitliche Offline-Hinweise. Den Zustand „offline“ und die Zahl offener Änderungen zeigt schon das
+ * `OfflineBanner` – hier nur, was darüber hinausgeht. Feste IDs: Ein Hinweis wird ersetzt, nie gestapelt.
  */
 
 import { createTranslator } from 'next-intl'
-import { toast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { currentLocale } from '@/lib/i18n/format'
 import { nachrichten } from '@/lib/i18n/messages'
+
+/** Der Cache-Hinweis kommt bei einer Störung nicht bei jedem Laden erneut */
+const CACHE_HINWEIS_ABSTAND_MS = 5 * 60_000
+let letzterCacheHinweis: number | null = null
 
 /** Texte in der Sprache der Seite (#414) – die Funktionen laufen außerhalb von React */
 function hinweisT() {
@@ -17,54 +19,26 @@ function hinweisT() {
 }
 
 /**
- * Standard-Hinweis: "Offline – Anzeige aus dem Cache".
+ * Anzeige aus dem Cache, obwohl das Gerät online ist (Server gestört, Netz ohne Daten).
+ * Offline bleibt der Hinweis aus: Das sagt schon das Banner.
  */
-export function showOfflineToast(opts?: {
-  description?: string
-  title?: string
-}): void {
-  const t = hinweisT()
-  toast({
-    title: opts?.title ?? t('cacheTitel'),
-    description: opts?.description ?? t('cacheText'),
-  })
+export function showCacheToast(description: string): void {
+  if (isOffline()) return
+  const jetzt = Date.now()
+  if (letzterCacheHinweis !== null && jetzt - letzterCacheHinweis < CACHE_HINWEIS_ABSTAND_MS) return
+  letzterCacheHinweis = jetzt
+  toast.warning(hinweisT()('cacheTitel'), { id: 'anzeige-aus-cache', description })
 }
 
 /**
- * Hinweis nach Offline-Mutation: "Wird bei Wiederverbindung gesendet".
+ * Bestätigung nach Speichern/Löschen, wenn die Änderung in der Warteschlange liegt.
+ * Nicht beim Abhaken: Dort genügen `UndoToast` und Banner.
  */
-export function showQueuedToast(opts?: {
-  description?: string
-  title?: string
-}): void {
+export function showQueuedToast(opts?: { description?: string }): void {
   const t = hinweisT()
-  toast({
-    title: opts?.title ?? t('gespeichertTitel'),
+  toast.info(t('gespeichertTitel'), {
+    id: 'offline-gespeichert',
     description: opts?.description ?? t('gespeichertText'),
-  })
-}
-
-/**
- * Hinweis nach erfolgreichem Reconnect-Sync.
- */
-export function showSyncedToast(count: number): void {
-  if (count <= 0) return
-  const t = hinweisT()
-  toast({
-    title: t('synchronisiertTitel'),
-    description: t('synchronisiertText', { anzahl: count }),
-  })
-}
-
-/**
- * Generischer "etwas ging offline schief"-Toast – Variante mit Fehlermeldung.
- */
-export function showOfflineErrorToast(message?: string): void {
-  const t = hinweisT()
-  toast({
-    title: t('fehlerTitel'),
-    description: message ?? t('fehlerText'),
-    variant: 'destructive',
   })
 }
 

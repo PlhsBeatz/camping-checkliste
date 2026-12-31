@@ -220,6 +220,14 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 - **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
 - **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
 
+### Meldungen
+
+Kurze Meldungen laufen nur über `sonner` (`toast.success`, `toast.error` …), Rückgängig über `UndoToast`. Je Ereignis genau ein Hinweis:
+
+- **Offline und offene Änderungen** zeigt das `OfflineBanner`. Beim Laden aus dem Cache kommt offline deshalb nichts dazu; `showCacheToast` meldet sich nur, wenn der Server trotz Verbindung nicht antwortet, und höchstens alle fünf Minuten.
+- **Offline gespeichert** (`showQueuedToast`) bestätigt Speichern und Löschen, nicht das Abhaken.
+- **Wiederkehrende Meldungen** bekommen eine feste `id`, damit sie sich ersetzen statt zu stapeln.
+
 ### Bewegung
 
 Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, nie das Weitertippen blockieren, nichts in Dauerschleife. Keyframes in `tailwind.config.ts`, keine Animationsbibliothek. Bewegung nur über `motion-safe:` bzw. mit `motion-reduce:transition-none`.

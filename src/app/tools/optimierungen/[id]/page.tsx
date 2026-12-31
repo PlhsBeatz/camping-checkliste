@@ -39,13 +39,13 @@ import {
   cacheOptimierungen,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
-import { showOfflineToast, showQueuedToast } from '@/lib/offline-toast'
+import { showCacheToast, showQueuedToast } from '@/lib/offline-toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { OptimierungEditDialog } from '@/components/optimierung-edit-dialog'
 import { PhotoLightbox } from '@/components/photo-lightbox'
 import {
@@ -102,7 +102,7 @@ async function loadOptimierung(id: string, cachedHint: string): Promise<Optimier
   }
   const hit = (await getCachedOptimierungen().catch(() => [])).find((o) => o.id === id) ?? null
   if (hit) {
-    showOfflineToast({ description: cachedHint })
+    showCacheToast(cachedHint)
   }
   return hit
 }
@@ -118,7 +118,6 @@ export default function OptimierungDetailPage() {
   const tConfirm = useTranslations('optimierungen.confirm')
   const tCommon = useTranslations('common')
   const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
-  const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const { canReadOptimierung, canWriteOptimierung, loading: authLoading } = useAuth()
   const queryClient = useQueryClient()
@@ -194,11 +193,7 @@ export default function OptimierungDetailPage() {
         setItem((prev) =>
           prev && prev.id === id ? { ...prev, status: previousStatus } : prev
         )
-        toast({
-          title: tToast('statusFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tToast('statusFailed'), { description: result.error || tc('unknownError') })
         return false
       }
       setItem((prev) => {
@@ -207,10 +202,9 @@ export default function OptimierungDetailPage() {
         void cacheOptimierung(next).catch(() => {})
         return next
       })
-      if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItem, toast, tc, tToast]
+    [mutate, setItem, tc, tToast]
   )
 
   const handleToggleErledigt = useCallback(
@@ -247,11 +241,7 @@ export default function OptimierungDetailPage() {
         key: item.id,
       })
       if (!result.ok && !result.queued) {
-        toast({
-          title: tc('deleteFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tc('deleteFailed'), { description: result.error || tc('unknownError') })
         return
       }
       try {
@@ -263,15 +253,13 @@ export default function OptimierungDetailPage() {
       }
       if (result.queued) {
         showQueuedToast({ description: tToast('deleteQueued') })
+      } else {
+        toast.success(tc('deleted'))
       }
       router.push('/tools/optimierungen')
     } catch (e) {
       console.error(e)
-      toast({
-        title: tc('deleteFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tc('deleteFailed'), { description: tc('networkError') })
     } finally {
       setDeleteBusy(false)
       setShowDeleteConfirm(false)

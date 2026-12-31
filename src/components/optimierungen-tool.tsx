@@ -15,7 +15,7 @@ import type {
   OptimierungPrioritaet,
   OptimierungStatus,
 } from '@/lib/db/types'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
@@ -28,7 +28,7 @@ import {
   cacheOptimierungen,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
-import { isOffline, showOfflineToast, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, showCacheToast, showQueuedToast } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -102,9 +102,7 @@ export function OptimierungenTool({
   const tToast = useTranslations('optimierungen.toast')
   const tc = useTranslations('common')
   const tConfirm = useTranslations('optimierungen.confirm')
-  const tCommon = useTranslations('common')
   const { listLine: faelligkeitListLine } = useFaelligkeitTexte()
-  const { toast } = useToast()
   const { mutate } = useOptimisticMutation()
   const {
     data: items,
@@ -120,7 +118,7 @@ export function OptimierungenTool({
     cacheRead: async () => {
       const cached = await getCachedOptimierungen()
       if (cached.length > 0) {
-        showOfflineToast({ description: t('cachedList') })
+        showCacheToast(t('cachedList'))
       }
       return cached
     },
@@ -155,12 +153,8 @@ export function OptimierungenTool({
 
   useEffect(() => {
     if (!loadFailed) return
-    toast({
-      title: tCommon('loadFailed'),
-      description: t('loadFailed'),
-      variant: 'destructive',
-    })
-  }, [loadFailed, toast, t, tCommon])
+    toast.error(t('loadFailed'), { id: 'optimierungen-laden' })
+  }, [loadFailed, t])
 
   const load = useCallback(async () => {
     await refetchItems()
@@ -239,11 +233,7 @@ export function OptimierungenTool({
         key: deletedId,
       })
       if (!result.ok && !result.queued) {
-        toast({
-          title: tc('deleteFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tc('deleteFailed'), { description: result.error || tc('unknownError') })
         return
       }
       setDeleteTarget(null)
@@ -258,15 +248,11 @@ export function OptimierungenTool({
         /* ignore */
       }
       if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast({ title: tc('deleted') })
+      else toast.success(tc('deleted'))
       if (!isOffline()) await load()
     } catch (e) {
       console.error(e)
-      toast({
-        title: tc('deleteFailed'),
-        description: tc('networkError'),
-        variant: 'destructive',
-      })
+      toast.error(tc('deleteFailed'), { description: tc('networkError') })
     } finally {
       setDeleting(false)
     }
@@ -289,11 +275,7 @@ export function OptimierungenTool({
             item.id === id ? { ...item, status: previousStatus } : item
           )
         )
-        toast({
-          title: tToast('statusFailed'),
-          description: result.error || tc('unknownError'),
-          variant: 'destructive',
-        })
+        toast.error(tToast('statusFailed'), { description: result.error || tc('unknownError') })
         return false
       }
       setItems((prev) => {
@@ -303,10 +285,9 @@ export function OptimierungenTool({
         void cacheOptimierungen(next).catch(() => {})
         return next
       })
-      if (result.queued) showQueuedToast()
       return true
     },
-    [mutate, setItems, toast, tc, tToast]
+    [mutate, setItems, tc, tToast]
   )
 
   const handleToggleErledigt = useCallback(

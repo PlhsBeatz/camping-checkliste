@@ -57,7 +57,8 @@ Konnte etwas nicht übertragen werden, steht es im Hinweis oben mit **Erneut sen
 > auch Änderungen, die noch nicht übertragen sind. Sie warnt vorher. Dasselbe gilt beim Wechsel in ein anderes Team, und der
 > geht nur mit Netz.
 
-Netz brauchen Wetter, neue Kartenausschnitte, die Ortssuche und der Buchungsimport. Öffnet die App deshalb am besten
+Netz brauchen Wetter, neue Kartenausschnitte, die Ortssuche, der Buchungsimport und das Bearbeiten von Checklisten;
+abhaken geht immer. Öffnet die App deshalb am besten
 einmal vor der Abfahrt auf jedem Gerät.
 
 ## Team und Rechte
