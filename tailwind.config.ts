@@ -134,25 +134,14 @@ export default {
 				from: { transform: 'scaleX(1)' },
 				to: { transform: 'scaleX(0)' }
 			},
-  			'tab-swipe-in-from-right': {
-  				from: {
-  					opacity: '0.3',
-  					transform: 'translateX(24px)'
-  				},
-  				to: {
-  					opacity: '1',
-  					transform: 'translateX(0)'
-  				}
-  			},
-			'tab-swipe-in-from-left': {
-				from: {
-					opacity: '0.3',
-					transform: 'translateX(-24px)'
-				},
-				to: {
-					opacity: '1',
-					transform: 'translateX(0)'
-				}
+			/** Hauptkategorie wechseln: Listen gleiten nebeneinander, --tab-richtung 1 = neue kommt von rechts */
+			'tab-rein': {
+				from: { transform: 'translateX(calc(var(--tab-richtung) * (100% + 4rem)))' },
+				to: { transform: 'translateX(0)' }
+			},
+			'tab-raus': {
+				from: { transform: 'translateX(0)' },
+				to: { transform: 'translateX(calc(var(--tab-richtung) * (-100% - 4rem)))' }
 			},
 			/** Sanftes Hervorheben einer Zeile, deren Packstand ein anderes Gerät geändert hat. */
 			'pack-item-update': {
@@ -179,8 +168,8 @@ export default {
 			'zahl-rein': 'zahl-rein 0.22s ease-out',
 			fertig: 'fertig 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
 			restzeit: 'restzeit linear forwards',
-			'tab-swipe-in-from-right': 'tab-swipe-in-from-right 0.22s ease-out forwards',
-			'tab-swipe-in-from-left': 'tab-swipe-in-from-left 0.22s ease-out forwards',
+			'tab-rein': 'tab-rein 0.25s cubic-bezier(0.2, 0, 0, 1)',
+			'tab-raus': 'tab-raus 0.25s cubic-bezier(0.2, 0, 0, 1) both',
 			'pack-item-update': 'pack-item-update 1.1s ease-out',
 			'badge-fremd': 'badge-fremd 0.55s ease-out 2'
 		}
