@@ -18,22 +18,9 @@ import type {
 } from './types'
 import { getVacations } from './vacations'
 import { teamR2Key } from '@/lib/r2-team'
+import { sortOptimierungen } from '@/lib/optimierung-lokal'
 
 // --- Optimierungen (Tools, Admin) ---
-
-const OPTIMIERUNG_STATUS_ORDER: Record<OptimierungStatus, number> = {
-  in_arbeit: 0,
-  geplant: 1,
-  idee: 2,
-  erledigt: 3,
-  verworfen: 4,
-}
-
-const OPTIMIERUNG_PRIO_ORDER: Record<string, number> = {
-  hoch: 0,
-  mittel: 1,
-  niedrig: 2,
-}
 
 function mapOptimierungRow(row: Record<string, unknown>): Optimierung {
   const modusRaw = row.faelligkeit_modus != null ? String(row.faelligkeit_modus) : null
@@ -83,19 +70,6 @@ function mapOptimierungFotoRow(row: Record<string, unknown>): OptimierungFoto {
     content_type: row.content_type != null ? String(row.content_type) : null,
     created_at: String(row.created_at),
   }
-}
-
-function sortOptimierungen(items: Optimierung[]): Optimierung[] {
-  return [...items].sort((a, b) => {
-    const statusDiff =
-      (OPTIMIERUNG_STATUS_ORDER[a.status] ?? 99) - (OPTIMIERUNG_STATUS_ORDER[b.status] ?? 99)
-    if (statusDiff !== 0) return statusDiff
-    const prioA = a.prioritaet ? (OPTIMIERUNG_PRIO_ORDER[a.prioritaet] ?? 3) : 3
-    const prioB = b.prioritaet ? (OPTIMIERUNG_PRIO_ORDER[b.prioritaet] ?? 3) : 3
-    if (prioA !== prioB) return prioA - prioB
-    if (a.reihenfolge !== b.reihenfolge) return a.reihenfolge - b.reihenfolge
-    return a.created_at.localeCompare(b.created_at)
-  })
 }
 
 async function attachOptimierungRelations(

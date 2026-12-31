@@ -22,6 +22,7 @@ import {
 } from '@/lib/optimierung-faelligkeit'
 import { toast } from 'sonner'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
+import { useOptimierungUebernehmen } from '@/hooks/use-optimierung-uebernehmen'
 import { isOffline, showQueuedToast } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -71,7 +72,8 @@ export function OptimierungEditDialog({
   isCreate: boolean
   item: Optimierung | null
   vacations: Vacation[]
-  onSaved: (opts?: { createdId?: string }) => Promise<void> | void
+  /** Der Server hat gespeichert → neu laden. Änderungen in der Warteschlange übernimmt der Dialog selbst. */
+  onSaved: () => Promise<void> | void
   onDeleted?: (id: string) => Promise<void> | void
   createPrefill?: OptimierungCreatePrefill | null
 }) {
@@ -82,6 +84,7 @@ export function OptimierungEditDialog({
   const tConfirm = useTranslations('optimierungen.confirm')
   const { hinweisText, modusLabel } = useFaelligkeitTexte()
   const { mutate } = useOptimisticMutation()
+  const uebernehmen = useOptimierungUebernehmen(vacations)
 
   const statusOptions = useMemo(
     () => STATUS_WORKFLOW_ORDER.map((value) => ({ value, label: t(`status.${value}`) })),
@@ -228,6 +231,7 @@ export function OptimierungEditDialog({
         queued = result.queued
         newId = id
       }
+      if (queued) await uebernehmen(isCreate ? null : item, newId, payload)
 
       if (pendingFiles.length > 0 && newId) {
         if (isOffline() || queued) {
@@ -235,7 +239,7 @@ export function OptimierungEditDialog({
             description: tToast('fotosOnlineOnly'),
           })
           close()
-          await onSaved(isCreate ? { createdId: newId } : undefined)
+          if (!queued) await onSaved()
           return
         }
         try {
@@ -244,17 +248,16 @@ export function OptimierungEditDialog({
           console.error(e)
           toast.error(tToast('savedUploadFailed'), { description: e instanceof Error ? e.message : tc('unknownError') })
           close()
-          await onSaved(isCreate ? { createdId: newId } : undefined)
+          await onSaved()
           return
         }
       }
 
       close()
       if (!queued) {
-        await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
+        await onSaved()
         toast.success(isCreate ? tToast('created') : tc('saved'))
       } else {
-        await onSaved(isCreate ? { createdId: newId ?? undefined } : undefined)
         showQueuedToast({
           description: isCreate ? tToast('createQueued') : undefined,
         })
@@ -308,10 +311,14 @@ export function OptimierungEditDialog({
         return
       }
       setDiscardOpen(false)
+      if (result.queued) await uebernehmen(item, item.id, { status: 'verworfen' })
       close()
-      await onSaved()
-      if (result.queued) showQueuedToast()
-      else toast.success(tToast('discarded'))
+      if (result.queued) {
+        showQueuedToast()
+      } else {
+        await onSaved()
+        toast.success(tToast('discarded'))
+      }
     } catch (e) {
       console.error(e)
       toast.error(tToast('discardFailed'), { description: tc('networkError') })
