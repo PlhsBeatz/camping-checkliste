@@ -48,7 +48,7 @@ function quellenangaben(fotos: CampingplatzFoto[]): string[] {
   return [...new Set(alle.filter(Boolean))]
 }
 
-/** Fotos eines Campingplatzes: Standardbild groß, dazu kleine Bilder und das Video. */
+/** Fotos eines Campingplatzes: Titelbild groß, dazu kleine Bilder und das Video. */
 export function CampingplatzFotos({ fotos, videoLink }: { fotos: CampingplatzFoto[]; videoLink?: string | null }) {
   const t = useTranslations('campingplaetze.detail')
   const [offenId, setOffenId] = useState<string | null>(null)

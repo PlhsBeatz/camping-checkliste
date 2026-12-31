@@ -1,10 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import {
   Popover,
   PopoverContent,
@@ -59,33 +58,5 @@ export function PreviousValuePopover({
         )}
       </PopoverContent>
     </Popover>
-  )
-}
-
-export function ChangedField({
-  label,
-  previousValue,
-  onKeepPrevious,
-  children,
-}: {
-  label: string
-  previousValue?: string | null
-  onKeepPrevious?: () => void
-  children: ReactNode
-}) {
-  const showHistory = previousValue != null
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2 min-h-5">
-        <Label>{label}</Label>
-        {showHistory && (
-          <PreviousValuePopover
-            previousValue={previousValue.trim() ? previousValue : '—'}
-            onKeepPrevious={onKeepPrevious}
-          />
-        )}
-      </div>
-      {children}
-    </div>
   )
 }

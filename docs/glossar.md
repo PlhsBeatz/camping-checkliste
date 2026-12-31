@@ -9,6 +9,7 @@ Vorschläge für 2.1.
 | Station | Aufenthalt auf einem Campingplatz innerhalb eines Urlaubs | Stay |
 | Fahrtabschnitt | Strecke zwischen zwei Stationen (inkl. An-/Heimfahrt) | Leg |
 | Campingplatz | Gespeicherter Platz mit Adresse, Fotos, Buchungen | Campsite |
+| Lieblingsplatz / Kommt infrage / Kommt nicht infrage | Einstufung eines Campingplatzes „Für kommende Urlaube“ (früher Top-Favorit und Wunschliste) | Favourite / Worth considering / Not an option |
 | Rastplatz | Ort für eine Pause unterwegs | Rest stop |
 | Mitreisende | Personen eines Haushalts, die an Urlauben teilnehmen | Travelers |
 | Reisegruppe / Haushalt | Zusammengehörige Mitreisende (z. B. eine Familie) | Household |

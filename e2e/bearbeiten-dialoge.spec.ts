@@ -463,3 +463,35 @@ for (const bewegung of ['no-preference', 'reduce'] as const) {
     await erwarte(-28)
   })
 }
+
+test('Neuer Campingplatz aus dem Urlaub heraus: Zurück schließt nur ihn, angelegt wird er zur Station', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.route('https://maps.googleapis.com/**', (r) => r.abort())
+  const { id } = await legeUrlaubAn(page.request, [{ ab: 0, naechte: 3 }])
+  await gotoHydrated(page, `/urlaube/${id}`)
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
+  const urlaub = page.getByRole('dialog', { name: 'Urlaub bearbeiten' })
+  const neu = page.getByRole('dialog', { name: 'Neuer Campingplatz' })
+  const oeffnen = async () => {
+    await urlaub.getByRole('button', { name: 'Campingplatz', exact: true }).click()
+    await page.getByRole('button', { name: 'Neuen Campingplatz anlegen' }).click()
+    await expect(neu).toBeVisible()
+  }
+  await oeffnen()
+  await page.goBack()
+  await page.goBack()
+  await expect(neu).toBeHidden()
+  await expect(urlaub).toBeVisible()
+
+  await oeffnen()
+  const name = unique('Waldcamping')
+  await expect(neu.getByLabel('Name *')).toBeVisible({ timeout: 30_000 })
+  await neu.getByLabel('Name *').fill(name)
+  await neu.getByLabel('Ort *').fill('Kassel')
+  for (let i = 0; i < 3; i++) await neu.getByRole('button', { name: /^Weiter zu/ }).click()
+  await neu.getByRole('button', { name: 'Campingplatz anlegen' }).click()
+  await expect(neu).toBeHidden({ timeout: 60_000 })
+  await expect(urlaub.getByText(name).first()).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/urlaube/${id}`))
+})

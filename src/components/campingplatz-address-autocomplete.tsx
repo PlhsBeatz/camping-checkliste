@@ -1,7 +1,7 @@
 'use client'
 
-import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { MapPin, Search } from 'lucide-react'
 import { useModulAktiv } from '@/components/auth-provider'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { dedupePlacePhotos } from '@/lib/google-place-photos-merge'
 import { importGoogleMapsLibrary, loadGoogleMapsScript } from '@/lib/google-maps-script'
+import { ladeOrtAusLink } from '@/lib/google-ort-aus-link'
 import { normalizePlaceLabels } from '@/lib/place-value-normalize'
 
 type PlaceLocation = {
@@ -94,7 +95,18 @@ interface CampingplatzAddressAutocompleteProps {
   googleLinkImportLabel?: string
   /** Hinweis über der Trefferliste bei zweiter Suchstufe */
   expandedSearchHint?: string
+  /**
+   * Reine Suche als Teil eines Formulars: Die Treffer stehen unter dem Feld statt darüber zu schweben.
+   * Ist Google nicht erreichbar, meldet das `onStatus` – der Aufrufer zeigt dann seinen Rückfall.
+   */
+  eingebettet?: boolean
+  id?: string
+  /** Element mit der Fehlermeldung zum Feld */
+  fehlerId?: string
+  onStatus?: (status: OrtssucheStatus) => void
 }
+
+export type OrtssucheStatus = 'laedt' | 'bereit' | 'fehler'
 
 type SearchTier = 'primary' | 'secondary' | 'all'
 
@@ -191,6 +203,10 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     enableGoogleLinkImport = true,
     googleLinkImportLabel = 'Campingplatz per Google-Maps-Link hinzufügen',
     expandedSearchHint,
+    eingebettet = false,
+    id,
+    fehlerId,
+    onStatus,
   } = props
   const primaryTypes = includedPrimaryTypes ?? STRICT_TYPES
   const secondaryTypes = expandedPrimaryTypes?.length ? expandedPrimaryTypes : undefined
@@ -211,6 +227,14 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastRequestIdRef = useRef(0)
   const placesLibRef = useRef<PlacesLib | null>(null)
+  /** Treffer, dessen Angaben gerade geladen werden */
+  const [gewaehlt, setGewaehlt] = useState<PlacePrediction | null>(null)
+  const onStatusRef = useRef(onStatus)
+  onStatusRef.current = onStatus
+
+  useEffect(() => {
+    onStatusRef.current?.(placesAvailable ? 'bereit' : mapsLoadFailed ? 'fehler' : 'laedt')
+  }, [placesAvailable, mapsLoadFailed])
 
   useEffect(() => {
     if (typeof window === 'undefined' || !googleAn) return
@@ -218,13 +242,8 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
 
     void (async () => {
       const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim()
-      if (!apiKey) {
-        if (!cancelled) setMapsLoadFailed(true)
-        return
-      }
-
       let loaded = await loadGoogleMapsScript()
-      if (!loaded && !cancelled) {
+      if (!loaded && apiKey && !cancelled) {
         await new Promise((r) => setTimeout(r, 800))
         if (cancelled) return
         loaded = await loadGoogleMapsScript()
@@ -373,45 +392,24 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     const url = googleMapsLink.trim()
     if (!url) return
 
-    try {
-      const res = await fetch('/api/google-place-from-link', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
-      })
-      type ApiResult = {
-        success: boolean
-        error?: string
-        data?: {
-          resolve: CampingplatzAddressResolve
-          photos: PlacePhotoForPicker[]
-        }
-      }
-      const json = (await res.json()) as ApiResult
-      if (!json.success || !json.data) {
-        setError(apiFehlertext(json) || 'Der Ort konnte über den Link nicht geladen werden.')
-        return
-      }
-
-      const { resolve, photos } = json.data
-      const displayName = (resolve.placeName ?? resolve.address ?? value.trim()) || url
-
-      onChange(displayName)
-      onResolve({
-        ...resolve,
-        placeName: displayName,
-      })
-      onPlacePhotos?.(photos)
-      sessionTokenRef.current = null
-      setDropdownOpen(false)
-      setSuggestions([])
-      setSearchTier('primary')
-      setShowLinkImport(false)
-      setGoogleMapsLink('')
-      onElementReady?.(inputRef.current ?? null)
-    } catch {
-      setError('Der Ort konnte über den Link nicht geladen werden.')
+    const ergebnis = await ladeOrtAusLink(url)
+    if ('error' in ergebnis) {
+      setError(ergebnis.error || 'Der Ort konnte über den Link nicht geladen werden.')
+      return
     }
+    const { ort, fotos } = ergebnis
+    const displayName = (ort.placeName ?? ort.address ?? value.trim()) || url
+
+    onChange(displayName)
+    onResolve({ ...ort, placeName: displayName })
+    onPlacePhotos?.(fotos)
+    sessionTokenRef.current = null
+    setDropdownOpen(false)
+    setSuggestions([])
+    setSearchTier('primary')
+    setShowLinkImport(false)
+    setGoogleMapsLink('')
+    onElementReady?.(inputRef.current ?? null)
   }, [googleMapsLink, value, onChange, onResolve, onPlacePhotos, onElementReady])
 
   const handleSelectSuggestion = useCallback(
@@ -542,6 +540,90 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     },
     []
   )
+
+  if (eingebettet) {
+    const waehle = async (pred: PlacePrediction) => {
+      if (gewaehlt) return
+      setGewaehlt(pred)
+      await handleSelectSuggestion(pred)
+      setGewaehlt(null)
+    }
+    const sucht = !!value.trim() && (isLoading || !placesAvailable)
+    const zeile =
+      'flex min-h-14 w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+    const kreisel = (
+      <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+    )
+    return (
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            ref={inputRef}
+            id={id}
+            type="search"
+            value={value}
+            onChange={(e) => {
+              setError(null)
+              onChange(e.target.value)
+            }}
+            onKeyDown={(e) => {
+              // Enter soll kein umgebendes Formular absenden
+              if (e.key === 'Enter') e.preventDefault()
+            }}
+            placeholder={placeholder}
+            autoComplete="off"
+            aria-invalid={fehlerId ? true : undefined}
+            aria-describedby={fehlerId}
+            className={cn('h-12 pl-11 text-base', fehlerId && 'border-destructive ring-1 ring-destructive')}
+          />
+        </div>
+        <div role="status" className="space-y-2 text-sm text-muted-foreground empty:hidden">
+          {sucht && suggestions.length === 0 && (
+            <p className="flex items-center gap-2">
+              {kreisel}
+              {t('sucht')}
+            </p>
+          )}
+          {error && !isLoading && <p className="text-destructive">{error}</p>}
+          {placesAvailable && showNoResultsActions && !sucht && <p>{t('keinTreffer', { suche: value.trim() })}</p>}
+          {searchTier === 'all' && suggestions.length > 0 && <p>{t('ausgeweitet')}</p>}
+        </div>
+        {suggestions.length > 0 && (
+          <ul className="rounded-lg border border-subtle p-1" aria-label={t('treffer')}>
+            {suggestions.map(({ placePrediction: pred }, idx) => {
+              if (!pred) return null
+              return (
+                <li key={idx}>
+                  <button type="button" className={zeile} disabled={!!gewaehlt} onClick={() => void waehle(pred)}>
+                    {gewaehlt === pred ? (
+                      kreisel
+                    ) : (
+                      <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold">
+                        {pred.mainText?.text ?? pred.text?.text ?? ''}
+                      </span>
+                      {pred.secondaryText?.text && (
+                        <span className="block break-words text-sm text-muted-foreground">{pred.secondaryText.text}</span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {placesAvailable && !sucht && showAllExpand && (
+          <Button type="button" variant="outline" className="h-11" onClick={handleExpandToAll}>
+            <Search className="mr-2 h-4 w-4" aria-hidden />
+            {t('alleOrte')}
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   if (!placesAvailable) {
     return (

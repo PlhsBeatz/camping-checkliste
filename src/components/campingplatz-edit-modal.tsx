@@ -1,139 +1,61 @@
 'use client'
 
-import { apiFehlertext } from '@/lib/api-fehlertext'
-import { Button } from '@/components/ui/button'
-import { ChevronLeft, ChevronRight, ImageOff, RefreshCw, Star, Trash2, Upload } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, Image as ImageIcon, Map as MapIcon, RefreshCw, TentTree, ThumbsUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { prepareCampingplatzUploadFile } from '@/lib/compress-upload-image'
+import { useModulAktiv } from '@/components/auth-provider'
+import { BereichsDialog, BereichsZeile, Sprungmarken } from '@/components/bereichs-dialog'
+import type { CampingplatzAddressResolve, OrtssucheStatus } from '@/components/campingplatz-address-autocomplete'
+import { BewertungBereich, LieblingHinweis } from '@/components/campingplatz-edit/bewertung-bereich'
+import { FotosBereich } from '@/components/campingplatz-edit/fotos-bereich'
+import { PlatzFelder } from '@/components/campingplatz-edit/platz-felder'
+import { GoogleNichtErreichbar, PlatzSuche } from '@/components/campingplatz-edit/platz-suche'
+import { PlatzplanBereich } from '@/components/campingplatz-edit/platzplan-bereich'
+import { usePlatzFotos } from '@/components/campingplatz-edit/use-platz-fotos'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { apiFehlertext } from '@/lib/api-fehlertext'
 import type { ApiResponse } from '@/lib/api-types'
-import { Campingplatz, type CampingplatzFoto } from '@/lib/db/types'
+import {
+  abweichungenAusOrt,
+  abweichungenAusVorschlag,
+  fehlendesPflichtfeld,
+  formularAus,
+  istAusgeblendeterLiebling,
+  istNeuGewaehlt,
+  leeresFormular,
+  mischeAbweichungen,
+  mitFundstelle,
+  mitNeuenWerten,
+  mitOrt,
+  speicherFelder,
+  type Abweichung,
+  type CampingplatzFormular,
+  type Fundstelle,
+  type PflichtFeld,
+} from '@/lib/campingplatz-formular'
+import type { Campingplatz } from '@/lib/db/types'
+import { formatDate } from '@/lib/i18n/format'
+import { parsePlaceFieldChanges, type PlaceFieldChange } from '@/lib/place-field-changes'
 import { postSmartSuggestionAction } from '@/lib/smart-suggestion-client'
-import { notifySmartSuggestionsChanged } from '@/lib/smart-suggestions-events'
-import { ResponsiveModal } from '@/components/ui/responsive-modal'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { CampingplatzAddressAutocomplete, type PlacePhotoForPicker } from '@/components/campingplatz-address-autocomplete'
-import Image from 'next/image'
-import { placesPhotoProxyUrl } from '@/lib/places-photo'
-import { campingplatzFotoImageSrc } from '@/lib/campingplatz-photo-url'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
-import { ChangedField, CHANGED_FIELD_RING } from '@/components/changed-field'
-import { cn } from '@/lib/utils'
 import type { SmartSuggestion } from '@/lib/smart-suggestions'
-import {
-  parsePlaceFieldChanges,
-  type PlaceChangeField,
-  type PlaceFieldChange,
-} from '@/lib/place-field-changes'
-import { formatDate, formatLand } from '@/lib/i18n/format'
-import { LandSelect } from '@/components/land-select'
-import { STANDARD_LAND } from '@/lib/laender'
+import { notifySmartSuggestionsChanged } from '@/lib/smart-suggestions-events'
+import { cn } from '@/lib/utils'
 
-interface CampingplatzFormState {
-  id?: string
-  name: string
-  land: string
-  bundesland: string
-  ort: string
-  webseite: string
-  video_link: string
-  platz_typ: 'Durchreise' | 'Urlaubsplatz' | 'Stellplatz'
-  adresse: string
-  lat: number | null
-  lng: number | null
-  photo_name: string | null
-  pros: string[]
-  cons: string[]
-  aufwunschliste: boolean
-  top_favorit: boolean
-  platzplan_url: string
-  platzplan_url_vorlage: string
-  platzplan_hinweis: string
-  google_place_id: string
-  telefon: string
-  oeffnungszeiten: string
-}
+const BEREICHE = ['platz', 'bewertung', 'fotos', 'platzplan'] as const
+type Bereich = (typeof BEREICHE)[number]
+type Fehler = Partial<Record<PflichtFeld | 'suche', string>>
 
-/** UI: Fotos pro Rasterseite (Google liefert max. 10 pro Place-Details-Antwort, ohne Pagination). */
-const GOOGLE_PHOTOS_PAGE_SIZE = 10
-
-function createEmptyForm(): CampingplatzFormState {
-  return {
-    name: '',
-    land: STANDARD_LAND,
-    bundesland: '',
-    ort: '',
-    webseite: '',
-    video_link: '',
-    platz_typ: 'Urlaubsplatz',
-    adresse: '',
-    lat: null,
-    lng: null,
-    photo_name: null,
-    pros: [''],
-    cons: [''],
-    aufwunschliste: true,
-    top_favorit: false,
-    platzplan_url: '',
-    platzplan_url_vorlage: '',
-    platzplan_hinweis: '',
-    google_place_id: '',
-    telefon: '',
-    oeffnungszeiten: '',
-  }
-}
-
-function formatDatenGeprueftAm(raw: string | null | undefined): string | null {
+function datumGeprueft(raw: string | null | undefined): string | null {
   if (!raw?.trim()) return null
   const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T'))
   if (Number.isNaN(d.getTime())) return null
   return formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function applyPlaceField(
-  prev: CampingplatzFormState,
-  field: PlaceChangeField,
-  value: string
-): CampingplatzFormState {
-  switch (field) {
-    case 'name':
-      return { ...prev, name: value }
-    case 'adresse':
-      return { ...prev, adresse: value }
-    case 'ort':
-      return { ...prev, ort: value }
-    case 'bundesland':
-      return { ...prev, bundesland: value }
-    case 'land':
-      return { ...prev, land: value || prev.land }
-    case 'webseite':
-      return { ...prev, webseite: value }
-    case 'telefon':
-      return { ...prev, telefon: value }
-    case 'oeffnungszeiten':
-      return { ...prev, oeffnungszeiten: value }
-    case 'platzplan_url':
-      return { ...prev, platzplan_url: value }
-    default:
-      return prev
-  }
-}
-
 export type CampingplatzCreatePrefill = Partial<
-  Pick<
-    CampingplatzFormState,
-    'name' | 'webseite' | 'adresse' | 'lat' | 'lng' | 'ort' | 'land' | 'google_place_id'
-  >
+  Pick<CampingplatzFormular, 'name' | 'webseite' | 'adresse' | 'lat' | 'lng' | 'ort' | 'land' | 'google_place_id'>
 >
 
 export interface CampingplatzEditModalProps {
@@ -144,12 +66,16 @@ export interface CampingplatzEditModalProps {
   onSaved: (saved: Campingplatz) => void
   /** Nach Foto-Aktionen: z. B. Listenzeile oder Detailansicht aktualisieren */
   onRefreshCampingplatz?: (id: string) => Promise<void>
-  /** Offener place_update-Vorschlag – Felder werden hervorgehoben */
+  /** Offener place_update-Vorschlag – seine Werte stehen als „Neu gefunden“ zur Wahl */
   pendingSuggestionId?: string | null
   /** Vorausfüllung beim Anlegen (z. B. Share Target) */
   createPrefill?: CampingplatzCreatePrefill | null
 }
 
+/**
+ * Campingplatz anlegen und bearbeiten in vier Bereichen. „Neu“ beginnt mit der Suche in Google Maps und
+ * führt mit „Weiter“ bis zum Anlegen; beim Bearbeiten gilt ein Speichern für alles, auch für Fotos.
+ */
 export function CampingplatzEditModal({
   open,
   onOpenChange,
@@ -160,69 +86,49 @@ export function CampingplatzEditModal({
   createPrefill = null,
 }: CampingplatzEditModalProps) {
   const t = useTranslations('campingplaetze.edit')
+  const tv = useTranslations('campingplaetze.vorhaben')
   const tc = useTranslations('common')
-  const [isSaving, setIsSaving] = useState(false)
-  const [form, setForm] = useState<CampingplatzFormState>(createEmptyForm)
-  const [editId, setEditId] = useState<string | null>(null)
-  const [placePhotos, setPlacePhotos] = useState<PlacePhotoForPicker[]>([])
-  /** Google-Picker: je GOOGLE_PHOTOS_PAGE_SIZE Fotos pro Seite (Pfeile springen entsprechend) */
-  const [googlePickerPageStart, setGooglePickerPageStart] = useState(0)
-  const [savedFotos, setSavedFotos] = useState<CampingplatzFoto[]>([])
-  /** Google-Bilder, die nicht laden (z. B. Schlüssel abgelehnt) – nicht zum Übernehmen anbieten (#472) */
-  const [defekteGoogleFotos, setDefekteGoogleFotos] = useState<ReadonlySet<string>>(new Set())
-  const [pendingGoogle, setPendingGoogle] = useState<PlacePhotoForPicker[]>([])
-  const [pendingFiles, setPendingFiles] = useState<File[]>([])
-  const [fotoBusy, setFotoBusy] = useState(false)
-  const [researchBusy, setResearchBusy] = useState(false)
-  const [checkBusy, setCheckBusy] = useState(false)
-  const [reviewChanges, setReviewChanges] = useState<PlaceFieldChange[]>([])
-  const [acceptedSuggestionId, setAcceptedSuggestionId] = useState<string | null>(null)
-  const adresseElementRef = useRef<HTMLElement | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const researchGenRef = useRef(0)
+  const googleAn = useModulAktiv('google_dienste')
+  const neu = !initialCampingplatz
 
-  const runResearchPreview = useCallback(async (snapshot: {
-    name: string
-    webseite: string
-    adresse: string
-    oeffnungszeiten: string
-    platzplan_url: string
-    platzplan_url_vorlage: string
-  }) => {
-    const gen = ++researchGenRef.current
-    setResearchBusy(true)
-    try {
-      const res = await fetch('/api/campingplaetze/research-preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot),
-      })
-      const data = (await res.json()) as ApiResponse<{
-        webseite?: string | null
-        platzplan_url?: string | null
-        oeffnungszeiten?: string | null
-      }>
-      if (gen !== researchGenRef.current) return
-      if (!data.success || !data.data) return
-      const found = data.data
-      setForm((prev) => ({
-        ...prev,
-        webseite: prev.webseite.trim() || found.webseite?.trim() || prev.webseite,
-        platzplan_url: prev.platzplan_url.trim() || found.platzplan_url?.trim() || prev.platzplan_url,
-        oeffnungszeiten:
-          prev.oeffnungszeiten.trim() || found.oeffnungszeiten?.trim() || prev.oeffnungszeiten,
-      }))
-    } catch {
-      /* Preview ist optional */
-    } finally {
-      if (gen === researchGenRef.current) setResearchBusy(false)
-    }
-  }, [])
+  const [form, setForm] = useState<CampingplatzFormular>(leeresFormular)
+  const [aktiv, setAktiv] = useState<Bereich | null>(neu ? 'platz' : null)
+  /** Schon angelegt, aber noch offen, weil Fotos fehlgeschlagen sind */
+  const [angelegt, setAngelegt] = useState<Campingplatz | null>(null)
+  const [sucheOffen, setSucheOffen] = useState(false)
+  const [suche, setSuche] = useState('')
+  const [googleWeg, setGoogleWeg] = useState(false)
+  const [ausGoogle, setAusGoogle] = useState(false)
+  const [abweichungen, setAbweichungen] = useState<Abweichung[]>([])
+  const [fundstelle, setFundstelle] = useState<Fundstelle | null>(null)
+  const [vorschlagId, setVorschlagId] = useState<string | null>(null)
+  const [fehler, setFehler] = useState<Fehler>({})
+  const [fokus, setFokus] = useState<{ id: string } | null>(null)
+  const [prueft, setPrueft] = useState(false)
+  const [heuteGeprueft, setHeuteGeprueft] = useState(false)
+  const [suchtPlan, setSuchtPlan] = useState(false)
+  const [speichert, setSpeichert] = useState(false)
+  const [verwerfenFrage, setVerwerfenFrage] = useState(false)
+  /** Zählt Wechsel des Inhalts innerhalb von „Platz“ (Suche, Felder, Vergleich) – dann beginnt er oben */
+  const [ansicht, setAnsicht] = useState(0)
+  const ausgangRef = useRef('')
+  const formRef = useRef(form)
+  formRef.current = form
+  const rechercheRef = useRef(0)
+  const sitzungRef = useRef(0)
 
-  useEffect(() => {
-    setGooglePickerPageStart(0)
-    setDefekteGoogleFotos(new Set())
-  }, [placePhotos])
+  const platzId = initialCampingplatz?.id ?? angelegt?.id ?? null
+  const bilder = usePlatzFotos(open, initialCampingplatz?.id ?? null)
+
+  const aendere = (felder: Partial<CampingplatzFormular>) => {
+    setForm((prev) => ({ ...prev, ...felder }))
+    setFehler((prev) => {
+      const rest = { ...prev }
+      if ('name' in felder) delete rest.name
+      if ('ort' in felder) delete rest.ort
+      return rest
+    })
+  }
 
   const initialKey =
     initialCampingplatz?.id ??
@@ -231,1089 +137,481 @@ export function CampingplatzEditModal({
       : 'new')
 
   useEffect(() => {
+    const sitzung = ++sitzungRef.current
+    rechercheRef.current++
     if (!open) return
-    setReviewChanges([])
-    if (initialCampingplatz) {
-      setEditId(initialCampingplatz.id)
-      setForm({
-        id: initialCampingplatz.id,
-        name: initialCampingplatz.name,
-        land: initialCampingplatz.land,
-        bundesland: initialCampingplatz.bundesland ?? '',
-        ort: initialCampingplatz.ort,
-        webseite: initialCampingplatz.webseite ?? '',
-        video_link: initialCampingplatz.video_link ?? '',
-        platz_typ: initialCampingplatz.platz_typ,
-        adresse: initialCampingplatz.adresse ?? '',
-        lat: initialCampingplatz.lat ?? null,
-        lng: initialCampingplatz.lng ?? null,
-        photo_name: initialCampingplatz.photo_name ?? null,
-        pros: initialCampingplatz.pros.length ? initialCampingplatz.pros : [''],
-        cons: initialCampingplatz.cons.length ? initialCampingplatz.cons : [''],
-        aufwunschliste:
-          (initialCampingplatz as { aufwunschliste?: boolean }).aufwunschliste !== false,
-        top_favorit: !!(initialCampingplatz as { top_favorit?: boolean }).top_favorit,
-        platzplan_url: initialCampingplatz.platzplan_url ?? '',
-        platzplan_url_vorlage: initialCampingplatz.platzplan_url_vorlage ?? '',
-        platzplan_hinweis: initialCampingplatz.platzplan_hinweis ?? '',
-        google_place_id: initialCampingplatz.google_place_id ?? '',
-        telefon: initialCampingplatz.telefon ?? '',
-        oeffnungszeiten: initialCampingplatz.oeffnungszeiten ?? '',
-      })
-    } else if (createPrefill) {
-      setEditId(null)
-      setForm({ ...createEmptyForm(), ...createPrefill })
-    } else {
-      setEditId(null)
-      setForm(createEmptyForm())
-    }
-    setPlacePhotos([])
-    setPendingGoogle([])
-    setPendingFiles([])
-    setSavedFotos([])
-    setReviewChanges([])
-    setAcceptedSuggestionId(null)
+    const start = initialCampingplatz
+      ? formularAus(initialCampingplatz)
+      : { ...leeresFormular(), ...createPrefill }
+    setForm(start)
+    ausgangRef.current = JSON.stringify(start)
+    setAktiv(neu ? 'platz' : null)
+    setAngelegt(null)
+    // Geteilte Orte bringen ihre Angaben schon mit
+    setSucheOffen(neu && !createPrefill && googleAn)
+    setSuche('')
+    setGoogleWeg(false)
+    setAusGoogle(false)
+    setAbweichungen([])
+    setFundstelle(null)
+    setVorschlagId(null)
+    setFehler({})
+    setPrueft(false)
+    setHeuteGeprueft(false)
+    setSuchtPlan(false)
+    setVerwerfenFrage(false)
     if (!pendingSuggestionId) return
-    let cancelled = false
     void (async () => {
       try {
         const res = await fetch(`/api/suggestions?id=${encodeURIComponent(pendingSuggestionId)}`)
         const data = (await res.json()) as ApiResponse<SmartSuggestion[]>
-        if (cancelled || !data.success || !data.data?.[0]) return
-        const suggestion = data.data[0]
-        if (suggestion.kind !== 'place_update') return
-        const changes = parsePlaceFieldChanges(suggestion.payload)
-        if (changes.length === 0) return
-        setReviewChanges(changes)
-        setForm((prev) => {
-          let next = prev
-          for (const c of changes) {
-            next = applyPlaceField(next, c.field, c.proposed)
-          }
-          return next
-        })
+        const vorschlag = data.success ? data.data?.[0] : undefined
+        if (sitzung !== sitzungRef.current || vorschlag?.kind !== 'place_update') return
+        const gefunden = abweichungenAusVorschlag(start, parsePlaceFieldChanges(vorschlag.payload))
+        if (gefunden.length === 0) return
+        const next = mitNeuenWerten(start, gefunden)
+        setForm(next)
+        // Den Vorschlag nur anzusehen, ist noch keine Änderung
+        ausgangRef.current = JSON.stringify(next)
+        setAbweichungen(gefunden)
+        setAktiv('platz')
+        setAnsicht((n) => n + 1)
       } catch {
         /* Vorschlag optional */
       }
     })()
-    return () => {
-      cancelled = true
-    }
     // Nur bei Öffnen bzw. Wechsel des Datensatzes neu befüllen (nicht bei jedem Parent-Re-Render).
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialCampingplatz nur über initialKey
   }, [open, initialKey, pendingSuggestionId])
 
-  const loadFotos = useCallback(async (campingplatzId: string) => {
-    try {
-      const res = await fetch(`/api/campingplaetze/${campingplatzId}/fotos`)
-      const data = (await res.json()) as ApiResponse<CampingplatzFoto[]>
-      if (data.success && data.data) setSavedFotos(data.data)
-      else setSavedFotos([])
-    } catch {
-      setSavedFotos([])
-    }
-  }, [])
-
+  // Nach dem Bereichswechsel, sonst ist das Feld noch ausgeblendet
   useEffect(() => {
-    if (!open || !editId) {
-      if (!open) setSavedFotos([])
-      return
-    }
-    void loadFotos(editId)
-  }, [open, editId, loadFotos])
+    if (fokus) document.getElementById(fokus.id)?.focus()
+  }, [fokus])
 
-  const refreshCampingplatzRemote = async (id: string) => {
-    await onRefreshCampingplatz?.(id)
-  }
-
-  const closeAndReset = useCallback(() => {
-    researchGenRef.current += 1
-    setEditId(null)
-    setForm(createEmptyForm())
-    setPlacePhotos([])
-    setSavedFotos([])
-    setPendingGoogle([])
-    setPendingFiles([])
-    setReviewChanges([])
-    setAcceptedSuggestionId(null)
-    setCheckBusy(false)
-    onOpenChange(false)
-  }, [onOpenChange])
-
-  const applyCheckChanges = (changes: PlaceFieldChange[], suggestionId: string | null) => {
-    if (suggestionId) setAcceptedSuggestionId(suggestionId)
-    setReviewChanges(changes)
-    setForm((prev) => {
-      let next = prev
-      for (const c of changes) {
-        next = applyPlaceField(next, c.field, c.proposed)
-      }
-      return next
-    })
-  }
-
-  const runDataCheck = async () => {
-    if (!editId || checkBusy) return
-    setCheckBusy(true)
+  /** Webseite und KI nach fehlenden Angaben fragen; füllt nur leere Felder. */
+  const recherchiere = async (basis: CampingplatzFormular): Promise<'plan' | 'nichts' | 'fehler' | 'veraltet'> => {
+    const lauf = ++rechercheRef.current
+    setSuchtPlan(true)
     try {
-      const res = await fetch(`/api/campingplaetze/${editId}/check-updates`, { method: 'POST' })
-      const data = (await res.json()) as ApiResponse<{
-        changes: PlaceFieldChange[]
-        suggestionId: string | null
-      }>
-      if (!data.success) {
-        toast.error(apiFehlertext(data) ?? 'Prüfung fehlgeschlagen')
-        return
-      }
-      const changes = data.data?.changes ?? []
-      if (changes.length === 0) {
-        toast.success('Keine Änderungen gefunden.')
-        return
-      }
-      applyCheckChanges(changes, data.data?.suggestionId ?? null)
-      toast.success(
-        `${changes.length} mögliche Änderung${changes.length === 1 ? '' : 'en'} – bitte prüfen und speichern.`
-      )
-    } catch {
-      toast.error('Prüfung fehlgeschlagen')
-    } finally {
-      setCheckBusy(false)
-    }
-  }
-
-  const reviewFor = (field: PlaceChangeField): PlaceFieldChange | undefined =>
-    reviewChanges.find((c) => c.field === field)
-
-  const revertField = (field: PlaceChangeField) => {
-    const change = reviewFor(field)
-    if (!change) return
-    setForm((prev) => applyPlaceField(prev, field, change.previous))
-    setReviewChanges((prev) => prev.filter((c) => c.field !== field))
-  }
-
-  const googlePickerAlreadyAdded = (name: string) =>
-    savedFotos.some((f) => f.google_photo_name === name) ||
-    pendingGoogle.some((p) => p.name === name)
-
-  const addGoogleFromPicker = async (photo: PlacePhotoForPicker) => {
-    if (!photo.name) return
-    if (googlePickerAlreadyAdded(photo.name)) return
-    if (!editId) {
-      setPendingGoogle((prev) => [...prev, photo])
-      return
-    }
-    setFotoBusy(true)
-    try {
-      const res = await fetch(`/api/campingplaetze/${editId}/fotos`, {
+      const res = await fetch('/api/campingplaetze/research-preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          google_photo_name: photo.name,
-          google_attributions: photo.authorAttributions,
-          importToR2: true,
-          setAsCover: savedFotos.length === 0,
+          name: basis.name,
+          webseite: basis.webseite,
+          adresse: basis.adresse,
+          oeffnungszeiten: basis.oeffnungszeiten,
+          platzplan_url: basis.platzplan_url,
+          platzplan_url_vorlage: basis.platzplan_url_vorlage,
         }),
       })
-      const data = (await res.json()) as ApiResponse<CampingplatzFoto>
-      if (!data.success) {
-        alert(apiFehlertext(data) ?? 'Foto konnte nicht hinzugefügt werden')
-        return
-      }
-      await loadFotos(editId)
-      await refreshCampingplatzRemote(editId)
+      const data = (await res.json()) as ApiResponse<
+        Partial<Record<'webseite' | 'platzplan_url' | 'oeffnungszeiten', string | null>>
+      >
+      if (lauf !== rechercheRef.current) return 'veraltet'
+      if (!data.success || !data.data) return 'fehler'
+      const gefunden = data.data
+      const leeresFuellen = (prev: CampingplatzFormular, feld: 'webseite' | 'platzplan_url' | 'oeffnungszeiten') =>
+        prev[feld].trim() ? prev[feld] : (gefunden[feld]?.trim() ?? '')
+      setForm((prev) => ({
+        ...prev,
+        webseite: leeresFuellen(prev, 'webseite'),
+        platzplan_url: leeresFuellen(prev, 'platzplan_url'),
+        oeffnungszeiten: leeresFuellen(prev, 'oeffnungszeiten'),
+      }))
+      return gefunden.platzplan_url?.trim() ? 'plan' : 'nichts'
+    } catch {
+      return lauf === rechercheRef.current ? 'fehler' : 'veraltet'
     } finally {
-      setFotoBusy(false)
+      if (lauf === rechercheRef.current) setSuchtPlan(false)
     }
   }
 
-  const removePendingGoogle = (name: string) => {
-    setPendingGoogle((prev) => prev.filter((p) => p.name !== name))
+  const suchePlatzplan = async () => {
+    const ergebnis = await recherchiere(formRef.current)
+    if (ergebnis === 'plan') toast.success(t('platzplanGefunden'))
+    else if (ergebnis === 'nichts') toast.info(t('platzplanNichtGefunden'))
+    else if (ergebnis === 'fehler') toast.error(t('platzplanSucheFehler'))
   }
 
-  const removePendingFile = (index: number) => {
-    setPendingFiles((prev) => prev.filter((_, i) => i !== index))
+  const zeigeVergleich = (gefunden: Abweichung[]) => {
+    setAbweichungen((alt) => mischeAbweichungen(alt, gefunden))
+    setForm((prev) => mitNeuenWerten(prev, gefunden))
+    setAktiv('platz')
+    setSucheOffen(false)
+    setAnsicht((n) => n + 1)
   }
 
-  const setCoverFoto = async (fotoId: string) => {
-    if (!editId) return
-    setFotoBusy(true)
-    try {
-      const res = await fetch(`/api/campingplaetze/${editId}/fotos/${fotoId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ setCover: true }),
-      })
-      const data = (await res.json()) as ApiResponse<unknown>
-      if (!data.success) {
-        alert(apiFehlertext(data) ?? 'Standardbild konnte nicht gesetzt werden')
-        return
-      }
-      await loadFotos(editId)
-      await refreshCampingplatzRemote(editId)
-    } finally {
-      setFotoBusy(false)
-    }
-  }
-
-  const deleteSavedFoto = async (fotoId: string) => {
-    if (!editId) return
-    setFotoBusy(true)
-    try {
-      const res = await fetch(`/api/campingplaetze/${editId}/fotos/${fotoId}`, {
-        method: 'DELETE',
-      })
-      const data = (await res.json()) as ApiResponse<unknown>
-      if (!data.success) {
-        alert(apiFehlertext(data) ?? 'Foto konnte nicht gelöscht werden')
-        return
-      }
-      await loadFotos(editId)
-      await refreshCampingplatzRemote(editId)
-    } finally {
-      setFotoBusy(false)
-    }
-  }
-
-  const onPickUploadFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files
-    if (!list?.length) return
-    const raw: File[] = []
-    for (let i = 0; i < list.length; i++) {
-      const f = list.item(i)
-      if (f) raw.push(f)
-    }
-    void (async () => {
-      const next = await Promise.all(raw.map((f) => prepareCampingplatzUploadFile(f)))
-      if (!editId) {
-        setPendingFiles((prev) => [...prev, ...next])
-      } else {
-        void uploadFilesForEdit(next)
-      }
-    })()
-    e.target.value = ''
-  }
-
-  const uploadFilesForEdit = async (files: File[]) => {
-    if (!editId) return
-    setFotoBusy(true)
-    try {
-      let first = savedFotos.length === 0
-      for (const file of files) {
-        const fd = new FormData()
-        fd.append('file', file)
-        fd.append('setAsCover', first ? 'true' : 'false')
-        first = false
-        const res = await fetch(`/api/campingplaetze/${editId}/fotos`, {
-          method: 'POST',
-          body: fd,
-        })
-        const data = (await res.json()) as ApiResponse<CampingplatzFoto>
-        if (!data.success) {
-          alert(apiFehlertext(data) ?? 'Upload fehlgeschlagen')
-          break
-        }
-      }
-      await loadFotos(editId)
-      await refreshCampingplatzRemote(editId)
-    } finally {
-      setFotoBusy(false)
-    }
-  }
-
-  const handleChangeProsCons = (
-    type: 'pros' | 'cons',
-    index: number,
-    value: string
-  ) => {
-    setForm((prev) => {
-      const next = [...prev[type]]
-      next[index] = value
-      return { ...prev, [type]: next }
-    })
-  }
-
-  const handleAddProsConsRow = (type: 'pros' | 'cons') => {
-    setForm((prev) => ({ ...prev, [type]: [...prev[type], ''] }))
-  }
-
-  const handleRemoveProsConsRow = (type: 'pros' | 'cons', index: number) => {
-    setForm((prev) => {
-      const next = prev[type].filter((_, i) => i !== index)
-      return { ...prev, [type]: next.length ? next : [''] }
-    })
-  }
-
-  const handleSave = async () => {
-    if (!form.name || !form.land || !form.ort || !form.platz_typ) {
-      alert(
-        'Bitte füllen Sie alle Pflichtfelder aus. Tipp: Wählen Sie die Adresse aus der Vorschlagsliste, damit Ort/Land automatisch gesetzt werden.'
-      )
+  const uebernehmeOrt = (ort: CampingplatzAddressResolve) => {
+    if (!neu) {
+      const gefunden = abweichungenAusOrt(formRef.current, ort)
+      setFundstelle({ google_place_id: ort.googlePlaceId ?? '', lat: ort.lat, lng: ort.lng })
+      if (gefunden.length === 0) toast.success(t('eintragPasst'))
+      zeigeVergleich(gefunden)
       return
     }
-    setIsSaving(true)
+    const next = mitOrt(formRef.current, ort, ausGoogle)
+    setForm(next)
+    setAusGoogle(true)
+    setGoogleWeg(false)
+    setSucheOffen(false)
+    setFehler({})
+    setAnsicht((n) => n + 1)
+    void recherchiere(next)
+  }
+
+  const oeffneSuche = () => {
+    setSuche('')
+    setGoogleWeg(false)
+    setSucheOffen(true)
+    setAnsicht((n) => n + 1)
+    setFokus({ id: 'cp-suche' })
+  }
+
+  const vonHand = () => {
+    setSucheOffen(false)
+    setFehler({})
+    if (!form.name.trim() && suche.trim()) aendere({ name: suche.trim() })
+    setAnsicht((n) => n + 1)
+    setFokus({ id: 'cp-name' })
+  }
+
+  const googleStatus = (status: OrtssucheStatus) => {
+    if (status !== 'fehler') return
+    setGoogleWeg(true)
+    setSucheOffen(false)
+    if (neu && suche.trim()) setForm((prev) => (prev.name.trim() ? prev : { ...prev, name: suche.trim() }))
+  }
+
+  const pruefeDaten = async () => {
+    if (!platzId || prueft) return
+    const sitzung = sitzungRef.current
+    setPrueft(true)
     try {
-      const method = editId ? 'PUT' : 'POST'
-      const coverGoogle = savedFotos.find((f) => f.is_cover)?.google_photo_name ?? null
-      const payload: {
-        id?: string
-        name: string
-        land: string
-        bundesland: string | null
-        ort: string
-        webseite: string | null
-        video_link: string | null
-        platz_typ: 'Durchreise' | 'Urlaubsplatz' | 'Stellplatz'
-        adresse: string | null
-        lat: number | null
-        lng: number | null
-        photo_name?: string | null
-        pros: string[]
-        cons: string[]
-        aufwunschliste: boolean
-        top_favorit: boolean
-        platzplan_url: string | null
-        platzplan_url_vorlage: string | null
-        platzplan_hinweis: string | null
-        google_place_id: string | null
-        telefon: string | null
-        oeffnungszeiten: string | null
-      } = {
-        id: editId ?? undefined,
-        name: form.name.trim(),
-        land: form.land.trim(),
-        bundesland: form.bundesland.trim() || null,
-        ort: form.ort.trim(),
-        webseite: form.webseite.trim() || null,
-        video_link: form.video_link.trim() || null,
-        platz_typ: form.platz_typ,
-        adresse: form.adresse.trim() || null,
-        lat: form.lat,
-        lng: form.lng,
-        pros: form.pros.map((p) => p.trim()).filter((p) => p.length > 0),
-        cons: form.cons.map((p) => p.trim()).filter((p) => p.length > 0),
-        aufwunschliste: form.aufwunschliste,
-        top_favorit: form.top_favorit,
-        platzplan_url: form.platzplan_url.trim() || null,
-        platzplan_url_vorlage: form.platzplan_url_vorlage.trim() || null,
-        platzplan_hinweis: form.platzplan_hinweis.trim() || null,
-        google_place_id: form.google_place_id.trim() || null,
-        telefon: form.telefon.trim() || null,
-        oeffnungszeiten: form.oeffnungszeiten.trim() || null,
+      const res = await fetch(`/api/campingplaetze/${platzId}/check-updates`, { method: 'POST' })
+      const data = (await res.json()) as ApiResponse<{ changes: PlaceFieldChange[]; suggestionId: string | null }>
+      if (sitzung !== sitzungRef.current) return
+      if (!data.success) {
+        toast.error(t('pruefenFehler'), { description: apiFehlertext(data) })
+        return
       }
-      if (editId) {
-        if (savedFotos.length > 0) payload.photo_name = coverGoogle
-      } else {
-        payload.photo_name = null
+      setHeuteGeprueft(true)
+      const gefunden = abweichungenAusVorschlag(formRef.current, data.data?.changes ?? [])
+      if (gefunden.length === 0) {
+        toast.success(t('keineAbweichungen'))
+        return
       }
+      if (data.data?.suggestionId) setVorschlagId(data.data.suggestionId)
+      zeigeVergleich(gefunden)
+    } catch {
+      if (sitzung === sitzungRef.current) toast.error(t('pruefenFehler'), { description: tc('networkError') })
+    } finally {
+      if (sitzung === sitzungRef.current) setPrueft(false)
+    }
+  }
+
+  /** Zeigt das erste fehlende Pflichtfeld; `true` = alles da */
+  const pflichtfelderDa = (): boolean => {
+    if (neu && sucheOffen) {
+      setAktiv('platz')
+      setFehler({ suche: t('fehlt.suche') })
+      setFokus({ id: 'cp-suche' })
+      return false
+    }
+    const feld = fehlendesPflichtfeld(form)
+    if (!feld) return true
+    setAktiv('platz')
+    setSucheOffen(false)
+    // Im Vergleich ließe sich nichts eintippen
+    setAbweichungen((prev) => prev.filter((a) => a.field !== feld))
+    setFehler({ [feld]: t(`fehlt.${feld}`) })
+    setFokus({ id: `cp-${feld}` })
+    return false
+  }
+
+  const geaendert = JSON.stringify(form) !== ausgangRef.current || bilder.geaendert
+
+  const schliesse = () => {
+    // Angelegt, aber mit fehlenden Fotos geschlossen: Der Platz gehört trotzdem in die Liste
+    if (angelegt) onSaved(angelegt)
+    onOpenChange(false)
+  }
+
+  const speichern = async () => {
+    if (speichert || !pflichtfelderDa()) return
+    setSpeichert(true)
+    try {
       const res = await fetch('/api/campingplaetze', {
-        method,
+        method: platzId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...(platzId && { id: platzId }),
+          ...speicherFelder(mitFundstelle(form, abweichungen, fundstelle)),
+          ...(bilder.coverGoogleName !== undefined && { photo_name: bilder.coverGoogleName }),
+        }),
       })
       const data = (await res.json()) as ApiResponse<Campingplatz>
       if (!data.success || !data.data) {
-        alert('Fehler beim Speichern des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+        toast.error(tc('saveFailed'), { description: apiFehlertext(data) })
         return
       }
-      let saved = data.data
-      const newId = saved.id
-
-      if (!editId && (pendingGoogle.length > 0 || pendingFiles.length > 0)) {
-        let isFirst = true
-        for (const p of pendingGoogle) {
-          if (!p.name) continue
-          const fr = await fetch(`/api/campingplaetze/${newId}/fotos`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              google_photo_name: p.name,
-              google_attributions: p.authorAttributions,
-              importToR2: true,
-              setAsCover: isFirst,
-            }),
-          })
-          const fd = (await fr.json()) as ApiResponse<CampingplatzFoto>
-          if (!fd.success) {
-            alert(apiFehlertext(fd) ?? 'Google-Foto konnte nicht gespeichert werden')
-            break
-          }
-          isFirst = false
-        }
-        for (const file of pendingFiles) {
-          const formData = new FormData()
-          formData.append('file', file)
-          formData.append('setAsCover', isFirst ? 'true' : 'false')
-          isFirst = false
-          const fr = await fetch(`/api/campingplaetze/${newId}/fotos`, {
-            method: 'POST',
-            body: formData,
-          })
-          const fd = (await fr.json()) as ApiResponse<CampingplatzFoto>
-          if (!fd.success) {
-            alert(apiFehlertext(fd) ?? 'Upload fehlgeschlagen')
-            break
-          }
-        }
-        const detail = await fetch(`/api/campingplaetze/${newId}`)
-        const dj = (await detail.json()) as ApiResponse<{
-          campingplatz: Campingplatz
-          fotos: CampingplatzFoto[]
-        }>
-        if (dj.success && dj.data?.campingplatz) saved = dj.data.campingplatz
-      } else if (editId) {
-        await refreshCampingplatzRemote(editId)
+      let gespeichert = data.data
+      const mitFotos = bilder.geaendert
+      const fehlende = mitFotos ? await bilder.speichere(gespeichert.id) : 0
+      if (mitFotos) {
+        // Titelbild und Vorschaubild stehen erst nach den Fotos fest
+        const detail = await fetch(`/api/campingplaetze/${gespeichert.id}`)
+          .then((r) => r.json() as Promise<ApiResponse<{ campingplatz: Campingplatz }>>)
+          .catch(() => null)
+        gespeichert = detail?.data?.campingplatz ?? gespeichert
       }
+      if (platzId) await onRefreshCampingplatz?.(gespeichert.id)
 
-      const suggestionToAccept = acceptedSuggestionId ?? pendingSuggestionId
-      if (suggestionToAccept) {
-        await postSmartSuggestionAction(suggestionToAccept, 'accept').catch(() => undefined)
+      const annehmen = vorschlagId ?? pendingSuggestionId
+      if (annehmen) {
+        await postSmartSuggestionAction(annehmen, 'accept').catch(() => undefined)
         notifySmartSuggestionsChanged()
       }
 
-      onSaved(saved)
-      closeAndReset()
+      if (fehlende > 0) {
+        toast.error(t('fotosFehlgeschlagen', { count: fehlende }), { description: t('fotosErneut') })
+        ausgangRef.current = JSON.stringify(form)
+        if (neu) setAngelegt(gespeichert)
+        setAktiv('fotos')
+        return
+      }
+      onSaved(gespeichert)
+      onOpenChange(false)
     } catch (error) {
       console.error('Failed to save campingplatz:', error)
-      alert('Fehler beim Speichern des Campingplatzes.')
+      toast.error(tc('saveFailed'), { description: tc('networkError') })
     } finally {
-      setIsSaving(false)
+      setSpeichert(false)
     }
   }
 
-  const zuletztGeprueft = formatDatenGeprueftAm(initialCampingplatz?.daten_geprueft_am)
+  const sichtbar = aktiv ?? 'platz'
+  const naechster = aktiv === null ? undefined : BEREICHE[BEREICHE.indexOf(aktiv) + 1]
+  const lieblingHinweis = istAusgeblendeterLiebling(initialCampingplatz) && form.vorhaben === 'liebling'
+  const zeigeSuche = sucheOffen && googleAn
+  const neueWerte = abweichungen.filter((a) => istNeuGewaehlt(form, a)).length
+
+  const text = (...teile: (string | false | null | undefined)[]) => teile.filter(Boolean).join(', ')
+  const anzahl = (liste: string[]) => liste.filter((p) => p.trim()).length
+  const vorteile = anzahl(form.pros)
+  const nachteile = anzahl(form.cons)
+  const werte: Record<Bereich, string> = {
+    platz: text(neu && form.name.trim(), form.ort.trim(), form.bundesland.trim()) || t('wert.keinPlatz'),
+    bewertung: text(
+      tv(`${form.vorhaben}.name`),
+      t(`platzTypen.${form.platz_typ}`),
+      vorteile > 0 && t('wert.vorteile', { count: vorteile }),
+      nachteile > 0 && t('wert.nachteile', { count: nachteile })
+    ),
+    fotos: bilder.laedt
+      ? tc('loading')
+      : text(
+          bilder.fotos.length > 0
+            ? t('wert.fotos', { count: bilder.fotos.length })
+            : bilder.google.length > 0
+              ? t('wert.googleFotos', { count: bilder.google.length })
+              : t('wert.keineFotos'),
+          form.video_link.trim() && t('video')
+        ),
+    platzplan: suchtPlan
+      ? t('researchBusy')
+      : form.platzplan_url.trim()
+        ? t('wert.planLink')
+        : form.platzplan_hinweis.trim() || t('wert.keinPlan'),
+  }
+  const bereiche = [
+    { id: 'platz' as const, titel: t('bereich.platz'), lang: t('bereich.platz'), icon: TentTree },
+    { id: 'bewertung' as const, titel: t('bereich.bewertung'), lang: t('bereich.bewertung'), icon: ThumbsUp },
+    { id: 'fotos' as const, titel: t('bereich.fotos'), lang: t('bereich.fotosLang'), icon: ImageIcon },
+    { id: 'platzplan' as const, titel: t('bereich.platzplan'), lang: t('bereich.platzplan'), icon: MapIcon },
+  ]
+  const langerTitel = (id: Bereich) => bereiche.find((b) => b.id === id)!.lang
+  const geprueftAm = datumGeprueft(initialCampingplatz?.daten_geprueft_am)
+
+  // Alle Bereiche bleiben eingehängt, damit Suche und offene Felder den Wechsel überstehen
+  const bereich = (id: Bereich, inhalt: ReactNode) => (
+    <div key={id} hidden={sichtbar !== id}>
+      {inhalt}
+    </div>
+  )
 
   return (
     <>
-      <ResponsiveModal
+      <BereichsDialog
         open={open}
         onOpenChange={(next) => {
-          if (!next) closeAndReset()
+          if (next || speichert) return
+          if (geaendert) setVerwerfenFrage(true)
+          else schliesse()
         }}
-        title={editId ? 'Campingplatz bearbeiten' : 'Neuen Campingplatz anlegen'}
-        contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
-        noPadding
-      >
-        <div className="space-y-4 px-6 pt-4 pb-6">
-          {editId && (
-            <div className="flex flex-col gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                disabled={checkBusy || isSaving}
-                onClick={() => void runDataCheck()}
-              >
-                <RefreshCw className={cn('mr-2 h-4 w-4', checkBusy && 'animate-spin')} />
-                {checkBusy ? t('dataChecking') : t('dataCheck')}
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                {t('dataCheckHint')}
-                {zuletztGeprueft ? ` ${t('lastChecked', { date: zuletztGeprueft })}` : ''}
-              </p>
-            </div>
-          )}
-          <ChangedField
-            label="Name *"
-            previousValue={reviewFor('name')?.previous}
-            onKeepPrevious={reviewFor('name') ? () => revertField('name') : undefined}
-          >
-            <div className={cn(reviewFor('name') && CHANGED_FIELD_RING, 'rounded-md')}>
-              <CampingplatzAddressAutocomplete
-              value={form.name}
-              onChange={(v) => setForm((prev) => ({ ...prev, name: v }))}
-              onResolve={(r) => {
-                const nextName = r.placeName ?? form.name
-                const nextAdresse = r.address
-                const nextWebseite = r.website ?? form.webseite
-                const nextOeffnung = r.oeffnungszeiten ?? form.oeffnungszeiten
-                setForm((prev) => ({
-                  ...prev,
-                  name: r.placeName ?? prev.name,
-                  adresse: r.address,
-                  lat: r.lat,
-                  lng: r.lng,
-                  ort: r.ort ?? prev.ort,
-                  bundesland: r.bundesland ?? prev.bundesland,
-                  land: r.land ?? prev.land,
-                  webseite: r.website ?? prev.webseite,
-                  google_place_id: r.googlePlaceId ?? prev.google_place_id,
-                  telefon: r.telefon ?? prev.telefon,
-                  oeffnungszeiten: r.oeffnungszeiten ?? prev.oeffnungszeiten,
-                }))
-                void runResearchPreview({
-                  name: nextName,
-                  webseite: nextWebseite,
-                  adresse: nextAdresse,
-                  oeffnungszeiten: nextOeffnung,
-                  platzplan_url: form.platzplan_url,
-                  platzplan_url_vorlage: form.platzplan_url_vorlage,
-                })
-              }}
-              onPlacePhotos={(photos) => setPlacePhotos(photos)}
-              onElementReady={(el) => {
-                adresseElementRef.current = el
-              }}
-              placeholder="z.B. Campingplatz am See oder Name eingeben"
-            />
-            </div>
-          </ChangedField>
-          <ChangedField
-            label="Adresse"
-            previousValue={reviewFor('adresse')?.previous}
-            onKeepPrevious={reviewFor('adresse') ? () => revertField('adresse') : undefined}
-          >
-            <Input
-              id="cp-adresse"
-              value={form.adresse}
-              onChange={(e) => setForm((prev) => ({ ...prev, adresse: e.target.value }))}
-              placeholder="Straße, Hausnummer, PLZ, Ort"
-              className={cn(reviewFor('adresse') && CHANGED_FIELD_RING)}
-            />
-          </ChangedField>
-          <p className="text-xs text-muted-foreground">
-            {t('nameSearchHint')}
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ChangedField
-              label="Land *"
-              previousValue={reviewFor('land') ? formatLand(reviewFor('land')?.previous) : undefined}
-              onKeepPrevious={reviewFor('land') ? () => revertField('land') : undefined}
-            >
-              <LandSelect
-                id="cp-land"
-                value={form.land}
-                onChange={(code) => setForm((prev) => ({ ...prev, land: code }))}
-                className={cn(reviewFor('land') && CHANGED_FIELD_RING)}
+        onZurueckInUebersicht={() => {
+          if (!geaendert && !speichert) return false
+          if (!speichert) setVerwerfenFrage(true)
+          return true
+        }}
+        title={neu ? t('titelNeu') : t('titelBearbeiten')}
+        titelImBereich={neu ? undefined : form.name.trim() || undefined}
+        bereichTitel={langerTitel(sichtbar)}
+        aktiv={aktiv}
+        onAktivChange={(id) => setAktiv(id as Bereich | null)}
+        reihenfolge={BEREICHE}
+        ansicht={ansicht}
+        uebersicht={
+          <div className="space-y-1">
+            {bereiche.map((b) => (
+              <BereichsZeile
+                key={b.id}
+                icon={b.icon}
+                titel={b.lang}
+                wert={werte[b.id]}
+                zusatz={b.id === 'platz' && neueWerte > 0 ? t('neueWerte', { count: neueWerte }) : undefined}
+                gewaehlt={sichtbar === b.id}
+                onClick={() => setAktiv(b.id)}
               />
-            </ChangedField>
-            <ChangedField
-              label="Bundesland"
-              previousValue={reviewFor('bundesland')?.previous}
-              onKeepPrevious={reviewFor('bundesland') ? () => revertField('bundesland') : undefined}
-            >
-              <Input
-                id="cp-bundesland"
-                value={form.bundesland}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, bundesland: e.target.value }))
-                }
-                placeholder="z.B. Baden-Württemberg"
-                className={cn(reviewFor('bundesland') && CHANGED_FIELD_RING)}
-              />
-            </ChangedField>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ChangedField
-              label="Webseite"
-              previousValue={reviewFor('webseite')?.previous}
-              onKeepPrevious={reviewFor('webseite') ? () => revertField('webseite') : undefined}
-            >
-              <Input
-                id="cp-webseite"
-                value={form.webseite}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, webseite: e.target.value }))
-                }
-                placeholder="https://..."
-                className={cn(reviewFor('webseite') && CHANGED_FIELD_RING)}
-              />
-            </ChangedField>
-            <div>
-              <Label htmlFor="cp-video">{t('videoLink')}</Label>
-              <Input
-                id="cp-video"
-                value={form.video_link}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, video_link: e.target.value }))
-                }
-                placeholder="https://youtube.com/..."
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ChangedField
-              label="Telefon"
-              previousValue={reviewFor('telefon')?.previous}
-              onKeepPrevious={reviewFor('telefon') ? () => revertField('telefon') : undefined}
-            >
-              <Input
-                id="cp-telefon"
-                value={form.telefon}
-                onChange={(e) => setForm((prev) => ({ ...prev, telefon: e.target.value }))}
-                placeholder="+33 …"
-                className={cn(reviewFor('telefon') && CHANGED_FIELD_RING)}
-              />
-            </ChangedField>
-            <ChangedField
-              label="Öffnungszeiten"
-              previousValue={reviewFor('oeffnungszeiten')?.previous}
-              onKeepPrevious={
-                reviewFor('oeffnungszeiten') ? () => revertField('oeffnungszeiten') : undefined
-              }
-            >
-              <Textarea
-                id="cp-oeffnung"
-                value={form.oeffnungszeiten}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, oeffnungszeiten: e.target.value }))
-                }
-                placeholder="Falls Google sie kennt, automatisch"
-                rows={3}
-                className={cn(reviewFor('oeffnungszeiten') && CHANGED_FIELD_RING)}
-              />
-            </ChangedField>
-          </div>
-          <div className="space-y-3 rounded-lg border border-dashed p-3">
-            <p className="text-sm font-medium">{t('platzplan')}</p>
-            <ChangedField
-              label="Platzplan-URL"
-              previousValue={reviewFor('platzplan_url')?.previous}
-              onKeepPrevious={
-                reviewFor('platzplan_url') ? () => revertField('platzplan_url') : undefined
-              }
-            >
-              <Input
-                id="cp-platzplan-url"
-                value={form.platzplan_url}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, platzplan_url: e.target.value }))
-                }
-                placeholder="https://…/lageplan.pdf"
-                className={cn(reviewFor('platzplan_url') && CHANGED_FIELD_RING)}
-              />
-            </ChangedField>
-            <div>
-              <Label htmlFor="cp-platzplan-vorlage">{t('platzplanVorlage')}</Label>
-              <Input
-                id="cp-platzplan-vorlage"
-                value={form.platzplan_url_vorlage}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, platzplan_url_vorlage: e.target.value }))
-                }
-                placeholder="https://…?platz={platznummer}"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                {t.rich('platzplanVorlageHint', {
-                  placeholder: '{platznummer}',
-                  code: (chunks) => <code>{chunks}</code>,
-                })}
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="cp-platzplan-hinweis">{t('platzplanHinweis')}</Label>
-              <Textarea
-                id="cp-platzplan-hinweis"
-                value={form.platzplan_hinweis}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, platzplan_hinweis: e.target.value }))
-                }
-                placeholder="z. B. Lageplan unter Downloads auf der Webseite"
-                rows={2}
-              />
-            </div>
-            {form.webseite.trim() && !form.platzplan_url.trim() && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={researchBusy}
-                onClick={() => {
-                  void runResearchPreview({
-                    name: form.name,
-                    webseite: form.webseite,
-                    adresse: form.adresse,
-                    oeffnungszeiten: form.oeffnungszeiten,
-                    platzplan_url: form.platzplan_url,
-                    platzplan_url_vorlage: form.platzplan_url_vorlage,
-                  }).then(() => {
-                    /* Hinweis nach manueller Suche */
-                  })
-                }}
-              >
-                {researchBusy ? t('researchBusy') : t('researchPlatzplan')}
-              </Button>
-            )}
-            {researchBusy && (
-              <p className="text-xs text-muted-foreground">
-                {t('researchProgress')}
-              </p>
-            )}
-          </div>
-          <div>
-            <Label htmlFor="cp-typ">{t('platzTyp')}</Label>
-            <Select
-              value={form.platz_typ}
-              onValueChange={(v: 'Durchreise' | 'Urlaubsplatz' | 'Stellplatz') =>
-                setForm((prev) => ({ ...prev, platz_typ: v }))
-              }
-            >
-              <SelectTrigger id="cp-typ">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Durchreise">{t('platzTypen.Durchreise')}</SelectItem>
-                <SelectItem value="Urlaubsplatz">{t('platzTypen.Urlaubsplatz')}</SelectItem>
-                <SelectItem value="Stellplatz">{t('platzTypen.Stellplatz')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="cp-wunsch"
-                checked={form.aufwunschliste}
-                onCheckedChange={(c) =>
-                  setForm((prev) => ({ ...prev, aufwunschliste: c === true }))
-                }
-              />
-              <div className="space-y-0.5">
-                <Label htmlFor="cp-wunsch" className="cursor-pointer font-medium">
-                  {t('aufWunschliste')}
-                </Label>
+            ))}
+            {lieblingHinweis && (
+              <div className="px-2 pt-2">
+                <LieblingHinweis />
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="cp-top"
-                checked={form.top_favorit}
-                onCheckedChange={(c) =>
-                  setForm((prev) => ({ ...prev, top_favorit: c === true }))
-                }
-              />
-              <div className="space-y-0.5">
-                <Label htmlFor="cp-top" className="cursor-pointer font-medium inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                  {t('topFavorit')}
-                </Label>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <Label className="block mb-2">{t('gespeicherteFotos')}</Label>
-              {editId && savedFotos.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {savedFotos.map((f) => (
-                    <div
-                      key={f.id}
-                      className="relative aspect-square rounded-lg border overflow-hidden bg-muted group"
-                    >
-                      <Image
-                        src={campingplatzFotoImageSrc(f.id, 400)}
-                        alt=""
-                        width={400}
-                        height={400}
-                        unoptimized
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 flex gap-1 p-1 bg-black/50 justify-center">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant={f.is_cover ? 'default' : 'secondary'}
-                          className="h-8 w-8"
-                          disabled={fotoBusy || f.is_cover}
-                          title="Als Standard für die Liste"
-                          onClick={() => void setCoverFoto(f.id)}
-                        >
-                          <Star className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="destructive"
-                          className="h-8 w-8"
-                          disabled={fotoBusy}
-                          title="Foto löschen"
-                          onClick={() => void deleteSavedFoto(f.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      {f.is_cover && (
-                        <span
-                          className="pointer-events-none absolute top-1 left-1 inline-flex h-5 w-5 items-center justify-center rounded bg-primary text-white shadow-sm"
-                          aria-label="Standardbild für die Liste"
-                          title="Standardbild für die Liste"
-                        >
-                          <Star className="h-3.5 w-3.5 shrink-0 fill-white stroke-white" strokeWidth={1.25} />
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : !editId && (pendingGoogle.length > 0 || pendingFiles.length > 0) ? (
-                <div className="space-y-2 text-sm text-muted-foreground">
-                  <p>
-                    {t('pendingPhotos', { google: pendingGoogle.length, uploads: pendingFiles.length })}
+            )}
+            {!neu && (
+              <div className="px-3 pt-3">
+                <div className="space-y-2 border-t border-subtle pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full"
+                    disabled={prueft || speichert}
+                    onClick={() => void pruefeDaten()}
+                  >
+                    <RefreshCw className={cn('mr-2 h-4 w-4', prueft && 'motion-safe:animate-spin')} aria-hidden />
+                    {prueft ? t('dataChecking') : t('dataCheck')}
+                  </Button>
+                  <p className="text-[13px] leading-snug text-muted-foreground">
+                    {heuteGeprueft ? t('heuteGeprueft') : t('dataCheckHint')}
+                    {!heuteGeprueft && geprueftAm && ` ${t('lastChecked', { date: geprueftAm })}`}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {pendingGoogle.map((p) => (
-                      <div
-                        key={p.name}
-                        className="flex items-center gap-1 rounded border px-2 py-1 bg-muted text-xs"
-                      >
-                        <span className="truncate max-w-[140px]">{t('google')}</span>
-                        <Button type="button" variant="ghost" size="sm" className="h-6 px-1" onClick={() => removePendingGoogle(p.name!)}>
-                          ×
-                        </Button>
-                      </div>
-                    ))}
-                    {pendingFiles.map((file, i) => (
-                      <div
-                        key={`${file.name}-${i}`}
-                        className="flex items-center gap-1 rounded border px-2 py-1 bg-muted text-xs"
-                      >
-                        <span className="truncate max-w-[140px]">{file.name}</span>
-                        <Button type="button" variant="ghost" size="sm" className="h-6 px-1" onClick={() => removePendingFile(i)}>
-                          ×
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
                 </div>
-              ) : editId ? (
-                <p className="text-sm text-muted-foreground">{t('keineFotos')}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t('erstSpeichern')}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label className="block mb-2">{t('fotoHochladen')}</Label>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="hidden"
-                onChange={onPickUploadFiles}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={fotoBusy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                {t('dateiWaehlen')}
-              </Button>
-            </div>
-
-            <div>
-              <Label className="block mb-2">{t('ausGoogleMaps')}</Label>
-              {placePhotos.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8 shrink-0"
-                      disabled={googlePickerPageStart <= 0}
-                      aria-label="Vorherige Google-Fotos"
-                      onClick={() =>
-                        setGooglePickerPageStart((s) => Math.max(0, s - GOOGLE_PHOTOS_PAGE_SIZE))
-                      }
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <p className="min-w-0 flex-1 text-center text-xs text-muted-foreground">
-                      {t('googlePage', {
-                        from: googlePickerPageStart + 1,
-                        to: Math.min(googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE, placePhotos.length),
-                        total: placePhotos.length,
-                      })}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8 shrink-0"
-                      disabled={googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE >= placePhotos.length}
-                      aria-label="Nächste Google-Fotos"
-                      onClick={() =>
-                        setGooglePickerPageStart((s) => s + GOOGLE_PHOTOS_PAGE_SIZE)
-                      }
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {placePhotos.some((p) => defekteGoogleFotos.has(p.name)) && (
-                    <p className="text-sm text-destructive" role="status">
-                      {t('googleFehler')}
-                    </p>
-                  )}
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-                    {placePhotos
-                      .slice(googlePickerPageStart, googlePickerPageStart + GOOGLE_PHOTOS_PAGE_SIZE)
-                      .map((photo, idx) => {
-                        const photoUrl = photo.name ? placesPhotoProxyUrl(photo.name, 400) : null
-                        const added = photo.name ? googlePickerAlreadyAdded(photo.name) : true
-                        const defekt = defekteGoogleFotos.has(photo.name)
-                        return (
-                          <div
-                            key={photo.name || `${googlePickerPageStart}-${idx}`}
-                            className="flex min-w-0 flex-col gap-1"
-                          >
-                            <div className="aspect-square overflow-hidden rounded-lg border bg-muted">
-                              {defekt ? (
-                                <span className="flex h-full items-center justify-center text-muted-foreground">
-                                  <ImageOff className="h-5 w-5" aria-hidden />
-                                </span>
-                              ) : photoUrl ? (
-                                <Image
-                                  src={photoUrl}
-                                  alt=""
-                                  width={400}
-                                  height={400}
-                                  unoptimized
-                                  onError={() =>
-                                    setDefekteGoogleFotos((prev) => new Set(prev).add(photo.name))
-                                  }
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <span className="flex h-full items-center justify-center text-[10px] text-muted-foreground">
-                                  {t('foto')}
-                                </span>
-                              )}
-                            </div>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={added ? 'secondary' : 'default'}
-                              disabled={fotoBusy || added || defekt || !photo.name}
-                              className="h-7 w-full px-1 text-[10px] leading-tight sm:h-8 sm:text-xs"
-                              onClick={() => void addGoogleFromPicker(photo)}
-                            >
-                              {added ? t('bereitsHinzugefuegt') : t('hinzufuegen')}
-                            </Button>
-                          </div>
-                        )
-                      })}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t('googleHint')}
-                </p>
-              )}
-            </div>
-
-            {savedFotos.some((f) => f.google_attributions_json) && (
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                {savedFotos
-                  .flatMap((f) => {
-                    try {
-                      return f.google_attributions_json
-                        ? (JSON.parse(f.google_attributions_json) as string[])
-                        : []
-                    } catch {
-                      return []
-                    }
-                  })
-                  .filter(Boolean)
-                  .filter((v, i, a) => a.indexOf(v) === i)
-                  .join(' · ')}
-              </p>
+              </div>
             )}
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label>{t('pros')}</Label>
-              <div className="space-y-2 mt-1">
-                {form.pros.map((p, idx) => (
-                  <div key={idx} className="flex gap-2">
-                    <Input
-                      value={p}
-                      onChange={(e) =>
-                        handleChangeProsCons('pros', idx, e.target.value)
-                      }
-                      placeholder="z.B. Ruhige Lage, große Stellplätze..."
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => handleRemoveProsConsRow('pros', idx)}
-                    >
-                      -
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleAddProsConsRow('pros')}
-                >
-                  {t('punktHinzufuegen')}
-                </Button>
-              </div>
-            </div>
-            <div>
-              <Label>{t('cons')}</Label>
-              <div className="space-y-2 mt-1">
-                {form.cons.map((c, idx) => (
-                  <div key={idx} className="flex gap-2">
-                    <Input
-                      value={c}
-                      onChange={(e) =>
-                        handleChangeProsCons('cons', idx, e.target.value)
-                      }
-                      placeholder="z.B. Laut an der Straße..."
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => handleRemoveProsConsRow('cons', idx)}
-                    >
-                      -
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleAddProsConsRow('cons')}
-                >
-                  {t('punktHinzufuegen')}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-2 pt-4">
-            <Button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="flex-1"
-            >
-              {isSaving ? t('speichert') : editId ? t('aktualisieren') : t('anlegen')}
-            </Button>
+        }
+        sprungmarken={
+          neu && zeigeSuche && sichtbar === 'platz' ? undefined : (
+            <Sprungmarken bereiche={bereiche} aktiv={aktiv} onWechsel={setAktiv} />
+          )
+        }
+        fuss={
+          <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"
-              disabled={isSaving}
-              onClick={() => closeAndReset()}
+              className="h-11"
+              disabled={speichert}
+              onClick={() => (geaendert ? setVerwerfenFrage(true) : schliesse())}
             >
               {tc('cancel')}
             </Button>
+            {neu && naechster ? (
+              <Button
+                type="button"
+                className="h-11 min-w-0 flex-1"
+                onClick={() => {
+                  if (aktiv !== 'platz' || pflichtfelderDa()) setAktiv(naechster)
+                }}
+              >
+                <span className="truncate">{t('weiterZu', { bereich: langerTitel(naechster) })}</span>
+                <ChevronRight className="ml-1.5 h-4 w-4 shrink-0" aria-hidden />
+              </Button>
+            ) : (
+              <Button type="button" className="h-11 flex-1" disabled={speichert} onClick={() => void speichern()}>
+                {speichert ? tc('savingProgress') : neu && !angelegt ? t('anlegen') : tc('save')}
+              </Button>
+            )}
           </div>
-        </div>
-      </ResponsiveModal>
+        }
+      >
+        {bereich(
+          'platz',
+          <div className="space-y-6">
+            {googleWeg && (
+              <GoogleNichtErreichbar
+                onErneut={oeffneSuche}
+                onGefunden={(ort, fotos) => {
+                  uebernehmeOrt(ort)
+                  bilder.setGoogle(fotos)
+                  setGoogleWeg(false)
+                }}
+              />
+            )}
+            {zeigeSuche ? (
+              <PlatzSuche
+                suche={suche}
+                onSucheChange={(wert) => {
+                  setSuche(wert)
+                  setFehler({})
+                }}
+                onGefunden={uebernehmeOrt}
+                onFotos={bilder.setGoogle}
+                onStatus={googleStatus}
+                onVonHand={neu ? vonHand : undefined}
+                onAbbrechen={neu ? undefined : () => setSucheOffen(false)}
+                fehler={fehler.suche ?? null}
+              />
+            ) : (
+              <PlatzFelder
+                form={form}
+                onChange={aendere}
+                abweichungen={abweichungen}
+                fehler={fehler}
+                ausGoogle={ausGoogle}
+                onSuchen={googleAn && !googleWeg ? oeffneSuche : undefined}
+                neu={neu}
+              />
+            )}
+          </div>
+        )}
+        {bereich('bewertung', <BewertungBereich form={form} onChange={aendere} hinweis={lieblingHinweis} />)}
+        {bereich(
+          'fotos',
+          <FotosBereich
+            bilder={bilder}
+            googlePlaceId={googleAn ? fundstelle?.google_place_id || form.google_place_id : ''}
+            videoLink={form.video_link}
+            onVideoLinkChange={(video_link) => aendere({ video_link })}
+            gesperrt={speichert}
+          />
+        )}
+        {bereich(
+          'platzplan',
+          <PlatzplanBereich
+            key={`${initialKey}:${open}`}
+            form={form}
+            onChange={aendere}
+            sucht={suchtPlan}
+            onSuchen={() => void suchePlatzplan()}
+          />
+        )}
+      </BereichsDialog>
+      <ConfirmDialog
+        open={verwerfenFrage}
+        onOpenChange={setVerwerfenFrage}
+        title={t('verwerfenTitel')}
+        description={neu && !angelegt ? t('verwerfenNeu') : t('verwerfenText')}
+        confirmLabel={t('verwerfen')}
+        cancelLabel={t('weiterBearbeiten')}
+        loadingLabel={t('verwerfen')}
+        onConfirm={() => {
+          // Erst die Rückfrage, dann der Dialog: Beide räumen am Smartphone ihren Verlaufseintrag selbst weg
+          window.setTimeout(schliesse, 150)
+        }}
+      />
     </>
   )
 }
-

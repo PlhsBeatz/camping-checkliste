@@ -221,7 +221,7 @@ neu('ausruestung_alternativgruppen', { id: 'alt', titel: 'Grillen', genau_eines:
 )
 
 // --- Campingplätze (erfunden) mit Fotos ---------------------------------------------------------
-const platz = (z) => neu('campingplaetze', { platz_typ: 'Urlaubsplatz', land: 'DE', aufwunschliste: 0, ...z })
+const platz = (z) => neu('campingplaetze', { platz_typ: 'Urlaubsplatz', land: 'DE', aufwunschliste: 1, ...z })
 const liste = (...punkte) => JSON.stringify(punkte)
 platz({
   id: 'bodensee', name: 'Seecamping Weidenufer', ort: 'Bodensee', adresse: 'Uferweg, Bodensee', bundesland: 'Baden-Württemberg', lat: 47.666, lng: 9.356, top_favorit: 1,
@@ -246,7 +246,7 @@ platz({
   id: 'nordsee', name: 'Dünencamping Wattblick', ort: 'Nordsee', bundesland: 'Schleswig-Holstein', lat: 54.313, lng: 8.63,
   pros: liste('Zum Strand über den Deich', 'Windgeschützte Hecken'), cons: liste('Bei Regen weiche Plätze'),
 })
-platz({ id: 'wunsch', name: 'Waldcamping Tannengrund', ort: 'Schwarzwald', bundesland: 'Baden-Württemberg', lat: 48.3, lng: 8.2, aufwunschliste: 1 })
+platz({ id: 'wunsch', name: 'Waldcamping Tannengrund', ort: 'Schwarzwald', bundesland: 'Baden-Württemberg', lat: 48.3, lng: 8.2 })
 
 const FOTOS = {
   bodensee: ['bodensee-segel', 'bodensee-baeume', 'bodensee-schilf'],

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
+import { Check, type LucideIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 
@@ -59,14 +60,16 @@ export function AuswahlListe<T extends string>({
   zweispaltig = false,
 }: {
   label: string
-  optionen: readonly { value: T; label: string; beschreibung: string }[]
+  /** Mit Symbol steht dieses statt des Auswahlkreises, die Wahl zeigt dann ein Haken rechts. */
+  optionen: readonly { value: T; label: string; beschreibung: string; icon?: LucideIcon }[]
   wert: T
   onWertChange: (wert: T) => void
   /** Ab `md` je zwei nebeneinander */
   zweispaltig?: boolean
 }) {
   return (
-    <div className="space-y-1.5">
+    // `h-full` und gleich hohe Zeilen: Listen nebeneinander enden auf einer Höhe
+    <div className="flex h-full flex-col gap-1.5">
       <div className="text-sm font-medium" aria-hidden>
         {label}
       </div>
@@ -74,7 +77,7 @@ export function AuswahlListe<T extends string>({
         aria-label={label}
         value={wert}
         onValueChange={(next) => onWertChange(next as T)}
-        className={cn('grid gap-0.5 rounded-lg border border-subtle p-1', zweispaltig && 'md:grid-cols-2')}
+        className={cn('grid flex-1 gap-0.5 rounded-lg border border-subtle p-1', zweispaltig && 'md:grid-cols-2')}
       >
         {optionen.map((o) => (
           <RadioGroupPrimitive.Item
@@ -82,20 +85,34 @@ export function AuswahlListe<T extends string>({
             value={o.value}
             aria-label={o.label}
             className={cn(
-              'group flex min-h-14 items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-muted data-[state=checked]:bg-brand-muted',
+              'group flex items-start gap-3 rounded-md px-3 text-left transition-colors hover:bg-muted data-[state=checked]:bg-brand-muted',
+              o.icon ? 'min-h-12 py-1.5' : 'min-h-14 py-2.5',
               FOKUS
             )}
           >
+            {o.icon ? (
+              <o.icon className="h-5 w-5 shrink-0 self-center" aria-hidden />
+            ) : (
             <span
               aria-hidden
               className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-muted-foreground group-data-[state=checked]:border-primary dark:group-data-[state=checked]:border-foreground"
             >
               <RadioGroupPrimitive.Indicator className="h-2.5 w-2.5 rounded-full bg-primary dark:bg-foreground" />
             </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">{o.label}</span>
-              <span className="block text-sm text-muted-foreground">{o.beschreibung}</span>
+            )}
+            <span className={cn('min-w-0 flex-1', o.icon && 'self-center')}>
+              <span className="block text-sm font-semibold leading-snug">{o.label}</span>
+              <span className={cn('block text-muted-foreground', o.icon ? 'text-[13px] leading-snug' : 'text-sm')}>
+                {o.beschreibung}
+              </span>
             </span>
+            {o.icon && (
+              <span className="flex h-5 w-5 shrink-0 self-center" aria-hidden>
+                <RadioGroupPrimitive.Indicator>
+                  <Check className="h-5 w-5" />
+                </RadioGroupPrimitive.Indicator>
+              </span>
+            )}
           </RadioGroupPrimitive.Item>
         ))}
       </RadioGroupPrimitive.Root>

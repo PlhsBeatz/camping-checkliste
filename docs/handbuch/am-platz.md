@@ -30,7 +30,8 @@ Karte dreht sich mit euch mit.
 <img src="../bilder/campingplaetze-pc.webp" alt="Liste der Campingplätze nach Regionen mit Entfernung und Fahrzeit">
 
 Hier landen Plätze, auf denen ihr wart, und solche, von denen am Nachbartisch erzählt wurde. Entfernung und Fahrzeit
-gelten ab eurer Heimatadresse. Beim ersten Öffnen zeigt die Liste nur die **Wunschliste**, über den Filter seht ihr alle.
+gelten ab eurer Heimatadresse. Beim ersten Öffnen zeigt die Liste die Plätze, die für kommende Urlaube infrage kommen, über
+den Filter seht ihr alle.
 
 <table><tr>
 <td width="66%"><img src="../bilder/campingplatz-pc.webp" alt="Campingplatz mit Fotos, Vor- und Nachteilen, Karte und Anfahrt"></td>
@@ -43,24 +44,33 @@ wisst ihr, welche Reihe ihr buchen wollt. Dazu kommen Fotos, der Platzplan und a
 ### Platz anlegen
 
 1. Unter *Campingplätze* auf **+** tippen.
-2. Nach dem Namen suchen oder einen Link aus Google Maps einfügen. Adresse und Lage füllen sich dann von selbst. Das braucht
-   das Modul *Google-Dienste*, ohne tragt ihr die Angaben von Hand ein.
-3. **Platz-Typ** wählen: Durchreise, Urlaubsplatz oder Stellplatz.
-4. Vor- und Nachteile, Fotos und Platzplan ergänzen, gern auch erst nach der Reise.
+2. Nach Name oder Ort suchen und den Platz antippen. Adresse, Kontakt und Lage füllen sich dann von selbst. Steht er nicht in
+   der Liste, hilft **Link einfügen** mit einem Link aus Google Maps oder **Von Hand eintragen**. Ohne das Modul
+   *Google-Dienste* beginnt ihr gleich mit den Feldern.
+3. Mit **Weiter** geht es zu Bewertung, Fotos und Platzplan. Alles davon ist freiwillig und lässt sich nach der Reise
+   ergänzen.
+4. Im letzten Schritt auf **Campingplatz anlegen** tippen.
+
+Unter **Fotos** nimmt die Kachel **Foto hinzufügen** neue Bilder auf. Darunter stehen die Fotos von Google, ein Tipp übernimmt
+sie. Gespeichert wird alles zusammen am Ende. Zeigt die Webseite im Platzplan direkt einen einzelnen Stellplatz, könnt ihr
+unter **Platzplan** einen *Link je Platznummer* hinterlegen.
 
 Empfiehlt euch jemand einen Platz per Nachricht, geht es noch kürzer: den Link
 [an CampCheck teilen](einrichten.md#aus-anderen-apps-teilen).
 
 ### Den richtigen Platz finden
 
-- **Wunschliste** ist für Plätze, die ihr noch ausprobieren wollt, **Top-Favorit** für die, zu denen ihr immer wieder fahrt.
+- In der Bewertung legt ihr fest, was der Platz **für kommende Urlaube** bedeutet: Ein **Lieblingsplatz** steht mit Stern vorn
+  in der Liste, **Kommt infrage** ist der Normalfall. **Kommt nicht infrage** blendet den Platz aus, über den Filter findet
+  ihr ihn wieder.
 - Filtern könnt ihr nach Land, Bundesland, Platz-Typ, Besuchen und der längsten Fahrzeit, die ihr euch antun möchtet.
 - Sortiert wird nach Region, Entfernung oder Name.
 
 ### Aktuell halten
 
-Webseiten ziehen um und Plätze schließen. **Daten prüfen** im Menü eines Platzes vergleicht eure Angaben mit Google und der
-Webseite. Abweichungen bekommt ihr als Vorschlag, übernommen wird nichts von allein.
+Webseiten ziehen um und Plätze schließen. **Daten prüfen** vergleicht eure Angaben mit Google und der
+Webseite. Ihr findet es im Menü eines Platzes und beim Bearbeiten. Dort stehen *Bisher* und *Neu gefunden* nebeneinander,
+und ihr wählt je Angabe aus. Übernommen wird erst mit dem Speichern.
 
 Gibt es einen Platz nicht mehr, gehört er ins **Archiv**. Er verschwindet aus der Liste, bleibt aber in euren alten Urlauben
 stehen. Plätze, die zu einem Urlaub gehören, lassen sich deshalb nur archivieren und nicht löschen.
