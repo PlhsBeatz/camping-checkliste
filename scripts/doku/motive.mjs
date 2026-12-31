@@ -52,7 +52,8 @@ export const MOTIVE = [
     aktion: async (p) => {
       await p.getByRole('button', { name: 'Weitere Aktionen' }).first().click()
       await p.getByRole('menuitem', { name: 'Bearbeiten' }).click()
-      // Platznamen kommen nach dem Öffnen
+      // Urlaub und Platznamen kommen nach dem Öffnen
+      await p.getByRole('dialog').getByText('Camping Mühlwiese').first().waitFor()
       await p.getByText('Unbekannter Campingplatz').first().waitFor({ state: 'detached' })
     },
   }),
