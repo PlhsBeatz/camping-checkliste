@@ -138,9 +138,12 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
     return b.y + b.height / 2
   }
   const pullover = page.locator('[data-packing-item-id]', { hasText: 'Pullover' })
-  const titelMitte = await mitte(pullover.locator('label'))
-  expect(Math.abs((await mitte(pullover.getByRole('checkbox'))) - titelMitte)).toBeLessThanOrEqual(1)
-  expect(Math.abs((await mitte(pullover.getByRole('button', { name: 'Weitere Aktionen' }))) - titelMitte)).toBeLessThanOrEqual(1)
+  // Mit Wiederholung: Solange die Navigation hinausgleitet, rückt die Zeile zwischen den Messungen nach.
+  await expect(async () => {
+    const titelMitte = await mitte(pullover.locator('label'))
+    expect(Math.abs((await mitte(pullover.getByRole('checkbox'))) - titelMitte)).toBeLessThanOrEqual(1)
+    expect(Math.abs((await mitte(pullover.getByRole('button', { name: 'Weitere Aktionen' }))) - titelMitte)).toBeLessThanOrEqual(1)
+  }).toPass({ timeout: 10_000 })
   await bild(page, 'alle-handy')
   if (process.env.E2E_SCREENSHOT_DIR) {
     await page.evaluate(() => document.documentElement.classList.add('dark'))
