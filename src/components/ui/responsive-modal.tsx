@@ -57,6 +57,14 @@ function handleDrawerPopState() {
   oben.close()
 }
 
+/** Noch nicht in den DOM-Typen; fehlt in Safari und Firefox. */
+type CloseWatcherLike = EventTarget & { destroy: () => void }
+
+function neuerCloseWatcher(): CloseWatcherLike | null {
+  const Klasse = (window as unknown as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher
+  return Klasse ? new Klasse() : null
+}
+
 let globalPopstateListenerAdded = false
 function ensureGlobalPopstateListener() {
   if (typeof window === 'undefined' || globalPopstateListenerAdded) return
@@ -85,6 +93,11 @@ export interface ResponsiveModalProps {
    * (z. B. vom Bereich zur Übersicht). Dann bleibt er offen.
    */
   onZurueck?: () => boolean
+  /**
+   * Innerhalb des Dialogs geht es gerade zurück. Die Zurück-Geste läuft dann über einen `CloseWatcher`
+   * statt über den Verlauf, sonst zeigt der Browser dabei seine Animation für einen Seitenwechsel.
+   */
+  zurueckMoeglich?: boolean
 }
 
 /**
@@ -105,6 +118,7 @@ export function ResponsiveModal({
   customContent = false,
   hideCloseButton = false,
   onZurueck,
+  zurueckMoeglich = false,
 }: ResponsiveModalProps) {
   const isMobile = useIsMobile()
   const openedAtRef = React.useRef<number>(0)
@@ -164,6 +178,28 @@ export function ResponsiveModal({
       }
     }
   }, [open, isMobile])
+
+  // Ohne CloseWatcher bleibt es beim Verlaufseintrag oben.
+  React.useEffect(() => {
+    if (!open || !isMobile || !zurueckMoeglich) return
+    let watcher: CloseWatcherLike | null = null
+    let beendet = false
+    const starte = () => {
+      watcher = neuerCloseWatcher()
+      watcher?.addEventListener('close', () => {
+        // Liegt inzwischen ein anderer Drawer oben, gilt die Geste ihm
+        const oben = drawerCloseStack[drawerCloseStack.length - 1]
+        if (oben && !oben.zurueck()) oben.close()
+        // Ein CloseWatcher gilt nur einmal; verlässt die Geste den Bereich, räumt der Effekt ihn weg
+        if (!beendet) starte()
+      })
+    }
+    starte()
+    return () => {
+      beendet = true
+      watcher?.destroy()
+    }
+  }, [open, isMobile, zurueckMoeglich])
 
   if (customContent) {
     const accessibleTitle = title || 'Dialog'

@@ -367,3 +367,55 @@ test('Ausrüstung am Smartphone: Sprungmarken und Zurück-Taste', async ({ page 
   await page.goBack()
   await expect(dialog).toBeHidden()
 })
+
+test('Zurück-Geste im Bereich läuft ohne Verlaufsschritt', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  // Die Geste selbst lässt sich nicht nachstellen – `requestClose` löst dasselbe Ereignis aus
+  await page.addInitScript(() => {
+    type Watcher = { requestClose(): void; destroy(): void }
+    const w = window as unknown as { CloseWatcher: new () => Watcher; offene: Set<Watcher>; popstates: number }
+    const Original = w.CloseWatcher
+    w.offene = new Set()
+    w.popstates = 0
+    window.addEventListener('popstate', () => w.popstates++)
+    w.CloseWatcher = class extends Original {
+      constructor() {
+        super()
+        w.offene.add(this)
+        ;(this as unknown as EventTarget).addEventListener('close', () => w.offene.delete(this))
+      }
+      destroy() {
+        w.offene.delete(this)
+        super.destroy()
+      }
+    }
+  })
+  const stand = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { offene: Set<unknown>; popstates: number }
+      return { offen: w.offene.size, popstates: w.popstates }
+    })
+  const geste = () =>
+    page.evaluate(() => {
+      const [oben] = [...(window as unknown as { offene: Set<{ requestClose: () => void }> }).offene]
+      oben!.requestClose()
+    })
+
+  await gotoHydrated(page, '/ausruestung')
+  await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click()
+  const dialog = page.getByRole('dialog')
+  const marken = dialog.getByRole('navigation', { name: 'Bereiche' })
+  await expect(marken).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await expect.poll(stand).toEqual({ offen: 1, popstates: 0 })
+    await geste()
+    await expect(marken).toBeHidden()
+    await expect(dialog).toBeVisible()
+    await expect.poll(stand).toEqual({ offen: 0, popstates: 0 })
+    if (i === 0) await dialog.getByRole('button', { name: /^Packen/ }).click()
+  }
+  // In der Übersicht schließt Zurück wie bisher den Dialog
+  await page.goBack()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/\/ausruestung/)
+})

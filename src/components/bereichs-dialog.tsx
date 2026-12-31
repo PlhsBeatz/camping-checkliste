@@ -67,6 +67,7 @@ export function BereichsDialog({
       title={title}
       customContent
       hideCloseButton
+      zurueckMoeglich={imBereich}
       onZurueck={() => {
         if (!imBereich) return false
         onAktivChange(null)
