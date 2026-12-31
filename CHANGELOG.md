@@ -5,6 +5,10 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
+## 2.7.0 – Urlaub und Ausrüstung übersichtlich bearbeiten
+
+[Release-Notizen](docs/releases/v2.7.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.7.0)
+
 ## 2.6.0 – Personen direkt abhaken, zuverlässig zusammen packen
 
 [Release-Notizen](docs/releases/v2.6.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.6.0)
