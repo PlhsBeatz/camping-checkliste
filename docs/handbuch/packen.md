@@ -46,7 +46,7 @@ Personen, fragt die App, für wen die Änderung gilt.
 ## Jede Person hat ihre eigene Liste
 
 <table><tr>
-<td width="50%"><img src="../bilder/packliste-handy.webp" alt="Kleidung auf dem Smartphone: je Kleidungsstück ein Haken pro Person"></td>
+<td width="50%"><img src="../bilder/packliste-handy.webp" alt="Kleidung auf dem Smartphone: je Kleidungsstück ein Kreis zum Abhaken pro Person"></td>
 <td width="50%"><img src="../bilder/packprofil-handy.webp" alt="Packprofil: Fortschritt für alle und für jede einzelne Person"></td>
 </tr><tr>
 <td>Vier Personen, ein Eintrag: Bei Henrik fehlen noch Pullover, Socken und T-Shirts.</td>

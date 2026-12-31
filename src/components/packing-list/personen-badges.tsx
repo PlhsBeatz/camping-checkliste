@@ -41,7 +41,7 @@ export function PersonenBadges({
   const t = useTranslations('packliste.item')
   return (
     <div data-personen-badges className={className}>
-      <div role="group" aria-label={t('packedPerPerson')} className="flex flex-wrap gap-1 lg:max-w-52 lg:justify-end">
+      <div role="group" aria-label={t('packedPerPerson')} className="flex flex-wrap gap-x-1 lg:max-w-72 lg:justify-end">
         {personen.map((m) => {
           const vorgemerkt = !!m.gepackt_vorgemerkt && !m.gepackt
           const status = m.gepackt
@@ -61,7 +61,7 @@ export function PersonenBadges({
               aria-label={t(status, { item: was, name: m.mitreisender_name })}
               title={m.mitreisender_name}
               onClick={gesperrt ? undefined : () => onToggle(m)}
-              className="group flex h-[46px] w-12 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex h-11 w-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <BadgeKreis
                 kuerzel={getInitials(m.mitreisender_name, namen)}

@@ -1154,7 +1154,8 @@ export function PackingList({
   return (
     <Tabs value={activeMainCategory} onValueChange={waehleTab} className="flex flex-col flex-1 min-h-0 min-w-0 w-full max-w-full">
       {/* Sticky-Bereich: Progress + Tabs – scrollt nie. Schatten liegt nun sicher über dem Inhalt. */}
-      <div className="flex-shrink-0 bg-card shadow relative z-10">
+      {/* Die Tab-Leiste ragt unter lg über den Rand – ohne clip ließe sich die ganze Seite seitlich verschieben */}
+      <div className="flex-shrink-0 bg-card shadow relative z-10 overflow-x-clip">
         <div className="px-4 lg:px-8 bg-card">
           {/* Progress Bar */}
           {displayProgress.total > 0 && (

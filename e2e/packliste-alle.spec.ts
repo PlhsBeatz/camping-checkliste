@@ -72,7 +72,8 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
     const pullover = ((await res.json()) as { data: Eintrag[] }).data.find((i) => i.was === 'Pullover')
     return pullover?.mitreisende?.filter((m) => m.gepackt).map((m) => m.mitreisender_id)
   }
-  await expect.poll(gepackt).toEqual([annaId])
+  // Erster Aufruf: Der Dev-Server übersetzt die Route noch
+  await expect.poll(gepackt, { timeout: 30_000 }).toEqual([annaId])
   await badge('Pullover', ben).click()
   await expect(tab(kleidung)).toContainText('1 offen')
   await badge('Pullover', ben).click()
@@ -118,6 +119,28 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(badge('Pullover', anna)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  // Auch kein innerer Bereich ragt über den Rand – sonst verschiebt ein Tipp auf einen Tab die ganze Seite.
+  // Mit Wiederholung: Nach dem Verkleinern gleitet der Rand der Navigation noch hinaus.
+  const seitlichVerschiebbar = () =>
+    page.evaluate(() => {
+      const gefunden: string[] = []
+      for (let e = document.querySelector('[role="tablist"]')!.parentElement!.parentElement; e; e = e.parentElement) {
+        e.scrollLeft = 50
+        if (e.scrollLeft > 0) gefunden.push(e.className)
+        e.scrollLeft = 0
+      }
+      return gefunden
+    })
+  await expect.poll(seitlichVerschiebbar).toEqual([])
+  // Titel, Checkbox und Menü stehen auf einer Linie; ohne Text darunter ist der Titel in der Karte mittig
+  const mitte = async (l: ReturnType<Page['locator']>) => {
+    const b = (await l.boundingBox())!
+    return b.y + b.height / 2
+  }
+  const pullover = page.locator('[data-packing-item-id]', { hasText: 'Pullover' })
+  const titelMitte = await mitte(pullover.locator('label'))
+  expect(Math.abs((await mitte(pullover.getByRole('checkbox'))) - titelMitte)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await mitte(pullover.getByRole('button', { name: 'Weitere Aktionen' }))) - titelMitte)).toBeLessThanOrEqual(1)
   await bild(page, 'alle-handy')
   if (process.env.E2E_SCREENSHOT_DIR) {
     await page.evaluate(() => document.documentElement.classList.add('dark'))
@@ -127,8 +150,14 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
   // Gepacktes ausgeblendet: Erst das letzte Badge lässt die Zeile verschwinden, mit Rückgängig
   await page.setViewportSize({ width: 1280, height: 900 })
   await gepacktes.getByRole('button', { name: 'Ausblenden' }).last().click()
+  // Das Zusammenklappen dauert nur 400 ms – mitschreiben statt im richtigen Moment nachsehen
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('[data-bewegung="zu"]')) document.body.dataset.testKlapptZu = 'ja'
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-bewegung'] })
+  })
   await badge('Pullover', ben).click()
-  await expect(page.locator('[data-bewegung="zu"]')).toHaveCount(1)
+  await expect(page.locator('body[data-test-klappt-zu]')).toHaveCount(1)
   await expect(badge('Pullover', ben)).toHaveCount(0)
   await expect(page.locator('[data-restzeit]')).toHaveCount(1)
   await page.getByRole('button', { name: /Rückgängig/ }).click()
