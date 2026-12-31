@@ -20,6 +20,8 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **NavigationSidebar** | [`navigation-sidebar.tsx`](../src/components/navigation-sidebar.tsx) | App-Hauptmenü (nur über Shells, nicht manuell duplizieren) |
 | **BrandEmptyState** | [`brand-empty-state.tsx`](../src/components/brand-empty-state.tsx) | Seiten-Leerzustand mit Illustration |
 | **ResponsiveModal** | [`ui/responsive-modal.tsx`](../src/components/ui/responsive-modal.tsx) | Formular-Dialoge (Desktop Dialog / Mobile Drawer) |
+| **BereichsDialog** / **BereichsZeile** / **Sprungmarken** | [`bereichs-dialog.tsx`](../src/components/bereichs-dialog.tsx) | Umfangreiche Bearbeiten-Dialoge (Urlaub, Ausrüstung) – siehe [Bearbeiten in Bereichen](#bearbeiten-in-bereichen) |
+| **SegmentZeile** / **AuswahlListe** / **AuswahlChip** / **HakenZeile** | [`auswahl-felder.tsx`](../src/components/auswahl-felder.tsx) | Auswahl in Formularen: kurze Alternativen nebeneinander, Alternativen mit Erklärung untereinander (alle Beschreibungen auf einen Blick), Mehrfachauswahl als Chips, einzelner Haken |
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |
@@ -219,6 +221,17 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 - **Bearbeiten:** je Feld ein `BulkEditField`. Gemeinsame Werte sind vorbelegt, geändert wird nur, was angehakt ist.
 - **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
 - **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
+
+### Bearbeiten in Bereichen
+
+Dialoge mit vielen Feldern nutzen den `BereichsDialog` (#572); kleine Formulare bleiben beim `ResponsiveModal`.
+
+- **Übersicht** zeigt je Bereich den aktuellen Wert, ein Tipp öffnet ihn. Ab `md` stehen Übersicht und Bereich nebeneinander, darunter einzeln; Pfeil und Zurück-Taste führen zur Übersicht. Die Zurück-Geste läuft dabei über `CloseWatcher` (`zurueckMoeglich`), damit der Browser keinen Seitenwechsel animiert; Safari kennt das nicht und nutzt weiter den Verlauf. Am Smartphone gleitet der neue Inhalt 200 ms aus seiner Richtung herein (`gleiteHerein`), bei Pfeil, Geste, Zeilen, Sprungmarken und „Fertig“ gleich; Kopf und Leiste stehen still.
+- **Sprungmarken** (Ausrüstung) wechseln am Smartphone direkt zwischen wenigen festen Bereichen. Der Urlaub hat beliebig viele Stationen und deshalb keine; seine Bereiche enden mit „Fertig“.
+- **Ein Speichern für alles:** Kein Bereich speichert für sich. Fehlt eine Pflichtangabe, springt der Dialog dorthin.
+- **Neu** beginnt am Smartphone im ersten Bereich, Bearbeiten in der Übersicht.
+- **Nächte-Balken** (`NaechteBalken`): Breite nach Nächten, mindestens 44 px je Station, bei vielen Stationen waagerecht scrollbar mit weichem Rand. Lücken gestrichelt mit Warnzeichen.
+- **Mengenregel:** Menge, Reserve und Höchstmenge als Schrittzeilen in ganzen Worten („+ 2 Reserve“), dieselben Farben im Balken der Vorschau.
 
 ### Meldungen
 

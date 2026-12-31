@@ -1,549 +1,389 @@
 'use client'
 
-import { useMemo, useState, useEffect, type ReactNode } from 'react'
+import { useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { useRegelKurzLabel } from '@/hooks/use-equipment-labels'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import { Minus, Plus, Trash2 } from 'lucide-react'
+import { HakenZeile, SegmentZeile } from '@/components/auswahl-felder'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { formatNumber } from '@/lib/i18n/format'
 import {
-  berechneAnzahl,
-  type MengenRegel,
-  type MengenRegelTyp,
-  type SchwellwertStufe,
-} from '@/lib/packing-quantity'
+  ersteStufeAbTage,
+  istRechenRegel,
+  kindWeichtAb,
+  mengenSchritt,
+  mitKinderwerten,
+  neueRegel,
+  RECHENARTEN,
+  rechenWerte,
+  VORSCHAU_TAGE,
+  zerlegeMenge,
+  type Rechenart,
+  type RechenRegel,
+  type RechenZeile,
+} from '@/lib/mengen-regel-form'
+import type { MengenRegel, SchwellwertStufe } from '@/lib/packing-quantity'
+import { cn } from '@/lib/utils'
 
-/**
- * Presets decken die häufigsten Camping-Szenarien ab und werden als Chips
- * über dem Regel-Editor angeboten – ein Klick füllt die Felder.
- */
-const PRESETS = [
-  { key: 'proTag', build: () => ({ typ: 'pro_tag', proTag: 1, reserve: 2, max: 16 }) },
-  { key: 'alle3', build: () => ({ typ: 'pro_n_tage', n: 3, max: 4 }) },
-  { key: 'woechentlich', build: () => ({ typ: 'pro_woche', proWoche: 1 }) },
-  { key: 'ab7', build: () => ({ typ: 'schwellwert', stufen: [{ abTage: 0, menge: 0 }, { abTage: 7, menge: 1 }] }) },
-] as const satisfies ReadonlyArray<{ key: string; build: () => MengenRegel }>
+const ZEILEN: RechenZeile[] = ['grund', 'reserve', 'max']
 
-/** Reihenfolge der Regeltypen; Texte unter `equipment.regelEditor.typ.*`. */
-const TYP_ORDER: MengenRegelTyp[] = ['fest', 'pro_tag', 'pro_n_tage', 'pro_woche', 'schwellwert']
+/** Dieselben Zeichen stehen in den Zeilen und in den Balken. */
+const MARKE: Record<RechenZeile, string> = {
+  grund: 'bg-primary dark:bg-[hsl(var(--brand-green-heading))]',
+  reserve: 'bg-[hsl(var(--brand-green-soft))]',
+  max: 'border-2 border-dashed border-muted-foreground',
+}
 
-const PREVIEW_DAYS = [3, 7, 14]
+function useZeilenText() {
+  const t = useTranslations('equipment.regelEditor')
+  return useCallback(
+    (regel: RechenRegel, zeile: RechenZeile, kind: boolean): string => {
+      const werte = rechenWerte(regel, kind)
+      if (zeile === 'reserve') return werte.reserve ? t('zeileReserve', { menge: formatNumber(werte.reserve) }) : t('ohneReserve')
+      if (zeile === 'max') return werte.max == null ? t('ohneMax') : t('zeileMax', { menge: formatNumber(werte.max) })
+      return t(`zeileGrund.${regel.typ}`, { menge: formatNumber(werte.grund) })
+    },
+    [t]
+  )
+}
+
+/** Regel in einem Satz für die Übersicht: „1 pro Tag, + 2 Reserve, höchstens 16“. */
+export function useMengenRegelText() {
+  const t = useTranslations('equipment.regelEditor')
+  const zeilenText = useZeilenText()
+  return useCallback(
+    (regel: MengenRegel): string => {
+      if (regel.typ === 'fest') return t('stueck', { count: regel.anzahl })
+      if (!istRechenRegel(regel)) {
+        const ab = ersteStufeAbTage(regel.stufen)
+        return ab == null ? t('stufenLeer') : t('stufenAb', { tage: ab })
+      }
+      const werte = rechenWerte(regel, false)
+      return ZEILEN.filter((z) => z === 'grund' || (z === 'reserve' ? werte.reserve > 0 : werte.max != null))
+        .map((z) => zeilenText(regel, z, false))
+        .join(', ')
+    },
+    [t, zeilenText]
+  )
+}
 
 interface MengenRegelEditorProps {
+  idPrefix: string
+  /** Aktuelle Regel; `null` = feste Menge aus `anzahl` */
   value: MengenRegel | null
   onChange: (value: MengenRegel | null) => void
-  /** Wenn true, ist der Kind-Override nicht sinnvoll und wird ausgeblendet (z.B. bei pauschal). */
-  kindOverrideDisabled?: boolean
-  /** Wird angezeigt statt der Anzahl, wenn kein dynamisches Verhalten aktiv. */
-  festesAnzahlPlaceholder?: string
-  /** card = eigener Kasten; inline = Link neben der Anzahl; compact = 2 Spalten, Regel darunter */
-  variant?: 'card' | 'inline' | 'compact'
-  /** Linke Spalte (inline/compact), z. B. Anzahl-Feld */
-  leading?: ReactNode
-  /** Rechte Spalte bei compact, z. B. Gewicht */
-  trailing?: ReactNode
+  anzahl: string
+  onAnzahlChange: (anzahl: string) => void
+  /** Pauschal gepackt: Eigene Werte für Kinder ergeben keinen Sinn, gespeicherte bleiben erhalten. */
+  ohneKinder?: boolean
+  /** Fest Installiertes: immer eine feste Anzahl. */
+  nurFest?: boolean
 }
 
 /**
- * Editor für dynamische Mengenregeln. Zeigt Typ-Auswahl, passende Felder,
- * optionalen Kind-Override und eine Live-Vorschau für mehrere Reisedauern.
- *
- * Kontrollierte Komponente: `value` ist die aktuelle Regel (oder null für
- * Standard-Verhalten „Fest"-Eingabefeld außerhalb).
+ * Menge eines Gegenstands: fest oder nach Reisedauer. Jede Zeile liest sich für sich
+ * („+ 2 Reserve“), die Balken zeigen, was bei welcher Reisedauer herauskommt (#572).
  */
 export function MengenRegelEditor({
+  idPrefix,
   value,
   onChange,
-  kindOverrideDisabled = false,
-  variant = 'card',
-  leading,
-  trailing,
+  anzahl,
+  onAnzahlChange,
+  ohneKinder = false,
+  nurFest = false,
 }: MengenRegelEditorProps) {
-  const tr = useTranslations('equipment.regelEditor')
-  const regelKurzLabel = useRegelKurzLabel()
-  const [showKind, setShowKind] = useState<boolean>(!!value?.kind)
-  // Editor ist standardmäßig eingeklappt. Wird er bereits mit einer Regel
-  // geladen (z.B. Bearbeiten-Dialog), starten wir trotzdem kollabiert – der
-  // Nutzer sieht dann das Kurz-Label und öffnet bei Bedarf gezielt.
-  const [expanded, setExpanded] = useState<boolean>(false)
+  const t = useTranslations('equipment.regelEditor')
+  // Beim Hin- und Herschalten bleiben die Werte der anderen Rechenart erhalten
+  const gemerkt = useRef<Partial<Record<Rechenart, MengenRegel>>>({})
+  const letzteArt = useRef<Rechenart>('pro_tag')
 
-  useEffect(() => {
-    if (!value?.kind) return
-    setShowKind(true)
-  }, [value?.kind])
+  const dynamisch = value && value.typ !== 'fest' && !nurFest ? value : null
+  const kinder = !!value?.kind && !ohneKinder && !nurFest
 
-  const typ: MengenRegelTyp = value?.typ ?? 'fest'
-
-  const handleTypChange = (nextTyp: MengenRegelTyp) => {
-    if (nextTyp === typ) return
-    onChange(defaultRegel(nextTyp))
-  }
-
-  const kurzLabel = regelKurzLabel(value)
-  const triggerLabel = value
-    ? tr('triggerWithRule', { rule: kurzLabel })
-    : tr('triggerOptional')
-
-  const fields = (
-        <div
-          className={
-            variant === 'inline' || variant === 'compact'
-              ? 'space-y-3 px-3 py-3'
-              : 'space-y-3 px-3 pb-3 pt-1'
-          }
-        >
-          {/* Preset-Chips */}
-      <div className="flex flex-wrap gap-1.5">
-        {PRESETS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            onClick={() => onChange(p.build())}
-            className="text-xs px-2 py-1 rounded-full border border-border/60 bg-background hover:bg-muted"
-          >
-            {tr(`preset.${p.key}`)}
-          </button>
-        ))}
-        {value && (
-          <button
-            type="button"
-            onClick={() => {
-              setShowKind(false)
-              onChange(null)
-            }}
-            className="text-xs px-2 py-1 rounded-full border border-border/60 bg-background hover:bg-muted text-muted-foreground"
-          >
-            {tr('removeRule')}
-          </button>
-        )}
-      </div>
-
-      {/* Typ-Auswahl */}
-      <div>
-        <Label className="text-xs">{tr('regelTyp')}</Label>
-        <Select value={typ} onValueChange={(v) => handleTypChange(v as MengenRegelTyp)}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TYP_ORDER.map((typKey) => (
-              <SelectItem key={typKey} value={typKey}>
-                {tr(`typ.${typKey}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Felder je nach Typ */}
-      {value && <RegelFelder value={value} onChange={onChange} isKind={false} />}
-
-      {/* Kind-Override */}
-      {value && !kindOverrideDisabled && (
-        <Collapsible open={showKind} onOpenChange={setShowKind}>
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              className="w-full flex items-center justify-between text-xs text-muted-foreground px-2 py-1.5 rounded hover:bg-muted/40"
-            >
-              <span className="flex items-center gap-1.5">
-                {showKind ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                {tr('kindOverride')}
-              </span>
-              {value.kind && <span className="text-[10px] italic">{tr('kindActive')}</span>}
-            </button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="mt-2 space-y-2 border-l-2 border-border/60 pl-3">
-              <p className="text-[11px] text-muted-foreground">
-                {tr('kindHint')}
-              </p>
-              <RegelFelder value={value} onChange={onChange} isKind={true} />
-              {value.kind && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const { kind: _ignored, ...rest } = value
-                    void _ignored
-                    onChange(rest as MengenRegel)
-                  }}
-                >
-                  {tr('removeKind')}
-                </Button>
-              )}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
-
-      {/* Live-Vorschau */}
-      {value && <RegelVorschau regel={value} />}
-        </div>
-  )
-
-  if (variant === 'inline') {
-    return (
-      <Collapsible open={expanded} onOpenChange={setExpanded} className="space-y-2">
-        <div className="flex items-end gap-3">
-          {leading}
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              className="shrink-0 pb-2.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {triggerLabel}
-            </button>
-          </CollapsibleTrigger>
-        </div>
-        <CollapsibleContent>
-          <div className="rounded-md border border-border/60 bg-muted/20">{fields}</div>
-        </CollapsibleContent>
-      </Collapsible>
-    )
-  }
-
-  if (variant === 'compact') {
-    return (
-      <Collapsible open={expanded} onOpenChange={setExpanded} className="space-y-2">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="min-w-0 space-y-1">
-            {leading}
-            <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                className="text-left text-xs text-muted-foreground hover:text-foreground"
-              >
-                {triggerLabel}
-              </button>
-            </CollapsibleTrigger>
-          </div>
-          <div className="min-w-0">{trailing}</div>
-        </div>
-        <CollapsibleContent>
-          <div className="rounded-md border border-border/60 bg-muted/20">{fields}</div>
-        </CollapsibleContent>
-      </Collapsible>
-    )
-  }
-
-  return (
-    <Collapsible
-      open={expanded}
-      onOpenChange={setExpanded}
-      className="rounded-md border border-border/60 bg-muted/20"
-    >
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/30 rounded-md"
-        >
-          <span className="flex items-center gap-1.5 min-w-0">
-            {expanded ? (
-              <ChevronDown className="h-4 w-4 flex-shrink-0" />
-            ) : (
-              <ChevronRight className="h-4 w-4 flex-shrink-0" />
-            )}
-            <span className="text-sm font-medium">{tr('title')}</span>
-            {value ? (
-              <span className="text-xs text-muted-foreground truncate">
-                {tr('withRule', { rule: kurzLabel })}
-              </span>
-            ) : (
-              <span className="text-xs text-muted-foreground truncate">{tr('optional')}</span>
-            )}
-          </span>
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>{fields}</CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-function defaultRegel(typ: MengenRegelTyp): MengenRegel {
-  switch (typ) {
-    case 'fest':
-      return { typ: 'fest', anzahl: 1 }
-    case 'pro_tag':
-      return { typ: 'pro_tag', proTag: 1, reserve: 0 }
-    case 'pro_n_tage':
-      return { typ: 'pro_n_tage', n: 3 }
-    case 'pro_woche':
-      return { typ: 'pro_woche', proWoche: 1 }
-    case 'schwellwert':
-      return { typ: 'schwellwert', stufen: [{ abTage: 0, menge: 0 }] }
-  }
-}
-
-function RegelFelder({
-  value,
-  onChange,
-  isKind,
-}: {
-  value: MengenRegel
-  onChange: (v: MengenRegel) => void
-  isKind: boolean
-}) {
-  const tr = useTranslations('equipment.regelEditor')
-  const asAdult = (base: number | undefined) =>
-    base !== undefined ? tr('asAdult', { value: base }) : tr('asAdultNoValue')
-  // Im Kind-Modus werden Änderungen in value.kind geschrieben; sonst direkt.
-  const update = (patch: Partial<MengenRegel>) => {
-    if (!isKind) {
-      onChange({ ...value, ...patch } as MengenRegel)
+  const wechsle = (art: Rechenart | null) => {
+    if (dynamisch) {
+      gemerkt.current[dynamisch.typ as Rechenart] = dynamisch
+      letzteArt.current = dynamisch.typ as Rechenart
+    }
+    if (!art) {
+      onChange(null)
       return
     }
-    const kindPatch = { ...(value.kind ?? {}), ...patch }
-    onChange({ ...value, kind: kindPatch } as MengenRegel)
+    const next = gemerkt.current[art] ?? neueRegel(art)
+    onChange(value?.kind ? mitKinderwerten(next, true) : next)
   }
 
-  const effectiveValue = isKind ? ((value.kind ?? {}) as Partial<MengenRegel>) : value
-
-  switch (value.typ) {
-    case 'fest': {
-      const v = effectiveValue as Partial<{ anzahl: number }>
-      return (
-        <div className="grid grid-cols-2 gap-2">
-          <NumberField
-            label={tr('anzahl')}
-            value={v.anzahl}
-            placeholder={
-              isKind
-                ? tr('asAdultLong', {
-                    value: (value as Extract<MengenRegel, { typ: 'fest' }>).anzahl,
-                  })
-                : undefined
-            }
-            onChange={(n) => update({ anzahl: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-        </div>
-      )
+  const setzeKinder = (an: boolean) => {
+    if (dynamisch) {
+      onChange(mitKinderwerten(dynamisch, an))
+      return
     }
-    case 'pro_tag': {
-      const v = effectiveValue as Partial<{ proTag: number; reserve: number; max: number }>
-      const base = value
-      return (
-        <div className="grid grid-cols-3 gap-2">
-          <NumberField
-            label={tr('proTag')}
-            step={0.5}
-            value={v.proTag}
-            placeholder={isKind ? asAdult(base.proTag) : undefined}
-            onChange={(n) => update({ proTag: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('reserve')}
-            value={v.reserve}
-            placeholder={isKind ? asAdult(base.reserve) : undefined}
-            onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('max')}
-            value={v.max}
-            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
-            onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
-            allowEmpty
-          />
-        </div>
-      )
-    }
-    case 'pro_n_tage': {
-      const v = effectiveValue as Partial<{ n: number; reserve: number; max: number }>
-      const base = value
-      return (
-        <div className="grid grid-cols-3 gap-2">
-          <NumberField
-            label={tr('alleNTage')}
-            value={v.n}
-            placeholder={isKind ? asAdult(base.n) : undefined}
-            onChange={(n) => update({ n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('reserve')}
-            value={v.reserve}
-            placeholder={isKind ? asAdult(base.reserve ?? 0) : '0'}
-            onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('max')}
-            value={v.max}
-            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
-            onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
-            allowEmpty
-          />
-        </div>
-      )
-    }
-    case 'pro_woche': {
-      const v = effectiveValue as Partial<{ proWoche: number; reserve: number; max: number }>
-      const base = value
-      return (
-        <div className="grid grid-cols-3 gap-2">
-          <NumberField
-            label={tr('proWoche')}
-            value={v.proWoche}
-            placeholder={isKind ? asAdult(base.proWoche) : undefined}
-            onChange={(n) => update({ proWoche: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('reserve')}
-            value={v.reserve}
-            placeholder={isKind ? asAdult(base.reserve ?? 0) : '0'}
-            onChange={(n) => update({ reserve: n } as Partial<MengenRegel>)}
-            allowEmpty={isKind}
-          />
-          <NumberField
-            label={tr('max')}
-            value={v.max}
-            placeholder={isKind ? asAdult(base.max) : tr('noMax')}
-            onChange={(n) => update({ max: n } as Partial<MengenRegel>)}
-            allowEmpty
-          />
-        </div>
-      )
-    }
-    case 'schwellwert': {
-      const stufen = isKind
-        ? (effectiveValue as Partial<{ stufen: SchwellwertStufe[] }>).stufen ?? []
-        : value.stufen
-      const setStufen = (next: SchwellwertStufe[]) => {
-        if (!isKind) {
-          onChange({ ...value, stufen: next })
-          return
-        }
-        onChange({ ...value, kind: { stufen: next } })
-      }
-      return (
-        <div className="space-y-2">
-          <Label className="text-xs">{tr('stufen')}</Label>
-          {stufen.length === 0 && isKind && (
-            <p className="text-[11px] text-muted-foreground">{tr('noKindStufen')}</p>
-          )}
-          {stufen.map((stufe, idx) => (
-            <div key={idx} className="flex items-end gap-2">
-              <NumberField
-                label={idx === 0 ? tr('abTag') : undefined}
-                value={stufe.abTage}
-                onChange={(n) => {
-                  const next = stufen.map((s, i) => (i === idx ? { ...s, abTage: n ?? 0 } : s))
-                  setStufen(next)
-                }}
-              />
-              <NumberField
-                label={idx === 0 ? tr('menge') : undefined}
-                value={stufe.menge}
-                onChange={(n) => {
-                  const next = stufen.map((s, i) => (i === idx ? { ...s, menge: n ?? 0 } : s))
-                  setStufen(next)
-                }}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setStufen(stufen.filter((_, i) => i !== idx))}
-                className="h-9 w-9"
-                aria-label={tr('removeStufe')}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const lastAb = stufen.length > 0 ? stufen[stufen.length - 1]!.abTage : 0
-              setStufen([...stufen, { abTage: lastAb + 7, menge: 1 }])
-            }}
-          >
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            {tr('addStufe')}
-          </Button>
-        </div>
-      )
-    }
+    // Feste Menge: Nur mit Kinderwert wird daraus eine Regel, sonst genügt die Anzahl
+    onChange(an ? mitKinderwerten({ typ: 'fest', anzahl: parseInt(anzahl) || 1 }, true) : null)
   }
-}
 
-function NumberField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  step,
-  allowEmpty,
-}: {
-  label?: string
-  value: number | undefined
-  onChange: (n: number | undefined) => void
-  placeholder?: string
-  step?: number
-  allowEmpty?: boolean
-}) {
+  const personen = kinder ? [false, true] : [false]
+
   return (
-    <div>
-      {label && <Label className="text-xs">{label}</Label>}
-      <Input
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={step ?? 1}
-        value={value === undefined || value === null ? '' : String(value)}
-        placeholder={placeholder}
-        onChange={(e) => {
-          const raw = e.target.value
-          if (raw === '') {
-            onChange(allowEmpty ? undefined : 0)
-            return
-          }
-          const n = Number(raw)
-          if (Number.isNaN(n)) return
-          onChange(n)
-        }}
-      />
+    <div className="space-y-4">
+      {!nurFest && (
+        <SegmentZeile
+          label={t('menge')}
+          optionen={[
+            { value: 'fest', label: t('feste') },
+            { value: 'dauer', label: t('nachDauer') },
+          ]}
+          wert={dynamisch ? 'dauer' : 'fest'}
+          onWertChange={(w) => wechsle(w === 'dauer' ? letzteArt.current : null)}
+        />
+      )}
+      {dynamisch && (
+        <SegmentZeile
+          label={t('rechenart')}
+          optionen={RECHENARTEN.map((art) => ({ value: art, label: t(`typ.${art}`) }))}
+          wert={dynamisch.typ as Rechenart}
+          onWertChange={wechsle}
+        />
+      )}
+
+      {!dynamisch && (
+        <div className="flex flex-wrap gap-4">
+          <ZahlFeld
+            id={`${idPrefix}-anzahl`}
+            label={t('anzahl')}
+            value={value?.typ === 'fest' ? value.anzahl : anzahl}
+            onChange={(n) =>
+              value?.typ === 'fest' ? onChange({ ...value, anzahl: n }) : onAnzahlChange(String(n))
+            }
+          />
+          {kinder && value?.typ === 'fest' && (
+            <ZahlFeld
+              id={`${idPrefix}-anzahl-kinder`}
+              label={t('anzahlKinder')}
+              value={value.kind?.anzahl ?? value.anzahl}
+              onChange={(n) => onChange({ ...value, kind: { anzahl: n } })}
+            />
+          )}
+        </div>
+      )}
+      {nurFest && <p className="text-sm text-muted-foreground">{t('nurFest')}</p>}
+
+      {!ohneKinder && !nurFest && (
+        <HakenZeile id={`${idPrefix}-kinder`} checked={kinder} onCheckedChange={setzeKinder}>
+          {t('kinderAbweichend')}
+        </HakenZeile>
+      )}
+
+      {dynamisch && (
+        <div className={cn('grid gap-5', kinder && 'md:grid-cols-2')}>
+          {personen.map((kind) => (
+            <section key={String(kind)} className="min-w-0 space-y-2.5">
+              {kinder && (
+                <h4 className="text-sm font-semibold">{kind ? t('kinder') : t('erwachsene')}</h4>
+              )}
+              <div className={cn('grid gap-3', !kinder && 'md:grid-cols-2')}>
+                {istRechenRegel(dynamisch) ? (
+                  <RechenZeilen regel={dynamisch} kind={kind} onChange={onChange} mitPerson={kinder} />
+                ) : (
+                  <StufenFelder
+                    stufen={(kind ? dynamisch.kind?.stufen : dynamisch.stufen) ?? []}
+                    onChange={(stufen) =>
+                      onChange(kind ? { ...dynamisch, kind: { stufen } } : { ...dynamisch, stufen })
+                    }
+                  />
+                )}
+                <MengenBalken regel={dynamisch} kind={kind} kinder={kinder} />
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-function RegelVorschau({ regel }: { regel: MengenRegel }) {
-  const tr = useTranslations('equipment.regelEditor')
-  const rows = useMemo(() => {
-    return PREVIEW_DAYS.map((tage) => ({
-      tage,
-      erwachsener: berechneAnzahl(regel, tage, false),
-      kind: regel.kind ? berechneAnzahl(regel, tage, true) : null,
-    }))
-  }, [regel])
-
-  const hasKind = rows.some((r) => r.kind !== null)
-
+function RechenZeilen({
+  regel,
+  kind,
+  onChange,
+  mitPerson,
+}: {
+  regel: RechenRegel
+  kind: boolean
+  onChange: (regel: MengenRegel) => void
+  mitPerson: boolean
+}) {
+  const t = useTranslations('equipment.regelEditor')
+  const zeilenText = useZeilenText()
   return (
-    <div className="rounded-md bg-background border border-border/60 p-2">
-      <div className="text-[11px] font-medium text-muted-foreground mb-1">{tr('vorschau')}</div>
-      <div className="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-0.5 text-xs">
-        <div className="text-muted-foreground">{tr('tage')}</div>
-        <div className="text-muted-foreground">{tr('erwachsener')}</div>
-        <div className="text-muted-foreground">{hasKind ? tr('kind') : ''}</div>
-        {rows.map((r) => (
-          <div key={r.tage} className="contents">
-            <div>{r.tage}</div>
-            <div className="font-medium">{r.erwachsener}</div>
-            <div className="font-medium">{r.kind ?? (hasKind ? '—' : '')}</div>
+    <div className="space-y-2">
+      {ZEILEN.map((zeile) => {
+        const name = mitPerson
+          ? t('zeileFuer', { zeile: t(`zeile.${zeile}`), person: kind ? t('kinder') : t('erwachsene') })
+          : t(`zeile.${zeile}`)
+        const knopf = (richtung: 1 | -1) => {
+          const Symbol = richtung > 0 ? Plus : Minus
+          return (
+            <button
+              type="button"
+              onClick={() => onChange(mengenSchritt(regel, zeile, richtung, kind))}
+              aria-label={richtung > 0 ? t('erhoehen', { name }) : t('verringern', { name })}
+              className="flex w-12 shrink-0 items-center justify-center bg-brand-muted transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <Symbol className="h-4 w-4" aria-hidden />
+            </button>
+          )
+        }
+        return (
+          <div
+            key={zeile}
+            role="group"
+            aria-label={name}
+            className="flex min-h-12 overflow-hidden rounded-lg border border-border bg-card"
+          >
+            {knopf(-1)}
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-2 px-2 py-1 text-center">
+              <span className={cn('h-3 w-3 shrink-0 rounded-sm', MARKE[zeile])} aria-hidden />
+              <span className="min-w-0 leading-tight" aria-live="polite">
+                <span className="block font-semibold">{zeilenText(regel, zeile, kind)}</span>
+                {kind && !kindWeichtAb(regel, zeile) && (
+                  <span className="block text-xs text-muted-foreground">{t('wieErwachsene')}</span>
+                )}
+              </span>
+            </div>
+            {knopf(1)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function StufenFelder({
+  stufen,
+  onChange,
+}: {
+  stufen: SchwellwertStufe[]
+  onChange: (stufen: SchwellwertStufe[]) => void
+}) {
+  const t = useTranslations('equipment.regelEditor')
+  const setze = (index: number, patch: Partial<SchwellwertStufe>) =>
+    onChange(stufen.map((s, i) => (i === index ? { ...s, ...patch } : s)))
+  return (
+    <div className="space-y-2">
+      {stufen.map((stufe, i) => (
+        <div key={i} className="flex min-h-11 items-center gap-2 text-sm">
+          <span>{t('ab')}</span>
+          <ZahlFeld label={t('stufeTage', { nr: i + 1 })} nurAnsage value={stufe.abTage} onChange={(abTage) => setze(i, { abTage })} />
+          <span>{t('tagen')}</span>
+          <ZahlFeld label={t('stufeMenge', { nr: i + 1 })} nurAnsage value={stufe.menge} onChange={(menge) => setze(i, { menge })} />
+          <span>{t('stueckWort')}</span>
+          {stufen.length > 1 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="ml-auto h-11 w-11 text-muted-foreground"
+              aria-label={t('stufeEntfernen', { nr: i + 1 })}
+              onClick={() => onChange(stufen.filter((_, j) => j !== i))}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11"
+        onClick={() => {
+          const letzte = stufen[stufen.length - 1]
+          onChange([...stufen, { abTage: (letzte?.abTage ?? 0) + 7, menge: (letzte?.menge ?? 0) + 1 }])
+        }}
+      >
+        <Plus className="mr-1.5 h-4 w-4" />
+        {t('stufeHinzufuegen')}
+      </Button>
+    </div>
+  )
+}
+
+function MengenBalken({ regel, kind, kinder }: { regel: MengenRegel; kind: boolean; kinder: boolean }) {
+  const t = useTranslations('equipment.regelEditor')
+  const zeilen = VORSCHAU_TAGE.map((tage) => ({ tage, ...zerlegeMenge(regel, tage, kind) }))
+  // Erwachsene und Kinder im gleichen Maßstab, damit die Balken vergleichbar sind
+  const breiteste = Math.max(
+    1,
+    ...(kinder ? [false, true] : [false]).flatMap((k) =>
+      VORSCHAU_TAGE.map((tage) => {
+        const a = zerlegeMenge(regel, tage, k)
+        return a.gesamt + a.abgeschnitten
+      })
+    )
+  )
+  const teil = (menge: number, klasse: string) =>
+    menge > 0 && (
+      <span
+        className={cn('shrink-0 rounded-[3px] transition-[width] duration-[250ms] motion-reduce:transition-none', klasse)}
+        style={{ width: `${(menge / breiteste) * 94}%` }}
+      />
+    )
+  return (
+    <div className="space-y-2 rounded-lg bg-brand-muted px-3.5 py-3">
+      <div className="text-sm font-semibold">{t('vorschau')}</div>
+      <dl className="space-y-1.5">
+        {zeilen.map((z) => (
+          <div key={z.tage} className="grid grid-cols-[3.75rem_minmax(0,1fr)_2rem] items-center gap-2 text-sm">
+            <dt>{t('tage', { count: z.tage })}</dt>
+            <span className="flex h-4 gap-0.5" aria-hidden>
+              {teil(z.grund, MARKE.grund)}
+              {teil(z.reserve, MARKE.reserve)}
+              {teil(z.abgeschnitten, 'border border-dashed border-muted-foreground')}
+            </span>
+            <dd className="text-right font-semibold tabular-nums">{formatNumber(z.gesamt)}</dd>
           </div>
         ))}
-      </div>
+      </dl>
+    </div>
+  )
+}
+
+function ZahlFeld({
+  id,
+  label,
+  nurAnsage = false,
+  value,
+  onChange,
+}: {
+  id?: string
+  label: string
+  /** Beschriftung nur für Screenreader, der sichtbare Satz steht daneben */
+  nurAnsage?: boolean
+  value: number | string
+  onChange: (n: number) => void
+}) {
+  const feld = (
+    <Input
+      id={id}
+      type="number"
+      inputMode="numeric"
+      min={0}
+      aria-label={nurAnsage ? label : undefined}
+      // 0 beim Leeren ohne Ziffer zeigen, damit sich eine neue Zahl direkt eintippen lässt
+      value={Number(value) === 0 ? '' : value}
+      placeholder="0"
+      onChange={(e) => onChange(Math.max(0, parseInt(e.target.value, 10) || 0))}
+      className={nurAnsage ? 'h-11 w-16 px-1 text-center' : 'w-32'}
+    />
+  )
+  if (nurAnsage) return feld
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+      </label>
+      {feld}
     </div>
   )
 }

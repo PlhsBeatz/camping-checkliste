@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { EquipmentAddDialog } from '@/components/equipment/equipment-add-dialog'
+import { EquipmentFormDialog } from '@/components/equipment/equipment-form-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import type { TempPromoteEquipmentDialogState } from '@/hooks/use-temp-promote-equipment'
@@ -9,7 +9,6 @@ import type { TempPromoteEquipmentDialogState } from '@/hooks/use-temp-promote-e
 /** Identischer Drawer/Dialog wie auf der Vorschläge-Seite – nur Darstellung, State im Hook. */
 export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipmentDialogState }) {
   const t = useTranslations('vorschlaege.promote')
-  const tf = useTranslations('equipment.form')
   const {
     open,
     onOpenChange,
@@ -34,7 +33,9 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
   } = state
 
   return (
-    <EquipmentAddDialog
+    <EquipmentFormDialog
+      neu
+      idPrefix="add-eq"
       open={open}
       onOpenChange={onOpenChange}
       title={t('title')}
@@ -53,11 +54,11 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
       individuelleMitreisendeExtraOpen={individuelleMitreisendeExtraOpen}
       onIndividuelleMitreisendeExtraOpenChange={setIndividuelleMitreisendeExtraOpen}
       categorySelectScrollTarget={categorySelectScrollTarget}
-      lifecycleSessionKey={suggestion ? `temp-promote:${suggestion.id}` : 'temp-promote'}
+      sessionKey={suggestion ? `temp-promote:${suggestion.id}` : 'temp-promote'}
       prefillHints={hints}
       onSave={onSave}
       isSaving={isSaving}
-      footerExtra={
+      gegenstandExtra={
         <div className="flex items-start gap-2 rounded-md border px-3 py-2">
           <Checkbox
             id="replace-temp-in-future-packlists"
@@ -78,24 +79,22 @@ export function TempPromoteEquipmentDialog({ state }: { state: TempPromoteEquipm
           </div>
         </div>
       }
-      afterFields={
-        <>
+      kategorieHinweis={
+        <div className="space-y-1 empty:hidden">
           {categoryLoading && (
-            <p className="text-xs text-muted-foreground">{t('categoryLoading')}</p>
+            <p className="text-sm text-muted-foreground">{t('categoryLoading')}</p>
           )}
           {categorySuggestion?.duplicate && (
-            <p className="text-xs text-amber-800 dark:text-amber-200">
+            <p className="text-sm text-amber-800 dark:text-amber-200">
               {t('duplicate', { was: categorySuggestion.duplicate.was })}
             </p>
           )}
           {categorySuggestion && !categorySuggestion.duplicate && !form.kategorie_id && (
-            <p className="text-xs text-muted-foreground">{categorySuggestion.begruendung}</p>
+            <p className="text-sm text-muted-foreground">{categorySuggestion.begruendung}</p>
           )}
-          {categorySuggestion?.gepackt_fuer && (
-            <p className="text-xs text-muted-foreground">{tf('gepacktFuerVorschlag')}</p>
-          )}
-        </>
+        </div>
       }
+      gepacktFuerVorgeschlagen={!!categorySuggestion?.gepackt_fuer}
     />
   )
 }

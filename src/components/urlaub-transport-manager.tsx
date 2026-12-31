@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { AuswahlChip } from '@/components/auswahl-felder'
+import { ZeilenSkeleton } from '@/components/list-skeleton'
 import {
   Select,
   SelectContent,
@@ -12,67 +12,56 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Car } from 'lucide-react'
 import type { Mitreisender, TransportVehicle } from '@/lib/db/types'
 import type { ApiResponse } from '@/lib/api-types'
 import { filterVehiclesByGruppeIds, getVacationGruppeIds } from '@/lib/pauschal-gruppen'
 import {
   defaultTransportIdsForDate,
-  FAHRZEUGTYP_LABELS,
   groupVehiclesByRole,
   isAnbau,
-  isFahrzeugtyp,
   isTransportActiveOn,
   isZugfaehig,
   vacationActivityDate,
 } from '@/lib/transport-types'
 import { TransportIcon } from '@/lib/transport-icons'
-import { cn } from '@/lib/utils'
 import {
   cacheVacationTransports,
-  enqueueSync,
   getCachedTransportVehicles,
   getCachedVacationTransports,
 } from '@/lib/offline-sync'
 import { cacheTransportVehicles } from '@/lib/offline-db'
-import { isOffline, showQueuedToast } from '@/lib/offline-toast'
 
 type Props = {
   vacationId?: string | null
   startdatum: string
   abfahrtdatum?: string | null
   mitreisende: Mitreisender[]
-  /** Create-Modus: lokale Auswahl an Parent melden */
-  onSelectionChange?: (transportIds: string[], sitz: Record<string, string | null>) => void
+  /** Auswahl melden – gespeichert wird sie mit dem ganzen Urlaub */
+  onAuswahlChange: (auswahl: FahrzeugAuswahl) => void
+}
+
+export type FahrzeugAuswahl = {
+  transportIds: string[]
+  sitz: Record<string, string | null>
+  namen: string[]
+  /** `false`, solange nur der gespeicherte Stand geladen wurde */
+  geaendert: boolean
 }
 
 function VehicleChip({
   vehicle,
   checked,
   onToggle,
-  disabled,
 }: {
   vehicle: TransportVehicle
   checked: boolean
   onToggle: () => void
-  disabled?: boolean
 }) {
-  const typ = isFahrzeugtyp(vehicle.fahrzeugtyp) ? vehicle.fahrzeugtyp : 'auto'
   return (
-    <label
-      className={cn(
-        'flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer transition-colors',
-        checked ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50',
-        disabled && 'opacity-50 pointer-events-none'
-      )}
-    >
-      <Checkbox checked={checked} onCheckedChange={() => onToggle()} disabled={disabled} />
+    <AuswahlChip checked={checked} onCheckedChange={onToggle}>
       <TransportIcon icon={vehicle.icon} name={vehicle.name} className="[&_svg]:h-4 [&_svg]:w-4" />
-      <span className="text-sm">
-        {vehicle.name}
-        <span className="text-muted-foreground ml-1 text-xs">({FAHRZEUGTYP_LABELS[typ]})</span>
-      </span>
-    </label>
+      {vehicle.name}
+    </AuswahlChip>
   )
 }
 
@@ -87,7 +76,7 @@ export function UrlaubTransportManager({
   startdatum,
   abfahrtdatum,
   mitreisende,
-  onSelectionChange,
+  onAuswahlChange,
 }: Props) {
   const t = useTranslations('urlaube.transport')
   const tc = useTranslations('common')
@@ -95,11 +84,8 @@ export function UrlaubTransportManager({
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [sitz, setSitz] = useState<Record<string, string | null>>({})
   const [loaded, setLoaded] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [standardGruppeIds, setStandardGruppeIds] = useState<string[]>([])
-  const persistRef = useRef<(ids: string[], sitzMap: Record<string, string | null>) => void>(
-    () => {}
-  )
+  const meldeRef = useRef<(ids: string[], sitzMap: Record<string, string | null>) => void>(() => {})
   const prevAllowedRef = useRef<string[]>([])
   const syncReadyRef = useRef(false)
   const selectedIdsRef = useRef<string[]>([])
@@ -140,50 +126,20 @@ export function UrlaubTransportManager({
     [selectedIds, allVehicles]
   )
 
-  const persist = useCallback(
-    async (ids: string[], sitzMap: Record<string, string | null>) => {
-      onSelectionChange?.(ids, sitzMap)
-      if (!vacationId) return
-      setSaving(true)
-      const payload = {
-        vacationId,
+  // Namen für die Übersicht: auch Fahrzeuge, die gerade nicht mehr zur Wahl stehen
+  const melde = useCallback(
+    (ids: string[], sitzMap: Record<string, string | null>, geaendert = true, katalog = catalogVehicles) => {
+      onAuswahlChange({
         transportIds: ids,
-        sitzTransportByMitreisender: sitzMap,
-      }
-      try {
-        await cacheVacationTransports(vacationId, ids, sitzMap)
-        if (isOffline()) {
-          await enqueueSync('vacation-transports', 'put', vacationId, payload)
-          showQueuedToast()
-          return
-        }
-        const res = await fetch('/api/vacations/transports', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        })
-        if (!res.ok) {
-          await enqueueSync('vacation-transports', 'put', vacationId, payload)
-          showQueuedToast()
-        }
-      } catch (e) {
-        console.error('Failed to save vacation transports:', e)
-        try {
-          await enqueueSync('vacation-transports', 'put', vacationId, payload)
-          showQueuedToast()
-        } catch {
-          /* ignore */
-        }
-      } finally {
-        setSaving(false)
-      }
+        sitz: sitzMap,
+        namen: ids.map((id) => katalog.find((v) => v.id === id)?.name).filter((n): n is string => Boolean(n)),
+        geaendert,
+      })
     },
-    [vacationId, onSelectionChange]
+    [catalogVehicles, onAuswahlChange]
   )
 
-  persistRef.current = (ids, sitzMap) => {
-    void persist(ids, sitzMap)
-  }
+  meldeRef.current = melde
 
   useEffect(() => {
     let cancelled = false
@@ -278,9 +234,8 @@ export function UrlaubTransportManager({
                   )
           setSelectedIds(ids)
           setSitz(mitreisendeSitz)
-          if (fromNetwork && (transportIds.length === 0 || needsPrune) && ids.length > 0) {
-            await persist(ids, mitreisendeSitz)
-          }
+          // Vorschlag oder aussortierte Fahrzeuge weichen vom gespeicherten Stand ab
+          melde(ids, mitreisendeSitz, fromNetwork && (transportIds.length === 0 || needsPrune) && ids.length > 0, catalog)
         } else {
           setSelectedIds([])
           setSitz({})
@@ -307,7 +262,7 @@ export function UrlaubTransportManager({
     const ids = defaultTransportIdsForDate(eligible, activityDate)
     if (ids.length === 0) return
     setSelectedIds(ids)
-    onSelectionChange?.(ids, sitzRef.current)
+    melde(ids, sitzRef.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vacationId, loaded, catalogVehicles, plannedGruppeKey, activityDate])
 
@@ -348,7 +303,7 @@ export function UrlaubTransportManager({
     }
     setSelectedIds(next)
     setSitz(nextSitz)
-    persistRef.current(next, nextSitz)
+    meldeRef.current(next, nextSitz)
   }, [plannedGruppeKey, catalogVehicles, loaded, activityDate, plannedGruppeIds])
 
   const toggle = (id: string) => {
@@ -377,40 +332,22 @@ export function UrlaubTransportManager({
     }
     setSelectedIds(withAnbau)
     setSitz(nextSitz)
-    void persist(withAnbau, nextSitz)
+    melde(withAnbau, nextSitz)
   }
 
   const updateSitz = (mitreisenderId: string, transportId: string | null) => {
     const next = { ...sitz, [mitreisenderId]: transportId }
     setSitz(next)
-    void persist(selectedIds, next)
+    melde(selectedIds, next)
   }
 
-  if (!loaded) {
-    return (
-      <div className="space-y-2">
-        <Label className="text-base font-semibold flex items-center gap-2">
-          <Car className="h-4 w-4" />
-          {t('titel')}
-        </Label>
-        <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>
-      </div>
-    )
-  }
+  if (!loaded) return <ZeilenSkeleton rows={3} label={tc('pageLoading')} />
 
   const catalogLargerThanEligible =
     catalogVehicles.length > 0 && allVehicles.length < catalogVehicles.length
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-base font-semibold flex items-center gap-2">
-          <Car className="h-4 w-4" />
-          {t('titel')}
-        </Label>
-        {saving && <span className="text-xs text-muted-foreground">{tc('saving')}</span>}
-      </div>
-
       {visibleVehicles.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {catalogVehicles.length === 0
@@ -420,16 +357,16 @@ export function UrlaubTransportManager({
       ) : (
         <div className="space-y-3">
           {catalogLargerThanEligible ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {t('nurHaushalte')}
             </p>
           ) : null}
           {groups.zug.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <p className="text-sm font-medium">
                 {t('gruppeZug')}
               </p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 {groups.zug.map((v) => (
                   <VehicleChip
                     key={v.id}
@@ -443,10 +380,10 @@ export function UrlaubTransportManager({
           )}
           {groups.gezogen.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <p className="text-sm font-medium">
                 {t('gruppeGezogen')}
               </p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 {groups.gezogen.map((v) => (
                   <VehicleChip
                     key={v.id}
@@ -460,10 +397,10 @@ export function UrlaubTransportManager({
           )}
           {groups.anbau.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <p className="text-sm font-medium">
                 {t('gruppeAnbau')}
               </p>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
                 {groups.anbau.map((v) => (
                   <VehicleChip
                     key={v.id}
@@ -479,16 +416,16 @@ export function UrlaubTransportManager({
       )}
 
       {selectedZug.length > 1 && mitreisende.length > 0 && (
-        <div className="space-y-2 pt-2 border-t">
-          <p className="text-sm font-medium">{t('werSitztWo')}</p>
+        <div className="space-y-2 border-t border-subtle pt-4">
+          <p className="text-sm font-semibold">{t('werSitztWo')}</p>
           {mitreisende.map((m) => (
             <div key={m.id} className="flex items-center gap-2">
-              <span className="text-sm flex-1">{m.name}</span>
+              <span className="w-28 shrink-0 truncate text-sm">{m.name}</span>
               <Select
                 value={sitz[m.id] ?? '__auto__'}
                 onValueChange={(v) => updateSitz(m.id, v === '__auto__' ? null : v)}
               >
-                <SelectTrigger className="w-44">
+                <SelectTrigger className="min-w-0 flex-1" aria-label={m.name}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -516,7 +453,7 @@ export function UrlaubTransportManager({
           onClick={() => {
             const ids = defaultTransportIdsForDate(allVehicles, activityDate)
             setSelectedIds(ids)
-            onSelectionChange?.(ids, sitz)
+            melde(ids, sitz)
           }}
         >
           {t('standardauswahl')}

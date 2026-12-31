@@ -47,6 +47,8 @@
     --brand-green: 103 45% 21%;
     --brand-orange: 28 80% 52%;
     --brand-green-heading: 103 45% 21%;
+    /* Heller Grünton neben dem Markengrün, z. B. Reserve im Mengenbalken */
+    --brand-green-soft: 102 32% 61%;
     
     --destructive: 0 72% 50%; /* AA: weiße Schrift ≥4,5:1 (#259) */
     --destructive-foreground: 0 0% 100%;
@@ -107,6 +109,7 @@
     --brand-orange: 28 80% 52%;
     /* Überschriften mit Markengrün im Dark Mode: helles Grün */
     --brand-green-heading: 103 32% 58%;
+    --brand-green-soft: 103 28% 38%;
     
     /* Buttons/Toasts: dunkles Rot; Text/Icons separat heller */
     --destructive: 0 62.8% 30.6%;

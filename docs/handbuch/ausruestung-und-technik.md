@@ -9,44 +9,109 @@ Alles in diesem Kapitel macht man zwischen den Reisen oder kurz vor der Abfahrt.
 <img src="../bilder/ausruestung-pc.webp" alt="Ausrüstungstabelle mit Gewicht, Anzahl, Fahrzeug und Status">
 
 Die Ausrüstung ist der Vorrat, aus dem jede Packliste entsteht. Je besser sie gepflegt ist, desto weniger Arbeit macht die
-nächste Reise. Zu jedem Gegenstand gehören:
+nächste Reise.
 
-| Angabe | Wozu |
+| Ihr wollt … | Hier steht es |
 |---|---|
-| **Gewicht und Fahrzeug** | für die [Zuladung](packen.md#zuladung-pack-status) |
-| **Tags** und **Standard** | damit er zur richtigen Reise auf die Liste kommt |
-| **Für wen** | einmal für alle oder einmal pro Person |
-| **Mengenregel** | fest, pro Tag, pro Woche oder nach Reisedauer |
-| **Status** | *Immer gepackt* bleibt im Wohnwagen, *Fest installiert* zählt nur zum Gewicht |
+| einen Gegenstand anlegen oder ändern | [Gegenstand anlegen und bearbeiten](#gegenstand-anlegen-und-bearbeiten) |
+| T-Shirts und Socken passend zur Reisedauer packen | [Menge nach Reisedauer](#menge-nach-reisedauer) |
+| etwas Kaputtes austauschen oder aussortieren | [Ersetzen und ausmustern](#ersetzen-und-ausmustern) |
+| viele Gegenstände auf einmal ändern oder löschen | [Mehrere auf einmal ändern](#mehrere-auf-einmal-ändern) |
+| eine vorhandene Tabelle übernehmen | [Aus Excel importieren](#aus-excel-importieren) |
+| Ordnung schaffen und Gewichte pauschal erfassen | [Kategorien und Tags](#kategorien-und-tags) |
 
-**So funktionieren Mengenregeln.** Steht bei den T-Shirts „pro Tag eins, zwei Reserve, höchstens zehn“, kommen für ein langes
-Wochenende mit vier Tagen sechs Stück auf die Liste. Für drei Wochen bleibt es bei zehn, dann wird eben gewaschen. Beim
-Bearbeiten zeigt eine Vorschau, was bei welcher Reisedauer herauskommt. Mit **Für Kinder abweichend** gelten für sie eigene Werte.
+### Gegenstand anlegen und bearbeiten
+
+<img src="../bilder/ausruestung-bearbeiten-handy.webp" alt="Gegenstand bearbeiten am Smartphone: Übersicht mit Gegenstand, Menge, Packen und Details" width="260" align="right">
+
+Neues legt ihr mit **+** an. Zum Ändern öffnet ihr das Menü des Gegenstands und wählt **Bearbeiten**. Die Angaben sind auf
+vier Bereiche verteilt, und die Übersicht zeigt zu jedem, was gerade eingestellt ist:
+
+| Bereich | Was ihr dort festlegt |
+|---|---|
+| **Gegenstand** | Name, Kategorie, Status und Fahrzeug |
+| **Menge** | Anzahl oder Mengenregel, dazu das Gewicht je Stück für die [Zuladung](packen.md#zuladung-pack-status) |
+| **Packen** | für wen er eingepackt wird und bei welchen Reisen: *Als Standard* oder über Tags |
+| **Details** | Beschreibung, Links und Kaufdatum |
+
+Am Smartphone wechselt ihr über die Leiste oben direkt von einem Bereich zum anderen. **Speichern** gilt immer für alles.
+
+<br clear="both">
+
+**Der Status** entscheidet, ob etwas auf die Packliste kommt:
+
+| Status | Bedeutung |
+|---|---|
+| **Normal** | kommt auf die Packliste |
+| **Immer gepackt** | bleibt im Wohnwagen und zählt zur Dauerausstattung |
+| **Fest installiert** | zählt nur zum Gewicht des Fahrzeugs |
+| **Ausgemustert** | kommt nicht mehr auf Packlisten |
+
+**Gepackt für** entscheidet, wie oft er dort steht:
+
+| Auswahl | Bedeutung |
+|---|---|
+| **Pauschal** | einmal für alle, mit einem gemeinsamen Haken |
+| **Alle einzeln** | einmal pro Person, jede hakt für sich ab |
+| **Individuell** | nur für die Personen, die ihr auswählt |
+
+### Menge nach Reisedauer
+
+<img src="../bilder/ausruestung-menge-pc.webp" alt="Mengenregel für T-Shirts: Menge, Reserve und Höchstmenge, daneben die Vorschau für verschiedene Reisedauern">
+
+Ein Campingtisch reicht immer, T-Shirts braucht ihr je nach Reise unterschiedlich viele. Dafür gibt es Mengenregeln:
+
+1. Unter *Menge* **Nach Reisedauer** wählen.
+2. Festlegen, wie gerechnet wird: pro Tag, alle x Tage, pro Woche oder in Stufen.
+3. Mit Plus und Minus Menge, **Reserve** und **Höchstmenge** einstellen. Die Balken zeigen sofort, was bei welcher Reisedauer
+   herauskommt.
+
+**Ein Beispiel:** Bei den T-Shirts steht „1 pro Tag, + 2 Reserve, höchstens 10“. Für ein langes Wochenende mit vier Tagen kommen
+sechs Stück auf die Liste. Für drei Wochen bleibt es bei zehn, dann wird eben gewaschen.
+
+Mit **Kinder brauchen eine andere Menge** gelten für sie eigene Werte, im Bild zum Beispiel ein T-Shirt mehr als Reserve. Bei fest Installiertem gilt immer eine feste Anzahl.
+
+### Ersetzen und ausmustern
 
 **Etwas ist kaputt und wird neu gekauft?** Wählt im Menü des Gegenstands **Ersetzen**, statt den alten zu löschen. Der alte wird
 ausgemustert, der neue übernimmt seinen Platz. Auf Wunsch tauscht die App ihn auch auf künftigen Packlisten aus und hängt
-offene Wartung um. In vergangenen Urlauben bleibt stehen, was damals wirklich dabei war.
+offene Wartung um.
 
-**Ihr habt schon eine Tabelle?** Über das Menü lässt sie sich **aus Excel importieren** (.xlsx). Ein Assistent ordnet die Spalten
-zu, zeigt vorab, was neu ist und was sich ändert, und der ganze Import lässt sich rückgängig machen.
+**Etwas kommt weg, ohne Ersatz?** Setzt den Status auf *Ausgemustert*. In vergangenen Urlauben bleibt in beiden Fällen stehen,
+was damals wirklich dabei war.
 
-Wer neu anfängt, lädt im selben Fenster die **Vorlage** herunter. Wählt ihr eine Hauptkategorie, bietet die Spalte daneben nur
-deren Kategorien an. Habt ihr noch keine Kategorien, stehen unsere Vorschläge darin. Neue Namen dürft ihr einfach eintippen,
-der Import legt sie an. Passt eine Kategorie nicht zur Hauptkategorie, färbt Excel sie orange. Auch die Vorschau weist darauf
-hin und bietet an, die vorhandene Hauptkategorie zu verwenden.
+### Mehrere auf einmal ändern
 
-**Mehrere auf einmal ändern:** Gerade am Anfang landet vieles in der falschen Kategorie. Haltet einen Gegenstand gedrückt und
-tippt auf **Auswählen**; am PC steht das im Menü der Zeile oder oben im Menü unter **Mehrere auswählen**. Danach genügt ein
-Tipp auf jede weitere Zeile. Der Kreis neben einer Kategorie wählt alle darin aus, der Kreis ganz oben alle angezeigten.
-Mit der Suche und den Filtern findet ihr vorher genau die richtigen.
+<img src="../bilder/ausruestung-auswahl-pc.webp" alt="Mehrere Gegenstände ausgewählt, unten die Leiste mit Bearbeiten und weiteren Aktionen">
 
-- **Bearbeiten** ändert Kategorie, Transport, Status, „Gepackt für“, „Als Standard“, „Erst am Abreisetag packen“ und Tags. Nur
-  was ihr anhakt, wird geändert, alles andere bleibt bei jedem Gegenstand, wie es war.
-- **Löschen** entfernt die Gegenstände auch aus allen Packlisten. Ab vier Gegenständen bestätigt ihr das mit einem Haken, ab zehn
-  tippt ihr zusätzlich die Anzahl ein. Direkt danach holt **Rückgängig** alles samt Packlisten-Einträgen zurück. Wer nur etwas
-  aussortieren will, setzt besser den Status auf *Ausgemustert*.
+Gerade am Anfang landet vieles in der falschen Kategorie. So ändert ihr alles in einem Rutsch:
 
-Was ein Filter ausblendet, bleibt unberührt, auch wenn es vorher ausgewählt war.
+1. Mit der Suche und den Filtern die richtigen Gegenstände finden.
+2. Einen Gegenstand gedrückt halten und auf **Auswählen** tippen. Am PC steht das im Menü der Zeile oder oben im Menü unter
+   **Mehrere auswählen**.
+3. Weitere Zeilen antippen. Der Kreis neben einer Kategorie wählt alle darin aus, der Kreis ganz oben alle angezeigten.
+4. Unten **Bearbeiten** wählen. **Löschen** steht im Menü daneben.
+
+**Bearbeiten** ändert Kategorie, Transport, Status, „Gepackt für“, „Als Standard“, „Erst am Abreisetag packen“ und Tags. Nur was
+ihr anhakt, wird geändert, alles andere bleibt bei jedem Gegenstand, wie es war.
+
+**Löschen** entfernt die Gegenstände auch aus allen Packlisten. Ab vier Gegenständen bestätigt ihr das mit einem Haken, ab zehn
+tippt ihr zusätzlich die Anzahl ein. Direkt danach holt **Rückgängig** alles samt Packlisten-Einträgen zurück.
+
+> Was ein Filter ausblendet, bleibt unberührt, auch wenn es vorher ausgewählt war.
+
+### Aus Excel importieren
+
+**Ihr habt schon eine Tabelle?** Über das Menü oben lässt sie sich **aus Excel importieren** (.xlsx). Ein Assistent ordnet die
+Spalten zu und zeigt vorab, was neu ist und was sich ändert. Der ganze Import lässt sich rückgängig machen.
+
+**Ihr fangt neu an?** Ladet im selben Fenster die **Vorlage** herunter:
+
+- Wählt ihr eine Hauptkategorie, bietet die Spalte daneben nur deren Kategorien an. Habt ihr noch keine, stehen unsere
+  Vorschläge darin.
+- Neue Namen dürft ihr einfach eintippen, der Import legt sie an.
+- Passt eine Kategorie nicht zur Hauptkategorie, färbt Excel sie orange. Auch die Vorschau weist darauf hin und bietet an, die
+  vorhandene Hauptkategorie zu verwenden.
 
 ### Kategorien und Tags
 
