@@ -132,6 +132,15 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
       return gefunden
     })
   await expect.poll(seitlichVerschiebbar).toEqual([])
+  // Titel, Checkbox und Menü stehen auf einer Linie; ohne Text darunter ist der Titel in der Karte mittig
+  const mitte = async (l: ReturnType<Page['locator']>) => {
+    const b = (await l.boundingBox())!
+    return b.y + b.height / 2
+  }
+  const pullover = page.locator('[data-packing-item-id]', { hasText: 'Pullover' })
+  const titelMitte = await mitte(pullover.locator('label'))
+  expect(Math.abs((await mitte(pullover.getByRole('checkbox'))) - titelMitte)).toBeLessThanOrEqual(1)
+  expect(Math.abs((await mitte(pullover.getByRole('button', { name: 'Weitere Aktionen' }))) - titelMitte)).toBeLessThanOrEqual(1)
   await bild(page, 'alle-handy')
   if (process.env.E2E_SCREENSHOT_DIR) {
     await page.evaluate(() => document.documentElement.classList.add('dark'))

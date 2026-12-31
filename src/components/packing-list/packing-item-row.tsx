@@ -946,7 +946,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
         )}
         <div className={cn("flex items-start gap-x-3", zeigtBadges && "flex-wrap lg:flex-nowrap lg:items-center")}>
           {showBulkSelectCheckbox && (
-            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center" data-no-bulk-select>
+            <div className="flex h-8 w-6 shrink-0 items-center justify-center" data-no-bulk-select>
               <BulkSelectButton
                 selected={!!bulkSelected}
                 aria-label={bulkSelected ? t('deselect') : t('selectForBulk')}
@@ -956,7 +956,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           )}
           {/* Checkbox logic based on mode - feste Größe mit flex-shrink-0 */}
           {!showBulkSelectCheckbox && mitreisenden_typ === 'pauschal' && !usesGruppenCheckboxes && (
-            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+            <div className="flex h-8 w-6 shrink-0 items-center justify-center">
               <Checkbox
                 id={`item-${id}`}
                 checked={effectivePacked(gepackt, gepackt_vorgemerkt)}
@@ -972,7 +972,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           )}
 
           {!showBulkSelectCheckbox && mitreisenden_typ === 'pauschal' && usesGruppenCheckboxes && (
-            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+            <div className="flex h-8 w-6 shrink-0 items-center justify-center">
               <Checkbox
                 id={`item-${id}`}
                 checked={mainGruppenCheckboxChecked}
@@ -989,7 +989,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           )}
           
           {!showBulkSelectCheckbox && mitreisenden_typ !== 'pauschal' && selectedProfile !== null && (
-            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+            <div className="flex h-8 w-6 shrink-0 items-center justify-center">
               <Checkbox
                 id={`item-${id}`}
                 checked={selectedTravelerItem ? effectivePacked(selectedTravelerItem.gepackt, selectedTravelerItem.gepackt_vorgemerkt) : false}
@@ -1005,7 +1005,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           )}
 
           {!showBulkSelectCheckbox && mitreisenden_typ !== 'pauschal' && selectedProfile === null && (
-            <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center">
+            <div className="flex h-8 w-6 shrink-0 items-center justify-center">
               <Checkbox
                 id={`item-${id}`}
                 checked={isFullyPackedFinal}
@@ -1015,7 +1015,8 @@ export const PackingItem: React.FC<PackingItemProps> = ({
             </div>
           )}
           
-          <div className="flex-1 min-w-0">
+          {/* So hoch wie der Menüknopf: Ein Titel allein steht mittig, Text darunter läuft nach unten weiter */}
+          <div className="flex min-h-8 min-w-0 flex-1 flex-col justify-center">
             <div className="flex items-center gap-2 flex-wrap">
               <label
                 htmlFor={`item-${id}`}
@@ -1204,7 +1205,10 @@ export const PackingItem: React.FC<PackingItemProps> = ({
               gesperrt={bulkSelectionMode}
               fremdGeaendert={fremdGeaendert}
               onToggle={(m) => togglePerson(m.mitreisender_id, m)}
-              className="order-last basis-full pl-[30px] lg:order-none lg:basis-auto lg:pl-0"
+              className={cn(
+                "order-last basis-full pl-8 lg:order-none lg:mt-0 lg:basis-auto lg:pl-0",
+                (details || bemerkung || ausgemustertHint) && "mt-1.5"
+              )}
             />
           )}
 
