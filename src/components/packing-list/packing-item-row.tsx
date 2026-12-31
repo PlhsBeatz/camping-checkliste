@@ -1206,8 +1206,9 @@ export const PackingItem: React.FC<PackingItemProps> = ({
               fremdGeaendert={fremdGeaendert}
               onToggle={(m) => togglePerson(m.mitreisender_id, m)}
               className={cn(
-                "order-last basis-full pl-8 lg:order-none lg:mt-0 lg:basis-auto lg:pl-0",
-                (details || bemerkung || ausgemustertHint) && "mt-1.5"
+                "order-last basis-full pl-8 lg:order-none lg:my-0 lg:basis-auto lg:pl-0",
+                // Text beginnt oben am Rand: unten die 4 px Tippfläche unter den Kreisen ausgleichen
+                (details || bemerkung || ausgemustertHint) && "mt-1.5 -mb-1"
               )}
             />
           )}
