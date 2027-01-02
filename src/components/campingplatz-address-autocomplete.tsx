@@ -197,11 +197,11 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     onPlacePhotos,
     includedPrimaryTypes,
     expandedPrimaryTypes,
-    expandTypesSearchLabel = 'Kein Treffer. Suche mit weiteren Ortstypen?',
-    expandSearchLabel = 'Suche auf alle Orte ausweiten',
-    noResultsExpandLabel = 'Kein Campingplatz gefunden. Suche auf alle Orte ausweiten?',
+    expandTypesSearchLabel = t('weitereTypen'),
+    expandSearchLabel = t('ausweiten'),
+    noResultsExpandLabel = t('keinTrefferAusweiten'),
     enableGoogleLinkImport = true,
-    googleLinkImportLabel = 'Campingplatz per Google-Maps-Link hinzufügen',
+    googleLinkImportLabel = t('linkImport'),
     expandedSearchHint,
     eingebettet = false,
     id,
@@ -314,12 +314,12 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         if (requestId !== lastRequestIdRef.current) return
         setSuggestions([])
         console.error('[Places Autocomplete]', err)
-        setError('Suche derzeit nicht verfügbar. Bitte später erneut versuchen.')
+        setError(t('sucheFehlerSpaeter'))
       } finally {
         if (requestId === lastRequestIdRef.current) setIsLoading(false)
       }
     },
-    [resetSessionToken, primaryTypes, secondaryTypes]
+    [resetSessionToken, primaryTypes, secondaryTypes, t]
   )
 
   useEffect(() => {
@@ -371,13 +371,13 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         })
         .catch(() => {
           if (requestId !== lastRequestIdRef.current) return
-          setError('Suche derzeit nicht verfügbar.')
+          setError(t('sucheFehler'))
         })
         .finally(() => {
           if (requestId === lastRequestIdRef.current) setIsLoading(false)
         })
     },
-    [value, primaryTypes, secondaryTypes]
+    [value, primaryTypes, secondaryTypes, t]
   )
 
   const handleExpandToSecondary = useCallback(() => {
@@ -394,7 +394,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
 
     const ergebnis = await ladeOrtAusLink(url)
     if ('error' in ergebnis) {
-      setError(ergebnis.error || 'Der Ort konnte über den Link nicht geladen werden.')
+      setError(ergebnis.error || t('linkFehler'))
       return
     }
     const { ort, fotos } = ergebnis
@@ -410,7 +410,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
     setShowLinkImport(false)
     setGoogleMapsLink('')
     onElementReady?.(inputRef.current ?? null)
-  }, [googleMapsLink, value, onChange, onResolve, onPlacePhotos, onElementReady])
+  }, [googleMapsLink, value, onChange, onResolve, onPlacePhotos, onElementReady, t])
 
   const handleSelectSuggestion = useCallback(
     async (prediction: PlacePrediction) => {
@@ -504,10 +504,10 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         setSearchTier('primary')
         onElementReady?.(inputRef.current ?? null)
       } catch {
-        setError('Details konnten nicht geladen werden.')
+        setError(t('detailsFehler'))
       }
     },
-    [onChange, onResolve, onPlacePhotos, onElementReady, value]
+    [onChange, onResolve, onPlacePhotos, onElementReady, value, t]
   )
 
   useEffect(() => {
@@ -636,7 +636,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
             onChange(v)
             onResolve({ address: v, lat: null, lng: null, ort: null, bundesland: null, land: null })
           }}
-          placeholder={placeholder ?? 'Adresse eingeben'}
+          placeholder={placeholder ?? t('adresseEingeben')}
           autoComplete="off"
         />
         {mapsLoadFailed && (
@@ -700,7 +700,7 @@ export function CampingplatzAddressAutocomplete(props: CampingplatzAddressAutoco
         }}
         onFocus={() => setDropdownOpen(true)}
         onBlur={handleBlur}
-        placeholder={placeholder ?? 'Adresse oder Name eingeben'}
+        placeholder={placeholder ?? t('adresseOderName')}
         autoComplete="off"
         aria-expanded={showDropdown}
         aria-autocomplete="list"

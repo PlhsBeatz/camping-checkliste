@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { ShareTargetChooser } from '@/components/share-target-chooser'
 import { BrandSpinner } from '@/components/brand-spinner'
@@ -18,11 +19,12 @@ function SharePageInner() {
 }
 
 export default function SharePage() {
+  const tc = useTranslations('common')
   return (
     <Suspense
       fallback={
         <PageShell>
-          <BrandSpinner label="Wird geladen…" />
+          <BrandSpinner label={tc('pageLoading')} />
         </PageShell>
       }
     >

@@ -16,8 +16,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 
 const schema = z.object({
-  email: z.string().email('Ungültige E-Mail'),
-  password: z.string().min(1, 'Passwort erforderlich')
+  email: z.string().email(),
+  password: z.string().min(1)
 })
 
 type FormData = z.infer<typeof schema>
@@ -57,7 +57,7 @@ function LoginForm() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string; ziel?: string }
     if (!res.ok || !json.success) {
-      setError(apiFehlertext(json) ?? 'Login fehlgeschlagen')
+      setError(apiFehlertext(json) ?? ta('anmeldenFehler'))
       return
     }
     await refetch()
@@ -69,7 +69,7 @@ function LoginForm() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-scroll-pattern p-4">
       <div className="w-full max-w-sm space-y-8">
-        <AppLogo size="default" variant="centered" subtitle="Anmelden" />
+        <AppLogo size="default" variant="centered" subtitle={ta('login')} />
 
         {/* method="post": Ein Absenden vor der Hydration darf das Passwort nicht in die URL schreiben */}
         <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">

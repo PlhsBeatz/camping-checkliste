@@ -11,7 +11,7 @@ export const DELETE = withAuth<{ id: string }>(
   async ({ db, params, userContext }) => {
     const { id } = params
     if (id === userContext.userId) {
-      throw new ApiError(400, 'validation', 'Sie können sich nicht selbst aus dem Team entfernen')
+      throw new ApiError(400, 'validation', 'Du kannst dich nicht selbst aus dem Team entfernen')
     }
     // Nur Mitglieder des eigenen Teams; fremde Benutzer wie unbekannt (404)
     const targetRole = await getMitgliedRolle(db, userContext.mandantId, id)

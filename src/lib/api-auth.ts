@@ -116,7 +116,7 @@ export async function requireSession(
 /** Admin oder Inhaber des aktiven Teams */
 export function requireAdmin(userContext: UserContext): NextResponse | null {
   if (!isAdminRole(userContext.role)) {
-    return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+    return apiErrorResponse(403, 'forbidden', 'Das darfst du in diesem Team nicht.')
   }
   return null
 }
@@ -124,7 +124,7 @@ export function requireAdmin(userContext: UserContext): NextResponse | null {
 /** Prüfung einer Fähigkeit (#348) als `permission` für `withAuth` – 403 ohne die Fähigkeit */
 export function requireFaehigkeit(
   hatFaehigkeit: (userContext: UserContext) => boolean,
-  message = 'Keine Berechtigung'
+  message = 'Das darfst du in diesem Team nicht.'
 ): (userContext: UserContext) => NextResponse | null {
   return (userContext) =>
     hatFaehigkeit(userContext) ? null : apiErrorResponse(403, 'forbidden', message)

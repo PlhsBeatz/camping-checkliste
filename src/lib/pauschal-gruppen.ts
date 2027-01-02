@@ -208,10 +208,11 @@ export function shouldWarnAdminForeignGruppe(
 export function getForeignGruppeNameForWarning(
   item: PackingItem,
   gruppenMap: Map<string, string>,
+  andererHaushalt: string,
   togglingGruppeId?: string
 ): string {
   if (togglingGruppeId) {
-    return gruppenMap.get(togglingGruppeId) ?? 'einem anderen Haushalt'
+    return gruppenMap.get(togglingGruppeId) ?? andererHaushalt
   }
   if (item.verantwortliche_gruppe_id) {
     return (
@@ -219,10 +220,10 @@ export function getForeignGruppeNameForWarning(
         item.verantwortliche_gruppe_id,
         gruppenMap,
         item.verantwortliche_gruppe_name
-      ) || 'einem anderen Haushalt'
+      ) || andererHaushalt
     )
   }
-  return 'einem anderen Haushalt'
+  return andererHaushalt
 }
 
 export function passesPauschalGruppenFilter(

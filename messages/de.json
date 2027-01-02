@@ -17,7 +17,7 @@
     "close": "Schließen",
     "noMatches": "Keine Treffer",
     "unknownError": "Unbekannter Fehler",
-    "networkError": "Netzwerkfehler",
+    "networkError": "Keine Verbindung. Bitte noch einmal versuchen.",
     "saveFailed": "Speichern fehlgeschlagen",
     "deleteFailed": "Löschen fehlgeschlagen",
     "deleted": "Gelöscht",
@@ -57,7 +57,11 @@
     "resetError": "Fehler beim Zurücksetzen",
     "importFailed": "Import fehlgeschlagen",
     "replaceError": "Fehler beim Ersetzen",
-    "notNow": "Nicht jetzt"
+    "notNow": "Nicht jetzt",
+    "backToList": "Zur Liste",
+    "add": "Hinzufügen",
+    "unknownCategory": "Unbekannt",
+    "pickCategory": "Kategorie wählen"
   },
   "nav": {
     "appSubtitle": "Deine Packliste",
@@ -112,9 +116,9 @@
       "overText": "{kg} kg überladen"
     },
     "snoozed": {
-      "hide": "Zurückgestellte ausblenden",
-      "count": "{count} zurückgestellt",
-      "heading": "Zurückgestellt",
+      "hide": "Auf später Verschobenes ausblenden",
+      "count": "{count} für später",
+      "heading": "Für später",
       "until": "Bis {date}"
     },
     "packliste": "Packliste",
@@ -145,8 +149,8 @@
     "opening": "Öffnet…",
     "later": "Später",
     "snoozeDatePlaceholder": "Datum…",
-    "snoozeUntilTitle": "Zurückstellen bis",
-    "snoozeFailed": "Zurückstellen fehlgeschlagen",
+    "snoozeUntilTitle": "Später erinnern am",
+    "snoozeFailed": "Das ließ sich nicht auf später verschieben",
     "moreInAreas": "+{count} weitere in den jeweiligen Bereichen",
     "allDoneTitle": "Alles aktuell",
     "noOpenTasks": "Keine offenen Aufgaben.",
@@ -166,12 +170,12 @@
       "abfahrtHeuteSub": "Packliste und Abfahrt zuerst.",
       "abreiseMorgen": "Abreise morgen · {name}",
       "abreiseIn": "Abreise in {tage} Tagen · {name}",
-      "abreiseBaldSub": "Offenes Packen und kritische Wartung haben Vorrang.",
-      "reiseLaeuft": "Reise läuft · {name}",
+      "abreiseBaldSub": "Erst fertig packen und Wichtiges am Fahrzeug erledigen.",
+      "reiseLaeuft": "Urlaub läuft · {name}",
       "letzterTag": "Letzter Tag",
       "nochTage": "{tage, plural, one {noch # Tag} other {noch # Tage}}",
       "zurueckVon": "Zurück von {name}",
-      "zurueckSub": "Nachbereitung und offene Wartung.",
+      "zurueckSub": "Was nach dem Urlaub noch zu tun ist.",
       "abreiseInKurz": "Abreise in {tage} Tagen",
       "winterpause": "Winterpause",
       "naechsterUrlaub": "Nächster Urlaub: {titel} ({datum})",
@@ -188,10 +192,10 @@
       "prozentGepackt": "{prozent} % gepackt",
       "urlaubOeffnen": "Urlaub öffnen",
       "urlaubAnlegen": "Urlaub anlegen",
-      "keinRelevanterUrlaub": "Noch kein relevanter Urlaub",
+      "keinRelevanterUrlaub": "Kein Urlaub geplant",
       "eintraegeOffen": "{anzahl, plural, one {# Eintrag noch offen} other {# Einträge noch offen}}",
       "packlisteUnvollstaendig": "Packliste unvollständig",
-      "restpackenRisiko": "Ohne Restpacken wird die Abreise stressig.",
+      "restpackenRisiko": "Jetzt fertig packen, dann wird die Abfahrt entspannt.",
       "abreisetagPacken": "Noch am Abreisetag packen",
       "abreisetagOffen": "{anzahl, plural, one {# Eintrag für den Abreisetag offen} other {# Einträge für den Abreisetag offen}}",
       "abreisetagRisiko": "Diese Einträge sind erst heute in der Packliste vorgesehen.",
@@ -201,7 +205,7 @@
       "packenBestaetigen": "Packen bestätigen",
       "vorgemerktWarten": "{anzahl, plural, one {# vorgemerkter Eintrag wartet} other {# vorgemerkte Einträge warten}}",
       "baldFaellig": "Bald fällig",
-      "wartungSicherheitRisiko": "Sicherheitsrelevante Wartung sollte nicht liegen bleiben.",
+      "wartungSicherheitRisiko": "Wichtig für die Sicherheit, bitte bald erledigen.",
       "wartungUeberfaelligRisiko": "Überfällige Wartung kann teurer oder unsicherer werden.",
       "naechsterUrlaubHinweis": "{faellig} · nächster Urlaub",
       "passtInWinterpause": "Passt in die Winterpause",
@@ -215,9 +219,9 @@
       "ersterTag": "Erster Tag · {name}",
       "sonnenRisiko": "Heute den Stellplatz nach Sonne und Schatten ausrichten.",
       "vorschlagBegruendung": "Vorschlag aus euren Daten",
-      "endstaendeTitel": "Endstände erfassen",
-      "endstaendeLetzterTag": "Am letzten Tag die Endstände für die Verbrauchsstatistik eintragen.",
-      "endstaendeNachRueckkehr": "Nach der Rückkehr die Endstände für die Verbrauchsstatistik eintragen."
+      "endstaendeTitel": "Was ist noch übrig? Stände eintragen",
+      "endstaendeLetzterTag": "Lest am letzten Tag ab, was noch übrig ist. So kennt ihr euren Verbrauch.",
+      "endstaendeNachRueckkehr": "Lest ab, was noch übrig ist. So kennt ihr euren Verbrauch."
     },
     "rast": {
       "knopf": "Ich mache gerade Rast"
@@ -256,7 +260,7 @@
       "location": "Lage und Anfahrt",
       "route": "{distance} km · {duration}",
       "fromHome": "von zu Hause",
-      "noAddress": "Keine Adresse hinterlegt.",
+      "noAddress": "Noch keine Adresse",
       "vacationsHere": "{count, plural, one {# Urlaub} other {# Urlaube}} an diesem Platz",
       "photoOpen": "Foto vergrößern",
       "photoOpenMore": "Foto vergrößern, {count, plural, one {# weiteres Foto} other {# weitere Fotos}}",
@@ -272,7 +276,8 @@
       },
       "prosAndCons": "Vor- und Nachteile",
       "pros": "Vorteile",
-      "cons": "Nachteile"
+      "cons": "Nachteile",
+      "notFound": "Campingplatz nicht gefunden"
     },
     "table": {
       "archiviert": "Archiviert",
@@ -284,12 +289,12 @@
       "sortRegion": "Region (Land/Bundesland)",
       "sortDistance": "Entfernung (von Zuhause)",
       "sortName": "Name A–Z",
-      "filterkriterien": "Filterkriterien",
+      "filterkriterien": "Filter",
       "bundesland": "Bundesland",
       "platzTyp": "Platz-Typ",
       "archiv": "Archiv",
       "besuche": "Besuche",
-      "koordinaten": "Koordinaten",
+      "koordinaten": "Ort auf der Karte",
       "maxFahrzeit": "Max. Fahrzeit (ab Zuhause)",
       "alle": "Alle",
       "platzTypen": {
@@ -301,12 +306,19 @@
       "nurArchivierte": "Nur archivierte",
       "schonBesucht": "Schon besucht",
       "nieBesucht": "Noch nie besucht",
-      "nurMitKoordinaten": "Nur mit Koordinaten",
+      "nurMitKoordinaten": "Nur mit Ort auf der Karte",
       "keinLimit": "Kein Limit",
       "bisCa": "Bis ca. {dauer}",
       "anzahl": "{shown} von {total} Campingplätzen",
       "filterZuruecksetzen": "Filter zurücksetzen",
-      "ohneBundesland": "Ohne Bundesland"
+      "ohneBundesland": "Ohne Bundesland",
+      "besucheAnzahl": "{count, plural, one {Gehört zu # Urlaub} other {Gehört zu # Urlauben}}",
+      "suchePlaceholder": "Suche nach Name, Ort oder Land…",
+      "filterUmschalten": "Filter und Sortierung ein- oder ausblenden",
+      "sortierungWaehlen": "Sortierung wählen",
+      "leerTitel": "Noch keine Campingplätze",
+      "leerText": "Legt eure Lieblingsplätze an – mit Region, Typ und Notizen für den nächsten Urlaub.",
+      "keineTrefferText": "Zur Suche und den Filtern passt kein Campingplatz. Filter zurücksetzen hilft oft."
     },
     "edit": {
       "titelNeu": "Neuer Campingplatz",
@@ -325,7 +337,7 @@
         "fotos": "{count, plural, one {# Foto} other {# Fotos}}",
         "googleFotos": "{count, plural, one {# Foto} other {# Fotos}} von Google verfügbar",
         "keineFotos": "Noch keine",
-        "planLink": "Link hinterlegt",
+        "planLink": "Link gespeichert",
         "keinPlan": "Noch keiner"
       },
       "weiterZu": "Weiter zu {bereich}",
@@ -365,7 +377,7 @@
       "googleSuchen": "In Google Maps suchen",
       "googleSuchenNeu": "Adresse, Kontakt und Fotos lassen sich aus Google Maps übernehmen.",
       "anderenEintrag": "Anderen Eintrag suchen",
-      "googleSuchenHinweis": "Falscher oder kein Eintrag hinterlegt? Gefundene Angaben stehen erst zum Vergleich.",
+      "googleSuchenHinweis": "Kein oder der falsche Eintrag? Gefundene Angaben stehen erst zum Vergleich.",
       "eintragPasst": "Alle Angaben stimmen mit dem Eintrag überein.",
       "dataChecking": "Wird geprüft…",
       "dataCheck": "Daten prüfen",
@@ -441,16 +453,19 @@
     },
     "map": {
       "enlarge": "Karte vergrößern",
-      "srDescription": "Verschiebbare OpenStreetMap-Karte mit Zoom und Markierung für den Campingplatz. Schließen über die Schaltfläche oben rechts oder per Zurück / Wischen."
+      "srDescription": "Verschiebbare OpenStreetMap-Karte mit Zoom und Markierung für den Campingplatz. Schließen über die Schaltfläche oben rechts oder per Zurück / Wischen.",
+      "interactive": "Interaktive Karte",
+      "modalTitle": "Lage: {title}",
+      "pin": "Campingplatz"
     },
     "platzplan": {
       "title": "Platzplan",
       "open": "Platzplan öffnen",
-      "none": "Noch kein Platzplan hinterlegt."
+      "none": "Noch kein Platzplan"
     },
     "ortssuche": {
       "nichtVerfuegbar": "Google-Ortssuche nicht verfügbar",
-      "skriptFehler": "(Maps-Skript konnte nicht geladen werden – Seite neu laden oder API-Key prüfen).",
+      "skriptFehler": "Google Maps lädt gerade nicht. Bitte die Seite neu laden.",
       "apiKeyFehlt": "({variable} fehlt in .dev.vars).",
       "ok": "OK",
       "sucht": "Sucht…",
@@ -458,7 +473,17 @@
       "linkTipp": "Tipp: In Google Maps den Ort öffnen, auf „Teilen“ klicken und den Link hier einfügen.",
       "treffer": "Treffer",
       "keinTreffer": "Kein Campingplatz zu „{suche}“ gefunden.",
-      "alleOrte": "In allen Orten suchen"
+      "alleOrte": "In allen Orten suchen",
+      "weitereTypen": "Kein Treffer. Suche mit weiteren Ortstypen?",
+      "ausweiten": "Suche auf alle Orte ausweiten",
+      "keinTrefferAusweiten": "Kein Campingplatz gefunden. Suche auf alle Orte ausweiten?",
+      "linkImport": "Campingplatz per Google-Maps-Link hinzufügen",
+      "sucheFehlerSpaeter": "Die Suche geht gerade nicht. Bitte später noch einmal versuchen.",
+      "sucheFehler": "Die Suche geht gerade nicht.",
+      "linkFehler": "Der Ort konnte über den Link nicht geladen werden.",
+      "detailsFehler": "Details konnten nicht geladen werden.",
+      "adresseEingeben": "Adresse eingeben",
+      "adresseOderName": "Adresse oder Name eingeben"
     },
     "merkliste": {
       "titel": "Merkliste",
@@ -472,6 +497,27 @@
       },
       "ausgeblendet": "Ausgeblendet",
       "filterAusgeblendete": "Ausgeblendete"
+    },
+    "seite": {
+      "titel": "Campingplätze",
+      "laedt": "Campingplätze werden geladen",
+      "hinzufuegen": "Campingplatz hinzufügen"
+    },
+    "loeschen": {
+      "titel": "Campingplatz löschen",
+      "frage": "„{name}“ löschen? Gehört der Platz zu einem Urlaub, kannst du ihn stattdessen ins Archiv verschieben.",
+      "archivTitel": "Ins Archiv verschieben",
+      "archivFrage": "Der Platz gehört zu einem Urlaub und wandert deshalb ins Archiv. In alten Urlauben bleibt er sichtbar.",
+      "archivieren": "Archivieren",
+      "archiviert": "Wird archiviert…",
+      "nichtMoeglich": "Der Campingplatz lässt sich nicht löschen.",
+      "fehler": "Der Campingplatz ließ sich nicht löschen. Bitte noch einmal versuchen.",
+      "archivFehler": "Der Campingplatz ließ sich nicht archivieren. Bitte noch einmal versuchen."
+    },
+    "pruefung": {
+      "fehler": "Die Prüfung hat nicht geklappt.",
+      "keineAenderungen": "Keine Änderungen gefunden.",
+      "gefunden": "{count, plural, one {# mögliche Änderung} other {# mögliche Änderungen}} – bitte prüfen."
     }
   },
   "validation": {
@@ -487,14 +533,14 @@
     "invalidUrl": "Ungültige URL",
     "invalidFormat": "Ungültiges Format",
     "invalidOption": "Ungültige Auswahl",
-    "notInteger": "Ganze Zahl erwartet",
+    "notInteger": "Bitte eine ganze Zahl eingeben",
     "unknownKeys": "Unbekannte Felder: {keys}",
     "invalid": "Ungültige Eingabe"
   },
   "konto": {
-    "sessionHint": "Hier können Sie sich von diesem Gerät abmelden. Dabei werden die offline gespeicherten Daten Ihres Kontos von diesem Gerät gelöscht.",
+    "sessionHint": "Hier meldest du dich von diesem Gerät ab. Die offline gespeicherten Daten deines Kontos werden dabei von diesem Gerät gelöscht.",
     "unsentTitle": "Ungesendete Änderungen",
-    "unsentDescription": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht an den Server gesendet und {count, plural, one {geht} other {gehen}} beim Abmelden verloren. Gehen Sie am besten zuerst online, damit sie übertragen {count, plural, one {wird} other {werden}}.",
+    "unsentDescription": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht gesendet und {count, plural, one {geht} other {gehen}} beim Abmelden verloren. Geh am besten zuerst online, damit {count, plural, one {sie ankommt} other {sie ankommen}}.",
     "unsentConfirm": "Trotzdem abmelden",
     "loggingOut": "Wird abgemeldet…",
     "unsentLogoutAllHint": "{count, plural, one {# ungesendete Änderung geht} other {# ungesendete Änderungen gehen}} dabei verloren.",
@@ -509,7 +555,7 @@
     "logoutAllHint": "Gerät verloren oder woanders noch angemeldet? Damit werden alle Sitzungen beendet – auch diese.",
     "logoutAll": "Auf allen Geräten abmelden",
     "logoutAllTitle": "Auf allen Geräten abmelden?",
-    "logoutAllDescription": "Alle Geräte, auf denen Sie angemeldet sind, werden abgemeldet – auch dieses. Danach müssen Sie sich überall neu anmelden.",
+    "logoutAllDescription": "Alle Geräte, auf denen du angemeldet bist, werden abgemeldet – auch dieses. Danach musst du dich überall neu anmelden.",
     "logoutAllConfirm": "Überall abmelden"
   },
   "apiNutzung": {
@@ -581,9 +627,9 @@
       "campingplatzAuswaehlen": "Campingplatz auswählen",
       "keineGefunden": "Keine Campingplätze gefunden.",
       "neuerCampingplatz": "Neuen Campingplatz anlegen",
-      "dauerausstattung": "Dauerausstattung in der Packliste",
-      "ohneDauerausstattung": "Ohne Dauerausstattung",
-      "mitDauerausstattung": "Mit Dauerausstattung",
+      "dauerausstattung": "Was im Fahrzeug bleibt",
+      "ohneDauerausstattung": "Ohne das, was im Fahrzeug bleibt",
+      "mitDauerausstattung": "Mit dem, was im Fahrzeug bleibt",
       "neuTitel": "Neuer Urlaub",
       "bearbeitenTitel": "Urlaub bearbeiten",
       "erstellen": "Urlaub erstellen",
@@ -591,7 +637,7 @@
       "titelUndZeitraum": "Titel und Zeitraum",
       "titelPlaceholder": "z. B. Sommerurlaub 2027",
       "reisezeitraum": "Reisezeitraum",
-      "reisebeginnHinweis": "Nur nötig, wenn Sie vor dem ersten Campingplatz losfahren.",
+      "reisebeginnHinweis": "Nur nötig, wenn ihr vor dem ersten Campingplatz losfahrt.",
       "zeitraum": "Zeitraum",
       "zeitraumWaehlen": "Zeitraum wählen",
       "zeitraumOffen": "Noch kein Zeitraum",
@@ -613,35 +659,35 @@
       "niemand": "Niemand ausgewählt",
       "keineFahrzeuge": "Keine ausgewählt",
       "packliste": "Packliste",
-      "dauerausstattungHinweis": "Dauerausstattung ist alles, was immer im Wohnwagen liegt.",
+      "dauerausstattungHinweis": "Auf Wunsch zeigt die Packliste auch, was ohnehin immer im Fahrzeug liegt.",
       "ausblenden": "Ausblenden",
       "anzeigen": "Anzeigen",
-      "titelFehlt": "Bitte geben Sie einen Titel ein.",
-      "zeitraumFehlt": "Bitte legen Sie einen Reisezeitraum fest: über das Reisedatum oder über einen Campingplatz.",
+      "titelFehlt": "Bitte einen Titel eingeben.",
+      "zeitraumFehlt": "Bitte einen Zeitraum wählen: über das Reisedatum oder über einen Campingplatz.",
       "ladenFehlgeschlagen": "Der Urlaub konnte nicht geladen werden.",
       "speichernFehlgeschlagen": "Der Urlaub konnte nicht gespeichert werden.",
       "stationenFehlgeschlagen": "Die Campingplätze konnten nicht gespeichert werden.",
       "buchungFehlgeschlagen": "Die Buchungsdaten konnten nicht gespeichert werden.",
-      "mitreisendeFehlgeschlagen": "Die Mitreisenden konnten nicht gespeichert werden.",
+      "mitreisendeFehlgeschlagen": "Wer mitfährt, konnte nicht gespeichert werden.",
       "fahrzeugeFehlgeschlagen": "Die Fahrzeuge konnten nicht gespeichert werden.",
       "offlineNurFahrzeuge": "Ohne Verbindung lassen sich hier nur Fahrzeuge und Sitzplätze ändern."
     },
     "transport": {
-      "titel": "Fahrzeuge",
-      "keineVorhanden": "Keine Transportmittel vorhanden. Bitte unter Konfiguration anlegen.",
-      "keineFuerHaushalte": "Keine Transportmittel für die geplanten Haushalte. Andere Haushalte auswählen oder Fahrzeuge zuordnen.",
-      "nurHaushalte": "Nur Fahrzeuge der geplanten Haushalte.",
+      "titel": "Fahrzeuge & Co.",
+      "keineVorhanden": "Noch keine Fahrzeuge. Ihr legt sie unter Einstellungen → Fahrzeuge & Co. an.",
+      "keineFuerHaushalte": "Die Haushalte in diesem Urlaub haben noch keine Fahrzeuge. Wählt andere Haushalte oder ordnet Fahrzeuge zu.",
+      "nurHaushalte": "Nur Fahrzeuge der Haushalte, die mitfahren.",
       "gruppeZug": "Zugfahrzeug / Wohnmobil",
       "gruppeGezogen": "Wohnwagen / Anhänger",
-      "gruppeAnbau": "Aufbauten",
+      "gruppeAnbau": "Boxen & Träger",
       "werSitztWo": "Wer sitzt wo?",
       "automatisch": "Automatisch",
-      "standardauswahl": "Standardauswahl übernehmen"
+      "standardauswahl": "Übliche Auswahl übernehmen"
     },
     "mitreisende": {
-      "titel": "Mitreisende",
-      "keineAngelegt": "Noch keine Mitreisenden angelegt",
-      "standardHinweis": "Standard-Mitreisende sind schon ausgewählt.",
+      "titel": "Wer fährt mit?",
+      "keineAngelegt": "Noch keine Personen angelegt",
+      "standardHinweis": "Wer meistens mitfährt, ist schon ausgewählt.",
       "weitere": "Weitere",
       "weitereDabei": "{dabei} von {gesamt} dabei"
     },
@@ -698,7 +744,7 @@
       "keinUrlaubGeplant": "Kein Urlaub geplant",
       "keinUrlaubGeplantText": "Leg den nächsten Urlaub an, dann könnt ihr Plätze und Packliste vorbereiten.",
       "nochKeine": "Noch keine Urlaube",
-      "nochKeineText": "Legt den ersten Trip an – danach könnt ihr Packlisten, Plätze und Mitreisende verknüpfen.",
+      "nochKeineText": "Legt den ersten Urlaub an. Danach könnt ihr Plätze auswählen, packen und festlegen, wer mitfährt.",
       "nochKeineTextLesend": "Sobald Urlaube angelegt sind, erscheinen sie hier.",
       "keineTreffer": "Keine Treffer",
       "keineTrefferText": "Zu diesem Campingplatz gibt es keinen Urlaub."
@@ -710,7 +756,15 @@
       "reiseplan": "Reiseplan",
       "keineCampingplaetze": "Noch keine Campingplätze zugeordnet.",
       "bearbeitenHinweis": "Über „Bearbeiten“ (Menü oben) lassen sich Plätze hinzufügen.",
-      "station": "Station {index} von {total}"
+      "station": "Station {index} von {total}",
+      "loeschenTitel": "Urlaub löschen",
+      "loeschenFrage": "„{name}“ löschen? Die Packliste wird mitgelöscht.",
+      "loeschenFehler": "Der Urlaub ließ sich nicht löschen. Bitte noch einmal versuchen.",
+      "vorherigeStation": "Vorherige Station",
+      "naechsteStation": "Nächste Station",
+      "zurueckZumPlan": "Zurück zum Reiseplan",
+      "urlaub": "Urlaub",
+      "auswahlDetails": "Details zur Auswahl"
     }
   },
   "optimierungen": {
@@ -719,8 +773,8 @@
     "itemFallbackTitle": "Optimierung",
     "loading": "Optimierungen werden geladen",
     "loadFailed": "Optimierungen konnten nicht geladen werden.",
-    "cachedList": "Optimierungen werden aus dem lokalen Cache angezeigt.",
-    "cachedItem": "Optimierung wird aus dem lokalen Cache angezeigt.",
+    "cachedList": "Du siehst den zuletzt geladenen Stand.",
+    "cachedItem": "Du siehst den zuletzt geladenen Stand.",
     "status": {
       "idee": "Idee",
       "geplant": "Konkret geplant",
@@ -741,17 +795,17 @@
         "irgendwann": "Irgendwann"
       },
       "faelligAm": "Fällig am {datum}",
-      "keinUrlaub": "Kein zukünftiger Urlaub — Datum folgt nach Planung",
+      "keinUrlaub": "Noch kein Urlaub geplant, das Datum folgt dann",
       "line": "{label} · {detail}"
     },
     "list": {
-      "showClosed": "Erledigte / Verworfene zeigen",
+      "showClosed": "Auch Erledigte und Verworfene zeigen",
       "onlyOpen": "Nur offene anzeigen",
       "prioPlaceholder": "Priorität",
       "prioAll": "Alle Prioritäten",
       "prioNone": "Ohne Priorität",
       "emptyTitle": "Noch keine Ideen",
-      "emptyDescription": "Mit dem Plus-Button unten rechts eine Optimierung erfassen – fürs Fahrzeug, Zubehör oder die Reise.",
+      "emptyDescription": "Mit dem Plus-Button unten rechts eine Optimierung eintragen – fürs Fahrzeug, Zubehör oder den Urlaub.",
       "noMatchDescription": "Mit den aktuellen Filtern ist gerade nichts sichtbar. Priorität oder „nur offene“ anpassen hilft.",
       "markDoneAria": "{titel} als erledigt markieren",
       "fotosAria": "{count, plural, one {# Foto} other {# Fotos}}",
@@ -767,7 +821,7 @@
       "toList": "Zur Liste",
       "statusLabel": "Status:",
       "prioLabel": "Priorität:",
-      "faelligkeitLabel": "Fälligkeit:",
+      "faelligkeitLabel": "Fällig:",
       "notiz": "Notiz",
       "links": "Links",
       "fotos": "Fotos",
@@ -782,14 +836,14 @@
     "toast": {
       "doneUndo": "„{titel}“ erledigt",
       "statusFailed": "Status konnte nicht gespeichert werden",
-      "deleteQueued": "Löschen wird bei Verbindung synchronisiert.",
-      "titleRequired": "Titel erforderlich",
+      "deleteQueued": "Wird gelöscht, sobald du wieder Netz hast.",
+      "titleRequired": "Bitte einen Titel eingeben",
       "savedOffline": "Offline gespeichert",
       "savedEntry": "Eintrag gespeichert",
       "fotosOnlineOnly": "Fotos können erst online hochgeladen werden.",
       "savedUploadFailed": "Eintrag gespeichert, Foto-Upload fehlgeschlagen",
       "created": "Optimierung angelegt",
-      "createQueued": "Die Optimierung wird synchronisiert, sobald Sie online sind.",
+      "createQueued": "Die Optimierung wird gesendet, sobald du wieder Netz hast.",
       "discardFailed": "Verwerfen fehlgeschlagen",
       "discarded": "Als verworfen markiert",
       "fotosAdded": "{count, plural, one {Foto hinzugefügt} other {# Fotos hinzugefügt}}",
@@ -798,8 +852,8 @@
     },
     "confirm": {
       "deleteTitle": "Optimierung löschen?",
-      "deleteDescription": "„{titel}“ wird unwiderruflich gelöscht.",
-      "deleteDescriptionFallback": "Eintrag wird unwiderruflich gelöscht.",
+      "deleteDescription": "„{titel}“ wird endgültig gelöscht.",
+      "deleteDescriptionFallback": "Der Eintrag wird endgültig gelöscht.",
       "discardTitle": "Optimierung verwerfen?",
       "discardDescription": "„{titel}“ wird als verworfen markiert und aus den offenen Listen ausgeblendet.",
       "discardDescriptionFallback": "Eintrag wird als verworfen markiert."
@@ -813,7 +867,7 @@
       "status": "Status",
       "currentStatus": "Aktuell: {status}. Zum Wiederöffnen einen Status wählen.",
       "prio": "Priorität",
-      "faelligkeit": "Fälligkeit",
+      "faelligkeit": "Fällig",
       "faelligkeitHint": "Optional — für spätere Erinnerungen ein Chip wählen.",
       "attachments": "Anhänge & Links",
       "fotoZoom": "Foto groß anzeigen",
@@ -873,110 +927,110 @@
     "card": {
       "faellig": "Fällig: {datum}",
       "alter": "Alter: ca. {count, plural, one {# Jahr} other {# Jahre}}",
-      "quittieren": "Quittieren",
-      "historie": "Historie"
+      "quittieren": "Abhaken",
+      "historie": "Verlauf"
     },
     "empty": {
-      "title": "Noch keine Fälligkeiten",
-      "filtered": "Für diese Zuordnung gibt es gerade keine Fälligkeiten.",
-      "admin": "Legt einen Eintrag an oder wählt eine Vorlage – dann behaltet ihr Wartung und Verbrauch im Blick.",
-      "reader": "Sobald Fälligkeiten erfasst sind, erscheinen sie hier."
+      "title": "Noch keine Termine",
+      "filtered": "Hierfür gibt es gerade keine Termine.",
+      "admin": "Legt einen Termin an oder wählt eine Vorlage – dann behaltet ihr die Wartung im Blick.",
+      "reader": "Sobald es Termine gibt, erscheinen sie hier."
     },
     "title": "Wartung",
     "loading": "Wartung wird geladen",
     "filtered": "Gefiltert:",
-    "filterTransportFallback": "Transportmittel",
+    "filterTransportFallback": "Fahrzeug",
     "removeFilter": "Filter entfernen",
-    "create": "Neue Fälligkeit",
+    "create": "Neuer Termin",
     "meldung": {
       "erledigt": "„{name}“ ist erledigt",
       "erledigtBis": "„{name}“ ist erledigt, wieder fällig am {datum}",
-      "quittiert": "„{name}“ zur Kenntnis genommen"
+      "quittiert": "„{name}“ als gesehen markiert"
     },
     "confirmDelete": {
-      "title": "Fälligkeit löschen?",
-      "description": "„{name}\" wird unwiderruflich gelöscht (inkl. Historie)."
+      "title": "Termin löschen?",
+      "description": "„{name}“ wird mit seinem Verlauf endgültig gelöscht."
     },
     "zuordnung": {
       "title": "Zuordnung wählen",
       "typ": {
         "none": "Keine",
         "equipment": "Ausrüstung",
-        "transport": "Transportmittel"
+        "transport": "Fahrzeug"
       },
-      "transportLabel": "Transportmittel",
-      "transportPlaceholder": "Transportmittel wählen…",
+      "transportLabel": "Fahrzeuge & Co.",
+      "transportPlaceholder": "Fahrzeug wählen…",
       "searchPlaceholder": "Suche nach Gegenständen…",
       "noResults": "Keine Gegenstände gefunden",
       "noEquipment": "Keine Ausrüstung vorhanden",
       "categoryCount": "{name} ({count})",
       "labelEquipment": "Ausrüstung: {name}",
       "labelEquipmentFallback": "Ausrüstung",
-      "labelTransport": "Transport: {name}",
-      "labelTransportFallback": "Transportmittel"
+      "labelTransport": "Fahrzeug: {name}",
+      "labelTransportFallback": "Fahrzeug"
     },
     "quittierung": {
-      "title": "Quittieren: {name}",
-      "introAlter": "Bei „Erledigt / getauscht“ tragen Sie die Daten des neuen Gegenstands ein (z. B. neuer Feuerlöscher oder Reifen).",
-      "intro": "Bestätigen Sie, dass die Maßnahme erledigt wurde oder die Warnung zur Kenntnis genommen wurde.",
-      "datum": "Quittierungsdatum",
-      "alterHint": "Nur bei „Erledigt / getauscht“ – mindestens eines der Felder ausfüllen.",
-      "bezugDatum": "Kauf-/Herstell-Datum",
+      "title": "Abhaken: {name}",
+      "introAlter": "Bei „Erledigt / getauscht“ trägst du die Daten des neuen Gegenstands ein (z. B. neuer Feuerlöscher oder Reifen).",
+      "intro": "Ist das erledigt, oder willst du nur die Warnung ausblenden?",
+      "datum": "Erledigt am",
+      "alterHint": "Nur bei „Erledigt / getauscht“: Füll mindestens eines der Felder aus.",
+      "bezugDatum": "Gekauft oder hergestellt am",
       "gueltigBis": "Gültig bis",
       "notiz": "Notiz (optional)",
-      "alterRequired": "Bitte Kauf-/Herstell-Datum oder Gültig bis angeben.",
-      "quittiert": "Zur Kenntnis genommen",
+      "alterRequired": "Bitte „Gekauft oder hergestellt am“ oder „Gültig bis“ angeben.",
+      "quittiert": "Gesehen",
       "erledigt": "Erledigt / getauscht"
     },
     "historie": {
-      "title": "Historie: {name}",
+      "title": "Verlauf: {name}",
       "empty": "Noch keine Einträge.",
       "ereignis": {
         "erledigt": "Erledigt",
-        "quittiert": "Quittiert",
+        "quittiert": "Gesehen",
         "notiz": "Notiz"
       },
       "ereignisLabel": "Ereignis",
       "datum": "Datum",
       "notiz": "Notiz",
-      "initialdaten": "Initialdaten",
+      "initialdaten": "Beim Anlegen eingetragen",
       "detailTyp": "Typ: {typ}",
-      "detailBezug": "Kauf-/Herstell-Datum: {datum}",
-      "detailErsteErledigung": "Erste Erledigung: {datum}",
+      "detailBezug": "Gekauft oder hergestellt am: {datum}",
+      "detailErsteErledigung": "Zuerst erledigt: {datum}",
       "detailGueltigBis": "Gültig bis: {datum}",
       "detailIntervall": "Intervall: {intervall}",
-      "loadFailed": "Historie konnte nicht geladen werden",
-      "saveNetworkError": "Netzwerkfehler beim Speichern",
-      "deleteNetworkError": "Netzwerkfehler beim Löschen",
+      "loadFailed": "Der Verlauf konnte nicht geladen werden",
+      "saveNetworkError": "Keine Verbindung, nichts gespeichert. Bitte noch einmal versuchen.",
+      "deleteNetworkError": "Keine Verbindung, nichts gelöscht. Bitte noch einmal versuchen.",
       "confirmDelete": {
-        "title": "Historieneintrag löschen?",
-        "description": "Der Eintrag wird unwiderruflich entfernt. Bei Quittierungen/Erledigungen wird die Fälligkeit neu berechnet."
+        "title": "Eintrag aus dem Verlauf löschen?",
+        "description": "Der Eintrag wird endgültig gelöscht. War der Termin damit abgehakt, wird neu berechnet, wann er fällig ist."
       }
     },
     "form": {
-      "titleEdit": "Fälligkeit bearbeiten",
-      "titleCreate": "Fälligkeit anlegen",
+      "titleEdit": "Termin bearbeiten",
+      "titleCreate": "Termin anlegen",
       "vorlage": "Aus Vorlage",
       "vorlagePlaceholder": "Optional: Vorlage wählen…",
-      "hinweis": "Rechtlicher / fachlicher Hinweis",
+      "hinweis": "Gut zu wissen",
       "name": "Name",
-      "nameRequired": "Name ist erforderlich",
+      "nameRequired": "Bitte einen Namen eingeben",
       "typ": "Typ",
       "keineZuordnung": "Keine Zuordnung",
       "aendern": "Ändern",
       "zuordnen": "Zuordnen",
-      "bezugDatum": "Kauf-/Herstell-Datum",
+      "bezugDatum": "Gekauft oder hergestellt am",
       "faelligAm": "Fällig am",
       "gueltigBis": "Gültig bis",
-      "faelligkeitsdatumWaehlen": "Fälligkeitsdatum wählen",
-      "rhythmusTitle": "Fälligkeitsrhythmus",
-      "letzteErledigung": "Letzte Erledigung",
+      "faelligkeitsdatumWaehlen": "Datum wählen",
+      "rhythmusTitle": "Wie oft?",
+      "letzteErledigung": "Zuletzt erledigt",
       "intervall": "Intervall",
       "rhythmus": "Rhythmus",
       "warnung": "Warnung",
       "tageVorher": "Tage vorher",
-      "sicherheitsrelevant": "Sicherheitsrelevant",
-      "quittierungErforderlich": "Quittierung erforderlich",
+      "sicherheitsrelevant": "Wichtig für die Sicherheit",
+      "quittierungErforderlich": "Muss abgehakt werden",
       "notizen": "Notizen"
     }
   },
@@ -984,35 +1038,35 @@
     "summaryWarnung": "Warnung {count, plural, one {# Tag} other {# Tage}}",
     "summarySeparator": " · ",
     "name": "Name",
-    "nameRequired": "Name ist erforderlich",
+    "nameRequired": "Bitte einen Namen eingeben",
     "typ": "Typ",
     "kategorie": "Kategorie (intern)",
     "intervall": "Intervall",
     "einheit": "Einheit",
     "rhythmus": "Rhythmus",
     "warnung": "Warnung (Tage vorher)",
-    "sicherheitsrelevant": "Sicherheitsrelevant",
-    "quittierungErforderlich": "Quittierung erforderlich",
-    "notizen": "Standard-Notizen",
+    "sicherheitsrelevant": "Wichtig für die Sicherheit",
+    "quittierungErforderlich": "Muss abgehakt werden",
+    "notizen": "Notizen für neue Termine",
     "hinweis": "Hinweis (nur in Vorlagen-Verwaltung)",
-    "hinweisPlaceholder": "Optionaler Hinweis für die Konfiguration…",
-    "intro": "Vorlagen erscheinen beim Anlegen neuer Fälligkeiten unter Wartung. Die Reihenfolge legen Sie per Ziehen am Griff-Symbol fest.",
+    "hinweisPlaceholder": "Steht beim Anlegen unter „Gut zu wissen“…",
+    "intro": "Vorlagen stehen beim Anlegen neuer Termine unter Wartung zur Auswahl. Am Griff-Symbol ziehst du sie in die richtige Reihenfolge.",
     "emptyTitle": "Noch keine Vorlagen",
-    "emptyDescription": "Vorlagen beschleunigen neue Fälligkeiten – einmal anlegen, immer wieder nutzen.",
+    "emptyDescription": "Mit Vorlagen gehen neue Termine schneller – einmal anlegen, immer wieder nutzen.",
     "fabAria": "Vorlage hinzufügen",
     "create": "Neue Vorlage",
     "titleEdit": "Vorlage bearbeiten",
     "confirmDelete": {
       "title": "Vorlage löschen?",
-      "description": "„{name}\" wirklich löschen? Bereits angelegte Fälligkeiten bleiben erhalten."
+      "description": "„{name}“ löschen? Schon angelegte Termine bleiben erhalten."
     },
     "loading": "Wartungs-Vorlagen werden geladen"
   },
   "verbrauch": {
     "title": "Verbrauch",
     "loading": "Verbrauch wird geladen",
-    "noMedien": "Noch keine Verbrauch-Medien aktiv. Aktiviere sie unter Konfiguration → Verbrauch-Medien.",
-    "toMedien": "Zu Verbrauch-Medien",
+    "noMedien": "Noch keine Verbrauchsarten eingeschaltet. Das geht unter Einstellungen → Verbrauchsarten.",
+    "toMedien": "Zu den Verbrauchsarten",
     "uebersicht": {
       "proTag": "{einheit}/Tag",
       "reisen": "{count, plural, one {# Reise} other {# Reisen}}",
@@ -1034,26 +1088,26 @@
     },
     "messung": {
       "dialog": {
-        "start": "Anfangsstand erfassen",
-        "ende": "Endstand erfassen",
+        "start": "Stand vor der Abfahrt eintragen",
+        "ende": "Stand nach dem Urlaub eintragen",
         "auffuellungEdit": "Auffüllung bearbeiten",
         "auffuellungNew": "Auffüllung / Kauf",
         "edit": "Messung bearbeiten",
         "auffuellungHint": "z. B. 11 {einheit} {name} nachgekauft / aufgefüllt.",
-        "vorschlag": "Vorschlag: Endwert letzter Urlaub ({wert})"
+        "vorschlag": "Vorschlag: Stand nach dem letzten Urlaub ({wert})"
       },
-      "empty": "Noch keine Messung. Starte mit dem Wiegen/Messen vor der Abreise.",
+      "empty": "Noch keine Messung. Wiegt oder messt zum ersten Mal vor der Abfahrt.",
       "ohneUrlaub": "Ohne Urlaub",
       "zeitraum": "{start} – {ende}",
       "gesamt": "· {wert}",
       "proTag": "({wert}/Tag)",
       "offen": "· Offen",
-      "endeErfassen": "Ende erfassen",
+      "endeErfassen": "Stand eintragen",
       "auffuellung": "Auffüllung",
       "start": "Start",
       "ende": "Ende",
       "endeAb": "Ende ab {datum}",
-      "endeAusstehend": "Ende ausstehend",
+      "endeAusstehend": "Stand nach dem Urlaub fehlt noch",
       "urlaub": "Urlaub",
       "urlaubPlaceholder": "Urlaub wählen…",
       "wertMitEinheit": "{label} ({einheit})",
@@ -1068,7 +1122,7 @@
       "notiz": "Notiz",
       "confirmDeleteMessung": {
         "title": "Messung löschen?",
-        "description": "Die gesamte Timeline inkl. Auffüllungen wird gelöscht."
+        "description": "Alle Stände und Auffüllungen dieses Urlaubs werden gelöscht."
       },
       "confirmDeleteEreignis": {
         "title": "Auffüllung löschen?",
@@ -1080,10 +1134,10 @@
       "okGrund": "Vorrat {vorrat}",
       "engTitel": "{medium}: knapp bei hohem Verbrauch",
       "engGrund": "Typisch ~{typisch}, bis {max} bei hohem Verbrauch · Vorrat {vorrat}",
-      "engRisiko": "Unter ungünstigen Bedingungen könnte die Menge nicht reichen.",
-      "kritischTitel": "{medium}: Vorrat erhöhen",
+      "engRisiko": "Wenn ihr mehr braucht als sonst, könnte es knapp werden.",
+      "kritischTitel": "{medium}: besser auffüllen",
       "kritischGrund": "Typisch ~{typisch} nötig, bis {max} · Vorrat {vorrat}",
-      "kritischRisiko": "Der aktuelle Stand reicht voraussichtlich nicht für die Reisedauer."
+      "kritischRisiko": "Das reicht wahrscheinlich nicht für den ganzen Urlaub."
     }
   },
   "verbrauchMedien": {
@@ -1092,8 +1146,8 @@
       "abnahme": "Tank/Flasche"
     },
     "messmodusLong": {
-      "abnahme": "Tank/Flasche (Abnahme)",
-      "zunahme": "Zähler (Zunahme)"
+      "abnahme": "Wird weniger (Tank, Flasche)",
+      "zunahme": "Wird mehr (Zähler)"
     },
     "summarySeparator": " · ",
     "summaryDichte": "ρ {dichte} kg/l",
@@ -1105,25 +1159,24 @@
     "deaktiviert": "Deaktiviert",
     "ausruestung": {
       "label": "Zugeordnete Ausrüstung",
-      "hint": "Verknüpfe z. B. Gastank oder Wassertank. Das Medium erscheint im Urlaub nur, wenn eines dieser Teile gepackt oder fest installiert ist.",
+      "hint": "Verknüpfe z. B. Gastank oder Wassertank. Im Urlaub erscheint die Verbrauchsart nur, wenn eines dieser Teile eingepackt oder fest eingebaut ist.",
       "vorschlaege": "Vorschläge – mit Klick übernehmen",
       "searchPlaceholder": "Namen suchen…",
       "keinTreffer": "Kein Treffer.",
       "keineVorhanden": "Keine Ausrüstung vorhanden."
     },
-    "intro": "Typische Medien schnell aktivieren. Nur aktive Medien erscheinen unter Tools → Verbrauch.",
-    "emptyTitle": "Noch keine Medien",
-    "emptyDescription": "Aktiviere Einträge aus dem Katalog oder lege ein eigenes Medium an – über den Plus-Button.",
+    "emptyTitle": "Noch keine Verbrauchsarten",
+    "emptyDescription": "Wähle über den Plus-Button eine fertige Verbrauchsart aus oder lege eine eigene an.",
     "sectionAktiv": "Aktiv",
-    "keineAktiv": "Noch keine Medien aktiv.",
+    "keineAktiv": "Noch keine Verbrauchsarten eingeschaltet.",
     "sectionDeaktiviert": "Deaktiviert",
     "katalog": {
       "title": "Aus Katalog aktivieren",
-      "description": "Wähle ein vordefiniertes Medium. Es erscheint anschließend in der Liste und kann dort angepasst werden.",
-      "leer": "Keine weiteren Katalog-Medien verfügbar."
+      "description": "Wähle eine fertige Verbrauchsart. Sie erscheint danach in der Liste und lässt sich dort anpassen.",
+      "leer": "Alle fertigen Verbrauchsarten sind schon in der Liste."
     },
     "custom": {
-      "title": "Eigenes Medium",
+      "title": "Eigene Verbrauchsart",
       "name": "Name",
       "namePlaceholder": "z. B. Benzin",
       "einheit": "Einheit",
@@ -1136,18 +1189,18 @@
     },
     "edit": {
       "title": "„{name}“ bearbeiten",
-      "titleFallback": "Medium bearbeiten",
+      "titleFallback": "Verbrauchsart bearbeiten",
       "dichtePlaceholder": "z. B. 0,80",
       "leergewichtKanister": "Leergewicht Kanister (kg)"
     },
     "confirmDelete": {
-      "title": "Medium löschen?",
-      "description": "Das Medium wird entfernt. Bestehende Messungen bleiben erhalten, sind aber keinem aktiven Medium mehr zugeordnet."
+      "title": "Verbrauchsart löschen?",
+      "description": "Die Verbrauchsart wird entfernt. Bisherige Messungen bleiben erhalten, gehören dann aber zu keiner Verbrauchsart mehr."
     },
-    "fabAria": "Medium hinzufügen",
+    "fabAria": "Verbrauchsart hinzufügen",
     "fabKatalog": "Aus Katalog",
-    "fabKatalogDisabled": "Alle Katalog-Medien sind bereits angelegt.",
-    "loading": "Verbrauch-Medien werden geladen"
+    "fabKatalogDisabled": "Alle fertigen Verbrauchsarten sind schon angelegt.",
+    "loading": "Verbrauchsarten werden geladen"
   },
   "rastplaetze": {
     "gpxExport": "GPX exportieren (Empfehlungen)",
@@ -1156,23 +1209,32 @@
       "googleMapsOeffnen": "Google Maps öffnen",
       "adacOeffnen": "ADAC öffnen",
       "alleLaender": "Alle Länder",
-      "filterkriterien": "Filterkriterien",
+      "filterkriterien": "Filter",
       "bundesland": "Bundesland",
       "bewertung": "Bewertung",
       "typ": "Typ",
       "archiv": "Archiv",
       "alle": "Alle",
       "empfehlung": "Empfehlung",
-      "noGo": "No-Go",
+      "noGo": "Lieber meiden",
       "alleTypen": "Alle Typen",
       "nurAktive": "Nur aktive",
       "nurArchivierte": "Nur archivierte",
       "anzahl": "{shown} von {total} Rastplätzen",
-      "filterZuruecksetzen": "Filter zurücksetzen"
+      "filterZuruecksetzen": "Filter zurücksetzen",
+      "suchePlaceholder": "Suche nach Name, Ort oder Land…",
+      "filterUmschalten": "Filter ein- oder ausblenden",
+      "leerTitel": "Noch keine Rastplätze",
+      "keineEmpfehlungen": "Keine Empfehlungen",
+      "keineZuMeiden": "Keine Plätze, die ihr meiden wollt",
+      "leerText": "Merkt euch gute Stopps und solche, die ihr lieber meidet.",
+      "keineTrefferText": "Zur Suche und den Filtern passt kein Rastplatz. Filter zurücksetzen hilft oft.",
+      "ohneBundesland": "Ohne Bundesland",
+      "ohneLand": "Ohne Land"
     },
     "edit": {
       "empfehlung": "Empfehlung",
-      "noGo": "No-Go",
+      "noGo": "Lieber meiden",
       "adresseSuchen": "Adresse / Ort suchen",
       "oderStandort": "Oder anhand des aktuellen Standorts:",
       "naeheSucht": "Suche in der Nähe…",
@@ -1182,7 +1244,15 @@
       "merkmale": "Merkmale",
       "bemerkungen": "Bemerkungen",
       "googleMaps": "Google Maps",
-      "adac": "ADAC"
+      "adac": "ADAC",
+      "titelBearbeiten": "Rastplatz bearbeiten",
+      "titelAnlegen": "Rastplatz anlegen",
+      "standortFehlt": "Dein Gerät kann den Standort nicht bestimmen.",
+      "naeheFehler": "Die Suche in der Nähe hat nicht geklappt.",
+      "naeheLeer": "Kein Rastplatz in der Nähe gefunden. Such ihn oben über Name oder Adresse.",
+      "standortVerweigert": "Die App darf deinen Standort nicht sehen. Erlaube ihn oder such oben über Name oder Adresse.",
+      "standortFehler": "Standort oder Suche haben nicht geklappt.",
+      "pflicht": "Bitte einen Namen eingeben und einen Ort auswählen."
     },
     "reisePanel": {
       "title": "Rastplatz hinzufügen?",
@@ -1191,7 +1261,7 @@
       "keinOrt": "Kein passender Ort in der Nähe. Du kannst den Rastplatz auch selbst suchen.",
       "inRastplaetzenSuchen": "In Rastplätzen suchen",
       "empfehlung": "Empfehlung",
-      "noGo": "No-Go",
+      "noGo": "Lieber meiden",
       "merkmaleAusblenden": "Merkmale ausblenden",
       "merkmaleOptional": "Merkmale optional",
       "manuell": "Orte in deiner Nähe.",
@@ -1204,21 +1274,36 @@
         "warten": "Bitte warte kurz bis zur nächsten Suche (30 Sekunden)."
       },
       "empfehlungGespeichert": "Empfehlung gespeichert",
-      "noGoGespeichert": "No-Go gespeichert",
+      "noGoGespeichert": "Als „Lieber meiden“ gespeichert",
       "standortVerweigert": "Standort verweigert – der Rastplatz-Vorschlag braucht den Standort."
     },
     "strecke": {
       "title": "Rastplätze an der Strecke",
-      "noGoSr": "(No-Go)",
+      "noGoSr": "(Lieber meiden)",
       "googleMaps": "Google Maps",
       "adac": "ADAC",
       "zwischenzieleMax": "Empfehlungen werden als Zwischenziele übernommen (Google Maps mobil: max. {max}, die ersten entlang der Strecke).",
       "zwischenziele": "Empfehlungen werden als Zwischenziele übernommen."
+    },
+    "seite": {
+      "titel": "Rastplätze",
+      "laedt": "Rastplätze werden geladen",
+      "hinzufuegen": "Rastplatz hinzufügen",
+      "loeschenTitel": "Rastplatz löschen",
+      "loeschenFrage": "„{name}“ löschen?",
+      "loeschenFehler": "Der Rastplatz ließ sich nicht löschen. Bitte noch einmal versuchen."
+    },
+    "suche": {
+      "placeholder": "Tankstelle, Rastplatz, Autohof, Parkplatz oder Restaurant suchen…",
+      "weitereTypen": "Kein Treffer. Auch Restaurants, Cafés und Gastronomie suchen?",
+      "keinTrefferAusweiten": "Immer noch kein Treffer. Suche auf alle Orte ausweiten?",
+      "linkImport": "Rastplatz per Google-Maps-Link hinzufügen",
+      "ausgeweitet": "Suche inkl. Restaurants, Cafés und Gastronomie"
     }
   },
   "checklisten": {
     "hubAnlass": {
-      "keine": "Nicht im Hub",
+      "keine": "Nicht auf „Heute“",
       "abfahrt": "Abfahrt",
       "ankunft": "Ankunft",
       "einwintern": "Einwintern",
@@ -1229,10 +1314,10 @@
     "sortKategorie": "Kategorie sortieren",
     "sortEintrag": "Eintrag sortieren",
     "progress": "{done}/{total} erledigt",
-    "hub": " · Hub: {anlass}",
+    "hub": " · Auf „Heute“: {anlass}",
     "umbenennen": "Umbenennen",
     "nurOnline": "Keine Verbindung. Diese Änderung ist nur online möglich.",
-    "cached": "Checklisten werden aus dem lokalen Cache angezeigt.",
+    "cached": "Du siehst den zuletzt geladenen Stand.",
     "loadFailed": "Checklisten konnten nicht geladen werden.",
     "loading": "Checklisten werden geladen",
     "sortSaveFailed": "Sortierung speichern fehlgeschlagen",
@@ -1250,7 +1335,7 @@
     "reset": "Zurücksetzen",
     "toOverview": "Zur Übersicht",
     "deleteList": "Liste löschen",
-    "hubLabel": "Im Heute-Hub zeigen als",
+    "hubLabel": "Auf „Heute“ zeigen",
     "addKategorie": "Kategorie hinzufügen",
     "addEintrag": "Eintrag",
     "allDoneTitle": "Alles erledigt!",
@@ -1261,7 +1346,7 @@
     },
     "confirmDeleteList": {
       "title": "Checkliste löschen?",
-      "description": "Die Liste mit allen Kategorien und Einträgen wird unwiderruflich gelöscht."
+      "description": "Die Liste wird mit allen Kategorien und Einträgen endgültig gelöscht."
     },
     "confirmDeleteKategorie": {
       "title": "Kategorie löschen?",
@@ -1303,7 +1388,7 @@
       "routeWirdBerechnet": "Route wird berechnet…",
       "rastplaetzeStrecke": "Rastplätze an der Strecke",
       "keineRastplaetze": "Keine gespeicherten Rastplätze entlang dieser Strecke.",
-      "noGoSr": "(No-Go)",
+      "noGoSr": "(Lieber meiden)",
       "zwischenziele": "Google Maps und ADAC übernehmen die Empfehlungen als Zwischenziele."
     },
     "zeitleiste": {
@@ -1320,14 +1405,39 @@
       "plusEinTag": "+1 Tag",
       "wetterQuelle": "Wetter: Open-Meteo",
       "heute": "Heute · {date}",
-      "selberPlatz": "Aufenthalt am selben Platz"
+      "selberPlatz": "Aufenthalt am selben Platz",
+      "routenoptionen": "Routenoptionen {abschnitt}",
+      "abfahrtZuHause": "Abfahrt zu Hause",
+      "abfahrt": "Abfahrt",
+      "ankunftZuHause": "Ankunft zu Hause",
+      "reiseende": "Reiseende",
+      "erledigteAnzeigen": "{count, plural, one {# erledigten Eintrag} other {# erledigte Einträge}} anzeigen",
+      "erledigteAusblenden": "Erledigtes ausblenden"
     },
     "kopf": {
-      "packliste": "Packliste"
+      "packliste": "Packliste",
+      "plaetze": "{count, plural, one {# Platz} other {# Plätze}}",
+      "abfahrt": "Abfahrt {datum}",
+      "tagVon": "Tag {tag} von {gesamt}",
+      "fortschritt": "Reisefortschritt",
+      "werFaehrtMit": "Wer fährt mit?",
+      "werFaehrtMitAnzahl": "Wer fährt mit? {count, plural, one {# Person} other {# Personen}} anzeigen",
+      "karte": "Karte",
+      "karteAusblenden": "Karte ausblenden",
+      "countdown": {
+        "beendet": "Beendet · {count, plural, one {vor # Tag} other {vor # Tagen}}",
+        "nochBisAbreise": "Noch {count, plural, one {# Tag} other {# Tage}} bis zur Abreise",
+        "heuteLos": "Heute geht’s los!",
+        "letzterTag": "Urlaub läuft · Letzter Tag",
+        "laeuftNoch": "Urlaub läuft · {count, plural, one {noch # Tag} other {noch # Tage}}"
+      }
     },
     "karte": {
       "vergroessern": "Karte vergrößern",
-      "srDescription": "Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse, Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte."
+      "srDescription": "Verschiebbare OpenStreetMap-Karte mit der Fahrstrecke sowie Markierungen für Heimatadresse, Campingplätze und Rastplätze entlang aufgeklappter Streckenabschnitte.",
+      "interaktiv": "Interaktive Karte",
+      "route": "Route: {title}",
+      "heimat": "Heimatadresse"
     },
     "wetter": {
       "quelle": "Wetter: Open-Meteo",
@@ -1354,7 +1464,8 @@
       "nachtsSr": "Nachts",
       "nichtVerfuegbar": "Wetterdaten gerade nicht verfügbar.",
       "vorhersageTitel": "Wettervorhersage",
-      "regenProzent": "{percent} % Regen"
+      "regenProzent": "{percent} % Regen",
+      "laedt": "Wettervorhersage wird geladen"
     }
   },
   "vorschlaege": {
@@ -1376,20 +1487,20 @@
         "place_update": "Prüfen",
         "xor_candidate": "Als Alternative speichern",
         "default": "Übernehmen",
-        "markDone": "Erledigt markieren"
+        "markDone": "Als erledigt markieren"
       },
       "consequence": {
         "packingNoVacation": "„{was}“ kann gerade nicht auf eine Packliste, weil kein Urlaub zugeordnet ist.",
         "packingNoVacationGeneric": "Der Gegenstand kann gerade nicht auf eine Packliste, weil kein Urlaub zugeordnet ist.",
-        "packing": "Wie beim Packlisten-Generator: Zuordnung und Menge kommen aus der Ausrüstung, nicht aus dem gerade gewählten Packprofil. Die Ausrüstung selbst bleibt unverändert.",
-        "temp_promote": "Öffnet den Dialog zum Anlegen von Ausrüstung. Gewicht, Anzahl, Kategorie und Transport kommen aus den temporären Einträgen (bei Abweichungen die zuletzt genutzten Werte). Optional werden zukünftige Packlisten umgestellt. Nach dem Speichern ist der Vorschlag erledigt.",
+        "packing": "Menge und „Gepackt für“ kommen aus der Ausrüstung. Die Ausrüstung selbst bleibt unverändert.",
+        "temp_promote": "Legt den Gegenstand in der Ausrüstung an. Die Angaben kommen aus euren Packlisten.",
         "markDone": "Markiert den Hinweis als erledigt. Anlegen in der Ausrüstung ist nur für Admins möglich.",
         "xorPair": "„{a}“ oder „{b}“",
         "xorPairFallback": "die beiden Seiten",
-        "xorBundle": "Speichert {pair} als Entweder-oder in der Ausrüstung. Die zweite Seite kann mehrere Teile umfassen, die zusammen gehören (z. B. Sofa und Hocker). Beim Packen erscheint ein Hinweis, wenn Gegenstände aus beiden Seiten auf der Liste stehen – nicht, wenn nur die zusammengehörigen Teile drauf sind.",
-        "xor": "Speichert {pair} als Entweder-oder-Gruppe in der Ausrüstung. Beim Packen erscheint ein Hinweis, wenn beide gleichzeitig auf der Liste stehen. Es wird nichts von der Packliste entfernt oder hinzugefügt.",
-        "platzplan": "Speichert die gewählte URL als Platzplan am Campingplatz. Vorher kannst du den Link prüfen.",
-        "place_update": "Öffnet den Campingplatz zum Prüfen. Geänderte Felder sind hervorgehoben; der alte Wert steht hinter dem Verlauf-Symbol. Speichern übernimmt deine Auswahl, Verwerfen ändert nichts.",
+        "xorBundle": "Die App fragt künftig nach, wenn beides auf der Packliste steht. Was zusammengehört, zählt dabei als eine Seite.",
+        "xor": "Die App fragt künftig nach, wenn beides auf der Packliste steht.",
+        "platzplan": "Speichert den Link als Platzplan am Campingplatz. Vorher kannst du ihn prüfen.",
+        "place_update": "Öffnet den Campingplatz zum Prüfen. Geänderte Angaben sind hervorgehoben, gespeichert wird erst, wenn du zustimmst.",
         "default": "Übernehmen markiert den Vorschlag als erledigt."
       },
       "season": "Saison: {seasons}",
@@ -1411,13 +1522,13 @@
       "dismiss": "Verwerfen"
     },
     "title": "Vorschläge",
-    "subtitle": "Muster aus euren Packlisten und Campingplätzen – nichts wird still gespeichert. „Später“ blendet einen Hinweis für 7 Tage aus.",
-    "emptyTitle": "Alles im Lot",
-    "emptyDescription": "Gerade gibt es nichts zu prüfen. Sobald sich Muster aus euren Packlisten oder Campingplätzen ergeben, erscheinen die Hinweise hier.",
+    "subtitle": "Ideen aus euren Packlisten und Campingplätzen. Übernommen wird nur, was ihr bestätigt. „Später“ blendet einen Hinweis für 7 Tage aus.",
+    "emptyTitle": "Alles in Ordnung",
+    "emptyDescription": "Gerade gibt es nichts zu prüfen. Neue Ideen aus euren Packlisten und Campingplätzen erscheinen hier.",
     "promote": {
       "title": "Neuen Gegenstand hinzufügen",
-      "description": "Aus temporären Packlisteneinträgen „{was}“.",
-      "replaceLabel": "Auf zukünftigen Packlisten den temporären Eintrag durch die Ausrüstung ersetzen",
+      "description": "Steht bisher nur auf Packlisten: „{was}“.",
+      "replaceLabel": "Auch auf kommenden Packlisten durch den neuen Gegenstand ersetzen",
       "replaceHint": "Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.",
       "categoryLoading": "Kategorie wird vorgeschlagen…",
       "duplicate": "Ähnlich zu vorhandener Ausrüstung „{was}“."
@@ -1437,7 +1548,7 @@
     "saveFailedOffline": "Speichern fehlgeschlagen (offline?)",
     "orient": {
       "source": {
-        "osm": "OSM-Wege/Hecken",
+        "osm": "Wege und Hecken",
         "map": "Kartenlinien",
         "satellite": "Satellit",
         "osmImage": "OSM + Bild",
@@ -1445,17 +1556,17 @@
         "other": "Umgebung"
       },
       "success": "Ausgerichtet auf {heading}° ({source}, {percent} % klar). Bei Bedarf mit 90°-Buttons nachjustieren.",
-      "detecting": "Parzellen-Ausrichtung wird erkannt (OSM, ggf. Satellit)…",
-      "noDirectionRetry": "Keine klare Richtung gefunden – bitte manuell drehen (Auto erneut versuchen).",
-      "noDirection": "Keine klare Richtung gefunden – bitte manuell drehen.",
-      "failed": "Ausrichtung fehlgeschlagen – bitte manuell drehen.",
+      "detecting": "Richtung des Stellplatzes wird gesucht…",
+      "noDirectionRetry": "Keine klare Richtung gefunden. Bitte von Hand drehen oder „Auto“ noch einmal versuchen.",
+      "noDirection": "Keine klare Richtung gefunden. Bitte von Hand drehen.",
+      "failed": "Die Richtung ließ sich nicht erkennen. Bitte von Hand drehen.",
       "placeFirst": "Zuerst Wohnwagen auf der Karte platzieren.",
       "rotate": "Drehen",
       "left": "90° nach links",
       "leftAria": "90° nach links drehen",
       "right": "90° nach rechts",
       "rightAria": "90° nach rechts drehen",
-      "autoTitle": "Ausrichtung anhand OSM-Wege, Karte und Satellit erkennen",
+      "autoTitle": "Richtung des Stellplatzes anhand von Karte und Satellitenbild suchen",
       "autoBusy": "Erkenne…",
       "auto": "Auto",
       "degrees": "{deg}°"
@@ -1478,9 +1589,9 @@
       "osm": "Karte"
     },
     "satellite": {
-      "tileBroken": "Satelliten-Kachel fehlerhaft",
-      "offlineNotCached": "Satellitenbild offline nicht im Cache",
-      "notLoadable": "Satellitenbild nicht ladbar",
+      "tileBroken": "Satellitenbild lässt sich nicht anzeigen",
+      "offlineNotCached": "Dieses Satellitenbild gibt es nur mit Internet",
+      "notLoadable": "Satellitenbild lässt sich nicht laden",
       "unavailable": "Satellitenbild nicht verfügbar"
     },
     "picker": {
@@ -1493,7 +1604,7 @@
       "stayPlaceholder": "Aufenthalt wählen",
       "stayPitch": " · Platz {nr}",
       "bookedPitch": "Gebuchter Platz:",
-      "notSet": "nicht hinterlegt",
+      "notSet": "noch nicht eingetragen",
       "platzplan": "Platzplan",
       "date": "Datum (Sonnenstand)",
       "gpsAsPitch": "GPS als Stellplatz",
@@ -1506,20 +1617,20 @@
       "size": " ({length}×{width} m)",
       "noSize": " (ohne Maße)",
       "move": "Verschieben",
-      "noDimensions": "Keine Maße hinterlegt.",
-      "noDimensionsLink": "Unter Transportmittel Länge/Breite ergänzen"
+      "noDimensions": "Noch keine Maße.",
+      "noDimensionsLink": "Länge und Breite unter Fahrzeuge & Co. ergänzen"
     },
     "compass": {
       "enableTitle": "Kompass aktivieren",
-      "enableText": "Für die dynamische Ausrichtung wird die absolute Kompass-Orientierung benötigt."
+      "enableText": "Dafür braucht die App den Kompass deines Geräts."
     },
-    "noCoordinates": "Für diesen Campingplatz fehlen Koordinaten. Bitte im Campingplatz bearbeiten oder einen Stellplatz-Pin setzen (nach GPS vor Ort).",
+    "noCoordinates": "Dieser Campingplatz hat noch keinen Ort auf der Karte. Ergänze ihn beim Campingplatz oder setze vor Ort einen Pin.",
     "map": {
       "sunrise": "Aufgang {time}",
       "sunset": "Untergang {time}",
       "noon": "Mittag {time}",
       "now": "Jetzt {time}",
-      "dragHint": "Wohnwagen ziehen · Karte vorübergehend fixiert"
+      "dragHint": "Wohnwagen verschieben, die Karte bleibt stehen"
     },
     "compassView": {
       "north": "N",
@@ -1539,11 +1650,11 @@
       "analysieren": "Analysieren",
       "kiAnalysiert": "KI analysiert…",
       "mitKiAnalysieren": "Mit KI analysieren",
-      "importAnlegen": "Import anlegen",
+      "importAnlegen": "Übernehmen",
       "emailLesen": "E-Mail lesen",
       "emailLesenLabel": "E-Mail lesen: {betreff}",
       "verwerfen": "Verwerfen",
-      "review": "Review",
+      "review": "Bitte prüfen",
       "kiMeta": "KI ({model}):",
       "pdfsUsed": "{count} PDF(s): {files}",
       "keinePdfs": "keine PDFs ausgewertet",
@@ -1557,20 +1668,45 @@
       "extraDayHinweis": "Buchung endet einen Tag später ({importRange}) – Absicht. Aufenthalt bleibt {stayRange}.",
       "erneutWaehlen": "Erneut wählen",
       "abweichungKlaeren": "Abweichung beim Abreisetag – bitte vor dem Speichern klären.",
-      "nurVerknuepfen": "Keine Buchungsfelder ändern sich – diese E-Mail wird nur verknüpft."
+      "nurVerknuepfen": "An der Buchung ändert sich nichts, die E-Mail wird nur zugeordnet.",
+      "titel": "Buchung importieren",
+      "titelAnzahl": "Buchung importieren ({count})",
+      "beschreibung": "Text einer E-Mail einfügen oder weitergeleitete Buchungsmails prüfen.",
+      "selbstEinfuegen": "Selbst einfügen",
+      "textPlaceholder": "Text aus Gmail kopieren und hier einfügen…",
+      "neueMails": "Neue Buchungsmails",
+      "urlaubWaehlen": "Urlaub wählen",
+      "platzWaehlen": "Platz wählen",
+      "emailTyp": "Art der E-Mail",
+      "buchungsdatum": "Gebucht am",
+      "textFehlt": "Bitte den Text der E-Mail einfügen",
+      "textOderMailFehlt": "Bitte den Text einer E-Mail einfügen oder eine Buchungsmail auswählen",
+      "analyseFehler": "Die E-Mail ließ sich nicht auswerten",
+      "kiFehler": "Die KI konnte die E-Mail nicht auswerten",
+      "kiFertig": "KI-Analyse fertig ({quelle})",
+      "kiFertigUebersprungen": "KI-Analyse fertig ({quelle}, {count} übersprungen)",
+      "quellePdf": "{count, plural, one {# PDF} other {# PDFs}} ausgewertet",
+      "quelleOhnePdf": "ohne PDF",
+      "quelleNurText": "nur E-Mail-Text",
+      "uebernommen": "Übernommen – bitte prüfen und speichern",
+      "urlaubFehlt": "Bitte einen Urlaub wählen",
+      "platzFehlt": "Bitte einen Campingplatz oder einen vorhandenen Aufenthalt wählen",
+      "gespeichert": "Buchung gespeichert"
     },
     "extraDay": {
       "geplant": "Aufenthalt geplant:",
       "lautBuchung": "Laut Buchung:",
-      "erklaerung": "Anreisetag ist identisch – Abreise in der Buchung ist einen Tag später. Das ist oft Absicht, um am Abreisetag weniger Zeitdruck zu haben.",
+      "erklaerung": "Gebucht ist ein Tag länger als geplant. Oft ist das Absicht, damit die Abreise entspannter wird.",
       "laengerGebucht": "Ein Tag länger gebucht (Absicht)",
-      "anpassen": "Aufenthaltsdaten anpassen"
+      "anpassen": "Aufenthaltsdaten anpassen",
+      "titel": "Anderer Abreisetag",
+      "beschreibung": "In der Buchung steht ein anderer Abreisetag. Was soll gelten?"
     },
     "form": {
       "status": "Status",
       "platznummer": "Platznummer",
       "buchungsnummer": "Buchungsnummer",
-      "preisGesamt": "Preis gesamt",
+      "preisGesamt": "Gesamtpreis",
       "checkin": "Check-in",
       "checkinPlaceholder": "z. B. ab 14:00",
       "checkout": "Check-out",
@@ -1581,14 +1717,14 @@
       "zugangscode": "Zugangscode",
       "unterkunftstyp": "Unterkunftstyp",
       "unterkunftstypPlaceholder": "z. B. Stellplatz",
-      "kontaktPlatz": "Kontakt Platz",
+      "kontaktPlatz": "Kontakt zum Platz",
       "kontaktPlatzPlaceholder": "Telefon, E-Mail am Platz",
       "anzahlung": "Anzahlung",
       "restzahlungFaellig": "Restzahlung fällig am",
       "offeneRestzahlung": "Offene Restzahlung: <strong>{betrag}</strong>",
       "gebuchtAm": "Gebucht am",
       "stornierungsfrist": "Stornierungsfrist",
-      "notizen": "Notizen Buchung",
+      "notizen": "Notizen zur Buchung",
       "speichern": "Buchung speichern",
       "speichernFehlgeschlagen": "Speichern fehlgeschlagen"
     },
@@ -1600,9 +1736,16 @@
     "details": {
       "extraTag": "+1 Tag länger gebucht",
       "gebuchtBis": "Gebucht bis {date}",
-      "keineDaten": "Noch keine Buchungsdaten hinterlegt.",
+      "keineDaten": "Noch keine Buchung eingetragen.",
       "restzahlung": "Restzahlung",
-      "faelligAm": "fällig am {datum}"
+      "faelligAm": "fällig am {datum}",
+      "amPlatz": "Am Platz",
+      "buchungKosten": "Buchung & Kosten",
+      "notizen": "Notizen",
+      "abreiseLautBuchung": "Abreise laut Buchung",
+      "nummerKopieren": "Platznummer kopieren",
+      "nummerKopiert": "Platznummer kopiert",
+      "kopierenFehler": "Das Kopieren hat nicht geklappt"
     },
     "station": {
       "campingplatz": "Campingplatz",
@@ -1612,10 +1755,11 @@
       "tabBuchung": "Buchung",
       "tabEmails": "E-Mails ({count})",
       "buchungBearbeiten": "Buchung bearbeiten",
-      "neueEmailsHinweis": "Neue E-Mails kommen über „Buchung importieren“ (Menü oben auf dem Reiseplan)."
+      "neueEmailsHinweis": "Neue E-Mails kommen über „Buchung importieren“ (Menü oben auf dem Reiseplan).",
+      "gespeichert": "Buchung gespeichert"
     },
     "emails": {
-      "keine": "Noch keine E-Mails mit diesem Aufenthalt verknüpft.",
+      "keine": "Zu diesem Aufenthalt gibt es noch keine E-Mails.",
       "von": "Von {absender}",
       "ohneBetreff": "E-Mail ohne Betreff",
       "laedt": "E-Mail wird geladen",
@@ -1638,7 +1782,7 @@
     "groups": {
       "persoenlich": "Persönlich",
       "ueberApp": "Über die App",
-      "stammdaten": "Stammdaten",
+      "stammdaten": "Grundlagen",
       "system": "System"
     },
     "items": {
@@ -1652,9 +1796,9 @@
       "kategorien": "Kategorien",
       "tags": "Tags",
       "mitreisende": "Personen",
-      "transportmittel": "Transportmittel",
-      "wartungVorlagen": "Wartungs-Vorlagen",
-      "verbrauchMedien": "Verbrauch-Medien",
+      "transportmittel": "Fahrzeuge & Co.",
+      "wartungVorlagen": "Vorlagen für Wartung",
+      "verbrauchMedien": "Verbrauchsarten",
       "datensicherung": "Datensicherung",
       "integrationen": "Integrationen",
       "apiNutzung": "API-Nutzung",
@@ -1678,7 +1822,7 @@
       "farbschema": "Farbschema",
       "farbschemaText": "„System“ folgt der Einstellung des Geräts.",
       "gepacktesAusblenden": "Gepacktes ausblenden",
-      "gepacktesAusblendenText": "Standard beim Öffnen einer Packliste. Unter „Ansicht“ lässt es sich dort vorübergehend umstellen.",
+      "gepacktesAusblendenText": "Gilt beim Öffnen einer Packliste. Unter „Ansicht“ lässt es sich dort vorübergehend umstellen.",
       "weatherHints": "Packhinweise zum Wetter",
       "weatherHintsText": "Hinweise wie „Regenkleidung einpacken“ unter Vorhersage und Klimamittel im Urlaubsdetail."
     },
@@ -1695,14 +1839,14 @@
     }
   },
   "transportmittel": {
-    "pageTitle": "Transportmittel-Verwaltung",
-    "pageDescription": "Erstellen und verwalten Sie Ihre Transportmittel (Wohnwagen, Auto etc.) für die Gewichtsberechnung",
-    "thisVehicle": "dieses Transportmittel",
-    "standardHousehold": "Standard-Haushalt",
+    "pageTitle": "Fahrzeuge & Co.",
+    "pageDescription": "Auto, Wohnwagen, Dachbox und alles andere, worin ihr etwas mitnehmt. Damit rechnet die App die Gewichte aus.",
+    "thisVehicle": "dieses Fahrzeug",
+    "standardHousehold": "Haushalt, der meistens mitfährt",
     "household": "Haushalt",
     "validation": {
-      "name": "Bitte geben Sie einen Namen ein",
-      "eigengewicht": "Eigengewicht muss 0 oder größer sein",
+      "name": "Bitte einen Namen eingeben",
+      "eigengewicht": "Das Leergewicht muss 0 oder größer sein",
       "traglast": "Max. Traglast muss größer als 0 sein",
       "zulGesamt": "Zulässiges Gesamtgewicht muss größer als 0 sein",
       "laenge": "Länge muss zwischen 0 und 15 m liegen",
@@ -1710,22 +1854,22 @@
       "laengeBreite": "Länge und Breite bitte beide angeben oder beide leer lassen"
     },
     "tauschdatumRequired": "Bitte Tauschdatum angeben",
-    "inactivateFailed": "Fehler beim Inaktivieren",
+    "inactivateFailed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
     "dialog": {
       "replace": "Fahrzeug ersetzen",
-      "edit": "Transportmittel bearbeiten",
-      "new": "Neues Transportmittel"
+      "edit": "Fahrzeug oder Box bearbeiten",
+      "new": "Fahrzeug oder Box hinzufügen"
     },
-    "emptyTitle": "Noch keine Transportmittel",
-    "emptyDescription": "Legt Fahrzeuge oder Anhänger an – für Gewichte, Packstatus und Wartung.",
-    "standardBadge": "Standard",
+    "emptyTitle": "Noch keine Fahrzeuge",
+    "emptyDescription": "Legt Auto, Wohnwagen oder Dachbox an. Dann stimmen Gewichte, Pack-Status und Wartung.",
+    "standardBadge": "Meistens dabei",
     "section": {
       "zug": "Fahrzeuge (selbstfahrend)",
       "gezogen": "Anhänger / Wohnwagen",
-      "anbau": "Anbauten"
+      "anbau": "Boxen & Träger"
     },
     "otherHouseholds": "Weitere Haushalte",
-    "add": "Transportmittel hinzufügen",
+    "add": "Fahrzeug oder Box hinzufügen",
     "replaceHint": "Ersetzt <strong>{name}</strong>. Vergangene Urlaube behalten das alte Fahrzeug; zukünftige und die Ausrüstung werden umgestellt.",
     "tauschdatum": "Tauschdatum *",
     "tauschdatumPlaceholder": "Tauschdatum wählen",
@@ -1734,9 +1878,9 @@
     "nameLabel": "Name *",
     "namePlaceholder": "z.B. VW Passat, Knaus Südwind",
     "householdPlaceholder": "Haushalt wählen",
-    "urlaubStandard": "Standardmäßig bei Urlauben vorauswählen",
+    "urlaubStandard": "Bei neuen Urlauben gleich auswählen",
     "icon": "Icon",
-    "iconHint": "Wird beim Typwechsel automatisch gesetzt, kann aber überschrieben werden.",
+    "iconHint": "Passt sich dem Typ an, lässt sich aber ändern.",
     "hersteller": "Hersteller",
     "herstellerPlaceholder": "z.B. VW",
     "modell": "Modell",
@@ -1744,14 +1888,14 @@
     "masse": "Maße für Sonnenausrichtung (optional)",
     "baujahr": "Baujahr",
     "baujahrPlaceholder": "z.B. 2021",
-    "laengeAufbau": "Länge Aufbau (m)",
+    "laengeAufbau": "Länge ohne Deichsel (m)",
     "laengePlaceholder": "ohne Deichsel, z.B. 6.79",
     "breite": "Breite (m)",
     "breitePlaceholder": "z.B. 2.52",
-    "masseHint": "Für die virtuelle Platzierung zählt die <strong>Aufbaulänge</strong> (Karosserie ohne Deichsel). „Aus Netz aktualisieren“ speichert zusätzlich Gesamtlänge und Maßhinweise, wenn gefunden.",
+    "masseHint": "Gemeint ist die Länge ohne Deichsel.",
     "katalogSuggest": "Aus Katalog vorschlagen",
-    "netSearching": "Suche im Netz…",
-    "netRefresh": "Aus Netz aktualisieren",
+    "netSearching": "Suche im Internet…",
+    "netRefresh": "Daten im Internet suchen",
     "grundrissPick": "Grundriss wählen",
     "grundrissPickHint": "Bitte das richtige Bild auswählen. Erst nach „Bild übernehmen“ wird es gespeichert und zugeschnitten.",
     "currentImage": "Aktuelles Bild",
@@ -1769,76 +1913,77 @@
     "grundrissImage": "Grundriss-Bild",
     "grundrissAlt": "Wohnwagen-Grundriss",
     "adjustImage": "Bild anpassen",
-    "netHint": "„Aus Netz aktualisieren“ sucht Maße und bis zu 8 Grundriss-Vorschläge (auch von Vergleichsportalen). Du wählst das richtige Bild; erst dann wird es gespeichert.",
-    "eigengewicht": "Eigengewicht *",
+    "netHint": "„Daten im Internet suchen“ findet Maße und bis zu 8 Grundrisse, auch von Vergleichsportalen. Gespeichert wird erst das Bild, das du auswählst.",
+    "eigengewicht": "Leergewicht *",
     "traglast": "Max. Traglast *",
-    "traglastHint": "Beladung wird gegen die Traglast geprüft; Eigengewicht + Beladung zählen am Träger.",
-    "traeger": "Trägerfahrzeug",
-    "noTraeger": "Kein Träger",
+    "traglastHint": "Die Beladung darf nicht schwerer sein als die Traglast. Leergewicht und Beladung zählen bei dem Fahrzeug mit, an dem die Box oder der Träger befestigt ist.",
+    "traeger": "Befestigt an",
+    "noTraeger": "Noch offen",
     "zulGesamt": "Zulässiges Gesamtgewicht *",
-    "nutzlastHint": "Nutzlast = Zul. Gesamtgewicht − Eigengewicht",
+    "nutzlastHint": "Zuladung = zulässiges Gesamtgewicht − Leergewicht",
     "stuetzlast": "Max. Stützlast",
-    "stuetzlastHint": "Bei Zugfahrzeug und Wohnwagen: wirksames Limit = Minimum beider Werte.",
+    "stuetzlastHint": "Bei Zugfahrzeug und Wohnwagen gilt der kleinere der beiden Werte.",
     "placeholderExample": "z.B. {value}",
     "status": "Status",
     "hidePeriod": "Zeitraum ausblenden",
     "editPeriod": "Zeitraum bearbeiten",
-    "period": "Aktivitätszeitraum",
-    "activeFrom": "Aktiv von",
-    "activeUntil": "Aktiv bis",
+    "period": "In Gebrauch",
+    "activeFrom": "In Gebrauch von",
+    "activeUntil": "In Gebrauch bis",
     "clear": "Leeren",
-    "personWeights": "Personengewichte",
-    "personWeightsHint": "Nur bei selbstfahrenden Fahrzeugen. Eine Person zählt nur in einem Auto – nicht bei Wohnwagen oder Anbauten. Stammdaten an der Person; alte „Insassen“-Festgewichte bei Bedarf später manuell entfernen.",
+    "personWeights": "Personen im Auto",
+    "personWeightsHint": "Jede Person zählt nur bei dem Auto mit, in dem sie sitzt, nicht beim Wohnwagen oder bei einer Box. Das Gewicht gehört zur Person. Habt ihr früher „Insassen“ als festes Gewicht eingetragen, löscht den Eintrag bitte.",
     "noPersons": "Keine Personen in diesem Haushalt.",
     "otherHousehold": "anderer Haushalt",
     "otherHouseholdSuffix": "· {name}",
     "kg": "kg",
     "showMorePersons": "Weitere Personen einblenden",
     "hideMorePersons": "Weitere ausblenden",
-    "extraWeights": "Weitere Festgewichte",
+    "extraWeights": "Weitere feste Gewichte",
     "add_": "Hinzufügen",
-    "extraWeightsHint": "z.B. Tank, Batterie. Nicht für Insassen oder Anbauten nutzen, die bereits als Transportmittel geführt werden.",
-    "noManual": "Keine manuellen Einträge",
+    "extraWeightsHint": "z. B. Tank oder Batterie. Personen, Boxen und Träger nicht eintragen, sie zählen schon mit.",
+    "noManual": "Noch nichts eingetragen",
     "manualPlaceholder": "z.B. Tank",
     "removeEntry": "Eintrag entfernen",
-    "fixedEquipment": "Fest installierte Ausrüstung ({count} Einträge)",
-    "noFixedEquipment": "Keine Ausrüstung mit Status „Fest Installiert“ für dieses Transportmittel.",
+    "fixedEquipment": "Fest eingebaute Ausrüstung ({count} Einträge)",
+    "noFixedEquipment": "Hier ist noch nichts fest eingebaut.",
     "times": " × {count}",
     "replace": "Ersetzen",
-    "removeTitle": "Transportmittel entfernen",
+    "removeTitle": "Entfernen",
     "removeDescription": "Was soll mit „{name}“ geschehen?",
     "usageChecking": "Nutzung wird geprüft…",
-    "inactivate": "Inaktivieren",
-    "inactivateHint": "Bleibt in der Historie, erscheint aber nicht mehr in neuen Urlauben.",
+    "inactivate": "Nicht mehr verwenden",
+    "inactivateHint": "Alte Urlaube behalten es, in neuen taucht es nicht mehr auf.",
     "inactivateRecommended": " Empfohlen, weil bereits verwendet.",
     "deleteForever": "Endgültig löschen",
-    "deleteHint": "Entfernt Zuordnungen in Ausrüstung und Packlisten.",
+    "deleteHint": "Gegenstände und Packlisten haben dann dafür keinen Packort mehr.",
     "deleteRecommended": " Empfohlen, weil noch nicht verwendet.",
-    "inactivating": "Wird inaktiviert…",
+    "inactivating": "Wird gespeichert…",
     "row": {
-      "anbauWeights": "Eigengewicht: {eigen} kg · Max. Traglast: {traglast} kg",
-      "weights": "Zul. Gesamt: {zul} kg · Eigengewicht: {eigen} kg · Nutzlast: {nutzlast} kg",
-      "fixed": " · Fest Installiert: {weight} kg",
+      "anbauWeights": "Leergewicht: {eigen} kg · Max. Traglast: {traglast} kg",
+      "weights": "Zul. Gesamtgewicht: {zul} kg · Leergewicht: {eigen} kg · Zuladung: {nutzlast} kg",
+      "fixed": " · Fest eingebaut: {weight} kg",
       "showWartung": "Wartungen anzeigen",
       "addWartung": "Wartung anlegen"
     },
     "katalog": {
       "needModel": "Bitte Hersteller und Modell eingeben.",
-      "noLocalHit": "Kein lokaler Katalog-Treffer – „Aus Netz aktualisieren“ oder Maße manuell.",
-      "localHit": "Aus lokalem Katalog: {hersteller} {modell} ({laenge}×{breite} m)",
+      "noLocalHit": "Dazu kennt die App keine Maße. Such im Internet oder trag sie von Hand ein.",
+      "localHit": "Maße gefunden: {hersteller} {modell} ({laenge}×{breite} m)",
       "existingLoaded": "Bestehendes Bild geladen – bei Bedarf „Bild anpassen“.",
-      "lookupFailed": "Katalog-Lookup fehlgeschlagen (offline?).",
-      "netFailed": "Netz-Aktualisierung fehlgeschlagen",
-      "netHit": "Aus Netz: {hersteller} {modell}",
-      "netFailedOffline": "Netz-Aktualisierung fehlgeschlagen (offline / API?).",
+      "lookupFailed": "Die Maße ließen sich nicht abrufen. Hast du Internet?",
+      "netFailed": "Im Internet war nichts zu finden",
+      "netHit": "Im Internet gefunden: {hersteller} {modell}",
+      "netFailedOffline": "Die Suche im Internet hat nicht geklappt. Bitte noch einmal versuchen.",
       "applyFailed": "Bildübernahme fehlgeschlagen",
       "pickClosed": "Auswahl geschlossen – gespeichertes Bild unverändert.",
       "imageDeleted": "Grundriss-Bild gelöscht.",
       "imageKept": "Bestehendes Grundriss-Bild behalten.",
-      "imageApplied": "Grundriss-Bild übernommen und am Fahrzeug überschrieben.",
-      "noEntry": "Kein Katalogeintrag gefunden. Bitte zuerst „Aus Katalog vorschlagen“ oder „Aus Netz aktualisieren“.",
+      "imageApplied": "Grundriss gespeichert.",
+      "noEntry": "Dazu gibt es noch keine Daten. Bitte zuerst „Aus Katalog vorschlagen“ oder „Daten im Internet suchen“.",
       "adjustExisting": "Bestehendes Bild: behalten oder neu zuschneiden."
-    }
+    },
+    "inactive": "Nicht mehr in Gebrauch"
   },
   "theme": {
     "light": "Hell",
@@ -1847,7 +1992,9 @@
   },
   "changedField": {
     "vorher": "Vorher: <strong>{value}</strong>",
-    "behalten": "Alten Wert behalten"
+    "behalten": "Alten Wert behalten",
+    "vorherigerWert": "Vorheriger Wert: {value}",
+    "vorherTitel": "Vorher: {value}"
   },
   "feedback": {
     "type": {
@@ -1883,7 +2030,7 @@
       "noText": "Kein Beschreibungstext gespeichert."
     },
     "prompt": {
-      "title": "Status-Benachrichtigungen?",
+      "title": "Auf dem Laufenden bleiben?",
       "description": "Möchtest du informiert werden, wenn sich der Bearbeitungsstand deiner Meldung ändert?",
       "enabling": "Wird aktiviert…",
       "enable": "Benachrichtigungen aktivieren"
@@ -1893,72 +2040,71 @@
     "fabAria": "Neue Person oder neuer Haushalt",
     "fabPerson": "Neue Person",
     "fabGroup": "Neuer Haushalt",
-    "pageTitle": "Personen-Verwaltung",
-    "pageDescription": "Erstellen und verwalten Sie Personen und Haushalte für Ihre Urlaube",
+    "pageTitle": "Personen",
+    "pageDescription": "Alle, für die ihr packt",
     "createInvite": "Einladung erstellen",
     "resetting": "Wird zurückgesetzt…",
     "resetPassword": "Passwort zurücksetzen",
     "noHousehold": "Ohne Haushalt",
     "household": "Haushalt",
-    "nameRequired": "Bitte geben Sie einen Namen ein",
-    "householdNameRequired": "Bitte geben Sie einen Haushaltsnamen ein",
-    "roleUpdateFailed": "Mitreisender aktualisiert, aber Benutzer-Rolle konnte nicht geändert werden.",
-    "permissionsUpdateFailed": "Mitreisender aktualisiert, aber Berechtigungen konnten nicht gespeichert werden.",
+    "nameRequired": "Bitte einen Namen eingeben",
+    "householdNameRequired": "Bitte einen Namen für den Haushalt eingeben",
+    "roleUpdateFailed": "Die Person ist gespeichert, aber die Rolle ließ sich nicht ändern.",
+    "permissionsUpdateFailed": "Die Person ist gespeichert, aber die Rechte ließen sich nicht ändern.",
     "householdSaveFailed": "Fehler beim Speichern des Haushalts",
     "householdDeleteFailed": "Fehler beim Löschen des Haushalts",
     "assignFailed": "Fehler bei der Zuordnung",
-    "permissionsSaveFailed": "Berechtigungen konnten nicht gespeichert werden.",
+    "permissionsSaveFailed": "Die Rechte konnten nicht gespeichert werden.",
     "inviteFailed": "Fehler beim Erstellen der Einladung",
     "linkCopied": "Link kopiert!",
     "resetFailed": "Passwort konnte nicht zurückgesetzt werden",
-    "shareText": "Neues Passwort für {email}:\n\n{password}\n\nBitte nach dem ersten Login unter „Mein Profil“ → „Passwort ändern“ ein eigenes Passwort setzen.",
+    "shareText": "Neues Passwort für {email}:\n\n{password}\n\nBitte nach dem ersten Anmelden unter „Mein Konto“ → „Passwort ändern“ ein eigenes Passwort setzen.",
     "passwordReset": "Passwort zurückgesetzt",
     "householdDefault": "Dieser Haushalt wird bei neuen Urlauben automatisch vorausgewählt",
     "householdEmpty": "Keine Personen in diesem Haushalt",
-    "emptyTitle": "Noch keine Mitreisenden",
-    "emptyDescription": "Legt Personen und Haushalte an – sie steuern Packprofile und Berechtigungen.",
-    "editTraveler": "Mitreisenden bearbeiten",
-    "newTraveler": "Neuer Mitreisender",
+    "emptyTitle": "Noch keine Personen",
+    "emptyDescription": "Legt alle an, für die ihr packt, und teilt sie in Haushalte ein.",
+    "editTraveler": "Person bearbeiten",
+    "newTraveler": "Neue Person",
     "nameLabel": "Name *",
     "namePlaceholder": "z.B. Max Mustermann",
-    "assignUser": "Benutzer zuordnen",
-    "assignMe": "Mich diesem Mitreisenden zuordnen",
-    "userRole": "Benutzer-Rolle",
+    "assignUser": "Wer bist du?",
+    "assignMe": "Das bin ich",
+    "userRole": "Rolle",
     "rolePlaceholder": "Rolle wählen",
     "householdPlaceholder": "Haushalt wählen",
-    "personType": "Personentyp",
+    "personType": "Erwachsen oder Kind",
     "adult": "Erwachsen",
     "child": "Kind",
     "bodyWeight": "Körpergewicht (kg)",
     "bodyWeightPlaceholder": "z.B. 75",
-    "bodyWeightHint": "Fließt in den Pack-Status des Sitzfahrzeugs ein.",
+    "bodyWeightHint": "Zählt bei dem Fahrzeug mit, in dem die Person sitzt.",
     "color": "Farbe",
-    "permissions": "Berechtigungen",
-    "permissionsWarning": "Wartung/Optimierung nur bewusst vergeben.",
+    "permissions": "Rechte",
     "inviteDescription": "Einladungslink für {name} erstellen",
-    "inviteRole": "Nutzerrolle bei Einladung",
+    "inviteRole": "Rolle",
     "inviteCreating": "Wird erstellt…",
-    "inviteShare": "Teilen Sie diesen Link mit {name}. Der Link ist zeitlich begrenzt gültig.",
+    "inviteShare": "Teile diesen Link mit {name}. Er gilt nur für begrenzte Zeit.",
     "copyLink": "Link kopieren",
     "editHousehold": "Haushalt bearbeiten",
     "householdNamePlaceholder": "z.B. Freunde, Nachbarn",
     "householdPreselect": "Bei neuen Urlauben vorauswählen",
     "createHousehold": "Haushalt erstellen",
     "deleteHousehold": "Haushalt löschen",
-    "deleteHouseholdConfirm": "Möchten Sie diesen Haushalt wirklich löschen? Er darf keine zugeordneten Personen mehr enthalten.",
-    "deleteTraveler": "Mitreisenden löschen",
-    "deleteTravelerConfirm": "Möchten Sie diesen Mitreisenden wirklich löschen? Dies entfernt ihn auch von allen Urlauben und Ausrüstungsgegenständen.",
-    "assignTitle": "Mitreisenden zuordnen?",
-    "assignDescription": "Ihr Benutzerkonto wird dauerhaft mit „{name}“ verknüpft. Packprofil, Haushalt und Berechtigungen richten sich dann nach diesem Mitreisenden. Diese Zuordnung können Sie hier nicht wieder aufheben. Möchten Sie fortfahren?",
+    "deleteHouseholdConfirm": "Haushalt löschen? Das geht nur, wenn niemand mehr dazugehört.",
+    "deleteTraveler": "Person löschen",
+    "deleteTravelerConfirm": "Person löschen? Sie verschwindet auch aus allen Urlauben und aus der Ausrüstung.",
+    "assignTitle": "Bist du das?",
+    "assignDescription": "Du packst dann als „{name}“. Das lässt sich hier nicht mehr ändern.",
     "assignConfirm": "Zuordnen",
     "assigning": "Wird zugeordnet…",
     "resetTitle": "Passwort zurücksetzen?",
-    "resetDescription": "Es wird ein neues temporäres Passwort für {name} ({email}) erzeugt. Der Benutzer erhält es von Ihnen und muss sich damit anmelden sowie unter „Mein Profil“ → „Passwort ändern“ ein eigenes Passwort setzen. Möchten Sie das Passwort wirklich zurücksetzen?",
-    "resetDone": "Das temporäre Passwort für <strong>{email}</strong> wurde erstellt. Der Benutzer muss sich damit anmelden und unter „Mein Profil“ → „Passwort ändern“ ein neues Passwort setzen.",
+    "resetDescription": "{name} ({email}) bekommt ein neues, vorläufiges Passwort. Gib es weiter. Nach dem Anmelden sollte {name} unter „Mein Konto“ → „Passwort ändern“ ein eigenes setzen.",
+    "resetDone": "Das vorläufige Passwort für <strong>{email}</strong> ist fertig. Gib es weiter. Nach dem Anmelden lässt es sich unter „Mein Konto“ → „Passwort ändern“ durch ein eigenes ersetzen.",
     "copied": "Kopiert!",
     "copy": "Kopieren",
     "share": "Teilen",
-    "deleteLinkedDescription": "Mit {name} ist das Benutzerkonto {email} verknüpft. Wählen Sie aus, was gelöscht werden soll.",
+    "deleteLinkedDescription": "Zu {name} gehört das Konto {email}. Was soll gelöscht werden?",
     "deleteLinkedAccess": "Zugang zu diesem Team entziehen",
     "deleteLinkedAccessHint": "{email} kann dieses Team nicht mehr öffnen. Das Konto selbst und seine anderen Teams bleiben bestehen.",
     "deleteLinkedAccessKeepHint": "Die Person bleibt mit allen Daten erhalten und kann später neu eingeladen werden.",
@@ -1967,15 +2113,15 @@
     "deleteLinkedConfirmAccess": "Zugang entziehen",
     "deleteLinkedConfirmBoth": "Zugang entziehen und Person löschen",
     "deleteLinkedRunning": "Wird ausgeführt…",
-    "noHouseholdHint": "In diesem Team gibt es noch keinen Haushalt. Legen Sie zuerst einen Haushalt an – jede Person gehört zu einem Haushalt."
+    "noHouseholdHint": "In diesem Team gibt es noch keinen Haushalt. Lege zuerst einen an, denn jede Person gehört zu einem Haushalt."
   },
   "passwort": {
-    "currentRequired": "Aktuelles Passwort erforderlich",
+    "currentRequired": "Bitte das aktuelle Passwort eingeben",
     "mismatch": "Passwörter stimmen nicht überein",
     "changeFailed": "Passwort konnte nicht geändert werden",
     "setNew": "Neues Passwort festlegen",
     "change": "Passwort ändern",
-    "resetHint": "Ihr Passwort wurde zurückgesetzt. Bitte legen Sie ein neues Passwort fest.",
+    "resetHint": "Dein Passwort wurde zurückgesetzt. Bitte leg ein neues fest.",
     "new": "Neues Passwort",
     "confirm": "Passwort bestätigen",
     "current": "Aktuelles Passwort",
@@ -1990,21 +2136,24 @@
       "loggingIn": "Wird angemeldet…",
       "forgotPassword": "Passwort vergessen?",
       "toLogin": "Zur Anmeldung",
-      "creating": "Wird erstellt…"
+      "creating": "Wird erstellt…",
+      "passwoerterUngleich": "Die Passwörter stimmen nicht überein",
+      "anmeldenFehler": "Die Anmeldung hat nicht geklappt"
     },
     "bootstrap": {
       "title": "Ersteinrichtung",
-      "description": "Erstellen Sie den ersten Administrator-Account.",
-      "submit": "Admin-Account erstellen"
+      "description": "Lege das erste Konto an.",
+      "submit": "Konto anlegen",
+      "fehler": "Das Konto konnte nicht angelegt werden"
     },
     "passwortVergessen": {
       "title": "Passwort vergessen",
-      "description": "Es ist keine Selbst-Service-Funktion für das Zurücksetzen des Passworts aktiv. Bitte wenden Sie sich an einen Administrator, damit dieser Ihr Passwort zurücksetzen kann.",
+      "description": "Bitte den Admin eures Teams, dein Passwort zurückzusetzen.",
       "backToLogin": "Zurück zur Anmeldung",
-      "anleitung": "Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link, über den Sie ein neues Passwort setzen.",
+      "anleitung": "Gib deine E-Mail-Adresse ein. Du bekommst einen Link, über den du ein neues Passwort setzt.",
       "senden": "Link anfordern",
       "wirdGesendet": "Wird angefordert…",
-      "gesendet": "Falls ein Konto besteht, ist eine E-Mail unterwegs. Der Link darin gilt eine Stunde. Sehen Sie auch im Spam-Ordner nach.",
+      "gesendet": "Falls ein Konto besteht, ist eine E-Mail unterwegs. Der Link darin gilt eine Stunde. Sieh auch im Spam-Ordner nach.",
       "emailUngueltig": "Ungültige E-Mail",
       "zuVieleAnfragen": "Zu viele Anforderungen. Bitte in {minuten, plural, one {# Minute} other {# Minuten}} erneut versuchen.",
       "fehlgeschlagen": "Der Link konnte nicht angefordert werden. Bitte später erneut versuchen."
@@ -2023,8 +2172,8 @@
       "fehlgeschlagen": "Das Passwort konnte nicht gespeichert werden."
     },
     "offline": {
-      "title": "Sie sind offline",
-      "description": "Diese Seite ist nicht im Offline-Cache verfügbar. Wenn Sie die App bereits genutzt haben, können Sie zur Startseite wechseln – dort sind Ihre zuletzt besuchten Packlisten und Daten offline verfügbar.",
+      "title": "Du bist offline",
+      "description": "Diese Seite gibt es nur mit Internet. Deine zuletzt geöffneten Packlisten und Daten findest du über die Startseite.",
       "home": "Zur Startseite"
     },
     "error": {
@@ -2034,21 +2183,62 @@
       "retry": "Erneut versuchen"
     },
     "offlineBanner": {
-      "offlineMode": "Offline-Modus",
-      "pendingSync": "– {count, plural, one {# ausstehende Änderung wird} other {# ausstehende Änderungen werden}} bei Wiederverbindung synchronisiert.",
+      "offlineMode": "Offline",
+      "pendingSync": "– {count, plural, one {# Änderung wird} other {# Änderungen werden}} gesendet, sobald du wieder Netz hast.",
       "retry": "Erneut versuchen",
       "attempts": "{count} Versuche",
       "rejected": "Abgelehnt: {error}",
       "rejectedWithStatus": "Abgelehnt ({status}): {error}",
       "unknownError": "unbekannter Fehler",
-      "resend": "Erneut senden"
+      "resend": "Erneut senden",
+      "anzahl": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "gesendet": "{count, plural, one {# Änderung} other {# Änderungen}} gesendet.",
+      "gesendetKurz": "{count, plural, one {Gesendet} other {# gesendet}}",
+      "teilweise": "{ok} gesendet, {failed} nicht – Details ansehen.",
+      "nichtGesendetDetails": "{count} nicht gesendet – Details ansehen.",
+      "nichtGesendet": "{count} nicht gesendet",
+      "nichtsOffen": "Alles gesendet.",
+      "sendet": "Wird gesendet…",
+      "sendetAnzahl": "{count, plural, one {# Änderung wird} other {# Änderungen werden}} gesendet…",
+      "abgelehnt": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} nicht angenommen. Unter „Details“ erneut senden oder verwerfen.",
+      "abgelehntUndOffen": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} nicht angenommen, {offen} noch nicht gesendet. Unter „Details“ erneut senden oder verwerfen.",
+      "offen": "{count, plural, one {# Änderung ist} other {# Änderungen sind}} noch nicht gesendet. Klappt es nicht, tippe auf „Erneut versuchen“.",
+      "eintragSenden": "Eintrag erneut senden",
+      "eintragVerwerfen": "Eintrag verwerfen",
+      "aktion": {
+        "POST": "neu",
+        "PUT": "geändert",
+        "PATCH": "geändert",
+        "DELETE": "gelöscht"
+      },
+      "eintrag": {
+        "packing-items": "Packliste",
+        "packing-items-toggle-mitreisender": "Abhaken für eine Person",
+        "packing-items-set-mitreisender-anzahl": "Anzahl für eine Person",
+        "packing-items-confirm-vorgemerkt": "Abhaken bestätigen",
+        "packing-items-batch": "Mehrere Einträge der Packliste",
+        "checklisten-eintrag-erledigt": "Eintrag einer Checkliste abgehakt",
+        "equipment-items": "Ausrüstung",
+        "optimierungen": "Optimierung",
+        "hauptkategorien": "Hauptkategorie",
+        "packing-items-toggle-gruppe": "Abhaken für einen Haushalt",
+        "packing-items-toggle-mitreisender-batch": "Abhaken für mehrere Personen",
+        "packing-items-pauschal-gruppen": "Wer es einpackt",
+        "equipment-items-replace": "Gegenstand ersetzt",
+        "equipment-items-batch-update": "Mehrere Gegenstände geändert",
+        "equipment-items-batch-delete": "Mehrere Gegenstände gelöscht",
+        "equipment-items-batch-restore": "Gelöschte Gegenstände zurückgeholt",
+        "pack-status-entry-weight": "Gewicht eingetragen",
+        "vacation-transports": "Fahrzeuge im Urlaub geändert",
+        "sonstiges": "Weitere Änderung"
+      }
     },
     "pwaUpdate": {
       "title": "Neue Version verfügbar",
       "updating": "Aktualisiere...",
-      "fallback": "Die Aktualisierung wurde angewendet. Die Seite wird gleich neu geladen.",
-      "pleaseWait": "Bitte warten Sie – die Seite wird automatisch neu geladen.",
-      "description": "Es gibt ein Update. Aktualisieren Sie die App, um die neueste Version zu nutzen.",
+      "fallback": "Die App ist aktualisiert. Die Seite wird gleich neu geladen.",
+      "pleaseWait": "Einen Moment, die Seite wird gleich neu geladen.",
+      "description": "Es gibt ein Update. Aktualisiere die App, um die neueste Version zu nutzen.",
       "reloadNow": "Jetzt neu laden",
       "updateNow": "Jetzt aktualisieren",
       "later": "Später"
@@ -2058,14 +2248,38 @@
       "keinInhalt": "Kein Text oder Link erkannt – du kannst trotzdem ein Ziel wählen.",
       "keineBerechtigung": "Mit deinem Konto kannst du gerade keinen geteilten Inhalt anlegen.",
       "vorschlag": "Vorschlag",
-      "oeffne": "Öffne…"
+      "oeffne": "Öffne…",
+      "titel": "Geteilten Inhalt übernehmen",
+      "untertitel": "Wohin soll das gespeichert werden?",
+      "ziele": {
+        "campingplatz": {
+          "titel": "Campingplatz",
+          "beschreibung": "Als Campingplatz oder Stellplatz anlegen"
+        },
+        "rastplatz": {
+          "titel": "Rastplatz",
+          "beschreibung": "Als Rastplatz, Parkplatz oder Tankstelle merken"
+        },
+        "ausruestung": {
+          "titel": "Ausrüstung",
+          "beschreibung": "Gegenstand mit diesem Link anlegen"
+        },
+        "optimierung": {
+          "titel": "Optimierung (Idee)",
+          "beschreibung": "Idee mit diesem Link anlegen"
+        },
+        "buchung": {
+          "titel": "Buchung",
+          "beschreibung": "Text oder E-Mail als Buchung für einen Urlaub übernehmen"
+        }
+      }
     },
     "datenschutz": {
       "title": "Datenschutz",
       "intro": "CampCheck ist derzeit ein Testangebot für einen kleinen Kreis. Hier steht kurz, welche Daten die App verarbeitet, wo sie liegen und wann Fremddienste beteiligt sind. Eine vollständige Datenschutzerklärung folgt, sobald es ein öffentliches Angebot gibt.",
       "datenTitle": "Welche Daten",
       "datenKonto": "Konto: Name, E-Mail-Adresse und Passwort (nur als Hash gespeichert, nie im Klartext).",
-      "datenTeam": "Was euer Team einträgt: Urlaube, Packlisten, Ausrüstung, Campingplätze, Rastplätze, Mitreisende, Fotos, Wartung, Verbrauch und Buchungen.",
+      "datenTeam": "Was euer Team einträgt: Urlaube, Packlisten, Ausrüstung, Campingplätze, Rastplätze, Personen, Fotos, Wartung, Verbrauch und Buchungen.",
       "datenTechnik": "Technisch nötig: ein Anmelde-Cookie, bei Bedarf das Push-Abonnement deines Geräts und Zähler, wie oft ein Team kostenpflichtige Fremddienste nutzt.",
       "datenKeinTracking": "Kein Tracking, keine Werbung, keine Analyse-Cookies.",
       "ortTitle": "Wo die Daten liegen",
@@ -2091,7 +2305,7 @@
     "offlineHinweis": {
       "cacheTitel": "Eingeschränkte Verbindung",
       "gespeichertTitel": "Offline gespeichert",
-      "gespeichertText": "Die Änderung wird automatisch synchronisiert, sobald die Verbindung wieder steht."
+      "gespeichertText": "Die Änderung wird gesendet, sobald du wieder Netz hast."
     }
   },
   "standort": {
@@ -2122,7 +2336,7 @@
       "placeholder": "z.B. Musterstraße 1, 12345 Musterstadt",
       "loadFailed": "Heimatadresse konnte nicht geladen werden.",
       "saveFailed": "Heimatadresse konnte nicht gespeichert werden.",
-      "saved": "Heimatadresse gespeichert. Routen-Caches werden beim nächsten Aufruf neu berechnet.",
+      "saved": "Heimatadresse gespeichert.",
       "saving": "Speichert…",
       "save": "Heimatadresse speichern",
       "placeholderDefault": "Heimatadresse eingeben",
@@ -2203,7 +2417,7 @@
       "title": "Push auf diesem Gerät einrichten",
       "text": "In deinem Profil sind Benachrichtigungen aktiv (gilt für dein Konto). Dieses Gerät braucht noch ein eigenes Abo – der Browser fragt einmalig nach Erlaubnis.",
       "activate": "Push auf diesem Gerät aktivieren",
-      "allDevices": "Einstellungen für alle Geräte unter <link>Profil → Benachrichtigungen</link>."
+      "allDevices": "Einstellungen für alle Geräte unter <link>Einstellungen → Benachrichtigungen</link>."
     },
     "option": {
       "rastplatzNearby": {
@@ -2212,19 +2426,19 @@
       },
       "optimierungFaelligkeit": {
         "label": "Optimierungen",
-        "description": "Erinnerung 4 und 2 Wochen vor dem Fälligkeitsdatum geplanter Optimierungen."
+        "description": "Erinnerung 4 und 2 Wochen, bevor eine geplante Optimierung fällig ist."
       },
       "wartungFaelligkeit": {
-        "label": "Wartung & Fälligkeiten",
-        "description": "Erinnerung, wenn Wartungs- oder Ablaufdaten fällig oder überfällig sind."
+        "label": "Wartung",
+        "description": "Erinnerung, wenn ein Termin fällig oder überfällig ist."
       },
       "restzahlungFaelligkeit": {
         "label": "Restzahlungen",
-        "description": "Erinnerung 30 Tage vor dem Fälligkeitsdatum offener Restzahlungen."
+        "description": "Erinnerung 30 Tage, bevor eine offene Restzahlung fällig ist."
       },
       "verbrauchEndstand": {
-        "label": "Verbrauchs-Endstände",
-        "description": "Erinnerung nach der Heimkehr, wenn Startstände (z. B. Petroleum/Gas) noch ohne Endstand sind."
+        "label": "Verbrauch nach dem Urlaub",
+        "description": "Erinnerung nach der Heimkehr, wenn noch fehlt, was übrig ist (z. B. Gas oder Petroleum)."
       },
       "feedbackMeldungen": {
         "label": "Eigene Feedback-Meldungen",
@@ -2270,8 +2484,8 @@
       "restzahlungTitel": "Restzahlung in 30 Tagen fällig",
       "restzahlungText": "{name} · fällig am {datum}",
       "restzahlungTextBetrag": "{name} · {betrag} fällig am {datum}",
-      "endstandTitel": "Endstände erfassen",
-      "endstandText": "{medien} von {urlaub} noch ohne Endstand",
+      "endstandTitel": "Was ist noch übrig? Stände eintragen",
+      "endstandText": "{medien} von {urlaub}: Stand nach dem Urlaub fehlt noch",
       "endstandVerbrauch": "Verbrauch",
       "feedbackTitel": {
         "erledigt": {
@@ -2309,7 +2523,15 @@
         "in_progress": "In Arbeit",
         "in_test": "In Test",
         "erledigt": "Erledigt"
-      }
+      },
+      "endstandHinweis": "Was ist noch übrig? Bitte eintragen: {medien}"
+    },
+    "abo": {
+      "configFailed": "Die Einstellungen für Benachrichtigungen konnten nicht geladen werden.",
+      "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+      "notReady": "Das ist noch nicht bereit. Bitte gleich noch einmal versuchen.",
+      "denied": "Du hast Benachrichtigungen nicht erlaubt.",
+      "failed": "Das Einrichten hat nicht geklappt. Bitte noch einmal versuchen."
     }
   },
   "kategorien": {
@@ -2319,44 +2541,44 @@
     "fabMainCategory": "Neue Hauptkategorie",
     "weightPerPerson": "{weight} kg/Person",
     "addSub": "+ Unterkategorie hinzufügen",
-    "titleRequired": "Bitte geben Sie einen Titel ein",
-    "requiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
+    "titleRequired": "Bitte einen Titel eingeben",
+    "requiredFields": "Bitte alle Pflichtfelder ausfüllen",
     "noSubs": "Keine Unterkategorien",
-    "empty": "Noch keine Kategorien. Legen Sie über den Button unten („Neue Hauptkategorie“) eine Hauptkategorie an.",
+    "empty": "Noch keine Kategorien. Legt über den Button unten („Neue Hauptkategorie“) die erste an.",
     "editMain": "Hauptkategorie bearbeiten",
     "editCategory": "Kategorie bearbeiten",
     "titleLabel": "Titel *",
     "mainPlaceholder": "z.B. Campingausrüstung",
-    "pauschal": "Pauschalgewicht (kg)",
+    "pauschal": "Sammelgewicht (kg)",
     "pauschalPlaceholder": "z.B. 18",
-    "pauschalHint": "Pauschalgewicht für Gegenstände, die als „in Pauschale inbegriffen“ markiert sind",
-    "proPersonExample": "Pro Person (z.B. 18 kg × Anzahl Mitreisende)",
+    "pauschalHint": "Zählt für alles, was als „Im Sammelgewicht enthalten“ markiert ist, z. B. Geschirr zusammen 4 kg",
+    "proPersonExample": "Pro Person (z. B. 18 kg × Anzahl der Personen)",
     "proPerson": "Pro Person",
-    "transport": "Pauschale zuordnen zu",
-    "transportPlaceholder": "Transport wählen",
-    "transportNone": "— Keiner —",
+    "transport": "Packort des Sammelgewichts",
+    "transportPlaceholder": "Wo liegt es?",
+    "transportNone": "— Ohne Packort —",
     "catPlaceholder": "z.B. Grundausstattung",
     "mainLabel": "Hauptkategorie *",
-    "mainSelect": "Wählen Sie eine Hauptkategorie",
-    "catPauschalPlaceholder": "Optional – hat Vorrang vor Hauptkategorie-Pauschale",
+    "mainSelect": "Hauptkategorie wählen",
+    "catPauschalPlaceholder": "Optional – gilt statt des Sammelgewichts der Hauptkategorie",
     "deleteMain": "Hauptkategorie löschen",
     "deleteCategory": "Kategorie löschen",
-    "deleteMainConfirm": "Möchten Sie diese Hauptkategorie wirklich löschen?",
-    "deleteCategoryConfirm": "Möchten Sie diese Kategorie wirklich löschen?"
+    "deleteMainConfirm": "Hauptkategorie löschen?",
+    "deleteCategoryConfirm": "Kategorie löschen?"
   },
   "tags": {
     "dragCategory": "Kategorie zum Sortieren ziehen",
-    "categoryMenu": "Label-Kategorie bearbeiten oder löschen",
-    "noLabelsInCategory": "Keine Labels in dieser Kategorie",
+    "categoryMenu": "Tag-Kategorie bearbeiten oder löschen",
+    "noLabelsInCategory": "Keine Tags in dieser Kategorie",
     "titleAndCategoryRequired": "Bitte Titel und Kategorie wählen",
     "titleRequired": "Bitte einen Titel eingeben",
-    "emptyStructure": "Noch keine Label-Kategorien. Legen Sie die erste Kategorie über den runden Button unten und „Neue Kategorie“ an.",
-    "emptyLabels": "Noch keine Labels vorhanden. Über den runden Button unten: „Neues Label“ anlegen – Kategorien sortieren Sie per Ziehen am Griff-Symbol.",
-    "fabAria": "Neue Label-Kategorie oder neues Label",
-    "fabLabel": "Neues Label",
-    "fabLabelDisabled": "Zuerst eine Label-Kategorie anlegen.",
+    "emptyStructure": "Noch keine Tag-Kategorien. Legt die erste über den runden Button unten und „Neue Kategorie“ an.",
+    "emptyLabels": "Noch keine Tags. Legt sie über den runden Button unten und „Neuer Tag“ an. Kategorien sortiert ihr am Griff-Symbol.",
+    "fabAria": "Neue Tag-Kategorie oder neuer Tag",
+    "fabLabel": "Neuer Tag",
+    "fabLabelDisabled": "Zuerst eine Tag-Kategorie anlegen.",
     "fabCategory": "Neue Kategorie",
-    "editLabel": "Label bearbeiten",
+    "editLabel": "Tag bearbeiten",
     "categoryLabel": "Kategorie *",
     "categoryPlaceholder": "Kategorie wählen",
     "titleLabel": "Titel *",
@@ -2365,15 +2587,15 @@
     "icon": "Icon (Emoji, optional)",
     "iconPlaceholder": "z.B. 🏖️, 🔥, ⛰️",
     "description": "Beschreibung (optional)",
-    "descriptionPlaceholder": "Kurze Beschreibung des Labels…",
-    "editCategory": "Label-Kategorie bearbeiten",
-    "newCategory": "Neue Label-Kategorie",
-    "categoryTitlePlaceholder": "z. B. Wetter, Transport",
-    "deleteLabel": "Label löschen",
-    "deleteLabelConfirm": "Möchten Sie dieses Label wirklich löschen? Es wird von allen Ausrüstungsgegenständen entfernt.",
-    "deleteCategory": "Label-Kategorie löschen?",
-    "deleteCategoryWithLabels": "Diese Kategorie enthält {count, plural, one {# Label} other {# Labels}}. Alle zugehörigen Labels und ihre Zuordnungen zu Ausrüstung werden mitgelöscht.",
-    "deleteCategoryEmpty": "Die leere Kategorie wird unwiderruflich entfernt."
+    "descriptionPlaceholder": "Kurze Beschreibung des Tags…",
+    "editCategory": "Tag-Kategorie bearbeiten",
+    "newCategory": "Neue Tag-Kategorie",
+    "categoryTitlePlaceholder": "z. B. Wetter, Jahreszeit",
+    "deleteLabel": "Tag löschen",
+    "deleteLabelConfirm": "Tag löschen? Er wird auch von allen Gegenständen entfernt.",
+    "deleteCategory": "Tag-Kategorie löschen?",
+    "deleteCategoryWithLabels": "Diese Kategorie enthält {count, plural, one {# Tag. Er wird} other {# Tags. Sie werden}} mitgelöscht und von allen Gegenständen entfernt.",
+    "deleteCategoryEmpty": "Die leere Kategorie wird endgültig gelöscht."
   },
   "integrationen": {
     "preview": {
@@ -2493,23 +2715,23 @@
     "presets": {
       "equipment": {
         "label": "Ausrüstung",
-        "hint": "Gegenstände, Links, Tags und Zuordnungen zu Mitreisenden.",
-        "detail": "Enthält Ausrüstungsgegenstände mit externen Links, Tag-Zuordnungen, fest zugeordnete Mitreisende je Gegenstand sowie Entweder-oder-Gruppen."
+        "hint": "Gegenstände, Links, Tags und für wen sie gepackt werden.",
+        "detail": "Enthält Gegenstände mit Links und Tags, für wen sie gepackt werden, sowie „Entweder-oder“."
       },
       "referenceStammdaten": {
         "label": "Packlisten-Grundlagen",
-        "hint": "Kategorien, Transportmittel, Tags, Mitreisende und Vorlagen.",
-        "detail": "Haupt- und Unterkategorien der Packliste, Transportmittel inkl. Festgewichte „Fest eingebaut“, Tag-Kategorien und Tags, Mitreisende-Stammdaten sowie Packlisten-Vorlagen mit Einträgen."
+        "hint": "Kategorien, Fahrzeuge & Co., Tags, Personen und Vorlagen.",
+        "detail": "Haupt- und Unterkategorien, Fahrzeuge & Co. mit festen Gewichten, Tags und ihre Kategorien, Personen sowie Packlisten-Vorlagen mit Einträgen."
       },
       "vacations": {
         "label": "Urlaube & Packlisten",
-        "hint": "Urlaube inkl. Mitreisenden, Campingplätzen und Packlisten-Einträgen.",
-        "detail": "Urlaubsdaten; Zuordnung von Mitreisenden und Campingplätzen; eine Packliste pro Urlaub (Ausrüstung oder temporäre Einträge); Zuordnung Mitreisende je Eintrag (wer / wie viele / welches Transportmittel)."
+        "hint": "Urlaube mit Personen, Campingplätzen und Packlisten.",
+        "detail": "Urlaube, wer mitfährt, Campingplätze und je Urlaub eine Packliste: was eingepackt wird, für wen, wie viel und in welchem Packort."
       },
       "places": {
         "label": "Campingplätze",
         "hint": "Campingplätze und Foto-Angaben. Die Bilddateien selbst nur mit „Bilder“.",
-        "detail": "Campingplatz-Stammdaten, Zuordnung Urlaub↔Campingplatz und Foto-Metadaten. Die eigentlichen Bilddateien nur, wenn zusätzlich „Bilder“ aktiviert ist."
+        "detail": "Campingplätze, in welchen Urlauben sie vorkommen, und Angaben zu den Fotos. Die Bilddateien selbst nur, wenn zusätzlich „Bilder“ angehakt ist."
       },
       "toolsChecklists": {
         "label": "Checklisten & Optimierungen",
@@ -2518,8 +2740,8 @@
       },
       "wartung": {
         "label": "Wartung & Verbrauch",
-        "hint": "Fälligkeiten, Vorlagen und Verbrauchsmessungen.",
-        "detail": "Fälligkeiten inkl. Historie, Wartungs-Vorlagen, Verbrauch-Medien und Verbrauchsmessungen. Ohne „Ausrüstung“ ergänzt „Verknüpfungen ergänzen“ die zugeordneten Gegenstände und Transportmittel."
+        "hint": "Termine, Vorlagen und Verbrauchsmessungen.",
+        "detail": "Termine mit Verlauf, Vorlagen für Wartung, Verbrauchsarten und Messungen. Ohne „Ausrüstung“ nimmt „Zugehöriges mitsichern“ die nötigen Gegenstände und Fahrzeuge mit."
       }
     },
     "moreInfo": "Mehr Infos",
@@ -2552,16 +2774,16 @@
     "fullExportHint": "Alle Bereiche des aktiven Teams.",
     "chooseAreas": "Bereiche wählen",
     "images": "Bilder",
-    "imagesDetail": "Packt die Dateien (Campingplatz- und Optimierungsfotos, Wohnwagen-Bilder, Buchungs-Mails) zusammen mit den Textdaten in eine ZIP-Datei. Der Browser lädt die Bilder einzeln und packt sie selbst – das kann bei vielen Fotos etwas dauern; Seite bis zum Download geöffnet lassen. Ohne Häkchen erhalten Sie nur die Textdatei. Beim Einspielen werden ZIP und Textdatei erkannt.",
+    "imagesDetail": "Packt die Bilder und Buchungsmails zusammen mit den Textdaten in eine ZIP-Datei. Bei vielen Fotos dauert das etwas. Lass die Seite so lange geöffnet. Ohne Häkchen bekommst du nur die Textdatei. Beim Einspielen erkennt die App beides.",
     "imagesHint": "Campingplatz- und Optimierungsfotos in der Sicherung. Ohne Häkchen nur die Textdaten.",
     "someVacations": "Bestimmte Urlaube",
     "selectedCount": " ({count} gewählt)",
     "vacationsHint": "Begrenzt die Sicherung auf die gewählten Urlaube und deren Packlisten.",
-    "vacationsDetail": "Ohne „Packlisten-Grundlagen“ oder „Ausrüstung“ ergänzt „Verknüpfungen ergänzen“ die nötigen Stammdaten automatisch, damit der Import vollständig bleibt.",
+    "vacationsDetail": "Ohne „Packlisten-Grundlagen“ oder „Ausrüstung“ nimmt „Zugehöriges mitsichern“ automatisch mit, was die Urlaube brauchen.",
     "noVacations": "Keine Urlaube geladen.",
-    "closure": "Verknüpfungen ergänzen",
-    "closureDetail": "Wenn Sie nur einzelne Urlaube sichern und weder „Packlisten-Grundlagen“ noch „Ausrüstung“ anhaken, werden fehlende referenzierte Daten automatisch mitgeliefert. Dasselbe gilt für „Wartung & Verbrauch“: zugeordnete Gegenstände und Transportmittel werden mit exportiert.",
-    "closureHint": "Ergänzt nötige Ausrüstung und Struktur, wenn Sie nur einzelne Urlaube sichern.",
+    "closure": "Zugehöriges mitsichern",
+    "closureDetail": "Sicherst du nur einzelne Urlaube und hakst weder „Packlisten-Grundlagen“ noch „Ausrüstung“ an, kommt alles mit, was dazugehört. Bei „Wartung & Verbrauch“ sind das die Gegenstände und Fahrzeuge.",
+    "closureHint": "Nimmt mit, was zu den gewählten Urlauben gehört.",
     "exporting": "Export…",
     "downloadWithImages": "Sicherung mit Bildern laden",
     "download": "Sicherung herunterladen",
@@ -2581,7 +2803,7 @@
     "import": "Import",
     "importDetail": "Technisch: Zusammenführung per ID (bestehende Zeilen werden überschrieben, fehlende ergänzt). Es werden keine Zeilen automatisch gelöscht. ZIP mit Bildern und reine Textdatei werden automatisch erkannt.",
     "importDescription": "Schreibt nur in das aktive Team. Vorhandene Einträge mit gleicher ID werden aktualisiert; nichts wird automatisch gelöscht.",
-    "importConfirm": "Import wirklich ausführen? Überschreibt Datensätze mit gleicher ID.",
+    "importConfirm": "Sicherung einspielen? Vorhandene Einträge werden überschrieben.",
     "responseHtml": "Die Server-Antwort ist HTML ({status}), kein JSON — oft Worker-Zeitüberschreitung, Routing oder eine zwischengeschaltete Zwischenspeicherung (z. B. Service Worker). Ein Neuladen ohne Cache kann helfen; nach Deploy die neue Service-Worker-Version abwarten.",
     "responseNotJson": "Unerwartete Antwort ({status}), kein JSON: {snippet}",
     "responseInvalidJson": "Antwort ist kein gültiges JSON: {error}",
@@ -2667,9 +2889,9 @@
   "ausruestung": {
     "title": "Ausrüstung",
     "angelegt": "Angelegt {date}",
-    "replaceQueued": "Ersetzen wird synchronisiert, sobald die Verbindung wieder steht.",
+    "replaceQueued": "Wird ersetzt, sobald du wieder Netz hast.",
     "deleteItemError": "Fehler beim Löschen des Gegenstands",
-    "altGroups": "Entweder-oder-Gruppen",
+    "altGroups": "Entweder-oder",
     "altGroupsDescription": "Beim Packen: nur eine Seite wählen.",
     "importExcel": "Aus Excel importieren",
     "loadingList": "Ausrüstung wird geladen",
@@ -2684,11 +2906,11 @@
     "replaceInFutureHint": "Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.",
     "categorySuggesting": "Kategorie wird vorgeschlagen…",
     "groupsLoading": "Gruppen werden geladen…",
-    "noGroups": "Noch keine Entweder-oder-Gruppen. Sie können eine Gruppe beim Bearbeiten eines Gegenstands anlegen.",
+    "noGroups": "Noch kein „Entweder-oder“. Ihr legt es beim Bearbeiten eines Gegenstands an.",
     "deleteGroup": "Gruppe löschen",
     "deleteItem": "Gegenstand löschen",
-    "deleteItemConfirmNamed": "Möchten Sie „{name}\" wirklich löschen? Der Gegenstand wird auch aus allen Packlisten entfernt.",
-    "deleteItemConfirm": "Möchten Sie diesen Gegenstand wirklich löschen?",
+    "deleteItemConfirmNamed": "„{name}“ löschen? Der Gegenstand verschwindet auch aus allen Packlisten.",
+    "deleteItemConfirm": "Gegenstand löschen?",
     "editItem": "Gegenstand bearbeiten",
     "copyWeightTitle": "Gewicht übernehmen?",
     "copyWeightWithValue": "Die Details ähneln dem bisherigen Eintrag. Soll das alte Gewicht ({weight} kg) übernommen werden?",
@@ -2716,8 +2938,8 @@
   "equipment": {
     "status": {
       "normal": "Normal",
-      "immerGepackt": "Immer gepackt",
-      "festInstalliert": "Fest Installiert",
+      "immerGepackt": "Bleibt im Fahrzeug",
+      "festInstalliert": "Fest eingebaut",
       "ausgemustert": "Ausgemustert"
     },
     "regel": {
@@ -2732,13 +2954,13 @@
       "toggleFilters": "Filter ein-/ausblenden",
       "mainCategory": "Hauptkategorie",
       "category": "Kategorie",
-      "transport": "Transport",
+      "transport": "Packort",
       "tags": "Tags",
       "all": "Alle",
-      "noTransport": "Kein Transport",
-      "standard": "Standard",
-      "onlyStandard": "Nur Standard",
-      "noStandard": "Kein Standard",
+      "noTransport": "Ohne Packort",
+      "standard": "Immer dabei",
+      "onlyStandard": "Nur „Immer dabei“",
+      "noStandard": "Nicht immer dabei",
       "year": "Jahr",
       "allYears": "Alle Jahre",
       "yearRefersTo": "Jahr bezieht sich auf",
@@ -2753,7 +2975,7 @@
       "tableLabel": "Ausrüstungstabelle",
       "col": {
         "was": "Was",
-        "transport": "Transport",
+        "transport": "Packort",
         "gewicht": "Gewicht",
         "anzahl": "#",
         "status": "Status",
@@ -2769,9 +2991,9 @@
       "emptyDescription": "Legt Gegenstände an – sie bilden die Basis für Packlisten und Wartung.",
       "noMatchDescription": "Mit den aktuellen Filtern oder der Suche passt kein Gegenstand.",
       "longPressHint": "Gedrückt halten zum Bearbeiten",
-      "inPauschale": "In Pauschale inbegriffen",
+      "inPauschale": "Im Sammelgewicht enthalten",
       "pauschShort": "Pausch.",
-      "dynamicRule": "Dynamische Regel: {rule}",
+      "dynamicRule": "Menge: {rule}",
       "abreiseOnly": "Erst am Abreisetag packen",
       "abreiseShort": "Abr.",
       "moreActionsFor": "Weitere Aktionen für {name}",
@@ -2817,7 +3039,7 @@
       "kinder": "Kinder",
       "anzahl": "Anzahl",
       "anzahlKinder": "Anzahl Kinder",
-      "nurFest": "Bei fest Installiertem gilt immer eine feste Anzahl.",
+      "nurFest": "Was fest eingebaut ist, hat immer eine feste Anzahl.",
       "ab": "Ab",
       "tagen": "Tagen",
       "stueckWort": "Stück",
@@ -2833,9 +3055,9 @@
     },
     "mitreisendenTyp": {
       "pauschal": {
-        "label": "📦 Pauschal",
-        "title": "Pauschal",
-        "description": "Einmal für alle, ein gemeinsamer Haken."
+        "label": "📦 Gemeinsam",
+        "title": "Gemeinsam",
+        "description": "Ein Haken für alle."
       },
       "alle": {
         "label": "👥 Alle",
@@ -2843,9 +3065,9 @@
         "description": "Einmal je Person, jede hat einen eigenen Haken."
       },
       "ausgewaehlte": {
-        "label": "👤 Individuell",
-        "title": "Individuell",
-        "description": "Nur für die Personen, die Sie auswählen."
+        "label": "👤 Bestimmte",
+        "title": "Bestimmte Personen",
+        "description": "Nur für die Personen, die du auswählst."
       }
     },
     "form": {
@@ -2856,13 +3078,13 @@
       "kategoriePlaceholder": "Kategorie wählen",
       "anzahl": "Anzahl",
       "gewicht": "Gewicht je Stück",
-      "inPauschale": "Im Pauschalgewicht der Kategorie enthalten",
+      "inPauschale": "Im Sammelgewicht der Kategorie enthalten",
       "sectionMitnahme": "Mitnahme",
-      "transport": "Transport",
-      "transportRequired": "Transport *",
-      "noTransport": "Kein Transport",
+      "transport": "Packort",
+      "transportRequired": "Packort *",
+      "noTransport": "Ohne Packort",
       "status": "Status",
-      "anschaffungsdatum": "Anschaffungsdatum",
+      "anschaffungsdatum": "Gekauft am",
       "today": "Heute",
       "remove": "Entfernen",
       "ausgemustertAm": "Ausgemustert am",
@@ -2872,7 +3094,7 @@
       "sectionPacken": "Packen",
       "gepacktFuer": "Gepackt für",
       "gepacktFuerVorschlag": "„Gepackt für“ ist ein Vorschlag – bei Bedarf oben anpassen.",
-      "alsStandard": "Als Standard",
+      "alsStandard": "Immer dabei",
       "erstAbreisetag": "Erst am Abreisetag packen",
       "details": "Details",
       "detailsPlaceholder": "Zusätzliche Informationen…",
@@ -2881,8 +3103,8 @@
       "addLink": "Link hinzufügen",
       "kategorieShort": "Kategorie",
       "validation": {
-        "required": "Bitte füllen Sie alle Pflichtfelder aus",
-        "festInstalliertTransport": "Bei Status „Fest Installiert“ muss ein Transportmittel gewählt werden"
+        "required": "Bitte alle Pflichtfelder ausfüllen",
+        "festInstalliertTransport": "Was fest eingebaut ist, braucht einen Packort"
       },
       "similarTo": "Ähnlich zu vorhandener Ausrüstung „{name}“.",
       "bereichMenge": "Menge",
@@ -2891,46 +3113,46 @@
       "gewichtPlaceholder": "z. B. 0,234",
       "statusBeschreibung": {
         "normal": "Kommt auf die Packliste.",
-        "immerGepackt": "Bleibt im Wohnwagen, zählt zur Dauerausstattung.",
+        "immerGepackt": "Liegt immer drin und steht nur auf Wunsch auf der Packliste.",
         "festInstalliert": "Zählt zum Fahrzeuggewicht, nicht zur Packliste.",
         "ausgemustert": "Kommt nicht mehr auf Packlisten."
       },
       "transportPflichtHinweis": "Pflicht, damit das Gewicht beim richtigen Fahrzeug zählt.",
       "packenFest": "Zählt zum Fahrzeuggewicht, nicht zur Packliste.",
       "packenAusgemustert": "Kommt nicht mehr auf Packlisten.",
-      "nurBestimmteReisen": "Nur bei bestimmten Reisen",
+      "nurBestimmteReisen": "Nur bei bestimmten Urlauben",
       "beschreibung": "Beschreibung",
       "linkUrl": "Link {nr}",
       "nochLeer": "Noch leer",
       "stueckKurz": "{count} Stück",
       "gewichtJe": "{gewicht} kg je Stück",
-      "imPauschalgewicht": "im Pauschalgewicht",
-      "standardKurz": "Standard",
+      "imPauschalgewicht": "im Sammelgewicht",
+      "standardKurz": "Immer dabei",
       "linksKurz": "{count, plural, one {# Link} other {# Links}}",
       "gekauft": "gekauft {datum}",
       "weiterZu": "Weiter zu {bereich}"
     },
     "addDialog": {
       "title": "Neuen Gegenstand hinzufügen",
-      "prefillTitle": "Vormerkung aus temporären Einträgen",
-      "prefillHint": "Es wurden zuletzt genutzte Werte eingetragen. Andere Vorkommen weichen ab:",
+      "prefillTitle": "Übernommen aus euren Packlisten",
+      "prefillHint": "Eingetragen ist, was ihr zuletzt verwendet habt. Auf anderen Packlisten steht es anders:",
       "hintLine": "<strong>{field}:</strong> {message}"
     },
     "wartungDisposition": {
-      "title": "Zugeordnete Wartung",
-      "replaceDescription": "„{name}“ hat offene Fälligkeiten. Was soll mit ihnen passieren?",
-      "retireDescription": "„{name}“ wird ausgemustert und hat offene Fälligkeiten.",
-      "next": "Nächste Fälligkeit {date}",
+      "title": "Termine für die Wartung",
+      "replaceDescription": "„{name}“ hat offene Termine. Was soll mit ihnen passieren?",
+      "retireDescription": "„{name}“ wird ausgemustert und hat offene Termine.",
+      "next": "Nächster Termin {date}",
       "choice": "Auswahl",
-      "transfer": "Auf den neuen Eintrag umhängen (Historie bleibt)",
-      "archiveAndCreate": "Alte archivieren und gleiche Fälligkeit am Nachfolger neu anlegen",
-      "archive": "Fälligkeiten archivieren",
-      "keep": "Am alten Eintrag belassen",
-      "keepHint": "Am alten Eintrag belassene Fälligkeiten können im Heute-Hub weiter erscheinen, bis sie archiviert sind.",
-      "retireManyDescription": "{count, plural, one {# Gegenstand wird ausgemustert und hat offene Fälligkeiten.} other {# Gegenstände werden ausgemustert und haben offene Fälligkeiten.}}"
+      "transfer": "Zum neuen Gegenstand mitnehmen (Verlauf bleibt)",
+      "archiveAndCreate": "Gleichen Termin für den neuen Gegenstand neu anlegen (Verlauf beginnt neu)",
+      "archive": "Termine archivieren",
+      "keep": "Beim alten Gegenstand lassen",
+      "keepHint": "Diese Termine können weiter auf „Heute“ erscheinen, bis ihr sie archiviert.",
+      "retireManyDescription": "{count, plural, one {# Gegenstand wird ausgemustert und hat offene Termine.} other {# Gegenstände werden ausgemustert und haben offene Termine.}}"
     },
     "mitreisende": {
-      "label": "Mitreisende",
+      "label": "Personen",
       "showLess": "Weniger anzeigen",
       "more": "Weitere ({count})"
     },
@@ -2969,9 +3191,9 @@
         "weightInvalid": "Gewicht „{value}“ ungültig",
         "anzahlInvalid": "Anzahl „{value}“ ungültig",
         "dateUnknown": "Datum „{value}“ unbekannt (z. B. 2024-05-01 oder 01.05.2024)",
-        "mitreisendeUnknown": "Mitreisende/r „{value}“ unbekannt – ignoriert",
-        "noMitreisende": "Keine Mitreisenden markiert – als „Pauschal“ übernommen",
-        "tagUnknown": "Tag „{value}“ unbekannt – ignoriert",
+        "mitreisendeUnknown": "Person „{value}“ unbekannt – übersprungen",
+        "noMitreisende": "Keine Person angegeben – als „Gemeinsam“ übernommen",
+        "tagUnknown": "Tag „{value}“ unbekannt – übersprungen",
         "invalidLinks": "Ungültige Links ignoriert (nur http/https)",
         "duplicateInFile": "Doppelt in der Datei – übersprungen",
         "alreadyExists": "Bereits vorhanden",
@@ -2994,7 +3216,7 @@
       "structure": {
         "hauptkategorien": "{count, plural, one {# Hauptkategorie} other {# Hauptkategorien}}",
         "kategorien": "{count, plural, one {# Kategorie} other {# Kategorien}}",
-        "transportmittel": "{count} Transportmittel",
+        "transportmittel": "{count, plural, one {# Fahrzeug} other {# Fahrzeuge}}",
         "tags": "{count, plural, one {# Tag} other {# Tags}}"
       },
       "title": {
@@ -3009,10 +3231,10 @@
       "paste": "Einfügen",
       "pasteHint": "aus Excel oder Google Sheets kopiert",
       "downloadTemplate": "Vorlage herunterladen",
-      "downloadTemplateHint": "mit Auswahllisten eurer Stammdaten",
+      "downloadTemplateHint": "mit euren Kategorien, Packorten und Personen zur Auswahl",
       "pasteLabel": "Zellen inkl. Überschriftenzeile markieren, kopieren und hier einfügen",
       "pastePlaceholder": "Gegenstand\tKategorie\tGewicht\nTopf\tKüche\t0,8",
-      "sourceHint": "Die ausgefüllte Vorlage wird beim Import ohne Zuordnung erkannt. Fehlende Kategorien, Transportmittel und Tags werden angelegt. Max. {max} Zeilen je Import.",
+      "sourceHint": "Die ausgefüllte Vorlage erkennt die App ohne weitere Schritte. Fehlende Kategorien, Packorte und Tags werden angelegt. Max. {max} Zeilen je Import.",
       "recentImports": "Letzte Importe",
       "recentLine": "{date}{source} · {created} neu{updated}",
       "recentSource": " · {name}",
@@ -3024,7 +3246,7 @@
       "toPreview": "Weiter zur Vorschau",
       "stateCount": "{count} {label}",
       "willCreate": "Wird neu angelegt: <strong>{list}</strong>",
-      "newTransportHint": "Neue Transportmittel bekommen Platzhalter-Gewichte – bitte danach in den Stammdaten ergänzen.",
+      "newTransportHint": "Neue Fahrzeuge bekommen vorläufige Gewichte. Bitte danach unter Einstellungen → Fahrzeuge & Co. ergänzen.",
       "existing": "Bereits vorhanden ({count})",
       "createMissingTags": "Fehlende Tags anlegen",
       "onlyProblems": "Nur Zeilen mit Hinweisen",
@@ -3038,21 +3260,21 @@
         "anzahl": "Anzahl",
         "hinweise": "Hinweise"
       },
-      "duplicateInLine": "Dublette in Zeile {line}",
+      "duplicateInLine": "Doppelt, siehe Zeile {line}",
       "cellLabel": "{column}, Zeile {line}",
       "previewLimit": "Angezeigt werden {shown} von {total} Zeilen – importiert werden alle.",
       "runImport": "{count, plural, one {# Gegenstand importieren} other {# Gegenstände importieren}}",
       "doneCreated": "{created} neu angelegt{updated}.",
       "doneUpdated": ", {count} aktualisiert",
-      "doneStructure": "Neu in den Stammdaten: {list}",
+      "doneStructure": "Neu angelegt: {list}",
       "undoImport": "Import rückgängig machen",
       "mapping": {
         "columnsTitle": "Spalten zuordnen",
-        "columnsHint": "Vorbelegt anhand der Überschriften. Spalten mit Personennamen und „x“ lassen sich einem Mitreisenden zuordnen.",
+        "columnsHint": "Vorausgefüllt anhand der Überschriften. Spalten mit Personennamen und „x“ lassen sich einer Person zuordnen.",
         "targetFor": "Ziel für Spalte „{column}“",
         "ignore": "– nicht importieren –",
         "fields": "Felder",
-        "personColumns": "Mitreisende (Spalte mit „x“)",
+        "personColumns": "Personen (Spalte mit „x“)",
         "empty": "(leer)",
         "needWas": "Bitte eine Spalte als „Gegenstand“ zuordnen. ",
         "noKategorie": "Ohne Kategorie-Spalte landet alles in „Import › Sonstiges“.",
@@ -3062,27 +3284,27 @@
         "in": "in",
         "hauptkategorieFor": "Hauptkategorie für neue Kategorie",
         "nameNew": "{name} (neu)",
-        "transportTitle": "Transportmittel",
-        "noTransport": "Kein Transportmittel",
+        "transportTitle": "Packort",
+        "noTransport": "Ohne Packort",
         "statusTitle": "Status",
-        "typTitle": "Mitreisenden-Typ",
+        "typTitle": "Gepackt für",
         "checkedHint": "„Immer dabei“, „Erst am Abreisetag“ und Personen-Spalten gelten als gesetzt bei „x“, „ja“, „1“ oder „✓“.",
         "field": {
           "was": "Gegenstand",
           "hauptkategorie": "Hauptkategorie",
           "kategorie": "Kategorie",
-          "transport": "Transportmittel",
+          "transport": "Packort",
           "einzelgewicht": "Gewicht (kg)",
           "standard_anzahl": "Anzahl",
           "status": "Status",
           "details": "Details",
           "is_standard": "Immer dabei",
           "erst_abreisetag": "Erst am Abreisetag",
-          "mitreisenden_typ": "Mitreisenden-Typ",
-          "mitreisende": "Mitreisende (Namensliste)",
+          "mitreisenden_typ": "Gepackt für",
+          "mitreisende": "Personen (Namensliste)",
           "tags": "Tags",
           "links": "Links",
-          "anschaffungsdatum": "Anschaffungsdatum"
+          "anschaffungsdatum": "Gekauft am"
         }
       },
       "stattdessen": "„{haupt}“ verwenden",
@@ -3095,12 +3317,12 @@
     },
     "bulkEdit": {
       "title": "{count, plural, one {# Gegenstand bearbeiten} other {# Gegenstände bearbeiten}}",
-      "description": "Nur aktivierte Felder werden geändert. Alle anderen Werte bleiben je Gegenstand unverändert.",
+      "description": "Geändert wird nur, was du anhakst.",
       "changeKategorie": "Kategorie ändern",
-      "changeTransport": "Transport ändern",
+      "changeTransport": "Packort ändern",
       "changeStatus": "Status ändern",
       "changeGepacktFuer": "„Gepackt für“ ändern",
-      "changeStandard": "„Als Standard“ ändern",
+      "changeStandard": "„Immer dabei“ ändern",
       "changeAbreisetag": "„Erst am Abreisetag packen“ ändern",
       "tagsAdd": "Tags hinzufügen",
       "tagsRemove": "Tags entfernen",
@@ -3109,12 +3331,12 @@
       "no": "Nein",
       "pickStatus": "Status wählen",
       "pickValue": "Bitte wählen",
-      "pickTransport": "Transport wählen",
-      "statusFestHint": "Setzt „Als Standard“ auf Ja, „Gepackt für“ auf Pauschal und entfernt die Tags – wie beim einzelnen Bearbeiten.",
-      "statusAusgemustertHint": "Setzt „Als Standard“ auf Nein und entfernt die Tags – wie beim einzelnen Bearbeiten.",
+      "pickTransport": "Wo liegt es?",
+      "statusFestHint": "Setzt „Immer dabei“ auf Ja, „Gepackt für“ auf Gemeinsam und entfernt die Tags – wie beim einzelnen Bearbeiten.",
+      "statusAusgemustertHint": "Setzt „Immer dabei“ auf Nein und entfernt die Tags – wie beim einzelnen Bearbeiten.",
       "lockedByStatus": "Beim gewählten Status nicht möglich.",
-      "lockedItems": "{count, plural, one {# ausgewählter Gegenstand ist ausgemustert oder fest installiert. „Als Standard“, „Gepackt für“ und Tags bleiben dort unverändert.} other {# ausgewählte Gegenstände sind ausgemustert oder fest installiert. „Als Standard“, „Gepackt für“ und Tags bleiben dort unverändert.}}",
-      "festOhneTransport": "{count, plural, one {# fest installierter Gegenstand hätte kein Transportmittel.} other {# fest installierte Gegenstände hätten kein Transportmittel.}} Bitte ein Transportmittel wählen.",
+      "lockedItems": "{count, plural, one {# ausgewählter Gegenstand ist ausgemustert oder fest eingebaut. „Immer dabei“, „Gepackt für“ und Tags bleiben dort unverändert.} other {# ausgewählte Gegenstände sind ausgemustert oder fest eingebaut. „Immer dabei“, „Gepackt für“ und Tags bleiben dort unverändert.}}",
+      "festOhneTransport": "{count, plural, one {# fest eingebauter Gegenstand hätte keinen Packort.} other {# fest eingebaute Gegenstände hätten keinen Packort.}} Bitte einen Packort wählen.",
       "apply": "Änderungen übernehmen"
     }
   },
@@ -3141,26 +3363,26 @@
     "bulkDelete": {
       "person": {
         "title": "{count, plural, one {# Eintrag entfernen?} other {# Einträge entfernen?}}",
-        "description": "Die Zuordnung wird für die gewählten Personen aufgehoben. Einträge können für andere Personen auf der Packliste bleiben.",
-        "confirmCheckbox": "Ich verstehe, dass {count} Zuordnungen aufgehoben werden.",
+        "description": "Die gewählten Personen packen das nicht mehr ein. Für andere kann es auf der Packliste bleiben.",
+        "confirmCheckbox": "Ja, {count} Einträge für diese Personen entfernen",
         "confirmButton": "{count} entfernen"
       },
       "mixed": {
         "title": "{count, plural, one {# Eintrag entfernen?} other {# Einträge entfernen?}}",
-        "description": "Ganze Einträge werden gelöscht. Bei personenbezogenen Einträgen wird nur die Zuordnung für die gewählten Personen aufgehoben.",
-        "confirmCheckbox": "Ich verstehe die Auswirkungen für {count} ausgewählte Einträge.",
-        "confirmButton": "{count} bestätigen"
+        "description": "Gemeinsame Einträge werden gelöscht. Bei den übrigen packen nur die gewählten Personen das nicht mehr ein.",
+        "confirmCheckbox": "Ja, {count} Einträge entfernen",
+        "confirmButton": "{count} entfernen"
       },
       "whole": {
         "title": "{count, plural, one {# Eintrag löschen?} other {# Einträge löschen?}}",
         "description": "Diese Einträge werden aus der Packliste entfernt.",
-        "confirmCheckbox": "Ich verstehe, dass {count} Einträge gelöscht werden.",
+        "confirmCheckbox": "Ja, {count} Einträge löschen",
         "confirmButton": "{count} löschen"
       },
       "equipment": {
         "title": "{count, plural, one {# Gegenstand löschen?} other {# Gegenstände löschen?}}",
         "description": "Die Gegenstände werden auch aus allen Packlisten entfernt, auch aus denen vergangener Urlaube. Wer nur etwas aussortieren will, setzt den Status auf „Ausgemustert“.",
-        "confirmCheckbox": "Ich verstehe, dass {count} Gegenstände samt ihren Packlisten-Einträgen gelöscht werden.",
+        "confirmCheckbox": "Ja, {count} Gegenstände auch aus allen Packlisten löschen",
         "confirmButton": "{count} löschen"
       },
       "more": "… und {count} weitere",
@@ -3184,10 +3406,10 @@
         "mark": "Für alle abhaken?"
       },
       "description": {
-        "edit": "{item, select, none {Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.} other {{item}: Wählen Sie die Mitreisenden, für die die Änderungen gelten sollen.}}",
-        "delete": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.} other {{item} – wählen Sie die Mitreisenden, für die dieser Eintrag von der Packliste entfernt werden soll.}}",
-        "unmark": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.} other {{item}: Wählen Sie die Mitreisenden, für die dieser Gegenstand zurückgesetzt werden soll.}}",
-        "mark": "{item, select, none {Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt\" markiert werden soll.} other {{item}: Wählen Sie die Mitreisenden, für die dieser Gegenstand als „gepackt\" markiert werden soll.}}"
+        "edit": "{item, select, none {Für wen soll das gelten?} other {{item}: Für wen soll das gelten?}}",
+        "delete": "{item, select, none {Wer packt das nicht mehr ein?} other {{item}: Wer packt das nicht mehr ein?}}",
+        "unmark": "{item, select, none {Bei wem soll der Haken weg?} other {{item}: Bei wem soll der Haken weg?}}",
+        "mark": "{item, select, none {Wer hat das schon eingepackt?} other {{item}: Wer hat das schon eingepackt?}}"
       },
       "confirm": {
         "edit": "Weiter ({count})",
@@ -3195,7 +3417,7 @@
         "unmark": "Zurücksetzen ({count})",
         "mark": "Abhaken ({count})"
       },
-      "alreadyPackedHint": "Bei einigen Personen ist der Eintrag bereits als gepackt oder vorgemerkt markiert. Diese sind standardmäßig nicht ausgewählt.",
+      "alreadyPackedHint": "Einige haben das schon gepackt oder vorgemerkt. Sie sind deshalb nicht ausgewählt.",
       "packed": "Gepackt",
       "vorgemerkt": "Vorgemerkt"
     },
@@ -3209,7 +3431,7 @@
     "pauschalAssign": {
       "titleBulk": "{count} Einträge – Zuordnung",
       "title": "{name} – Zuordnung",
-      "descriptionBulk": "Haushalt(e) für alle ausgewählten pauschalen Einträge wählen.",
+      "descriptionBulk": "Welche Haushalte packen die ausgewählten gemeinsamen Einträge ein?",
       "description": "Haushalt(e) auswählen.",
       "confirm": "{count, plural, one {# Eintrag zuordnen} other {# Einträge zuordnen}}"
     },
@@ -3252,10 +3474,10 @@
       "groupBy": "Gruppieren nach",
       "groupByOption": {
         "kategorie": "Kategorie",
-        "transport": "Transportmittel",
+        "transport": "Packort",
         "person": "Person"
       },
-      "mitreisende": "Mitreisende",
+      "mitreisende": "Personen",
       "alle": "Alle",
       "gruppe": "Verantwortliche Gruppe",
       "alleGruppen": "Alle Gruppen",
@@ -3266,13 +3488,13 @@
         "gemischt": "In der Liste",
         "nur": "Nur Abreisetag"
       },
-      "hideImmerGepackt": "„Immer gepackt“ ausblenden",
-      "showFestInstalliert": "Fest Installiertes anhängen",
+      "hideImmerGepackt": "„Bleibt im Fahrzeug“ ausblenden",
+      "showFestInstalliert": "Fest Eingebautes anhängen",
       "section": {
         "abreisetag": "Am Abreisetag",
         "gemeinsam": "Gemeinsam",
-        "festInstalliert": "Fest installiert",
-        "ohneTransport": "Ohne Transportmittel"
+        "festInstalliert": "Fest eingebaut",
+        "ohneTransport": "Ohne Packort"
       }
     },
     "pauschalBadge": {
@@ -3319,40 +3541,40 @@
       "stillOpen": "Noch offen",
       "toCheck": "{count} zu kontrollieren",
       "progressToggleTitle": {
-        "all": "Klicken: Fortschritt nur eigene Einträge",
-        "own": "Klicken: Fortschritt alle berechtigten Einträge"
+        "all": "Nur meinen Fortschritt zeigen",
+        "own": "Fortschritt für alle zeigen"
       },
       "progressToggleLabel": {
-        "all": "Fortschritt umschalten auf nur eigene Einträge",
-        "own": "Fortschritt umschalten auf alle berechtigten Einträge"
+        "all": "Nur meinen Fortschritt zeigen",
+        "own": "Fortschritt für alle zeigen"
       },
       "showUnassigned": "Nicht zugeordnet anzeigen",
-      "unassignedHint": "<strong>{count}</strong> {count, plural, one {pauschaler Eintrag} other {pauschale Einträge}} nicht zugeordnet – Badge tippen zum Zuordnen",
+      "unassignedHint": "Bei <strong>{count}</strong> {count, plural, one {gemeinsamen Eintrag} other {gemeinsamen Einträgen}} fehlt, wer es einpackt. Zum Festlegen antippen",
       "allPackedFor": "Alles gepackt für {name}!",
       "allPackedTitle": "Alles gepackt!",
-      "othersOpen": "Andere Mitreisende haben noch offene Einträge.",
-      "mitreisende": "Mitreisende",
-      "allTravelersDone": "Alle Mitreisenden haben ihre Einträge abgehakt.",
-      "allDoneOwnView": "Aus Ihrer aktuellen Sicht sind alle Einträge abgehakt.",
+      "othersOpen": "Bei anderen ist noch etwas offen.",
+      "mitreisende": "Personen",
+      "allTravelersDone": "Alle haben fertig gepackt.",
+      "allDoneOwnView": "Du hast alles abgehakt.",
       "haveFun": "Schönen Urlaub!",
       "noMatches": "Keine Treffer",
-      "noMatchesText": "Zu „{query}“ ist in der aktuellen Ansicht nichts zu sehen.",
-      "noMatchesHint": "Ausgeblendete Einträge und Filtergründe finden Sie in der Seitenleiste.",
+      "noMatchesText": "„{query}“ ist gerade nicht zu sehen.",
+      "noMatchesHint": "Unter „Ansicht“ steht, was ausgeblendet ist und warum.",
       "searchChange": "Suchbegriff ändern",
       "searchClose": "Suche schließen",
-      "searchSidebarHint": "Den Suchbegriff können Sie rechts unter „Ansicht“ ändern oder leeren."
+      "searchSidebarHint": "Den Suchbegriff änderst oder leerst du unter „Ansicht“."
     },
     "sidebar": {
       "hideReason": {
-        "dauerausstattung": "Dauerausstattung",
+        "dauerausstattung": "Bleibt im Fahrzeug",
         "abreisetag": "Erst am Abreisetag",
         "gepackt": "Bereits gepackt"
       },
       "pauschalHelp": {
-        "alle": "Alle pauschalen Einträge aller Haushalte",
+        "alle": "Alles Gemeinsame aus allen Haushalten",
         "eigene": "Eigene und gemeinsame Einträge",
-        "offen": "{count} nicht zugeordnet – Badge tippen zum Zuweisen",
-        "keineOffen": "Keine nicht zugeordneten Einträge"
+        "offen": "Bei {count} fehlt, wer es einpackt. Zum Festlegen antippen",
+        "keineOffen": "Überall steht fest, wer es einpackt"
       },
       "title": "Packprofil",
       "drawerTitle": "Profil und Ansicht",
@@ -3364,30 +3586,29 @@
       "hidden": "ausgeblendet",
       "hiddenDetail": " · {detail}",
       "abreiseAm": "Erst am {date}",
-      "showDauer": "Dauerausstattung anzeigen",
+      "showDauer": "„Bleibt im Fahrzeug“ anzeigen",
       "showPacked": "Gepacktes anzeigen",
       "gemeinsameEintraege": "Gemeinsame Einträge",
       "unassigned": "Nicht zugeordnet ({count})",
-      "dauerausstattung": "Dauerausstattung",
+      "dauerausstattung": "Bleibt im Fahrzeug",
       "show": "Anzeigen",
       "hide": "Ausblenden",
-      "abreiseHint": "Abreise-Einträge erscheinen am Abreisetag.",
       "gepacktes": "Gepacktes"
     },
     "generator": {
       "noneSelected": "Keine Gegenstände ausgewählt",
-      "failed": "Fehler beim Generieren der Packliste",
-      "title": "Packliste automatisch generieren",
-      "standardTitle": "Standard-Gegenstände",
-      "includeStandard": "Standard-Gegenstände immer einschließen",
+      "failed": "Die Packliste konnte nicht zusammengestellt werden",
+      "title": "Packliste zusammenstellen",
+      "standardTitle": "Immer dabei",
+      "includeStandard": "Alles mitnehmen, was „Immer dabei“ ist",
       "tagsTitle": "Tags auswählen",
-      "noTags": "Noch keine Tags vorhanden. Erstellen Sie zuerst Tags im Tab „Tags“.",
-      "recentTitle": "Aus euren letzten Reisen",
+      "noTags": "Noch keine Tags. Ihr legt sie unter Einstellungen → Tags an.",
+      "recentTitle": "Aus euren letzten Urlauben",
       "count": "({count}×)",
-      "tempRepeat": "„{name}“ war {count}× nur temporär – in die Ausrüstung übernehmen?",
+      "tempRepeat": "„{name}“ stand {count}× nur auf einer Packliste. In die Ausrüstung übernehmen?",
       "previewTitle": "Vorschau ({count} Gegenstände)",
-      "previewEmpty": "Wählen Sie Tags aus, um eine Vorschau zu sehen",
-      "generating": "Wird generiert...",
+      "previewEmpty": "Wähle Tags aus, um eine Vorschau zu sehen",
+      "generating": "Wird zusammengestellt…",
       "add": "{count} Gegenstände hinzufügen"
     },
     "sonstiges": "Sonstiges",
@@ -3407,18 +3628,18 @@
       "onPacklist": "Auf der Packliste",
       "onlyFor": "Nur für {name}",
       "thisProfile": "dieses Packprofil",
-      "pauschal": "Pauschal",
+      "pauschal": "Gemeinsam",
       "forPersons": "Für folgende Personen",
-      "noPersons": "Keine Personen für diesen Urlaub hinterlegt.",
+      "noPersons": "Für diesen Urlaub steht noch nicht fest, wer mitfährt.",
       "saveToEquipment": "In Ausrüstung speichern"
     },
     "bulkEdit": {
       "title": "{count, plural, one {# Eintrag bearbeiten} other {# Einträge bearbeiten}}",
-      "description": "Nur aktivierte Felder werden geändert. Alle anderen Werte bleiben pro Eintrag unverändert.",
-      "changeTransport": "Transport ändern",
-      "noTransport": "Kein Transport",
+      "description": "Geändert wird nur, was du anhakst.",
+      "changeTransport": "Packort ändern",
+      "noTransport": "Ohne Packort",
       "changeBemerkung": "Bemerkung ändern",
-      "bemerkungMixed": "Bemerkungen gelten nur für pauschale bzw. ganze Einträge, nicht für personenbezogene Zeilen in der Auswahl.",
+      "bemerkungMixed": "Bemerkungen gelten nur für ganze Einträge, nicht für einzelne Personen in der Auswahl.",
       "bemerkungPlaceholder": "Neue Bemerkung (leer = entfernen)",
       "changeAnzahl": "Anzahl ändern",
       "anzahlHint": "Setzt für alle ausgewählten Einträge dieselbe Anzahl – individuelle Werte gehen verloren.",
@@ -3426,7 +3647,7 @@
     },
     "editItem": {
       "title": "Packlisten-Eintrag bearbeiten",
-      "titlePerson": "Anzahl für Mitreisenden anpassen",
+      "titlePerson": "Anzahl für diese Person ändern",
       "was": "Bezeichnung",
       "wasPlaceholder": "Name des Gegenstands",
       "kategorie": "Kategorie",
@@ -3435,17 +3656,17 @@
       "weightPerson": "Gewicht für diese Person (Stück)",
       "weightVacation": "Gewicht für diesen Urlaub (Stück)",
       "equipmentWeight": "Ausrüstung: {weight}",
-      "overrideFromStandard": "Gewicht weicht vom Standard ({weight}) ab.",
+      "overrideFromStandard": "Sonst sind es {weight}.",
       "overridePerson": "Für diese Person ist ein eigenes Gewicht gesetzt.",
-      "overrideFromEquipment": "Gewicht weicht von der Ausrüstung ({weight}) ab.",
+      "overrideFromEquipment": "In der Ausrüstung stehen {weight}.",
       "overrideVacation": "Für diesen Urlaub ist ein eigenes Gewicht gesetzt.",
-      "resetStandard": "Auf Standard zurücksetzen",
-      "resetEquipment": "Auf Ausrüstungswert zurücksetzen",
+      "resetStandard": "Zurück zum üblichen Gewicht",
+      "resetEquipment": "Gewicht aus der Ausrüstung nehmen",
       "bemerkung": "Bemerkung (optional)",
       "bemerkungPlaceholder": "z.B. nur für Wanderungen",
-      "transport": "Transport",
-      "noTransport": "Kein Transport",
-      "noTransportHint": "Beim Anlegen/Generieren ohne Zuordnung – bitte ein Transportmittel wählen.",
+      "transport": "Packort",
+      "noTransport": "Ohne Packort",
+      "noTransportHint": "Noch ohne Packort. Wo liegt es?",
       "updating": "Wird aktualisiert..."
     },
     "addEquipment": {
@@ -3465,7 +3686,7 @@
       "distance": " in ca. {km} km"
     },
     "page": {
-      "alleOptionHint": "Übersicht Ihres Haushalts",
+      "alleOptionHint": "Übersicht eures Haushalts",
       "fallbackTitle": "Packliste",
       "allAlreadyOnList": "Alle ausgewählten Gegenstände sind bereits in der Packliste.",
       "noVacationSelected": "Kein Urlaub gewählt",
@@ -3474,66 +3695,67 @@
       "allSuggestedOnList": "Alle vorgeschlagenen Gegenstände sind bereits auf der Packliste.",
       "alternativeNotSaved": "Die Alternative wurde nicht auf der Packliste gespeichert.",
       "removeFailed": "Entfernen fehlgeschlagen",
-      "bulkEditFailed": "Bearbeitung fehlgeschlagen – Anzeige wurde aktualisiert",
-      "bulkDeleteFailed": "Löschen fehlgeschlagen – Anzeige wurde aktualisiert",
+      "bulkEditFailed": "Das hat nicht geklappt. Du siehst wieder den letzten Stand.",
+      "bulkDeleteFailed": "Das hat nicht geklappt. Du siehst wieder den letzten Stand.",
       "bulkDeleteUndo": "{count, plural, one {# Eintrag von der Packliste entfernt} other {# Einträge von der Packliste entfernt}}",
       "deleteUndo": "„{name}\" von der Packliste entfernt",
       "assignFailed": "Zuordnung fehlgeschlagen",
       "confirmError": "Fehler beim Bestätigen",
-      "weightOffline": "Gewicht wird synchronisiert, sobald Sie online sind.",
+      "weightOffline": "Das Gewicht wird gesendet, sobald du wieder Netz hast.",
       "weightSaveError": "Fehler beim Speichern des Gewichts",
       "nameRequired": "Bitte eine Bezeichnung eingeben.",
       "nameUpdateError": "Fehler beim Aktualisieren der Bezeichnung",
       "replaceFailed": "Ersatz konnte nicht übernommen werden",
-      "pauschalOnlyInAll": "Pauschale Einträge können nur im Packprofil „Alle\" entfernt werden.",
+      "pauschalOnlyInAll": "Gemeinsame Einträge lassen sich nur im Packprofil „Alle“ entfernen.",
       "removeError": "Fehler beim Entfernen",
       "addItemsError": "Fehler beim Hinzufügen der Gegenstände",
       "loading": "Packliste wird geladen",
       "emptyTitle": "Packliste noch leer",
-      "emptyDescriptionPlanner": "Startet mit automatischen Vorschlägen oder fügt Gegenstände manuell hinzu – dann könnt ihr entspannt abhaken.",
+      "emptyDescriptionPlanner": "Startet mit automatischen Vorschlägen oder fügt selbst Gegenstände hinzu – dann könnt ihr entspannt abhaken.",
       "emptyDescription": "Sobald die Liste befüllt ist, erscheinen hier eure Gegenstände zum Abhaken.",
-      "generate": "Automatisch generieren",
-      "noVacations": "Keine Urlaube vorhanden. Erstellen Sie einen neuen Urlaub über die Navigation!",
+      "generate": "Automatisch zusammenstellen",
+      "noVacations": "Noch kein Urlaub. Legt unter „Urlaube“ den ersten an.",
       "deleteConfirm": {
         "titleProfile": "Eintrag entfernen",
         "title": "Eintrag löschen",
-        "profileNamed": "„{name}\" nur für diesen Mitreisenden von der Packliste entfernen?",
-        "named": "Möchten Sie „{name}\" wirklich aus der Packliste entfernen?",
-        "profile": "Diesen Eintrag nur für diesen Mitreisenden entfernen?",
-        "plain": "Möchten Sie diesen Eintrag wirklich aus der Packliste entfernen?"
-      }
+        "profileNamed": "„{name}“ nur für diese Person von der Packliste entfernen?",
+        "named": "„{name}“ von der Packliste entfernen?",
+        "profile": "Diesen Eintrag nur für diese Person entfernen?",
+        "plain": "Diesen Eintrag von der Packliste entfernen?"
+      },
+      "andererHaushalt": "einem anderen Haushalt"
     }
   },
   "packStatus": {
-    "keinUrlaub": "Kein Urlaub für die Packliste. Öffnen Sie die Packliste und wählen Sie einen Urlaub, oder legen Sie einen neuen Urlaub an.",
+    "keinUrlaub": "Noch kein Urlaub ausgewählt. Wählt in der Packliste einen aus oder legt einen neuen an.",
     "titel": "Pack-Status",
-    "gewichtTitel": "Gewicht je Transportmittel",
-    "keineTransportmittel": "Keine Transportmittel für diesen Urlaub ausgewählt. Bitte im Urlaub bearbeiten wählen.",
+    "gewichtTitel": "Gewicht je Fahrzeug und Box",
+    "keineTransportmittel": "Für diesen Urlaub sind noch keine Fahrzeuge ausgewählt. Das geht beim Bearbeiten des Urlaubs.",
     "laedtLabel": "Pack-Status wird geladen",
     "transport": {
       "traglastWert": "Traglast {weight}",
       "zuladungWert": "Zuladung {weight}",
-      "festInstalliert": "Fest installiert",
+      "festInstalliert": "Fest eingebaut",
       "beladung": "Beladung",
       "personen": "Personen",
-      "anbauten": "Anbauten",
+      "anbauten": "Boxen & Träger",
       "reserve": "Reserve",
-      "keinTraeger": "Kein Träger im Urlaub gewählt",
-      "stuetzlastLimit": "Stützlast-Limit (Kapazität): {weight}",
-      "ohneGewichtHinweis": "{count, plural, one {# Eintrag} other {# Einträge}} ohne Gewicht — Reserve kann optimistisch sein.",
-      "ueberladung": "Überladung – Reserve ist negativ",
+      "keinTraeger": "Noch offen, woran es befestigt ist",
+      "stuetzlastLimit": "Stützlast: höchstens {weight}",
+      "ohneGewichtHinweis": "Bei {count, plural, one {# Eintrag} other {# Einträgen}} fehlt das Gewicht. Es passt also eher weniger hinein.",
+      "ueberladung": "Überladen",
       "geringeReserve": "Geringe Reserve ({percent}%)"
     },
     "entry": {
       "menge": "{count}×",
       "ungueltig": "Bitte ein gültiges Gewicht eingeben.",
       "speichernFehler": "Speichern fehlgeschlagen.",
-      "netzwerkFehler": "Netzwerkfehler beim Speichern.",
-      "offlineGespeichert": "Gewicht wird synchronisiert, sobald Sie online sind.",
+      "netzwerkFehler": "Keine Verbindung, nichts gespeichert. Bitte noch einmal versuchen.",
+      "offlineGespeichert": "Das Gewicht wird gesendet, sobald du wieder Netz hast.",
       "gewichtStueck": "Gewicht (Stück)",
       "nurUrlaub": "Nur für diesen Urlaub",
       "inAusruestung": "In Ausrüstung speichern",
-      "temporaer": "Temporärer Eintrag — Gewicht gilt nur für diese Packliste.",
+      "temporaer": "Steht nur auf dieser Packliste. Das Gewicht gilt nur hier.",
       "gesamt": "Gesamt: <strong>{total}</strong>",
       "rechnung": "({qty} × {weight})",
       "rechnungPersonen": "({qty} × {weight} · {persons, plural, one {# Person} other {# Personen}})"
@@ -3542,7 +3764,7 @@
       "titel": "Einträge ohne Gewicht",
       "beschreibung": "Die Reserve sollte auch für diese Gegenstände ausreichen.",
       "anzahl": "{count, plural, one {# Eintrag} other {# Einträge}}",
-      "ohneTransport": "Ohne Transport",
+      "ohneTransport": "Ohne Packort",
       "alleMitGewicht": "Alle Packlisten-Einträge haben eine Gewichtsangabe."
     },
     "progress": {
@@ -3550,7 +3772,9 @@
       "titel": "Packfortschritt",
       "wert": "{gepackt} / {gesamt}",
       "balken": "Packfortschritt {kategorie}"
-    }
+    },
+    "ladeFehler": "Der Pack-Status konnte nicht geladen werden.",
+    "offlineOhneDaten": "Du bist offline, und für diesen Urlaub ist noch kein Pack-Status gespeichert."
   },
   "photoLightbox": {
     "title": "Foto Vollansicht",
@@ -3601,7 +3825,7 @@
     "loeschungAngefordert": "Löschung angefordert",
     "wechselt": "Wechselt …",
     "ungesendetTitel": "Ungesendete Änderungen",
-    "ungesendetBeschreibung": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht an den Server gesendet und {count, plural, one {geht} other {gehen}} beim Teamwechsel verloren. Geh am besten zuerst online, damit sie übertragen {count, plural, one {wird} other {werden}}.",
+    "ungesendetBeschreibung": "{count, plural, one {# Änderung wurde} other {# Änderungen wurden}} noch nicht gesendet und {count, plural, one {geht} other {gehen}} beim Teamwechsel verloren. Geh am besten zuerst online, damit {count, plural, one {sie ankommt} other {sie ankommen}}.",
     "ungesendetBestaetigen": "Trotzdem wechseln",
     "fehlerOffline": "Keine Verbindung – Teamwechsel ist nur online möglich.",
     "fehlerGesperrt": "Dieses Team ist gesperrt.",
@@ -3613,14 +3837,17 @@
     "kontoErstellenFuer": "Konto erstellen für: <strong>{name}</strong>",
     "kontoErstellenSubmit": "Konto erstellen und anmelden",
     "teamHinweis": "Einladung ins Team „{team}“",
-    "angemeldetAls": "Sie sind angemeldet als {email}.",
+    "angemeldetAls": "Du bist angemeldet als {email}.",
     "mitKontoAnnehmen": "Einladung mit diesem Konto annehmen",
     "wirdAngenommen": "Wird angenommen…",
-    "bereitsMitglied": "Sie sind bereits Mitglied dieses Teams.",
+    "bereitsMitglied": "Du bist schon Mitglied in diesem Team.",
     "zurApp": "Zur App",
-    "kontoVorhanden": "Sie haben schon ein Konto?",
+    "kontoVorhanden": "Du hast schon ein Konto?",
     "anmeldenUndAnnehmen": "Anmelden und Einladung annehmen",
-    "annehmenFehlgeschlagen": "Einladung konnte nicht angenommen werden"
+    "annehmenFehlgeschlagen": "Einladung konnte nicht angenommen werden",
+    "ungueltig": "Die Einladung ist ungültig",
+    "ladeFehler": "Die Einladung konnte nicht geladen werden",
+    "registrierenFehler": "Das Konto konnte nicht angelegt werden"
   },
   "betrieb": {
     "title": "Betrieb",
@@ -3790,7 +4017,7 @@
       "wartung": "Wartung",
       "verbrauch": "Verbrauch",
       "optimierungen": "Optimierungen",
-      "vorschlaege": "Smart-Vorschläge",
+      "vorschlaege": "Vorschläge",
       "buchungsimport": "Buchungsimport",
       "ki_recherche": "KI-Recherche",
       "google_dienste": "Google-Dienste"
@@ -3799,7 +4026,7 @@
       "rastplaetze": "Rastplätze sammeln und in der Reiseplanung vorschlagen",
       "sonnen_ausrichtung": "Stellplatz nach Sonnenstand ausrichten",
       "checklisten": "Eigene Checklisten für Abfahrt, Ankunft und mehr",
-      "wartung": "Fälligkeiten für Ausrüstung und Fahrzeuge mit Erinnerungen",
+      "wartung": "Termine für Ausrüstung und Fahrzeuge mit Erinnerungen",
       "verbrauch": "Gas, Wasser, Strom messen und Reichweite abschätzen",
       "optimierungen": "Ideen und Verbesserungen für die Ausrüstung festhalten",
       "vorschlaege": "Vorschläge aus euren Packmustern und Platzdaten",
@@ -4007,7 +4234,7 @@
   "mail": {
     "passwortLink": {
       "betreff": "CampCheck: Passwort zurücksetzen",
-      "text": "Hallo,\n\nfür Ihr CampCheck-Konto wurde ein neues Passwort angefordert. Über diesen Link setzen Sie es:\n\n{link}\n\nDer Link gilt eine Stunde und nur einmal.\n\nSie haben das nicht angefordert? Dann ignorieren Sie diese E-Mail, Ihr Passwort bleibt unverändert."
+      "text": "Hallo,\n\nfür dein CampCheck-Konto wurde ein neues Passwort angefordert. Über diesen Link setzt du es:\n\n{link}\n\nDer Link gilt eine Stunde und nur einmal.\n\nDu hast das nicht angefordert? Dann ignoriere diese E-Mail, dein Passwort bleibt unverändert."
     }
   },
   "apiFehler": {
@@ -4015,26 +4242,44 @@
     "unauthorized": "Nicht angemeldet",
     "invalid_credentials": "Ungültige E-Mail oder Passwort",
     "too_many_attempts": "Zu viele fehlgeschlagene Anmeldeversuche",
-    "forbidden": "Keine Berechtigung",
+    "forbidden": "Das darfst du in diesem Team nicht.",
     "no_membership": "Dein Konto gehört zu keinem Team",
     "tenant_locked": "Dieses Team ist gesperrt",
     "team_gewechselt": "Das aktive Team hat sich geändert – bitte neu laden",
     "not_found": "Nicht gefunden",
     "method_not_allowed": "Methode nicht erlaubt",
-    "conflict": "Konflikt mit dem aktuellen Stand",
+    "conflict": "Jemand anderes hat das gerade geändert. Bitte neu laden.",
     "payload_too_large": "Datei zu groß",
     "unsupported_media_type": "Format nicht unterstützt",
     "unprocessable": "Inhalt konnte nicht verarbeitet werden",
-    "quota_exceeded": "Kontingent erschöpft",
+    "quota_exceeded": "Für diesen Monat ist das Limit erreicht.",
     "module_disabled": "Diese Funktion ist in deinem Team nicht eingeschaltet",
     "not_configured": "Diese Funktion ist auf dem Server nicht eingerichtet",
-    "internal": "Interner Serverfehler",
-    "upstream": "Externer Dienst nicht erreichbar",
-    "unavailable": "Dienst nicht verfügbar",
-    "anfrageFehlgeschlagen": "Anfrage fehlgeschlagen ({status})"
+    "internal": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    "upstream": "Der Dienst antwortet gerade nicht.",
+    "unavailable": "Das geht gerade nicht. Bitte später noch einmal versuchen.",
+    "anfrageFehlgeschlagen": "Das hat nicht geklappt. Bitte noch einmal versuchen."
   },
   "bereichsDialog": {
     "zurueck": "Zur Übersicht",
     "bereiche": "Bereiche"
+  },
+  "kalender": {
+    "vorherigerMonat": "Vorheriger Monat",
+    "naechsterMonat": "Nächster Monat",
+    "monatJahrWaehlen": "Monat und Jahr wählen",
+    "monatUndJahr": "Monat und Jahr",
+    "jahreZurueck": "{count} Jahre zurück",
+    "jahreVor": "{count} Jahre vor",
+    "jahr": "Jahr",
+    "monat": "Monat"
+  },
+  "berechtigungen": {
+    "can_edit_pauschal_entries": "Darf gemeinsame Sachen ändern und abhaken",
+    "gepackt_erfordert_elternkontrolle": "Eltern bestätigen das Abhaken",
+    "can_read_wartung": "Darf Wartung ansehen",
+    "can_write_wartung": "Darf Wartung bearbeiten",
+    "can_read_optimierung": "Darf Optimierungen ansehen",
+    "can_write_optimierung": "Darf Optimierungen bearbeiten"
   }
 }

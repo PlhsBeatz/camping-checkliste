@@ -589,10 +589,6 @@ export function VerbrauchMedienManager({
 
   return (
     <>
-      <p className="text-sm text-muted-foreground max-w-2xl mb-4">
-        {t('intro')}
-      </p>
-
       {medien.length === 0 ? (
         <BrandEmptyState
           className="min-h-[40vh]"

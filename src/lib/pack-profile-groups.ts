@@ -24,12 +24,13 @@ export function resolveOwnGruppeId(
 
 export function buildPackProfileGroups(
   vacationMitreisende: Mitreisender[],
-  ownGruppeId: string | null
+  ownGruppeId: string | null,
+  ohneHaushalt: string
 ): { ownGroup: Mitreisender[]; otherGroups: PackProfileGroup[] } {
   const byGroup = new Map<string, { name: string; members: Mitreisender[] }>()
   for (const m of vacationMitreisende) {
     const gid = m.gruppe_id ?? 'unknown'
-    const gname = m.gruppe_name ?? 'Ohne Haushalt'
+    const gname = m.gruppe_name ?? ohneHaushalt
     if (!byGroup.has(gid)) {
       byGroup.set(gid, { name: gname, members: [] })
     }
@@ -56,12 +57,13 @@ export function buildPackProfileGroups(
 
 /** Alle Mitreisenden nach Reisegruppe (z. B. Urlaubs-Detailseite) */
 export function groupAllMitreisendeByGruppe(
-  mitreisende: Mitreisender[]
+  mitreisende: Mitreisender[],
+  ohneHaushalt: string
 ): PackProfileGroup[] {
   const byGroup = new Map<string, { name: string; members: Mitreisender[] }>()
   for (const m of mitreisende) {
     const gid = m.gruppe_id ?? 'unknown'
-    const gname = m.gruppe_name ?? 'Ohne Haushalt'
+    const gname = m.gruppe_name ?? ohneHaushalt
     if (!byGroup.has(gid)) {
       byGroup.set(gid, { name: gname, members: [] })
     }

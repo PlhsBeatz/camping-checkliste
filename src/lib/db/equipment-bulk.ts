@@ -65,11 +65,11 @@ async function pruefePatch(
   if (patch.kategorie_id !== undefined && r.kategorie === 0) {
     throw new BulkEquipmentError('Kategorie nicht gefunden')
   }
-  if (patch.transport_id && r.transport === 0) throw new BulkEquipmentError('Transportmittel nicht gefunden')
+  if (patch.transport_id && r.transport === 0) throw new BulkEquipmentError('Fahrzeug nicht gefunden')
   if (r.tags !== tags.length) throw new BulkEquipmentError('Tag nicht gefunden')
-  if (r.personen !== personen.length) throw new BulkEquipmentError('Mitreisende nicht gefunden')
+  if (r.personen !== personen.length) throw new BulkEquipmentError('Person nicht gefunden')
   if (r.ohne_transport > 0) {
-    throw new BulkEquipmentError('Fest installierte Gegenstände brauchen ein Transportmittel')
+    throw new BulkEquipmentError('Was fest eingebaut ist, braucht einen Packort')
   }
   return r.gegenstaende
 }

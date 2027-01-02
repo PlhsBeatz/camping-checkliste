@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     // Mitreisender inzwischen anders verknüpft (z. B. „Das bin ich“): sauber ablehnen, bevor ein Konto entsteht
     if (await isMitreisenderVerknuepft(db, invitation.mandant_id, invitation.mitreisender_id)) {
-      return apiErrorResponse(409, 'conflict', 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
+      return apiErrorResponse(409, 'conflict', 'Zu dieser Person gehört schon ein Konto')
     }
 
     let userId: string
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
       if (!angemeldet) return apiErrorResponse(401, 'unauthorized', 'Nicht angemeldet')
       // Schon Mitglied: Rolle nicht über eine Einladung ändern (Inhaber könnte sich sonst herabstufen)
       if ((await getMitgliedRolle(db, invitation.mandant_id, angemeldet.user.id)) !== null) {
-        return apiErrorResponse(409, 'conflict', 'Sie sind bereits Mitglied dieses Teams')
+        return apiErrorResponse(409, 'conflict', 'Du bist schon Mitglied in diesem Team')
       }
       userId = angemeldet.user.id
       email = angemeldet.user.email
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
       mitreisenderId: invitation.mitreisender_id,
     }).catch(() => false)
     if (!neu) {
-      return apiErrorResponse(409, 'conflict', 'Einladung konnte nicht angenommen werden – bereits Mitglied oder Mitreisender vergeben')
+      return apiErrorResponse(409, 'conflict', 'Die Einladung ließ sich nicht annehmen: Du bist schon Mitglied, oder zu der Person gehört schon ein Konto')
     }
     // Neues Team ist ab jetzt das aktive (#405)
     await setLetzterMandant(db, userId, invitation.mandant_id)

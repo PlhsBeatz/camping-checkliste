@@ -7,12 +7,12 @@ test.use({ serviceWorkers: 'block' })
 const SEITEN: { url: string; api: RegExp; titel: string; leer: RegExp }[] = [
   { url: '/packliste', api: /\/api\/vacations(\?|$)/, titel: 'Packliste', leer: /Keine Urlaube vorhanden/ },
   { url: '/pack-status', api: /\/api\/vacations(\?|$)/, titel: 'Pack-Status', leer: /Urlaub ausgewählt|kein Urlaub/i },
-  { url: '/tools/vorschlaege', api: /\/api\/suggestions(\?|$)/, titel: 'Vorschläge', leer: /Alles im Lot/ },
+  { url: '/tools/vorschlaege', api: /\/api\/suggestions(\?|$)/, titel: 'Vorschläge', leer: /Alles in Ordnung/ },
   { url: '/tools/checklisten', api: /\/api\/checklisten(\?|$)/, titel: 'Checklisten', leer: /Noch keine Checklisten/ },
   { url: '/einstellungen/kategorien', api: /\/api\/main-categories/, titel: 'Kategorien', leer: /Noch keine|Keine Kategorien/ },
   { url: '/einstellungen/tags', api: /\/api\/tag-kategorien/, titel: 'Tags', leer: /Noch keine|Keine Label/ },
-  { url: '/einstellungen/mitreisende', api: /\/api\/mitreisende\?includeGroups/, titel: 'Personen', leer: /Noch keine Mitreisenden/ },
-  { url: '/einstellungen/transportmittel', api: /\/api\/transport-vehicles/, titel: 'Transportmittel', leer: /Noch keine Transportmittel/ },
+  { url: '/einstellungen/mitreisende', api: /\/api\/mitreisende\?includeGroups/, titel: 'Personen', leer: /Noch keine Personen/ },
+  { url: '/einstellungen/transportmittel', api: /\/api\/transport-vehicles/, titel: 'Fahrzeuge & Co.', leer: /Noch keine Fahrzeuge/ },
 ]
 
 const bild = async (page: Page, name: string) => {
@@ -63,14 +63,14 @@ test('Packliste: Skeleton, bis die Einträge da sind, dann erst der Leerzustand'
   await angefragt
   await expect(page.getByRole('heading', { name: titel })).toBeVisible()
   await expect(page.getByRole('status', { name: 'Packliste wird geladen' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Automatisch generieren' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Automatisch zusammenstellen' })).toHaveCount(0)
   for (const [width, name] of [[1700, 'packliste-pc'], [390, 'packliste-mobil']] as const) {
     await page.setViewportSize({ width, height: 844 })
     if (process.env.E2E_SCREENSHOT_DIR) await page.waitForTimeout(500)
     await bild(page, name)
   }
   weiter()
-  await expect(page.getByRole('button', { name: 'Automatisch generieren' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Automatisch zusammenstellen' })).toBeVisible()
   await expect(page.getByRole('status', { name: 'Packliste wird geladen' })).toHaveCount(0)
 })
 
@@ -83,10 +83,10 @@ test('Abruf scheitert ohne Verbindung: kein Skeleton ohne Ende', async ({ page, 
   })
   await page.goto('/einstellungen/transportmittel')
   // Rechte sind geprüft, sobald die Karte steht – vorher ginge auch die Anmeldung mit offline
-  await expect(page.getByText('Transportmittel-Verwaltung')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fahrzeuge & Co.' }).first()).toBeVisible()
   await context.setOffline(true)
   abbrechen()
-  await expect(page.getByText(/Noch keine Transportmittel/)).toBeVisible()
+  await expect(page.getByText(/Noch keine Fahrzeuge/)).toBeVisible()
   await expect(page.getByRole('status', { name: /geladen/i })).toHaveCount(0)
 })
 

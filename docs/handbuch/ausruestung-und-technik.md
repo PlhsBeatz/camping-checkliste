@@ -18,7 +18,7 @@ nächste Reise.
 | etwas Kaputtes austauschen oder aussortieren | [Ersetzen und ausmustern](#ersetzen-und-ausmustern) |
 | viele Gegenstände auf einmal ändern oder löschen | [Mehrere auf einmal ändern](#mehrere-auf-einmal-ändern) |
 | eine vorhandene Tabelle übernehmen | [Aus Excel importieren](#aus-excel-importieren) |
-| Ordnung schaffen und Gewichte pauschal erfassen | [Kategorien und Tags](#kategorien-und-tags) |
+| Ordnung schaffen und Gewichte zusammenfassen | [Kategorien und Tags](#kategorien-und-tags) |
 
 ### Gegenstand anlegen und bearbeiten
 
@@ -29,9 +29,9 @@ vier Bereiche verteilt, und die Übersicht zeigt zu jedem, was gerade eingestell
 
 | Bereich | Was ihr dort festlegt |
 |---|---|
-| **Gegenstand** | Name, Kategorie, Status und Fahrzeug |
+| **Gegenstand** | Name, Kategorie, Status und Packort |
 | **Menge** | Anzahl oder Mengenregel, dazu das Gewicht je Stück für die [Zuladung](packen.md#zuladung-pack-status) |
-| **Packen** | für wen er eingepackt wird und bei welchen Reisen: *Als Standard* oder über Tags |
+| **Packen** | für wen er eingepackt wird und bei welchen Urlauben: *Immer dabei* oder über Tags |
 | **Details** | Beschreibung, Links und Kaufdatum |
 
 Am Smartphone wechselt ihr über die Leiste oben direkt von einem Bereich zum anderen. **Speichern** gilt immer für alles.
@@ -43,17 +43,17 @@ Am Smartphone wechselt ihr über die Leiste oben direkt von einem Bereich zum an
 | Status | Bedeutung |
 |---|---|
 | **Normal** | kommt auf die Packliste |
-| **Immer gepackt** | bleibt im Wohnwagen und zählt zur Dauerausstattung |
-| **Fest installiert** | zählt nur zum Gewicht des Fahrzeugs |
+| **Bleibt im Fahrzeug** | liegt immer im Wohnwagen und steht nur auf Wunsch auf der Packliste |
+| **Fest eingebaut** | zählt nur zum Gewicht des Fahrzeugs |
 | **Ausgemustert** | kommt nicht mehr auf Packlisten |
 
 **Gepackt für** entscheidet, wie oft er dort steht:
 
 | Auswahl | Bedeutung |
 |---|---|
-| **Pauschal** | einmal für alle, mit einem gemeinsamen Haken |
+| **Gemeinsam** | einmal für alle, mit einem Haken |
 | **Alle einzeln** | einmal pro Person, jede hakt für sich ab |
-| **Individuell** | nur für die Personen, die ihr auswählt |
+| **Bestimmte Personen** | nur für die Personen, die ihr auswählt |
 
 ### Menge nach Reisedauer
 
@@ -69,7 +69,7 @@ Ein Campingtisch reicht immer, T-Shirts braucht ihr je nach Reise unterschiedlic
 **Ein Beispiel:** Bei den T-Shirts steht „1 pro Tag, + 2 Reserve, höchstens 10“. Für ein langes Wochenende mit vier Tagen kommen
 sechs Stück auf die Liste. Für drei Wochen bleibt es bei zehn, dann wird eben gewaschen.
 
-Mit **Kinder brauchen eine andere Menge** gelten für sie eigene Werte, im Bild zum Beispiel ein T-Shirt mehr als Reserve. Bei fest Installiertem gilt immer eine feste Anzahl.
+Mit **Kinder brauchen eine andere Menge** gelten für sie eigene Werte, im Bild zum Beispiel ein T-Shirt mehr als Reserve. Bei fest Eingebautem gilt immer eine feste Anzahl.
 
 ### Ersetzen und ausmustern
 
@@ -92,7 +92,7 @@ Gerade am Anfang landet vieles in der falschen Kategorie. So ändert ihr alles i
 3. Weitere Zeilen antippen. Der Kreis neben einer Kategorie wählt alle darin aus, der Kreis ganz oben alle angezeigten.
 4. Unten **Bearbeiten** wählen. **Löschen** steht im Menü daneben.
 
-**Bearbeiten** ändert Kategorie, Transport, Status, „Gepackt für“, „Als Standard“, „Erst am Abreisetag packen“ und Tags. Nur was
+**Bearbeiten** ändert Kategorie, Packort, Status, „Gepackt für“, „Immer dabei“, „Erst am Abreisetag packen“ und Tags. Nur was
 ihr anhakt, wird geändert, alles andere bleibt bei jedem Gegenstand, wie es war.
 
 **Löschen** entfernt die Gegenstände auch aus allen Packlisten. Ab vier Gegenständen bestätigt ihr das mit einem Haken, ab zehn
@@ -118,8 +118,8 @@ Spalten zu und zeigt vorab, was neu ist und was sich ändert. Der ganze Import l
 **Kategorien** ordnen Ausrüstung und Packliste. Unter *Einstellungen → Kategorien* legt ihr Hauptkategorien wie *Küche* an und
 darunter Kategorien wie *Geschirr*.
 
-Niemand wiegt jede Gabel. Dafür gibt es das **Pauschalgewicht**: Tragt bei einer Kategorie ein, was alles zusammen wiegt, auf
-Wunsch pro Person, und wählt das Fahrzeug. Die einzelnen Gegenstände markiert ihr als *In Pauschale*. Sie zählen dann
+Niemand wiegt jede Gabel. Dafür gibt es das **Sammelgewicht**: Tragt bei einer Kategorie ein, was alles zusammen wiegt, auf
+Wunsch pro Person, und wählt den Packort. Die einzelnen Gegenstände markiert ihr als *Im Sammelgewicht enthalten*. Sie zählen dann
 nicht noch einmal.
 
 **Tags** beschreiben, zu welcher Reise etwas passt. Unter *Einstellungen → Tags* vergebt ihr Farbe und Symbol und zieht sie in
@@ -127,35 +127,35 @@ eure Reihenfolge. Wird ein Tag gelöscht, bleiben die Gegenstände erhalten, nur
 
 ## Fahrzeuge
 
-<img src="../bilder/ausruestung-fahrzeug-pc.webp" alt="Transportmittel bearbeiten: Wohnwagen mit Typ, Baujahr und Maßen für die Sonnen-Ausrichtung">
+<img src="../bilder/ausruestung-fahrzeug-pc.webp" alt="Fahrzeug bearbeiten: Wohnwagen mit Typ, Baujahr und Maßen für die Sonnen-Ausrichtung">
 
-Unter *Einstellungen → Transportmittel* stehen Auto, Wohnwagen und alles, was man daran festmacht. Einmal ordentlich ausgefüllt,
+Unter *Einstellungen → Fahrzeuge & Co.* stehen Auto, Wohnwagen und unter **Boxen & Träger** alles, was man daran festmacht, etwa Dachbox oder Heckträger. Beim Gegenstand heißen sie **Packort**. Einmal ordentlich ausgefüllt,
 stimmen [Zuladung](packen.md#zuladung-pack-status) und [Sonnen-Ausrichtung](am-platz.md#sonnen-ausrichtung).
 
 Die Werte für die Gewichte stehen im Fahrzeugschein:
 
 | Angabe | Wozu |
 |---|---|
-| **Eigengewicht** und **zulässiges Gesamtgewicht** | die Differenz ist eure Nutzlast |
+| **Leergewicht** und **zulässiges Gesamtgewicht** | die Differenz ist eure Zuladung |
 | **Max. Stützlast** | es gilt der kleinere Wert von Zugfahrzeug und Wohnwagen |
-| **Max. Traglast** und **Trägerfahrzeug** | nur bei Dachbox und Heckträger; ihr Gewicht zählt beim Auto mit |
-| **Weitere Festgewichte** | was immer drin ist, aber nicht in der Ausrüstung steht, etwa Zusatzbatterie oder voller Wassertank |
-| **Aufbaulänge und Breite** | nur Wohnwagen und Faltcaravan, ohne Deichsel; für die Sonnen-Ausrichtung |
+| **Max. Traglast** und **Befestigt an** | nur bei Dachbox und Heckträger; ihr Gewicht zählt beim Auto mit |
+| **Weitere feste Gewichte** | was immer drin ist, aber nicht in der Ausrüstung steht, etwa Zusatzbatterie oder voller Wassertank |
+| **Länge ohne Deichsel und Breite** | nur Wohnwagen und Faltcaravan; für die Sonnen-Ausrichtung |
 
 Die Maße müsst ihr nicht unbedingt nachmessen: **Aus Katalog vorschlagen** kennt gängige Wohnwagen, und mit dem Modul
-*KI-Recherche* sucht **Aus Netz aktualisieren** danach.
+*KI-Recherche* sucht **Daten im Internet suchen** danach.
 
-Wie viel die Mitreisenden wiegen, tragt ihr bei den [Personen](einrichten.md#team-und-rechte) ein. Hat ein Gegenstand den Status
-*Fest installiert*, zählt er bei seinem Fahrzeug von selbst mit.
+Wie viel ihr selbst wiegt, tragt ihr bei den [Personen](einrichten.md#team-und-rechte) ein. Hat ein Gegenstand den Status
+*Fest eingebaut*, zählt er bei seinem Fahrzeug von selbst mit.
 
 > Das echte Leergewicht liegt oft über dem Wert im Fahrzeugschein, weil Markise, Mover und Batterie dazukommen. Einmal leer
 > auf die Waage, dann stimmt die Rechnung.
 
-**Standardmäßig bei Urlauben vorauswählen** spart Arbeit, wenn ihr fast immer mit demselben Gespann fahrt.
+**Bei neuen Urlauben gleich auswählen** spart Arbeit, wenn ihr fast immer mit demselben Gespann fahrt.
 
 **Neues Auto?** Nehmt **Ersetzen** und gebt das Tauschdatum an. Vergangene Urlaube behalten das alte Fahrzeug, künftige und
-die zugeordnete Ausrüstung wechseln zum neuen. Ein verkauftes Fahrzeug ohne Nachfolger setzt ihr auf inaktiv, dann bleibt
-es in alten Reisen sichtbar.
+die zugeordnete Ausrüstung wechseln zum neuen. Ein verkauftes Fahrzeug ohne Nachfolger stellt ihr auf **Nicht mehr verwenden**, dann bleibt
+es in alten Urlauben sichtbar.
 
 ## Checklisten
 
@@ -172,7 +172,7 @@ Die Reihenfolge ändert ihr durch Ziehen. Später kommt ihr über das Menü und 
 
 <br clear="both">
 
-**Zur richtigen Zeit auf „Heute“:** Wählt beim Bearbeiten unter **Im Heute-Hub zeigen als** einen Anlass.
+**Zur richtigen Zeit auf „Heute“:** Wählt beim Bearbeiten unter **Auf „Heute“ zeigen** einen Anlass.
 
 | Anlass | Erscheint |
 |---|---|
@@ -186,7 +186,7 @@ Ist alles abgehakt, verschwindet die Liste von „Heute“. Denkt deshalb ans **
 ## Wartung
 
 <table><tr>
-<td width="66%"><img src="../bilder/wartung-pc.webp" alt="Wartungsliste, sortiert nach Fälligkeit"></td>
+<td width="66%"><img src="../bilder/wartung-pc.webp" alt="Wartungsliste, sortiert nach Termin"></td>
 <td width="34%"><img src="../bilder/wartung-handy.webp" alt="Wartung auf dem Smartphone"></td>
 </tr></table>
 
@@ -195,7 +195,7 @@ Urlaub. Fälliges erscheint auf „Heute“ und auf Wunsch als Benachrichtigung.
 
 ### Termin anlegen
 
-<img src="../bilder/wartung-anlegen-handy.webp" alt="Fälligkeit bearbeiten: Gasprüfung Wohnwagen mit Intervall" width="260" align="right">
+<img src="../bilder/wartung-anlegen-handy.webp" alt="Termin bearbeiten: Gasprüfung Wohnwagen mit Intervall" width="260" align="right">
 
 Tippt auf **+** und nehmt am besten eine **Vorlage**, sie bringt gängige Intervalle mit. Sonst wählt ihr den Typ selbst:
 
@@ -204,24 +204,24 @@ Tippt auf **+** und nehmt am besten eine **Vorlage**, sie bringt gängige Interv
 - **Festes Datum** für einmalige Termine, zum Beispiel das Ende der Garantie.
 - **Alter / Gültigkeit** für Dinge, die einfach alt werden: Reifen, Gasschlauch, Feuerlöscher.
 
-Dazu ordnet ihr ein Fahrzeug oder einen Gegenstand zu und legt fest, wie viele Tage vorher die Warnung kommt. **Sicherheitsrelevant**
+Dazu ordnet ihr ein Fahrzeug oder einen Gegenstand zu und legt fest, wie viele Tage vorher die Warnung kommt. **Wichtig für die Sicherheit**
 stellt den Termin auf „Heute“ nach ganz oben.
 
 <br clear="both">
 
 ### Erledigt oder nur gesehen
 
-**Quittieren** steht im Menü eines Termins, wenn er **Sicherheitsrelevant** ist oder bei ihm **Quittierung erforderlich** angehakt
-wurde. Bei allen anderen tragt ihr über **Bearbeiten** die letzte Erledigung ein. Beim Quittieren habt ihr zwei Möglichkeiten,
-und beide landen in der **Historie**:
+**Abhaken** steht im Menü eines Termins, wenn er **Wichtig für die Sicherheit** ist oder bei ihm **Muss abgehakt werden** angehakt
+wurde. Bei allen anderen tragt ihr über **Bearbeiten** ein, wann es zuletzt erledigt war. Beim Abhaken habt ihr zwei Möglichkeiten,
+und beide landen im **Verlauf**:
 
 - **Erledigt / getauscht** heißt, die Arbeit ist gemacht. Bei einem Intervall nennt euch die App den nächsten Termin. Bei Reifen und Schläuchen tragt ihr gleich die neuen Daten ein.
-- **Zur Kenntnis genommen** heißt, ihr wisst Bescheid.
+- **Gesehen** heißt, ihr wisst Bescheid.
 
 Bei einem Intervall rechnet die App in beiden Fällen ab dem eingetragenen Datum weiter. Habt ihr die Gasprüfung also nur
-gelesen und nicht gemacht, quittiert sie noch nicht. Bei einem festen Datum tragt ihr den nächsten Termin selbst ein.
+gelesen und nicht gemacht, hakt sie noch nicht ab. Bei einem festen Datum tragt ihr den nächsten Termin selbst ein.
 
-Eigene Vorlagen legt ihr unter *Einstellungen → Wartungs-Vorlagen* an. Löscht ihr eine, bleiben die Termine daraus bestehen.
+Eigene Vorlagen legt ihr unter *Einstellungen → Vorlagen für Wartung* an. Löscht ihr eine, bleiben die Termine daraus bestehen.
 
 ## Gas und Strom
 
@@ -236,18 +236,18 @@ Vorrat reicht.
 
 ### Einmal einrichten
 
-Unter *Einstellungen → Verbrauch-Medien* schaltet ihr ein, was ihr messen wollt: Gas, Petroleum, Wasser, Strom, AdBlue, Diesel oder etwas
-Eigenes. Ordnet jedem Medium die passende Ausrüstung zu, dem Gas zum Beispiel die Gasflasche. Im Urlaub taucht es nur
-auf, wenn eines dieser Teile gepackt oder fest installiert ist.
+Unter *Einstellungen → Verbrauchsarten* schaltet ihr ein, was ihr messen wollt: Gas, Petroleum, Wasser, Strom, AdBlue, Diesel oder etwas
+Eigenes. Ordnet jeder Verbrauchsart die passende Ausrüstung zu, dem Gas zum Beispiel die Gasflasche. Im Urlaub taucht sie nur
+auf, wenn eines dieser Teile eingepackt oder fest eingebaut ist.
 
 ### Messen
 
 <img src="../bilder/verbrauch-messung-handy.webp" alt="Auffüllung / Kauf: 11 kg Gas nachgekauft" width="260" align="right">
 
-1. **Vor der Reise** den **Anfangsstand** eintragen. Der letzte Endstand wird vorgeschlagen.
+1. **Vor der Abfahrt** den Stand eintragen. Vorgeschlagen wird, was nach dem letzten Urlaub übrig war.
 2. **Unterwegs** jede neue Flasche als **Auffüllung** eintragen, sonst stimmt die Rechnung nicht. Bei Strom und Wasser
    entfällt das, denn dort läuft der Zähler einfach weiter.
-3. **Am letzten Tag** oder danach den **Endstand** eintragen. Vorher lässt die App es nicht zu. Vergesst ihr ihn, erinnert sie
+3. **Am letzten Tag** oder danach **Stand eintragen** wählen und eingeben, was noch übrig ist. Vorher lässt die App es nicht zu. Vergesst ihr ihn, erinnert sie
    euch.
 
 Bei Petroleum oder Diesel hilft **Liter aus Gewicht**: Kanister wiegen, Leergewicht eintragen, fertig.
@@ -260,7 +260,7 @@ Vor der Reise vergleicht die App euren Vorrat mit dem Verbrauch der letzten fün
 Auf „Heute“ meldet sie sich nur, wenn es eng werden kann:
 
 - **Knapp bei hohem Verbrauch:** Üblicherweise genügt es. Verbraucht ihr so viel wie auf eurer durstigsten Reise, reicht es nicht.
-- **Vorrat erhöhen:** Es fehlt schon beim üblichen Verbrauch.
+- **Besser auffüllen:** Es fehlt schon beim üblichen Verbrauch.
 
 Bei Petroleum zählen vor allem Reisen mit ähnlichen Temperaturen. Ohne abgeschlossene Messungen gibt es keine Schätzung.
 
@@ -275,7 +275,7 @@ Bei Petroleum zählen vor allem Reisen mit ähnlichen Temperaturen. Ohne abgesch
 </tr></table>
 
 **Optimierungen** beginnen als *Idee* und wandern über *Konkret geplant* und *In Arbeit* zu *Erledigt*. Oder zu *Verworfen*, auch das
-ist ein Ergebnis. Dazu gehören Priorität, Notizen, Links und Fotos. Als Fälligkeit wählt ihr:
+ist ein Ergebnis. Dazu gehören Priorität, Notizen, Links und Fotos. Wann etwas fällig ist, wählt ihr so:
 
 - **Nächster Urlaub:** eine Woche vor der nächsten Abfahrt
 - **Saisonstart:** eine Woche vor der ersten Reise des Jahres, ohne Reise eine Woche vor dem 1. März

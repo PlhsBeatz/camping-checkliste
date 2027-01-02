@@ -224,6 +224,7 @@ export function BookingImportDialog({
   onConfirmed,
 }: BookingImportDialogProps) {
   const t = useTranslations('buchung.import')
+  const tf = useTranslations('buchung.form')
   const tc = useTranslations('common')
   const [pendingList, setPendingList] = useState<BookingImportPending[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -566,7 +567,7 @@ export function BookingImportDialog({
 
   const analyzePaste = async () => {
     if (!pasteInhalt.trim()) {
-      toast.error('Bitte E-Mail-Text einfügen')
+      toast.error(t('textFehlt'))
       return
     }
     setLoading(true)
@@ -585,7 +586,7 @@ export function BookingImportDialog({
         suggestion: StayMatchSuggestion | null
       }>
       if (!data.success || !data.data) {
-        toast.error('Analyse fehlgeschlagen')
+        toast.error(t('analyseFehler'))
         return
       }
       setSelectedId(null)
@@ -602,7 +603,7 @@ export function BookingImportDialog({
   const analyzeWithAi = async () => {
     const inhalt = pasteInhalt.trim()
     if (!selectedId && !inhalt) {
-      toast.error('Bitte E-Mail-Text einfügen oder einen ausstehenden Import wählen')
+      toast.error(t('textOderMailFehlt'))
       return
     }
     setAiAnalyzing(true)
@@ -625,20 +626,22 @@ export function BookingImportDialog({
         ai_meta: AiAnalyzeMeta
       }>
       if (!data.success || !data.data) {
-        toast.error(apiFehlertext(data) ?? 'KI-Analyse fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? t('kiFehler'))
         return
       }
       applyAnalysisResult(data.data)
       const meta = data.data.ai_meta
       const pdfInfo =
         meta.pdfs_used.length > 0
-          ? `${meta.pdfs_used.length} PDF(s) ausgewertet`
+          ? t('quellePdf', { count: meta.pdfs_used.length })
           : selectedId
-            ? 'ohne PDF (keine .eml in R2)'
-            : 'nur E-Mail-Text'
-      const skipped =
-        meta.pdfs_skipped.length > 0 ? `, ${meta.pdfs_skipped.length} übersprungen` : ''
-      toast.success(`KI-Analyse fertig (${pdfInfo}${skipped})`)
+            ? t('quelleOhnePdf')
+            : t('quelleNurText')
+      toast.success(
+        meta.pdfs_skipped.length > 0
+          ? t('kiFertigUebersprungen', { quelle: pdfInfo, count: meta.pdfs_skipped.length })
+          : t('kiFertig', { quelle: pdfInfo })
+      )
     } finally {
       setAiAnalyzing(false)
     }
@@ -659,12 +662,12 @@ export function BookingImportDialog({
         suggestion: StayMatchSuggestion | null
       }>
       if (!data.success || !data.data) {
-        toast.error('Import fehlgeschlagen')
+        toast.error(tc('importFailed'))
         return
       }
       await loadList()
       await loadPending(data.data.pending.id)
-      toast.success('Import angelegt – bitte prüfen und speichern')
+      toast.success(t('uebernommen'))
     } finally {
       setLoading(false)
     }
@@ -672,11 +675,11 @@ export function BookingImportDialog({
 
   const confirm = async () => {
     if (!selectedId || !urlaubId) {
-      toast.error('Urlaub auswählen')
+      toast.error(t('urlaubFehlt'))
       return
     }
     if (stayId === '_new' && !campingplatzId) {
-      toast.error('Campingplatz auswählen oder bestehenden Aufenthalt wählen')
+      toast.error(t('platzFehlt'))
       return
     }
     if (extraDayCase && !dateRangeResolution) {
@@ -705,12 +708,12 @@ export function BookingImportDialog({
       })
       const data = (await res.json()) as ApiResponse<{ stay_id: string }>
       if (!data.success) {
-        toast.error('Speichern fehlgeschlagen')
+        toast.error(tc('saveFailed'))
         return
       }
       await loadList()
       clearReviewState()
-      showBottomToast('Buchung gespeichert')
+      showBottomToast(t('gespeichert'))
       onConfirmed?.()
     } finally {
       setSaving(false)
@@ -737,18 +740,15 @@ export function BookingImportDialog({
     })
   }, [stays])
 
-  const titleSuffix =
-    pendingCount > 0 || pendingList.length > 0
-      ? ` (${pendingList.length || pendingCount})`
-      : ''
+  const offeneMails = pendingList.length || pendingCount
 
   return (
     <>
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={`Buchung importieren${titleSuffix}`}
-      description="E-Mail-Inhalt einfügen oder ausstehende Weiterleitungen prüfen."
+      title={offeneMails > 0 ? t('titelAnzahl', { count: offeneMails }) : t('titel')}
+      description={t('beschreibung')}
       contentClassName="max-w-lg sm:max-w-2xl max-h-[90vh] overflow-y-auto"
     >
       <div className="space-y-4 pb-2">
@@ -759,7 +759,7 @@ export function BookingImportDialog({
                 type="button"
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/40 transition-colors"
               >
-                <ImportSectionHeader title="Manuell einfügen" open={manualOpen} />
+                <ImportSectionHeader title={t('selbstEinfuegen')} open={manualOpen} />
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -774,7 +774,7 @@ export function BookingImportDialog({
                     className="min-h-[100px] font-mono text-xs"
                     value={pasteInhalt}
                     onChange={(e) => setPasteInhalt(e.target.value)}
-                    placeholder="Text aus Gmail kopieren und hier einfügen…"
+                    placeholder={t('textPlaceholder')}
                   />
                 </div>
                 <div className="flex gap-2 flex-wrap">
@@ -820,7 +820,7 @@ export function BookingImportDialog({
         {pendingList.length > 0 && (
           <section className="rounded-xl border bg-muted/20 overflow-hidden">
             <div className="px-4 py-3.5 border-b border-border/60 bg-card/60">
-              <ImportSectionHeader title="Ausstehende Imports" count={pendingList.length} />
+              <ImportSectionHeader title={t('neueMails')} count={pendingList.length} />
             </div>
             <ul className="divide-y divide-border/60 bg-card/80">
               {pendingList.map((p) => (
@@ -903,7 +903,7 @@ export function BookingImportDialog({
                   <Label>{t('urlaub')}</Label>
                   <Select value={urlaubId} onValueChange={setUrlaubId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Urlaub wählen" />
+                      <SelectValue placeholder={t('urlaubWaehlen')} />
                     </SelectTrigger>
                     <SelectContent>
                       {vacations.map((v) => (
@@ -935,7 +935,7 @@ export function BookingImportDialog({
                     <Label>{t('campingplatz')}</Label>
                     <Select value={campingplatzId} onValueChange={setCampingplatzId}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Platz wählen" />
+                        <SelectValue placeholder={t('platzWaehlen')} />
                       </SelectTrigger>
                       <SelectContent>
                         {campingplatzOptions.map((c) => (
@@ -998,7 +998,7 @@ export function BookingImportDialog({
                 <div className="grid grid-cols-2 gap-2">
                   {isBookingFieldVisible('platznummer', booking, bookingChanges.platznummer) && (
                     <ImportField
-                      label="Platznummer"
+                      label={tf('platznummer')}
                       change={bookingChanges.platznummer}
                       onKeepPrevious={
                         bookingChanges.platznummer
@@ -1016,7 +1016,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('buchungsnummer', booking, bookingChanges.buchungsnummer) && (
                     <ImportField
-                      label="Buchungsnummer"
+                      label={tf('buchungsnummer')}
                       change={bookingChanges.buchungsnummer}
                       onKeepPrevious={
                         bookingChanges.buchungsnummer
@@ -1034,7 +1034,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('buchungsstatus', booking, bookingChanges.buchungsstatus) && (
                     <ImportField
-                      label="Status"
+                      label={tf('status')}
                       change={bookingChanges.buchungsstatus}
                       onKeepPrevious={
                         bookingChanges.buchungsstatus
@@ -1065,7 +1065,7 @@ export function BookingImportDialog({
                       </Select>
                     </ImportField>
                   )}
-                  <ImportField label="E-Mail-Typ">
+                  <ImportField label={t('emailTyp')}>
                     <Select
                       value={emailTyp}
                       onValueChange={(v) => setEmailTyp(v as CampingStayEmailTyp)}
@@ -1084,7 +1084,7 @@ export function BookingImportDialog({
                   </ImportField>
                   {isBookingFieldVisible('checkin_zeit', booking, bookingChanges.checkin_zeit) && (
                     <ImportField
-                      label="Check-in"
+                      label={tf('checkin')}
                       change={bookingChanges.checkin_zeit}
                       onKeepPrevious={
                         bookingChanges.checkin_zeit
@@ -1102,7 +1102,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('checkout_zeit', booking, bookingChanges.checkout_zeit) && (
                     <ImportField
-                      label="Check-out"
+                      label={tf('checkout')}
                       change={bookingChanges.checkout_zeit}
                       onKeepPrevious={
                         bookingChanges.checkout_zeit
@@ -1120,7 +1120,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('unterkunftstyp', booking, bookingChanges.unterkunftstyp) && (
                     <ImportField
-                      label="Unterkunftstyp"
+                      label={tf('unterkunftstyp')}
                       change={bookingChanges.unterkunftstyp}
                       onKeepPrevious={
                         bookingChanges.unterkunftstyp
@@ -1138,7 +1138,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('kontakt_platz', booking, bookingChanges.kontakt_platz) && (
                     <ImportField
-                      label="Kontakt Platz"
+                      label={tf('kontaktPlatz')}
                       change={bookingChanges.kontakt_platz}
                       onKeepPrevious={
                         bookingChanges.kontakt_platz
@@ -1156,7 +1156,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('zugangscode', booking, bookingChanges.zugangscode) && (
                     <ImportField
-                      label="Zugangscode"
+                      label={tf('zugangscode')}
                       change={bookingChanges.zugangscode}
                       onKeepPrevious={
                         bookingChanges.zugangscode
@@ -1174,7 +1174,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('preis_gesamt', booking, bookingChanges.preis_gesamt) && (
                     <ImportField
-                      label="Preis gesamt"
+                      label={tf('preisGesamt')}
                       change={bookingChanges.preis_gesamt}
                       onKeepPrevious={
                         bookingChanges.preis_gesamt
@@ -1191,7 +1191,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('anzahlung_betrag', booking, bookingChanges.anzahlung_betrag) && (
                     <ImportField
-                      label="Anzahlung"
+                      label={tf('anzahlung')}
                       change={bookingChanges.anzahlung_betrag}
                       onKeepPrevious={
                         bookingChanges.anzahlung_betrag
@@ -1214,7 +1214,7 @@ export function BookingImportDialog({
                     bookingChanges.restzahlung_faellig_am
                   ) && (
                     <ImportField
-                      label="Restzahlung fällig"
+                      label={tf('restzahlungFaellig')}
                       change={bookingChanges.restzahlung_faellig_am}
                       onKeepPrevious={
                         bookingChanges.restzahlung_faellig_am
@@ -1232,7 +1232,7 @@ export function BookingImportDialog({
                   )}
                   {isBookingFieldVisible('buchungsdatum', booking, bookingChanges.buchungsdatum) && (
                     <ImportField
-                      label="Buchungsdatum"
+                      label={tf('gebuchtAm')}
                       change={bookingChanges.buchungsdatum}
                       onKeepPrevious={
                         bookingChanges.buchungsdatum
@@ -1254,7 +1254,7 @@ export function BookingImportDialog({
                     bookingChanges.stornierungsfrist
                   ) && (
                     <ImportField
-                      label="Stornierungsfrist"
+                      label={tf('stornierungsfrist')}
                       change={bookingChanges.stornierungsfrist}
                       onKeepPrevious={
                         bookingChanges.stornierungsfrist

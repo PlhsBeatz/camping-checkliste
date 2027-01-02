@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
@@ -22,6 +23,8 @@ import { useCampingplaetzeQuery } from '@/hooks/use-stammdaten-queries'
 import { parseCoordParam } from '@/lib/share-target'
 
 function CampingplaetzePageContent() {
+  const ts = useTranslations('campingplaetze.seite')
+  const tl = useTranslations('campingplaetze.loeschen')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canAccessConfig } = useAuth()
@@ -130,12 +133,12 @@ function CampingplaetzePageContent() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(apiFehlertext(data) ?? 'Campingplatz kann nicht gelöscht werden.')
+          alert(apiFehlertext(data) ?? tl('nichtMoeglich'))
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert('Fehler beim Löschen des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+          alert(apiFehlertext(data) ?? tl('fehler'))
         } else {
           if (data.archived) {
             setItems((prev) =>
@@ -150,7 +153,7 @@ function CampingplaetzePageContent() {
       }
     } catch (error) {
       console.error('Failed to delete campingplatz:', error)
-      alert('Fehler beim Löschen des Campingplatzes.')
+      alert(tl('fehler'))
     } finally {
       setIsBusy(false)
       setDeleteTarget(null)
@@ -170,7 +173,7 @@ function CampingplaetzePageContent() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Archivieren des Campingplatzes: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+        alert(apiFehlertext(data) ?? tl('archivFehler'))
       } else {
         setItems((prev) =>
           prev.map((c) => (c.id === target.id ? { ...c, is_archived: true } : c))
@@ -178,7 +181,7 @@ function CampingplaetzePageContent() {
       }
     } catch (error) {
       console.error('Failed to archive campingplatz:', error)
-      alert('Fehler beim Archivieren des Campingplatzes.')
+      alert(tl('archivFehler'))
     } finally {
       setIsBusy(false)
       setArchivePrompt(null)
@@ -187,10 +190,10 @@ function CampingplaetzePageContent() {
 
   return (
     <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title="Campingplätze" hilfe="campingplaetze" />
+      <PageHeader title={ts('titel')} hilfe="campingplaetze" />
 
       {isLoading ? (
-        <ListSkeleton thumb label="Campingplätze werden geladen" />
+        <ListSkeleton thumb label={ts('laedt')} />
       ) : (
         <CampingplaetzeTable
           items={items}
@@ -201,7 +204,7 @@ function CampingplaetzePageContent() {
       )}
 
       {canAccessConfig && (
-        <BrandFab onClick={handleAdd} aria-label="Campingplatz hinzufügen" />
+        <BrandFab onClick={handleAdd} aria-label={ts('hinzufuegen')} />
       )}
 
       <CampingplatzEditModal
@@ -238,8 +241,8 @@ function CampingplaetzePageContent() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        title="Campingplatz löschen"
-        description="Möchten Sie diesen Campingplatz wirklich löschen? Existiert der Platz nicht mehr (dauerhaft geschlossen), sollten Sie ihn nach Abgleich mit den Urlaubsreisen archivieren statt zu löschen. Ist er noch Urlaubsreisen zugeordnet, werden Sie zum Archivieren aufgefordert."
+        title={tl('titel')}
+        description={tl('frage', { name: deleteTarget?.name ?? '' })}
         onConfirm={executeDelete}
         isLoading={isBusy}
       />
@@ -249,8 +252,10 @@ function CampingplaetzePageContent() {
         onOpenChange={(open) => {
           if (!open) setArchivePrompt(null)
         }}
-        title="Ins Archiv verschieben"
-        description="Dieser Campingplatz ist bereits Urlaubsreisen zugeordnet und kann nicht endgültig gelöscht werden. Im Archiv bleibt er in der Historie erhalten (z. B. wenn der Platz nicht mehr existiert). Bestehende Urlaubs-Zuordnungen bleiben sichtbar."
+        title={tl('archivTitel')}
+        description={tl('archivFrage')}
+        confirmLabel={tl('archivieren')}
+        loadingLabel={tl('archiviert')}
         onConfirm={executeArchive}
         isLoading={isBusy}
       />
@@ -259,9 +264,10 @@ function CampingplaetzePageContent() {
 }
 
 function CampingplaetzeLoadingFallback() {
+  const ts = useTranslations('campingplaetze.seite')
   return (
-    <SeiteLaedt title="Campingplätze">
-      <ListSkeleton thumb label="Campingplätze werden geladen" />
+    <SeiteLaedt title={ts('titel')}>
+      <ListSkeleton thumb label={ts('laedt')} />
     </SeiteLaedt>
   )
 }

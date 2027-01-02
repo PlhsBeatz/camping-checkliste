@@ -717,7 +717,7 @@ async function readErrorMessage(res: Response): Promise<string> {
   } catch {
     /* kein JSON */
   }
-  if (res.status === 403) return 'Keine Berechtigung'
+  if (res.status === 403) return 'Das darfst du in diesem Team nicht.'
   if (res.status === 404) return 'Eintrag existiert nicht mehr'
   if (res.status === 409) return 'Konflikt mit einer anderen Änderung'
   return `Vom Server abgelehnt (${res.status})`

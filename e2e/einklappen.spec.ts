@@ -105,7 +105,7 @@ test('Heute und Wartung: Später und Erledigt klappen ein, der neue Termin wird 
     .filter({ hasText: name })
     .getByRole('button', { name: 'Aktionen' })
     .click()
-  await page.getByRole('menuitem', { name: 'Quittieren' }).click()
+  await page.getByRole('menuitem', { name: 'Abhaken' }).click()
   await page.getByRole('button', { name: 'Erledigt / getauscht' }).click()
   await expect(page.getByText(new RegExp(`„${name}“ ist erledigt, wieder fällig am \\d`))).toBeVisible()
   await expect(zeile).toHaveCount(0)

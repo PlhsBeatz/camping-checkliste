@@ -386,7 +386,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
           <div className="flex-1 relative min-w-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Suche nach Name, Ort oder Land..."
+              placeholder={t('suchePlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
@@ -397,7 +397,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
             size="icon"
             className="shrink-0"
             onClick={() => setShowFilters((s) => !s)}
-            aria-label="Filter ein- oder ausblenden"
+            aria-label={t('filterUmschalten')}
           >
             <Filter className="h-4 w-4" />
           </Button>
@@ -413,7 +413,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 <Label>{t('bundesland')}</Label>
                 <Select value={filterBundesland} onValueChange={setFilterBundesland}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Alle" />
+                    <SelectValue placeholder={t('alle')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t('alle')}</SelectItem>
@@ -429,7 +429,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 <Label>{t('bewertung')}</Label>
                 <Select value={filterBewertung} onValueChange={setFilterBewertung}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Bewertung" />
+                    <SelectValue placeholder={t('bewertung')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t('alle')}</SelectItem>
@@ -442,7 +442,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
                 <Label>{t('typ')}</Label>
                 <Select value={filterKategorie} onValueChange={setFilterKategorie}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Typ" />
+                    <SelectValue placeholder={t('typ')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t('alleTypen')}</SelectItem>
@@ -496,17 +496,17 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
             }
             title={
               items.length === 0
-                ? 'Noch keine Rastplätze'
+                ? t('leerTitel')
                 : filterBewertung === 'empfehlung' && !search && filterKategorie === 'all'
-                  ? 'Keine Empfehlungen'
+                  ? t('keineEmpfehlungen')
                   : filterBewertung === 'no_go' && !search && filterKategorie === 'all'
-                    ? 'Keine No-Gos'
-                    : 'Keine Treffer'
+                    ? t('keineZuMeiden')
+                    : tc('noMatches')
             }
             description={
               items.length === 0
-                ? 'Sammelt empfehlenswerte Stopps und No-Gos für die nächste Tour.'
-                : 'Mit den aktuellen Filtern oder der Suche passt kein Rastplatz. Filter zurücksetzen hilft oft.'
+                ? t('leerText')
+                : t('keineTrefferText')
             }
           />
         ) : (
@@ -514,8 +514,8 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
             {groupedByRegion.map((group) => (
               <div key={`${group.land}-${group.bundesland}`} className="space-y-2">
                 <div className="text-xs font-semibold tracking-wide text-brand-heading px-1 mt-2">
-                  {group.bundesland || 'Ohne Bundesland'}
-                  <span className="text-muted-foreground"> · {formatLand(group.land) || 'Ohne Land'}</span>
+                  {group.bundesland || t('ohneBundesland')}
+                  <span className="text-muted-foreground"> · {formatLand(group.land) || t('ohneLand')}</span>
                 </div>
                 <div className="space-y-2">{group.items.map((item) => renderCard(item))}</div>
               </div>

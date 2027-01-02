@@ -41,22 +41,23 @@ function money(amount: number | null | undefined, currency: string) {
 /** Buchungsdaten eines Aufenthalts zum Nachlesen – gruppiert nach „Am Platz“, „Buchung & Kosten“, „Notizen“. */
 export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
   const t = useTranslations('buchung.details')
+  const tf = useTranslations('buchung.form')
   const currency = stay.waehrung ?? 'EUR'
 
   const copyPlatznummer = async () => {
     if (!stay.platznummer) return
     try {
       await navigator.clipboard.writeText(stay.platznummer)
-      toast.success('Platznummer kopiert')
+      toast.success(t('nummerKopiert'))
     } catch {
-      toast.error('Kopieren fehlgeschlagen')
+      toast.error(t('kopierenFehler'))
     }
   }
 
   const amPlatz: Entry[] = []
   if (stay.platznummer) {
     amPlatz.push({
-      label: 'Platznummer',
+      label: tf('platznummer'),
       value: (
         <span className="inline-flex items-center gap-1">
           {stay.platznummer}
@@ -66,7 +67,7 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
             size="icon"
             className="h-7 w-7"
             onClick={() => void copyPlatznummer()}
-            aria-label="Platznummer kopieren"
+            aria-label={t('nummerKopieren')}
           >
             <Copy className="h-3.5 w-3.5" />
           </Button>
@@ -74,30 +75,30 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
       ),
     })
   }
-  if (stay.zugangscode) amPlatz.push({ label: 'Zugangscode', value: stay.zugangscode })
-  if (stay.checkin_zeit) amPlatz.push({ label: 'Check-in', value: stay.checkin_zeit })
-  if (stay.checkout_zeit) amPlatz.push({ label: 'Check-out', value: stay.checkout_zeit })
-  if (stay.unterkunftstyp) amPlatz.push({ label: 'Unterkunftstyp', value: stay.unterkunftstyp })
-  if (stay.kontakt_platz) amPlatz.push({ label: 'Kontakt Platz', value: stay.kontakt_platz })
+  if (stay.zugangscode) amPlatz.push({ label: tf('zugangscode'), value: stay.zugangscode })
+  if (stay.checkin_zeit) amPlatz.push({ label: tf('checkin'), value: stay.checkin_zeit })
+  if (stay.checkout_zeit) amPlatz.push({ label: tf('checkout'), value: stay.checkout_zeit })
+  if (stay.unterkunftstyp) amPlatz.push({ label: tf('unterkunftstyp'), value: stay.unterkunftstyp })
+  if (stay.kontakt_platz) amPlatz.push({ label: tf('kontaktPlatz'), value: stay.kontakt_platz })
 
   const buchung: Entry[] = []
   if (stay.buchungsstatus) {
-    buchung.push({ label: 'Status', value: <BookingStatusBadge status={stay.buchungsstatus} /> })
+    buchung.push({ label: tf('status'), value: <BookingStatusBadge status={stay.buchungsstatus} /> })
   }
-  if (stay.buchungsnummer) buchung.push({ label: 'Buchungsnummer', value: stay.buchungsnummer })
+  if (stay.buchungsnummer) buchung.push({ label: tf('buchungsnummer'), value: stay.buchungsnummer })
   const preis = money(stay.preis_gesamt, currency)
-  if (preis) buchung.push({ label: 'Preis gesamt', value: preis })
+  if (preis) buchung.push({ label: tf('preisGesamt'), value: preis })
   const anzahlung = money(stay.anzahlung_betrag, currency)
-  if (anzahlung) buchung.push({ label: 'Anzahlung', value: anzahlung })
+  if (anzahlung) buchung.push({ label: tf('anzahlung'), value: anzahlung })
   if (stay.buchungsdatum) {
-    buchung.push({ label: 'Gebucht am', value: formatCalendarDateDe(stay.buchungsdatum) })
+    buchung.push({ label: tf('gebuchtAm'), value: formatCalendarDateDe(stay.buchungsdatum) })
   }
   if (stay.stornierungsfrist) {
-    buchung.push({ label: 'Stornierungsfrist', value: formatCalendarDateDe(stay.stornierungsfrist) })
+    buchung.push({ label: tf('stornierungsfrist'), value: formatCalendarDateDe(stay.stornierungsfrist) })
   }
   if (stay.buchung_abreise_extra_tag) {
     buchung.push({
-      label: 'Abreise Buchung',
+      label: t('abreiseLautBuchung'),
       wide: true,
       value: (
         <span className="flex flex-wrap items-center gap-2">
@@ -115,7 +116,7 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
   }
 
   const notizen: Entry[] = stay.notizen_buchung
-    ? [{ label: 'Notizen Buchung', value: <span className="font-normal">{stay.notizen_buchung}</span>, wide: true }]
+    ? [{ label: tf('notizen'), value: <span className="font-normal">{stay.notizen_buchung}</span>, wide: true }]
     : []
 
   const rest = berechneRestzahlung(stay)
@@ -132,9 +133,9 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
   return (
     <div className="space-y-3">
       {restzahlung}
-      <Group title="Am Platz" entries={amPlatz} />
-      <Group title="Buchung & Kosten" entries={buchung} />
-      <Group title="Notizen" entries={notizen} />
+      <Group title={t('amPlatz')} entries={amPlatz} />
+      <Group title={t('buchungKosten')} entries={buchung} />
+      <Group title={t('notizen')} entries={notizen} />
     </div>
   )
 }

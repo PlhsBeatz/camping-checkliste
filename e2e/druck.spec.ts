@@ -34,8 +34,8 @@ test('Packliste-Druckansicht: Gruppierung und Voreinstellung', async ({ page, re
   }
 
   await page.getByLabel('Gruppieren nach').click()
-  await page.getByRole('option', { name: 'Transportmittel' }).click()
-  await expect(page.getByRole('columnheader', { name: 'Ohne Transportmittel' })).toBeVisible()
+  await page.getByRole('option', { name: 'Packort' }).click()
+  await expect(page.getByRole('columnheader', { name: 'Ohne Packort' })).toBeVisible()
 
   await page.getByLabel('Gruppieren nach').click()
   await page.getByRole('option', { name: 'Person' }).click()

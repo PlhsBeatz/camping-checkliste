@@ -156,9 +156,9 @@ export function itemFitsTargetTrip(
 
 export function fitReasonText(reason: ItemFitReason, days: number): string | null {
   if (reason === 'ok') {
-    if (days <= 3) return 'Auf ähnlich kurzen Reisen oft dabei.'
-    if (days >= 8) return 'Typisch für Reisen dieser Länge und Jahreszeit.'
-    return 'In vergleichbaren Reisen oft dabei.'
+    if (days <= 3) return 'In ähnlich kurzen Urlauben oft dabei.'
+    if (days >= 8) return 'Typisch für Urlaube dieser Länge und Jahreszeit.'
+    return 'In ähnlichen Urlauben oft dabei.'
   }
   return null
 }

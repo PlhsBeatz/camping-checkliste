@@ -207,9 +207,10 @@ export function PackingSettingsCards({
   const tc = useTranslations('common')
   const tp = useTranslations('packliste.profile')
   const tb = useTranslations('packliste.pauschalBadge')
+  const tm = useTranslations('mitreisende')
   const { ownGroup, otherGroups } = useMemo(
-    () => buildPackProfileGroups(vacationMitreisende, ownGruppeId),
-    [vacationMitreisende, ownGruppeId]
+    () => buildPackProfileGroups(vacationMitreisende, ownGruppeId, tm('noHousehold')),
+    [vacationMitreisende, ownGruppeId, tm]
   )
 
   const showUnassignedFilter = unassignedPauschalCount > 0
@@ -406,11 +407,6 @@ export function PackingSettingsCards({
               },
             ]}
           />
-          {listDisplayMode === 'packliste' && (
-            <p className="text-xs text-muted-foreground mt-1.5 leading-tight">
-              {t('abreiseHint')}
-            </p>
-          )}
         </div>
 
         <div>

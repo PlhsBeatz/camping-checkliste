@@ -17,38 +17,10 @@ export function deriveReisezielName(
   return loc || cp.name
 }
 
-export type ReisezielDisplay = {
-  name: string | null
-  hint: string
-}
-
-export function getReisezielDisplay(
-  vacation: Vacation,
-  campingplaetze: Campingplatz[]
-): ReisezielDisplay {
-  if (vacation.reiseziel_name?.trim()) {
-    return {
-      name: vacation.reiseziel_name.trim(),
-      hint: 'Beim Anlegen oder Bearbeiten des Urlaubs hinterlegt.',
-    }
-  }
-  if (campingplaetze.length > 0) {
-    const first = campingplaetze[0]!
-    const derived = [first.ort, formatLand(first.land)].filter(Boolean).join(', ') || first.name
-    return {
-      name: derived,
-      hint: 'Automatisch aus dem ersten zugeordneten Campingplatz abgeleitet (Ort und Land).',
-    }
-  }
-  return {
-    name: null,
-    hint: 'Wird automatisch aus dem ersten zugeordneten Campingplatz abgeleitet, sobald einer zugeordnet ist.',
-  }
-}
-
+/** Textschlüssel unter `reiseplan.kopf.countdown`; `tage` füllt den Platzhalter */
 export type VacationCountdown = {
-  primary: string
-  secondary: string | null
+  text: 'beendet' | 'nochBisAbreise' | 'heuteLos' | 'letzterTag' | 'laeuftNoch'
+  tage: number
   tone: 'upcoming' | 'today' | 'active' | 'past'
 }
 
@@ -66,44 +38,9 @@ export function getVacationCountdown(vacation: Vacation): VacationCountdown {
   const daysUntilDeparture = differenceInCalendarDays(departure, today)
   const daysUntilEnd = differenceInCalendarDays(end, today)
 
-  if (daysUntilEnd < 0) {
-    const daysAgo = Math.abs(daysUntilEnd)
-    return {
-      primary: 'Beendet',
-      secondary:
-        daysAgo === 1 ? 'vor 1 Tag' : `vor ${daysAgo} Tagen`,
-      tone: 'past',
-    }
-  }
-
-  if (daysUntilDeparture > 0) {
-    return {
-      primary: daysUntilDeparture === 1 ? 'Noch 1 Tag' : `Noch ${daysUntilDeparture} Tage`,
-      secondary: 'bis zur Abreise',
-      tone: 'upcoming',
-    }
-  }
-
-  if (daysUntilDeparture === 0) {
-    return {
-      primary: 'Heute geht\u2019s los!',
-      secondary: null,
-      tone: 'today',
-    }
-  }
-
-  if (daysUntilEnd === 0) {
-    return {
-      primary: 'Reise läuft',
-      secondary: 'Letzter Tag',
-      tone: 'active',
-    }
-  }
-
-  return {
-    primary: 'Reise läuft',
-    secondary:
-      daysUntilEnd === 1 ? 'noch 1 Tag' : `noch ${daysUntilEnd + 1} Tage`,
-    tone: 'active',
-  }
+  if (daysUntilEnd < 0) return { text: 'beendet', tage: -daysUntilEnd, tone: 'past' }
+  if (daysUntilDeparture > 0) return { text: 'nochBisAbreise', tage: daysUntilDeparture, tone: 'upcoming' }
+  if (daysUntilDeparture === 0) return { text: 'heuteLos', tage: 0, tone: 'today' }
+  if (daysUntilEnd === 0) return { text: 'letzterTag', tage: 0, tone: 'active' }
+  return { text: 'laeuftNoch', tage: daysUntilEnd === 1 ? 1 : daysUntilEnd + 1, tone: 'active' }
 }

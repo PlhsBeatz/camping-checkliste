@@ -433,7 +433,7 @@ export function UrlaubOverviewMap({
         id: 'home',
         lat,
         lng,
-        label: home.label ?? 'Heimatadresse',
+        label: home.label ?? tMap('heimat'),
         kind: 'home',
       })
     }
@@ -449,7 +449,7 @@ export function UrlaubOverviewMap({
       })
     }
     return list
-  }, [home, campingplaetze, highlightCampingplatzId])
+  }, [home, campingplaetze, highlightCampingplatzId, tMap])
 
   const rastPoints: MapPoint[] = useMemo(() => {
     return rastplaetze.map((r) => {
@@ -508,7 +508,7 @@ export function UrlaubOverviewMap({
   }
 
   const previewLabel = title ? `${tMap('vergroessern')}: ${title}` : tMap('vergroessern')
-  const modalTitle = title ? `Route: ${title}` : 'Interaktive Karte'
+  const modalTitle = title ? tMap('route', { title }) : tMap('interaktiv')
 
   const interactiveKey = `${interactivePoints.map((p) => (p.highlight ? `*${p.id}` : p.id)).join('-')}-${routesKey}-${highlightKey}`
 

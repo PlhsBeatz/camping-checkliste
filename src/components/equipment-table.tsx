@@ -658,8 +658,8 @@ export const EquipmentTable = React.memo(({
   // Details und Tags teilen sich freien Platz in breiten Fenstern
   // Auf dem Smartphone etwas breitere Tags-Spalte und genügend Platz für Links
   const gridCols = isMobile
-    ? '220px 110px 90px 48px 135px 48px 130px 260px 220px 56px 52px 48px'
-    : '220px 120px 90px 48px 135px 48px 130px minmax(260px,2fr) minmax(220px,1fr) 48px 52px 44px'
+    ? '220px 110px 90px 48px 160px 48px 150px 260px 220px 56px 52px 48px'
+    : '220px 120px 90px 48px 160px 48px 150px minmax(260px,2fr) minmax(220px,1fr) 48px 52px 44px'
 
   // Spalten-Ausrichtung für saubere vertikale Linien (Header und Body identisch)
   const colAlign = {
@@ -930,8 +930,8 @@ export const EquipmentTable = React.memo(({
           dynamicHeight && "flex-1 min-h-0 flex flex-col"
         )}
       >
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col min-w-[1450px]">
-          <div className="min-w-[1450px] flex flex-col flex-1 min-h-0">
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col min-w-[1500px]">
+          <div className="min-w-[1500px] flex flex-col flex-1 min-h-0">
             {/* Scrollbarer Bereich für Datenzeilen */}
             <div
               ref={parentRef}
@@ -1234,7 +1234,7 @@ export const EquipmentTable = React.memo(({
                           )}
                         </div>
                         <div className={`px-4 py-2 flex items-center ${colAlign.status}`}>
-                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${getStatusColor(item.status)}`}>
                             {statusLabel(item.status)}
                           </span>
                         </div>
@@ -1245,7 +1245,7 @@ export const EquipmentTable = React.memo(({
                             <span className="w-6 block" />
                           )}
                         </div>
-                        <div className={`px-4 py-2 text-sm flex items-center ${colAlign.gepacktFuer}`}>
+                        <div className={`px-4 py-2 text-sm flex items-center whitespace-nowrap ${colAlign.gepacktFuer}`}>
                           {item.mitreisenden_typ === 'pauschal' ? (
                             <span title={tmt('pauschal.title')}>{tmt('pauschal.label')}</span>
                           ) : item.mitreisenden_typ === 'alle' ? (

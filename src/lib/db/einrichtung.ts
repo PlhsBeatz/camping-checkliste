@@ -131,7 +131,7 @@ export async function speicherePersonen(
       )
       continue
     }
-    if (alt.gruppe_id !== gruppeId) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+    if (alt.gruppe_id !== gruppeId) throw new ApiError(404, 'not_found', 'Person nicht gefunden')
     // Personentyp verknüpfter Konten bleibt: davon hängen deren Rechte ab
     const typ = alt.user_id ? alt.personentyp : p.kind ? 'kind' : 'erwachsen'
     anweisungen.push(

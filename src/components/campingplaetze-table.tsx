@@ -481,8 +481,8 @@ export function CampingplaetzeTable({
                 e.stopPropagation()
                 window.open(item.webseite!, '_blank')
               }}
-              aria-label="Webseite öffnen"
-              title="Webseite öffnen"
+              aria-label={t('webseiteOeffnen')}
+              title={t('webseiteOeffnen')}
             >
               <Globe2 className="h-3.5 w-3.5" />
             </button>
@@ -495,8 +495,8 @@ export function CampingplaetzeTable({
                 e.stopPropagation()
                 window.open(item.video_link!, '_blank')
               }}
-              aria-label="Video öffnen"
-              title="Video öffnen"
+              aria-label={t('videoOeffnen')}
+              title={t('videoOeffnen')}
             >
               <PlayCircle className="h-3.5 w-3.5" />
             </button>
@@ -548,7 +548,7 @@ export function CampingplaetzeTable({
               {(item.urlaube_zuordnungen ?? 0) > 0 && (
                 <span
                   className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums"
-                  aria-label={`${item.urlaube_zuordnungen} Urlaube zugeordnet`}
+                  aria-label={t('besucheAnzahl', { count: item.urlaube_zuordnungen ?? 0 })}
                 >
                   {item.urlaube_zuordnungen}
                 </span>
@@ -692,7 +692,7 @@ export function CampingplaetzeTable({
           <div className="flex-1 relative min-w-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Suche nach Name, Ort oder Land..."
+              placeholder={t('suchePlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
@@ -703,7 +703,7 @@ export function CampingplaetzeTable({
             size="icon"
             className="shrink-0"
             onClick={() => setShowFilters((s) => !s)}
-            aria-label="Filter, Sortierung und Kriterien ein- oder ausblenden"
+            aria-label={t('filterUmschalten')}
           >
             <Filter className="h-4 w-4" />
           </Button>
@@ -723,7 +723,7 @@ export function CampingplaetzeTable({
                   id="cp-sort-mode"
                   className="mt-1.5 w-full sm:max-w-md border-primary/20 bg-card/95 dark:border-white/10 dark:bg-card/90"
                 >
-                  <SelectValue placeholder="Sortierung wählen" />
+                  <SelectValue placeholder={t('sortierungWaehlen')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="region">{t('sortRegion')}</SelectItem>
@@ -742,7 +742,7 @@ export function CampingplaetzeTable({
               <Label>{t('bundesland')}</Label>
               <Select value={filterBundesland} onValueChange={setFilterBundesland}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={t('alle')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('alle')}</SelectItem>
@@ -758,7 +758,7 @@ export function CampingplaetzeTable({
               <Label>{t('platzTyp')}</Label>
               <Select value={filterTyp} onValueChange={setFilterTyp}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Alle" />
+                  <SelectValue placeholder={t('alle')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('alle')}</SelectItem>
@@ -878,11 +878,11 @@ export function CampingplaetzeTable({
                 <SearchEmptyIllustration className={EMPTY_ILLUSTRATION_CLASS} />
               )
             }
-            title={items.length === 0 ? 'Noch keine Campingplätze' : 'Keine Treffer'}
+            title={items.length === 0 ? t('leerTitel') : tc('noMatches')}
             description={
               items.length === 0
-                ? 'Legt eure Lieblingsplätze an – mit Region, Typ und Notizen für die nächste Reise.'
-                : 'Mit den aktuellen Filtern oder der Suche passt kein Campingplatz. Filter zurücksetzen hilft oft.'
+                ? t('leerText')
+                : t('keineTrefferText')
             }
           />
         ) : sortMode === 'region' ? (

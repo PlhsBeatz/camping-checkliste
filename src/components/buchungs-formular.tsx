@@ -220,7 +220,7 @@ export function BuchungsFelder({
               }))
             }
           >
-            <SelectTrigger aria-label="Status">
+            <SelectTrigger aria-label={t('status')}>
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>

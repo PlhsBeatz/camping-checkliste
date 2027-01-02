@@ -30,8 +30,8 @@ Für den Anfang reichen Titel und Zeitraum. Der Rest darf kommen, wenn er festst
 1. *Urlaube → +* öffnen, Titel und **Reisedatum** eintragen.
 2. Mit **+ Campingplatz** Plätze hinzufügen und An- und Abreise je Platz wählen. Fehlt ein Platz in eurer Sammlung, legt ihr ihn an Ort
    und Stelle an.
-3. **Mitreisende** prüfen. Wer meistens mitfährt, ist schon ausgewählt.
-4. **Fahrzeuge** prüfen, also Zugfahrzeug oder Wohnmobil, Wohnwagen und Dachbox.
+3. **Wer fährt mit?** prüfen. Wer meistens mitfährt, ist schon ausgewählt.
+4. **Fahrzeuge & Co.** prüfen, also Zugfahrzeug oder Wohnmobil, Wohnwagen und Dachbox.
 
 Die Übersicht zeigt den ganzen Urlaub, ein Tipp auf eine Zeile öffnet sie zum Bearbeiten. Gespeichert wird erst mit
 **Speichern**, dann alles zusammen.
@@ -46,7 +46,7 @@ Gut zu wissen:
 - **Wer sitzt wo?** Die Frage erscheint nur, wenn mehr als ein Zugfahrzeug mitfährt. Sie ist wichtig für die
   [Zuladung](packen.md#zuladung-pack-status), denn Personen wiegen mit. Auf *Automatisch* verteilt die App selbst.
 - **Fahrzeug fehlt in der Auswahl?** Angeboten werden nur Fahrzeuge der Haushalte, die mitreisen.
-- **Dauerausstattung:** Unter *Packliste* legt ihr fest, ob die Packliste auch zeigt, was immer im Wohnwagen
+- **Was im Fahrzeug bleibt:** Unter *Packliste* legt ihr fest, ob die Packliste auch zeigt, was immer im Wohnwagen
   bleibt.
 
 Ändern und löschen könnt ihr den Urlaub im Menü oben auf dem [Reiseplan](#der-reiseplan). Anlegen dürfen ihn Inhaber und Admins.
@@ -123,7 +123,7 @@ Mit Gespann ist ein guter Rastplatz einer, auf dem man auch parken kann. Wer ihn
 Jahr, welche Ausfahrt es war. Diese Sammlung merkt es sich.
 
 **Der Vorschlag kommt von selbst.** Haltet ihr an einem Reisetag unterwegs an und die App ist geöffnet, schlägt sie den
-Rastplatz vor, an dem ihr steht. Ein Tipp auf **Empfehlung** oder **No-Go** genügt. Merkmale wie *Sauber*, *Spielplatz*
+Rastplatz vor, an dem ihr steht. Ein Tipp auf **Empfehlung** oder **Lieber meiden** genügt. Merkmale wie *Sauber*, *Spielplatz*
 oder *Wohnwagen-Parkplätze* sind freiwillig.
 
 **Kommt kein Vorschlag**, hilft auf „Heute“ der Knopf **Ich mache gerade Rast**. Warum die Automatik geschwiegen hat, steht

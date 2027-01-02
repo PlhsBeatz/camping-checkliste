@@ -24,7 +24,7 @@ const batchUpdateSchema = z.object({
     .refine((p) => Object.values(p).some((v) => v !== undefined), 'Mindestens ein Feld wählen')
     .refine(
       (p) => p.standard_mitreisende === undefined || p.mitreisenden_typ === 'ausgewaehlte',
-      'Mitreisende nur bei „Individuell“'
+      'Personen nur bei „Bestimmte Personen“'
     ),
   /** Beim Ausmustern: offene Fälligkeiten behalten (Vorgabe) oder archivieren */
   wartung_disposition: z.enum(['keep', 'archive']).optional(),

@@ -211,7 +211,7 @@ export const PUT = withAuth(
     if (kategorieId !== undefined) {
       const isTempKat = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTempKat) {
-        return apiErrorResponse(400, 'validation', 'Kategorie kann nur bei temporären Einträgen geändert werden')
+        return apiErrorResponse(400, 'validation', 'Die Kategorie lässt sich nur ändern, wenn der Eintrag nur auf dieser Packliste steht.')
       }
       const kid = kategorieId.trim()
       if (!kid) {
@@ -229,7 +229,7 @@ export const PUT = withAuth(
     if (was !== undefined) {
       const isTemp = await isTemporaryPackingEintrag(db, tenant.id, id)
       if (!isTemp) {
-        return apiErrorResponse(400, 'validation', 'Bezeichnung kann nur bei temporären Einträgen geändert werden')
+        return apiErrorResponse(400, 'validation', 'Der Name lässt sich nur ändern, wenn der Eintrag nur auf dieser Packliste steht.')
       }
       const trimmed = was.trim()
       if (!trimmed) {

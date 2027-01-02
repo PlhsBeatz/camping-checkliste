@@ -143,7 +143,7 @@ export function RastplatzEditModal({
 
   const searchNearby = async () => {
     if (!navigator.geolocation) {
-      setNearbyError('Standort ist auf diesem Gerät nicht verfügbar.')
+      setNearbyError(t('standortFehlt'))
       return
     }
     setNearbyLoading(true)
@@ -170,13 +170,13 @@ export function RastplatzEditModal({
       const data = (await res.json()) as ApiResponse<NearbyPlaceResult[]>
       if (!data.success) {
         setNearbyPlaces([])
-        setNearbyError(apiFehlertext(data) ?? 'Suche in der Nähe fehlgeschlagen.')
+        setNearbyError(apiFehlertext(data) ?? t('naeheFehler'))
         return
       }
       const found = data.data ?? []
       setNearbyPlaces(found)
       if (found.length === 0) {
-        setNearbyError('Kein Rastplatz in der Nähe gefunden. Die freie Suche bleibt nutzbar.')
+        setNearbyError(t('naeheLeer'))
       } else if (found[0]) {
         applyNearbyPlace(found[0])
       }
@@ -185,8 +185,8 @@ export function RastplatzEditModal({
       setNearbyPlaces([])
       setNearbyError(
         code === 1
-          ? 'Standort verweigert. Bitte die freie Suche nutzen oder den Standort erlauben.'
-          : 'Standort oder Suche fehlgeschlagen.'
+          ? t('standortVerweigert')
+          : t('standortFehler')
       )
     } finally {
       setNearbyLoading(false)
@@ -204,7 +204,7 @@ export function RastplatzEditModal({
 
   const handleSave = async () => {
     if (!form.name.trim() || form.lat == null || form.lng == null) {
-      alert('Name und Koordinaten sind erforderlich.')
+      alert(t('pflicht'))
       return
     }
     setIsSaving(true)
@@ -231,13 +231,13 @@ export function RastplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<Rastplatz>
       if (!data.success || !data.data) {
-        alert(apiFehlertext(data) ?? 'Speichern fehlgeschlagen')
+        alert(apiFehlertext(data) ?? tc('saveFailed'))
         return
       }
       onSaved(data.data)
       onOpenChange(false)
     } catch (e) {
-      alert('Speichern fehlgeschlagen: ' + String(e))
+      alert(tc('withDetail', { message: tc('saveFailed'), detail: String(e) }))
     } finally {
       setIsSaving(false)
     }
@@ -252,7 +252,7 @@ export function RastplatzEditModal({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={form.id ? 'Rastplatz bearbeiten' : 'Rastplatz anlegen'}
+      title={form.id ? t('titelBearbeiten') : t('titelAnlegen')}
     >
       <div className="space-y-4">
         <div className="flex gap-2">

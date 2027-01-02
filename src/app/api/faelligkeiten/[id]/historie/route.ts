@@ -60,7 +60,7 @@ export const POST = withAuth<{ id: string }, typeof historieSchema>(
       gueltig_bis: body.gueltig_bis,
     })
     if (!entry) {
-      return apiErrorResponse(500, 'internal', 'Historie konnte nicht gespeichert werden')
+      return apiErrorResponse(500, 'internal', 'Der Verlauf konnte nicht gespeichert werden')
     }
     return NextResponse.json({ success: true, data: entry })
   },

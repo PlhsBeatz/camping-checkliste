@@ -72,7 +72,10 @@ type CampingplatzDetail = {
 const EMPTY_FOTOS: CampingplatzFoto[] = []
 
 /** Detail laden; offline aus IndexedDB. Fehler kommen als `error` zurück (kein Retry nötig). */
-async function loadCampingplatzDetail(id: string): Promise<CampingplatzDetail> {
+async function loadCampingplatzDetail(
+  id: string,
+  texte: { nichtGefunden: string; ladeFehler: string }
+): Promise<CampingplatzDetail> {
   const fromCache = async (): Promise<CampingplatzDetail | null> => {
     if (typeof navigator === 'undefined' || navigator.onLine) return null
     const [cp, ft] = await Promise.all([getCachedCampingplatz(id), getCachedCampingplatzFotos(id)])
@@ -85,7 +88,7 @@ async function loadCampingplatzDetail(id: string): Promise<CampingplatzDetail> {
       fotos: CampingplatzFoto[]
     }>
     if (!data.success || !data.data) {
-      return (await fromCache()) ?? { campingplatz: null, fotos: [], error: apiFehlertext(data) ?? 'Nicht gefunden' }
+      return (await fromCache()) ?? { campingplatz: null, fotos: [], error: apiFehlertext(data) ?? texte.nichtGefunden }
     }
     try {
       await cacheCampingplatz(data.data.campingplatz)
@@ -95,7 +98,7 @@ async function loadCampingplatzDetail(id: string): Promise<CampingplatzDetail> {
     }
     return { campingplatz: data.data.campingplatz, fotos: data.data.fotos, error: null }
   } catch {
-    return (await fromCache()) ?? { campingplatz: null, fotos: [], error: 'Laden fehlgeschlagen' }
+    return (await fromCache()) ?? { campingplatz: null, fotos: [], error: texte.ladeFehler }
   }
 }
 
@@ -131,6 +134,8 @@ function CampingplatzDetailEditModalGate({
 export default function CampingplatzDetailPage() {
   const t = useTranslations('campingplaetze.detail')
   const tc = useTranslations('common')
+  const tl = useTranslations('campingplaetze.loeschen')
+  const tp = useTranslations('campingplaetze.pruefung')
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
   const router = useRouter()
@@ -139,7 +144,7 @@ export default function CampingplatzDetailPage() {
   const detailQuery = useQuery({
     queryKey: queryKeys.campingplaetze.detail(id ?? ''),
     enabled: !!id,
-    queryFn: () => loadCampingplatzDetail(id!),
+    queryFn: () => loadCampingplatzDetail(id!, { nichtGefunden: t('notFound'), ladeFehler: tc('loadFailed') }),
   })
   const campingplatz = detailQuery.data?.campingplatz ?? null
   const fotos = detailQuery.data?.fotos ?? EMPTY_FOTOS
@@ -187,25 +192,23 @@ export default function CampingplatzDetailPage() {
         suggestionId: string | null
       }>
       if (!data.success) {
-        toast.error(apiFehlertext(data) ?? 'Prüfung fehlgeschlagen')
+        toast.error(apiFehlertext(data) ?? tp('fehler'))
         return
       }
       const changes = data.data?.changes ?? []
       const suggestionId = data.data?.suggestionId
       if (changes.length === 0) {
-        toast.success('Keine Änderungen gefunden.')
+        toast.success(tp('keineAenderungen'))
         await load()
         return
       }
-      toast.success(
-        `${changes.length} mögliche Änderung${changes.length === 1 ? '' : 'en'} – bitte prüfen.`
-      )
+      toast.success(tp('gefunden', { count: changes.length }))
       const q = suggestionId
         ? `bearbeiten=1&vorschlag=${encodeURIComponent(suggestionId)}`
         : 'bearbeiten=1'
       router.replace(`/campingplaetze/${encodeURIComponent(id)}?${q}`, { scroll: false })
     } catch {
-      toast.error('Prüfung fehlgeschlagen')
+      toast.error(tp('fehler'))
     } finally {
       setCheckBusy(false)
     }
@@ -344,18 +347,18 @@ export default function CampingplatzDetailPage() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(apiFehlertext(data) ?? 'Campingplatz kann nicht gelöscht werden.')
+          alert(apiFehlertext(data) ?? tl('nichtMoeglich'))
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+          alert(apiFehlertext(data) ?? tl('fehler'))
         } else {
           router.push('/campingplaetze')
         }
       }
     } catch {
-      alert('Fehler beim Löschen des Campingplatzes.')
+      alert(tl('fehler'))
     } finally {
       setDeleteBusy(false)
       setDeleteTarget(null)
@@ -372,12 +375,12 @@ export default function CampingplatzDetailPage() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Archivieren: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+        alert(apiFehlertext(data) ?? tl('archivFehler'))
       } else {
         router.push('/campingplaetze')
       }
     } catch {
-      alert('Fehler beim Archivieren.')
+      alert(tl('archivFehler'))
     } finally {
       setDeleteBusy(false)
       setArchivePrompt(null)
@@ -420,8 +423,8 @@ export default function CampingplatzDetailPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        title="Campingplatz löschen"
-        description="Möchten Sie diesen Campingplatz wirklich löschen? Falls er Urlaubsreisen zugeordnet ist, werden Sie ggf. zum Archivieren aufgefordert."
+        title={tl('titel')}
+        description={tl('frage', { name: deleteTarget?.name ?? '' })}
         onConfirm={executeDelete}
         isLoading={deleteBusy}
       />
@@ -431,8 +434,10 @@ export default function CampingplatzDetailPage() {
         onOpenChange={(open) => {
           if (!open) setArchivePrompt(null)
         }}
-        title="Campingplatz archivieren"
-        description="Dieser Campingplatz ist bereits Urlaubsreisen zugeordnet. Statt ihn zu löschen, kann er archiviert werden. Möchten Sie ihn archivieren?"
+        title={tl('archivTitel')}
+        description={tl('archivFrage')}
+        confirmLabel={tl('archivieren')}
+        loadingLabel={tl('archiviert')}
         onConfirm={executeArchive}
         isLoading={deleteBusy}
       />
