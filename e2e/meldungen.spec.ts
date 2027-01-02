@@ -174,7 +174,7 @@ test('Ausrüstung: Jede fehlende Pflichtangabe steht an ihrem Feld', async ({ pa
   await gotoHydrated(page, '/ausruestung')
   await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: /Speichern|Anlegen/ }).click()
+  await dialog.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(dialog.getByText('Bitte eine Bezeichnung eingeben')).toBeVisible()
   await expect(dialog.getByText('Bitte eine Kategorie wählen')).toBeVisible()
   await bild(page, 'ausruestung-pflicht')
