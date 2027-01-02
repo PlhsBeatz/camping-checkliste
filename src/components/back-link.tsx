@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -26,12 +27,14 @@ export type BackLinkProps = {
  */
 export function BackLink({
   href,
-  label = 'Zur Liste',
+  label: labelProp,
   visible = 'always',
   variant = 'labeled',
   className,
   'aria-label': ariaLabel,
 }: BackLinkProps) {
+  const tc = useTranslations('common')
+  const label = labelProp ?? tc('backToList')
   const visibilityClass =
     visible === 'mdUp'
       ? 'hidden md:inline-flex'

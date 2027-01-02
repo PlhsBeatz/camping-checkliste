@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api-handler'
 import { ladeEntfernenKontext } from '@/lib/db/packliste-entfernen'
 import { canDeletePackingItem, canPackForAll, canRemovePackAssignment, type Akteur } from '@/lib/faehigkeiten'
 
-const KEIN_RECHT = 'Einträge anderer Haushalte können Sie nicht entfernen'
+const KEIN_RECHT = 'Einträge anderer Haushalte kannst du nicht entfernen'
 
 /**
  * Wirft 403, wenn einer der Einträge bzw. eine der Zuordnungen nicht entfernt werden darf.

@@ -82,8 +82,8 @@ export interface PacklistePrintLabels {
 export const DEFAULT_PACKLISTE_PRINT_LABELS: PacklistePrintLabels = {
   abreisetag: 'Am Abreisetag',
   gemeinsam: 'Gemeinsam',
-  festInstalliert: 'Fest installiert',
-  ohneTransport: 'Ohne Transportmittel',
+  festInstalliert: 'Fest eingebaut',
+  ohneTransport: 'Ohne Packort',
   sonstiges: 'Sonstiges',
 }
 

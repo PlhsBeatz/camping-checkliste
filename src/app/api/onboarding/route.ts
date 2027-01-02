@@ -66,7 +66,7 @@ export const POST = withAuth(
     }
     if (body.aktion === 'importieren') {
       if (!(await transportVerweiseImTeam(db, tenant.id, [body.transportId]))) {
-        throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+        throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
       }
       const auswahl = waehleStarterAusruestung(body.reiseart, body.detailgrad).filter(
         (a) => !body.bereiche || body.bereiche.includes(a.hauptkategorie.id)

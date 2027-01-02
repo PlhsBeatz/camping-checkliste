@@ -36,7 +36,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
 | **TravelTimeline** | [`travel-timeline.tsx`](../src/components/travel-timeline.tsx) | Reiseplan der Urlaubs-Detailseite (Datum · Linie · Inhalt); Daten aus `buildTravelTimeline` (`lib/travel-timeline.ts`) |
-| **TripSummaryCard** | [`trip-summary-card.tsx`](../src/components/trip-summary-card.tsx) | Kopf des Reiseplans: Countdown/Reisestand, Eckdaten, Mitreisende, Packliste/Karte |
+| **TripSummaryCard** | [`trip-summary-card.tsx`](../src/components/trip-summary-card.tsx) | Kopf des Reiseplans: Countdown/Reisestand, Eckdaten, wer mitfährt, Packliste/Karte |
 | **LegDetailView** | [`leg-detail-view.tsx`](../src/components/leg-detail-view.tsx) | Fahrtabschnitt: Strecke, Fahrzeit, Rastplätze, Export Google Maps/ADAC |
 | **StayDetailView** | [`stay-detail-view.tsx`](../src/components/stay-detail-view.tsx) | Station eines Urlaubs mit Tabs Wetter · Buchung · E-Mails (`?auswahl=station:<id>&tab=…`) |
 | **HilfeLink** | [`hilfe/hilfe-link.tsx`](../src/components/hilfe/hilfe-link.tsx) | Fragezeichen im Seitenkopf, führt zum passenden Handbuch-Abschnitt. Nicht direkt einbauen: `PageHeader hilfe="…"`, in den Einstellungen über `HILFE_JE_EINSTELLUNG` (`lib/hilfe/ziele.ts`) |
@@ -194,7 +194,7 @@ Ab `lg` (feste Seitenleiste) Liste/Detail: Zeitleiste links, rechts mitlaufend K
 
 ### Pack-Status
 
-Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je Transportmittel eine Karte (ab `md` zwei nebeneinander), die **Reserve** ist die größte Zahl: grün, unter 10 % orange, überladen rot – immer auch als Text. Der Balken zeigt die Zusammensetzung, die helle Fläche ist frei. Packfortschritt in der Randspalte; am Smartphone steht er vor den Einträgen ohne Gewicht.
+Bausteine unter [`components/pack-status/`](../src/components/pack-status/). Je Fahrzeug eine Karte (ab `md` zwei nebeneinander), die **Reserve** ist die größte Zahl: grün, unter 10 % orange, überladen rot – immer auch als Text. Der Balken zeigt die Zusammensetzung, die helle Fläche ist frei. Packfortschritt in der Randspalte; am Smartphone steht er vor den Einträgen ohne Gewicht.
 
 ### Heute
 

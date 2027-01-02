@@ -125,8 +125,8 @@ export function buildTempPromotePrefill(
         id: normalizeTransportId(r.transport_id),
         label:
           normalizeTransportId(r.transport_id) === 'none'
-            ? 'ohne Transport'
-            : r.transport_name?.trim() || 'unbekanntes Transportmittel',
+            ? 'ohne Packort'
+            : r.transport_name?.trim() || 'unbekannter Packort',
       })),
     (x) => x.id
   )

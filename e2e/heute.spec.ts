@@ -123,8 +123,8 @@ test('Heute: Urlaub und Packliste im Mittelpunkt, darunter die Aufgaben', async 
   await expect(restzahlung.getByRole('button', { name: 'Abbrechen' })).toBeVisible()
   await bild(page, 'pc-spaeter')
   await restzahlung.getByRole('button', { name: 'Abbrechen' }).click()
-  await page.getByRole('button', { name: '1 zurückgestellt' }).click()
-  await expect(bereich('Zurückgestellt')).toContainText('Reifendruck prüfen')
+  await page.getByRole('button', { name: '1 für später' }).click()
+  await expect(bereich('Für später')).toContainText('Reifendruck prüfen')
 
   for (const width of [1280, 1024, 800]) {
     await page.setViewportSize({ width, height: 900 })

@@ -23,15 +23,15 @@ export const POST = withAuth(
       .first<{ id: string }>()
 
     if (!mitreisender) {
-      return apiErrorResponse(404, 'not_found', 'Mitreisender nicht gefunden')
+      return apiErrorResponse(404, 'not_found', 'Person nicht gefunden')
     }
     if (await isMitreisenderVerknuepft(db, userContext.mandantId, mitreisenderId)) {
-      return apiErrorResponse(400, 'validation', 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
+      return apiErrorResponse(400, 'validation', 'Zu dieser Person gehört schon ein Konto')
     }
 
     const userId = userContext.userId
     if (userContext.mitreisenderId) {
-      return apiErrorResponse(400, 'validation', 'Ihr Benutzerkonto ist bereits einem Mitreisenden zugeordnet')
+      return apiErrorResponse(400, 'validation', 'Dein Konto gehört schon zu einer anderen Person')
     }
 
     await setMitgliedMitreisender(db, userContext.mandantId, userId, mitreisenderId)

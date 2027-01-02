@@ -159,7 +159,7 @@ function HeuteHubContent() {
     enabled: positionReady,
     // Feed ist zeitkritisch: bei Mount/Reconnect immer neu, aber nie bei Fensterfokus (1102)
     staleTime: 0,
-    queryFn: () => loadAttentionFeed(positionRef.current),
+    queryFn: () => loadAttentionFeed(positionRef.current, tCommon('loadFailed')),
   })
   const feed = feedQuery.data ?? null
   const loading = !feedQuery.data && (feedQuery.isPending || feedQuery.isFetching)
@@ -650,7 +650,7 @@ function HeuteHubContent() {
 }
 
 /** Attention-Feed laden (Position optional); bei Fehler den zuletzt gespeicherten Feed. */
-async function loadAttentionFeed(position: GeoPoint | null): Promise<AttentionFeed> {
+async function loadAttentionFeed(position: GeoPoint | null, fehlertext: string): Promise<AttentionFeed> {
   try {
     const res = await fetch(`/api/attention${attentionCoordsQuery(position).replace(/^&/, '?')}`, {
       cache: 'no-store',
@@ -662,14 +662,14 @@ async function loadAttentionFeed(position: GeoPoint | null): Promise<AttentionFe
       notifyAttentionChanged(json.data.badgeCount)
       return json.data
     }
-    throw new Error(apiFehlertext(json) || 'Laden fehlgeschlagen')
+    throw new Error(apiFehlertext(json) || fehlertext)
   } catch (e) {
     const cached = await mitFrist(getCachedAttentionFeed().catch(() => null), OFFLINE_FRIST_MS, null)
     if (cached) {
       notifyAttentionChanged(cached.badgeCount)
       return cached
     }
-    throw e instanceof Error ? e : new Error('Laden fehlgeschlagen')
+    throw e instanceof Error ? e : new Error(fehlertext)
   }
 }
 

@@ -42,12 +42,14 @@ export function StayDateRangePicker({
   startDatum,
   endDatum,
   onChange,
-  dialogTitle = 'Zeitraum wählen',
-  emptyLabel = 'Zeitraum wählen',
+  dialogTitle: dialogTitleProp,
+  emptyLabel: emptyLabelProp,
   buttonClassName,
   size = 'sm',
 }: StayDateRangePickerProps) {
   const t = useTranslations('urlaube.form')
+  const dialogTitle = dialogTitleProp ?? t('zeitraumWaehlen')
+  const emptyLabel = emptyLabelProp ?? t('zeitraumWaehlen')
   const isSmallViewport = useIsSmallViewport()
   const [open, setOpen] = useState(false)
   const [draftRange, setDraftRange] = useState<DateRange | undefined>(undefined)

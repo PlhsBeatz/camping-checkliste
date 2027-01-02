@@ -31,6 +31,7 @@ import { formatDateTime } from '@/lib/i18n/format'
  */
 export function OfflineBanner() {
   const t = useTranslations('allgemein.offlineBanner')
+  const tc = useTranslations('common')
   /** Immer mit `true` starten: Server und erster Client-Pass müssen übereinstimmen (Hydration). Echter Status folgt in `useEffect` via `subscribeToOnlineStatus`. */
   const [isOnline, setIsOnline] = useState(true)
   /** Ausstehende (noch zu sendende) Einträge */
@@ -138,22 +139,21 @@ export function OfflineBanner() {
         window.dispatchEvent(new CustomEvent(OUTBOX_SYNCED_EVENT_NAME))
       }
       if (r.ok > 0 && r.failed === 0) {
-        const msg = `${r.ok} Änderung${r.ok === 1 ? '' : 'en'} synchronisiert.`
-        setResultMsg(msg)
+        setResultMsg(t('gesendet', { count: r.ok }))
         if (r.remaining === 0) {
-          showSuccessFlash(
-            r.ok === 1 ? 'Synchronisiert' : `${r.ok} synchronisiert`
-          )
+          showSuccessFlash(t('gesendetKurz', { count: r.ok }))
         }
       } else if (r.failed > 0) {
         setResultMsg(
-          `${r.ok > 0 ? `${r.ok} synchronisiert, ` : ''}${r.failed} fehlgeschlagen – Details ansehen.`
+          r.ok > 0
+            ? t('teilweise', { ok: r.ok, failed: r.failed })
+            : t('nichtGesendetDetails', { count: r.failed })
         )
       } else if (r.remaining === 0 && r.ok === 0 && r.failed === 0) {
         setResultMsg(null)
       }
     },
-    [showSuccessFlash]
+    [showSuccessFlash, t]
   )
 
   /**
@@ -225,9 +225,9 @@ export function OfflineBanner() {
       const r = await processSyncQueue()
       applySyncResult(r)
       if (r.failed > 0 && r.remaining > 0 && r.ok === 0) {
-        setResultMsg(`${r.failed} fehlgeschlagen.`)
+        setResultMsg(t('nichtGesendet', { count: r.failed }))
       } else if (r.remaining === 0 && r.ok === 0 && r.failed === 0) {
-        setResultMsg('Keine ausstehenden Änderungen.')
+        setResultMsg(t('nichtsOffen'))
       }
     } finally {
       setIsProcessing(false)
@@ -252,19 +252,19 @@ export function OfflineBanner() {
   const visible =
     !isOnline || queueCount > 0 || hasFailed || isProcessing || successFlash != null
 
-  const changeCountLabel = formatChangeCount(queueCount)
+  const changeCountLabel = t('anzahl', { count: queueCount })
   const mobileStatusText = !isOnline
     ? queueCount > 0
       ? changeCountLabel
-      : 'Offline'
+      : t('offlineMode')
     : successFlash
       ? successFlash
       : isProcessing
-        ? 'Synchronisiere…'
+        ? t('sendet')
         : hasFailed
-          ? `${failedCount} fehlgeschlagen`
+          ? t('nichtGesendet', { count: failedCount })
           : changeCountLabel
-  const statusAriaLabel = buildStatusAriaLabel({
+  const statusAriaLabel = buildStatusAriaLabel(t, {
     isOnline,
     queueCount,
     failedCount,
@@ -331,13 +331,13 @@ export function OfflineBanner() {
               ) : successFlash ? (
                 resultMsg ?? successFlash
               ) : isProcessing ? (
-                `Synchronisiere ${queueCount} ausstehende Änderung${queueCount === 1 ? '' : 'en'}…`
+                t('sendetAnzahl', { count: queueCount })
               ) : hasFailed ? (
-                `${failedCount} Änderung${failedCount === 1 ? ' wurde' : 'en wurden'} vom Server abgelehnt${
-                  queueCount > 0 ? `, ${queueCount} ausstehend` : ''
-                }. Unter „Details“ erneut senden oder verwerfen.`
+                queueCount > 0
+                  ? t('abgelehntUndOffen', { count: failedCount, offen: queueCount })
+                  : t('abgelehnt', { count: failedCount })
               ) : queueCount > 0 ? (
-                `${queueCount} ausstehende Änderung${queueCount === 1 ? '' : 'en'}. Bei Problemen bitte „Erneut versuchen“ verwenden.`
+                t('offen', { count: queueCount })
               ) : null}
             </span>
           </span>
@@ -357,7 +357,7 @@ export function OfflineBanner() {
               className="h-7 w-7 sm:w-auto px-0 sm:px-2 flex-shrink-0"
               onClick={handleResync}
               disabled={isProcessing || !isOnline}
-              aria-label="Erneut versuchen"
+              aria-label={t('retry')}
             >
               <RefreshCw
                 className={cn('h-3.5 w-3.5 sm:mr-1', isProcessing && 'animate-spin')}
@@ -374,7 +374,7 @@ export function OfflineBanner() {
               onClick={() => setShowDetails((v) => !v)}
             >
               <span className="sm:hidden">{showDetails ? '×' : '…'}</span>
-              <span className="hidden sm:inline">{showDetails ? 'Schließen' : 'Details'}</span>
+              <span className="hidden sm:inline">{showDetails ? tc('close') : tc('details')}</span>
             </Button>
           </>
         )}
@@ -394,7 +394,7 @@ export function OfflineBanner() {
             >
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">
-                  {humanLabel(e)}
+                  {humanLabel(t, e)}
                 </div>
                 <div className="text-muted-foreground">
                   {formatDateTime(new Date(e.timestamp))}
@@ -417,7 +417,7 @@ export function OfflineBanner() {
                   className="h-6 px-2 text-xs"
                   onClick={() => e.id != null && void handleRetryEntry(e.id)}
                   disabled={isProcessing || !isOnline}
-                  aria-label="Eintrag erneut senden"
+                  aria-label={t('eintragSenden')}
                 >
                   <RotateCcw className="h-3 w-3 sm:mr-1" aria-hidden />
                   <span className="hidden sm:inline">{t('resend')}</span>
@@ -429,7 +429,7 @@ export function OfflineBanner() {
                 variant="ghost"
                 className="h-6 px-2 text-xs"
                 onClick={() => e.id != null && void handleDiscard(e.id)}
-                aria-label="Eintrag verwerfen"
+                aria-label={t('eintragVerwerfen')}
               >
                 <X className="h-3 w-3" aria-hidden />
               </Button>
@@ -443,9 +443,7 @@ export function OfflineBanner() {
   )
 }
 
-function formatChangeCount(count: number): string {
-  return count === 1 ? '1 Änderung' : `${count} Änderungen`
-}
+type BannerT = ReturnType<typeof useTranslations<'allgemein.offlineBanner'>>
 
 /** Abgelehnte Einträge oben – sie brauchen eine Entscheidung */
 function sortFailedFirst(list: SyncQueueEntry[]): SyncQueueEntry[] {
@@ -454,7 +452,7 @@ function sortFailedFirst(list: SyncQueueEntry[]): SyncQueueEntry[] {
   )
 }
 
-function buildStatusAriaLabel(opts: {
+function buildStatusAriaLabel(t: BannerT, opts: {
   isOnline: boolean
   queueCount: number
   failedCount: number
@@ -465,39 +463,51 @@ function buildStatusAriaLabel(opts: {
   const { isOnline, queueCount, failedCount, isProcessing, resultMsg, successFlash } = opts
   if (!isOnline) {
     if (queueCount > 0) {
-      return `Offline-Modus, ${formatChangeCount(queueCount)} werden bei Wiederverbindung synchronisiert.`
+      return `${t('offlineMode')} ${t('pendingSync', { count: queueCount })}`
     }
-    return 'Offline-Modus.'
+    return t('offlineMode')
   }
   if (successFlash) return successFlash
   if (isProcessing) {
-    return `Synchronisiere ${formatChangeCount(queueCount)}.`
+    return t('sendetAnzahl', { count: queueCount })
   }
   if (failedCount > 0) {
-    return `${formatChangeCount(failedCount)} vom Server abgelehnt.`
+    return t('abgelehnt', { count: failedCount })
   }
   if (queueCount > 0) {
-    return `${formatChangeCount(queueCount)} ausstehend.`
+    return t('offen', { count: queueCount })
   }
   return resultMsg ?? ''
 }
 
-function humanLabel(e: SyncQueueEntry): string {
+function humanLabel(t: BannerT, e: SyncQueueEntry): string {
   const action = e.action.toUpperCase()
+  const aktion =
+    action === 'POST' || action === 'PUT' || action === 'PATCH' || action === 'DELETE'
+      ? t(`aktion.${action}`)
+      : action
   switch (e.table) {
     case 'packing-items':
-      return `Packlisten-Eintrag · ${action}`
+    case 'equipment-items':
+    case 'optimierungen':
+    case 'hauptkategorien':
+      return `${t(`eintrag.${e.table}`)} · ${aktion}`
     case 'packing-items-toggle-mitreisender':
-      return 'Mitreisender-Status ändern'
     case 'packing-items-set-mitreisender-anzahl':
-      return 'Anzahl pro Mitreisendem'
     case 'packing-items-confirm-vorgemerkt':
-      return 'Vormerkung bestätigen'
     case 'packing-items-batch':
-      return 'Mehrere Packlisten-Einträge'
     case 'checklisten-eintrag-erledigt':
-      return 'Checklisten-Eintrag · erledigt'
+    case 'packing-items-toggle-gruppe':
+    case 'packing-items-toggle-mitreisender-batch':
+    case 'packing-items-pauschal-gruppen':
+    case 'equipment-items-replace':
+    case 'equipment-items-batch-update':
+    case 'equipment-items-batch-delete':
+    case 'equipment-items-batch-restore':
+    case 'pack-status-entry-weight':
+    case 'vacation-transports':
+      return t(`eintrag.${e.table}`)
     default:
-      return `${e.table} · ${action}`
+      return t('eintrag.sonstiges')
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format } from 'date-fns'
 import { DayPicker, useNavigation, type CaptionProps } from 'react-day-picker'
@@ -31,6 +32,7 @@ const YEAR_PAGE_SIZE = 6
  * Wird von Einzeldatum- und Zeitraum-Pickern genutzt.
  */
 export function CalendarMonthYearCaption(props: CaptionProps) {
+  const t = useTranslations('kalender')
   const { goToMonth, nextMonth, previousMonth } = useNavigation()
   const displayMonth = props.displayMonth.getMonth()
   const displayYear = props.displayMonth.getFullYear()
@@ -75,7 +77,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
           buttonVariants({ variant: 'outline' }),
           'h-8 w-8 shrink-0 bg-transparent p-0 opacity-50 hover:opacity-100 disabled:opacity-30'
         )}
-        aria-label="Vorheriger Monat"
+        aria-label={t('vorherigerMonat')}
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -88,7 +90,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
           buttonVariants({ variant: 'outline' }),
           'h-8 min-w-0 flex-1 gap-1 truncate px-2 text-sm font-medium'
         )}
-        aria-label="Monat und Jahr wählen"
+        aria-label={t('monatJahrWaehlen')}
         aria-haspopup="dialog"
       >
         <span className="truncate">{captionLabel}</span>
@@ -103,7 +105,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
           buttonVariants({ variant: 'outline' }),
           'h-8 w-8 shrink-0 bg-transparent p-0 opacity-50 hover:opacity-100 disabled:opacity-30'
         )}
-        aria-label="Nächster Monat"
+        aria-label={t('naechsterMonat')}
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -114,16 +116,16 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
           onPointerDown={(e) => e.stopPropagation()}
         >
           <DialogHeader>
-            <DialogTitle>Monat und Jahr</DialogTitle>
+            <DialogTitle>{t('monatUndJahr')}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Jahr</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('jahr')}</p>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 className={cn(buttonVariants({ variant: 'outline' }), 'h-9 w-9 shrink-0 p-0')}
-                aria-label={`${YEAR_PAGE_SIZE} Jahre zurück`}
+                aria-label={t('jahreZurueck', { count: YEAR_PAGE_SIZE })}
                 onClick={() => setYearPageStart((s) => s - YEAR_PAGE_SIZE)}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -148,7 +150,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
               <button
                 type="button"
                 className={cn(buttonVariants({ variant: 'outline' }), 'h-9 w-9 shrink-0 p-0')}
-                aria-label={`${YEAR_PAGE_SIZE} Jahre vor`}
+                aria-label={t('jahreVor', { count: YEAR_PAGE_SIZE })}
                 onClick={() => setYearPageStart((s) => s + YEAR_PAGE_SIZE)}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -157,7 +159,7 @@ export function CalendarMonthYearCaption(props: CaptionProps) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Monat</p>
+            <p className="text-xs font-medium text-muted-foreground">{t('monat')}</p>
             <div className="grid grid-cols-3 gap-2">
               {MONTH_CHOICES.map((m) => (
                 <button

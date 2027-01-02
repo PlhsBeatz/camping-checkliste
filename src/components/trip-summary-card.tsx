@@ -47,9 +47,10 @@ export function TripSummaryCard({
   mapAvailable,
 }: Props) {
   const t = useTranslations('reiseplan.kopf')
+  const tm = useTranslations('mitreisende')
   const [mitOpen, setMitOpen] = useState(false)
   const countdown = getVacationCountdown(vacation)
-  const groups = useMemo(() => groupAllMitreisendeByGruppe(mitreisende), [mitreisende])
+  const groups = useMemo(() => groupAllMitreisendeByGruppe(mitreisende, tm('noHousehold')), [mitreisende, tm])
   const allNames = useMemo(() => mitreisende.map((m) => m.name), [mitreisende])
 
   const start = vacation.startdatum.slice(0, 10)
@@ -60,18 +61,13 @@ export function TripSummaryCard({
   const showProgress = countdown.tone === 'active' && dayIndex >= 1 && dayIndex <= totalDays
   const abfahrt = vacation.abfahrtdatum?.slice(0, 10)
 
-  const facts = [formatNights(nights), `${placesCount} ${placesCount === 1 ? 'Platz' : 'Plätze'}`]
+  const facts = [formatNights(nights), t('plaetze', { count: placesCount })]
   if (totalKm != null && totalKm > 0) facts.push(`${formatNumber(Math.round(totalKm))} km`)
   if (abfahrt && abfahrt !== start && countdown.tone === 'upcoming') {
-    facts.push(`Abfahrt ${format(parseISO(abfahrt), 'EEE, d. MMM', { locale: dateFnsLocale() })}`)
+    facts.push(t('abfahrt', { datum: format(parseISO(abfahrt), 'EEE, d. MMM', { locale: dateFnsLocale() }) }))
   }
 
-  const headline =
-    countdown.tone === 'upcoming' && countdown.secondary
-      ? `${countdown.primary} ${countdown.secondary}`
-      : countdown.secondary
-        ? `${countdown.primary} · ${countdown.secondary}`
-        : countdown.primary
+  const headline = t(`countdown.${countdown.text}`, { count: countdown.tage })
 
   return (
     <div className="overflow-hidden rounded-xl border border-subtle bg-card shadow-sm" data-calendar-day={today}>
@@ -80,7 +76,7 @@ export function TripSummaryCard({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-brand-heading sm:text-base">{headline}</p>
           <p className="text-xs text-muted-foreground">
-            {showProgress && `Tag ${dayIndex} von ${totalDays} · `}
+            {showProgress && `${t('tagVon', { tag: dayIndex, gesamt: totalDays })} · `}
             {facts.join(' · ')}
           </p>
         </div>
@@ -89,7 +85,7 @@ export function TripSummaryCard({
             type="button"
             onClick={() => setMitOpen(true)}
             className="flex shrink-0 items-center rounded-full p-1 hover:bg-muted"
-            aria-label={`Mitreisende anzeigen (${mitreisende.length})`}
+            aria-label={t('werFaehrtMitAnzahl', { count: mitreisende.length })}
           >
             {mitreisende.slice(0, 5).map((m, i) => (
               <span
@@ -120,11 +116,11 @@ export function TripSummaryCard({
         <div
           className="h-1 bg-muted"
           role="progressbar"
-          aria-label="Reisefortschritt"
+          aria-label={t('fortschritt')}
           aria-valuemin={1}
           aria-valuemax={totalDays}
           aria-valuenow={dayIndex}
-          aria-valuetext={`Tag ${dayIndex} von ${totalDays}`}
+          aria-valuetext={t('tagVon', { tag: dayIndex, gesamt: totalDays })}
         >
           <div className="h-1 bg-primary" style={{ width: `${(dayIndex / totalDays) * 100}%` }} />
         </div>
@@ -151,12 +147,12 @@ export function TripSummaryCard({
             )}
           >
             <MapIcon className="h-4 w-4 shrink-0" aria-hidden />
-            {mapOpen ? 'Karte ausblenden' : 'Karte'}
+            {mapOpen ? t('karteAusblenden') : t('karte')}
           </button>
         )}
       </div>
 
-      <ResponsiveModal open={mitOpen} onOpenChange={setMitOpen} title="Mitreisende" description={vacation.titel}>
+      <ResponsiveModal open={mitOpen} onOpenChange={setMitOpen} title={t('werFaehrtMit')} description={vacation.titel}>
         <div className="space-y-4 pb-2">
           {groups.map((group) => (
             <div key={group.id} className="space-y-2">

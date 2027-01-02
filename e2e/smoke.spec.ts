@@ -209,7 +209,7 @@ test('Transportmittel bearbeiten: Dialog und Katalog-Hinweis', async ({ page, re
   await row.getByRole('button').last().click({ timeout: 60_000 })
   await page.getByRole('menuitem', { name: 'Bearbeiten' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Transportmittel bearbeiten').first()).toBeVisible()
+  await expect(dialog.getByText('Fahrzeug oder Box bearbeiten').first()).toBeVisible()
 
   // Katalog-Hook: ohne Hersteller/Modell kommt der Hinweis, kein Netzaufruf
   await dialog.getByRole('button', { name: 'Aus Katalog vorschlagen' }).click()

@@ -116,7 +116,7 @@ test('Betreiber löst Link zum Zurücksetzen aus, Mitglied setzt neues Passwort'
     await seite.reload()
     await expect(seite.getByText('Dieser Link ist abgelaufen oder wurde schon benutzt.', { exact: false })).toBeVisible()
     await seite.getByRole('link', { name: 'Neuen Link anfordern' }).click()
-    await expect(seite.getByText('wenden Sie sich an einen Administrator', { exact: false })).toBeVisible()
+    await expect(seite.getByText('Bitte den Admin eures Teams, dein Passwort zurückzusetzen.', { exact: false })).toBeVisible()
 
     await gotoHydrated(page, '/betrieb/protokoll')
     await expect(page.getByText(`für ${email}, als Link zum Weitergeben`)).toBeVisible()

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { RAHMEN_FAB, useImSeitenrahmen } from '@/components/page-shell'
 import { Button } from '@/components/ui/button'
@@ -27,12 +28,14 @@ export type BrandFabProps = {
  */
 export function BrandFab({
   onClick,
-  'aria-label': ariaLabel = 'Hinzufügen',
+  'aria-label': ariaLabelProp,
   children,
   className,
   buttonClassName,
   nebenRandspalte = false,
 }: BrandFabProps) {
+  const tc = useTranslations('common')
+  const ariaLabel = ariaLabelProp ?? tc('add')
   const imRahmen = useImSeitenrahmen()
   return (
     <div

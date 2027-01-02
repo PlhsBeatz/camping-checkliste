@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   CampingplatzAddressAutocomplete,
   type CampingplatzAddressResolve,
@@ -26,21 +27,22 @@ export function RastplatzAddressAutocomplete({
   value,
   onChange,
   onResolve,
-  placeholder = 'Tankstelle, Rastplatz, Autohof, Parkplatz oder Restaurant suchen…',
+  placeholder,
 }: RastplatzAddressAutocompleteProps) {
+  const t = useTranslations('rastplaetze.suche')
   return (
     <CampingplatzAddressAutocomplete
       value={value}
       onChange={onChange}
-      placeholder={placeholder}
+      placeholder={placeholder ?? t('placeholder')}
       onResolve={onResolve}
       includedPrimaryTypes={[...RASTPLATZ_AUTOCOMPLETE_PRIMARY_TYPES]}
       expandedPrimaryTypes={[...RASTPLATZ_AUTOCOMPLETE_EXPANDED_TYPES]}
-      expandTypesSearchLabel="Kein Treffer. Auch Restaurants, Cafés und Gastronomie suchen?"
-      noResultsExpandLabel="Immer noch kein Treffer. Suche auf alle Orte ausweiten?"
+      expandTypesSearchLabel={t('weitereTypen')}
+      noResultsExpandLabel={t('keinTrefferAusweiten')}
       enableGoogleLinkImport
-      googleLinkImportLabel="Rastplatz per Google-Maps-Link hinzufügen"
-      expandedSearchHint="Suche inkl. Restaurants, Cafés und Gastronomie"
+      googleLinkImportLabel={t('linkImport')}
+      expandedSearchHint={t('ausgeweitet')}
     />
   )
 }

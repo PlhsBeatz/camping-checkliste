@@ -25,7 +25,7 @@ export const POST = withAuth(
     }
 
     const id = await createTransportVehicleFestgewichtManuell(db, tenant.id, transportId, titel, gewicht)
-    if (!id) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+    if (!id) throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
     return NextResponse.json({ success: true, data: { id } })
   },
   { route: 'POST /api/transport-vehicles/festgewicht-manuell', schema: createSchema, role: 'admin' }

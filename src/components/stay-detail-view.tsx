@@ -144,7 +144,7 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
         <ResponsiveModal
           open={editOpen}
           onOpenChange={setEditOpen}
-          title="Buchung bearbeiten"
+          title={t('buchungBearbeiten')}
           description={cp.name}
           contentClassName="sm:max-w-lg"
         >
@@ -154,7 +154,7 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
               onCancel={() => setEditOpen(false)}
               onSaved={() => {
                 setEditOpen(false)
-                showBottomToast('Buchungsdaten gespeichert')
+                showBottomToast(t('gespeichert'))
                 onSaved()
               }}
             />

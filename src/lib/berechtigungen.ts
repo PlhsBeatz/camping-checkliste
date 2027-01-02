@@ -7,17 +7,18 @@ export const BERECHTIGUNG_WRITE_WARTUNG = 'can_write_wartung'
 export const BERECHTIGUNG_READ_OPTIMIERUNG = 'can_read_optimierung'
 export const BERECHTIGUNG_WRITE_OPTIMIERUNG = 'can_write_optimierung'
 
+/** Anzeigetexte unter `berechtigungen.<key>` in messages/de.json */
 export const KIND_BERECHTIGUNG_OPTIONS = [
-  { key: BERECHTIGUNG_CAN_EDIT_PAUSCHAL, label: 'Pauschale Einträge bearbeiten' },
-  { key: BERECHTIGUNG_GEPACKT_ELTERN, label: 'Gepackt erfordert Elternkontrolle' },
+  { key: BERECHTIGUNG_CAN_EDIT_PAUSCHAL },
+  { key: BERECHTIGUNG_GEPACKT_ELTERN },
 ] as const
 
 export const ERWACHSEN_BERECHTIGUNG_OPTIONS = [
-  { key: BERECHTIGUNG_CAN_EDIT_PAUSCHAL, label: 'Pauschale Einträge bearbeiten' },
-  { key: BERECHTIGUNG_READ_WARTUNG, label: 'Wartung lesen' },
-  { key: BERECHTIGUNG_WRITE_WARTUNG, label: 'Wartung bearbeiten' },
-  { key: BERECHTIGUNG_READ_OPTIMIERUNG, label: 'Optimierungen lesen' },
-  { key: BERECHTIGUNG_WRITE_OPTIMIERUNG, label: 'Optimierungen bearbeiten' },
+  { key: BERECHTIGUNG_CAN_EDIT_PAUSCHAL },
+  { key: BERECHTIGUNG_READ_WARTUNG },
+  { key: BERECHTIGUNG_WRITE_WARTUNG },
+  { key: BERECHTIGUNG_READ_OPTIMIERUNG },
+  { key: BERECHTIGUNG_WRITE_OPTIMIERUNG },
 ] as const
 
 export const ERWACHSEN_BERECHTIGUNG_KEYS = ERWACHSEN_BERECHTIGUNG_OPTIONS.map((o) => o.key)

@@ -15,7 +15,7 @@ export const PUT = withAuth<{ id: string }, typeof roleSchema>(
     const { id } = params
     const { role } = body
     if (!assignableRoles(userContext).includes(role)) {
-      throw new ApiError(403, 'forbidden', 'Diese Rolle dürfen Sie nicht vergeben')
+      throw new ApiError(403, 'forbidden', 'Diese Rolle darfst du nicht vergeben')
     }
 
     // Nur Mitglieder des eigenen Teams; fremde Benutzer wie unbekannt (404)
@@ -27,7 +27,7 @@ export const PUT = withAuth<{ id: string }, typeof roleSchema>(
     }
 
     if (id === userContext.userId && canManageOwners(userContext) && !isOwnerRole(role)) {
-      throw new ApiError(400, 'validation', 'Sie können Ihre eigene Inhaber-Rolle nicht entfernen')
+      throw new ApiError(400, 'validation', 'Du kannst deine eigene Inhaber-Rolle nicht entfernen')
     }
 
     const ergebnis = await updateMitgliedRolle(db, userContext.mandantId, id, role)

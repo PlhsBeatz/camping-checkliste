@@ -22,10 +22,10 @@ function snoozeErrorMessage(reason: 'too_close' | 'overdue' | 'invalid' | 'past_
     return 'Überfällige Sicherheitswartung kann nicht zurückgestellt werden.'
   }
   if (reason === 'too_close') {
-    return 'Sicherheitswartung kann ab 21 Tage vor Fälligkeit nicht mehr zurückgestellt werden.'
+    return 'Termine für die Sicherheit lassen sich in den letzten 21 Tagen nicht mehr auf später verschieben.'
   }
   if (reason === 'past_due') {
-    return 'Zurückstellen über die Fälligkeit hinaus ist nicht möglich.'
+    return 'Die Erinnerung muss vor dem Termin liegen.'
   }
   return 'Ungültiges Zurückstell-Datum.'
 }

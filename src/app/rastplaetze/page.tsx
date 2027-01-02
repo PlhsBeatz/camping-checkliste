@@ -31,6 +31,7 @@ import { parseCoordParam } from '@/lib/share-target'
 
 function RastplaetzePageContent() {
   const t = useTranslations('rastplaetze')
+  const tc = useTranslations('common')
   const router = useRouter()
   const searchParams = useSearchParams()
   const { canAccessConfig } = useAuth()
@@ -98,13 +99,13 @@ function RastplaetzePageContent() {
       const res = await fetch(`/api/rastplaetze?id=${deleteTarget.id}`, { method: 'DELETE' })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+        alert(apiFehlertext(data) ?? t('seite.loeschenFehler'))
       } else {
         setItems((prev) => prev.filter((r) => r.id !== deleteTarget.id))
       }
     } catch (error) {
       console.error('Failed to delete rastplatz:', error)
-      alert('Fehler beim Löschen des Rastplatzes.')
+      alert(t('seite.loeschenFehler'))
     } finally {
       setDeleteTarget(null)
       setIsDeleting(false)
@@ -126,7 +127,7 @@ function RastplaetzePageContent() {
   return (
     <PageShell rahmen containerClassName="space-y-6">
       <PageHeader
-        title="Rastplätze"
+        title={t('seite.titel')}
         hilfe="rastplaetze"
         actions={
           <DropdownMenu modal={false}>
@@ -136,7 +137,7 @@ function RastplaetzePageContent() {
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-primary/30"
-                aria-label="Weitere Aktionen"
+                aria-label={tc('moreActions')}
               >
                 <MoreVertical className="h-5 w-5" />
               </Button>
@@ -155,7 +156,7 @@ function RastplaetzePageContent() {
       />
 
       {isLoading ? (
-        <ListSkeleton label="Rastplätze werden geladen" />
+        <ListSkeleton label={t('seite.laedt')} />
       ) : (
         <RastplaetzeTable
           items={items}
@@ -165,7 +166,7 @@ function RastplaetzePageContent() {
       )}
 
       {canAccessConfig && (
-        <BrandFab onClick={handleAdd} aria-label="Rastplatz hinzufügen" />
+        <BrandFab onClick={handleAdd} aria-label={t('seite.hinzufuegen')} />
       )}
 
       {canAccessConfig && (
@@ -191,12 +192,8 @@ function RastplaetzePageContent() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        title="Rastplatz löschen"
-        description={
-          deleteTarget
-            ? `Möchten Sie „${deleteTarget.name}" wirklich löschen?`
-            : ''
-        }
+        title={t('seite.loeschenTitel')}
+        description={t('seite.loeschenFrage', { name: deleteTarget?.name ?? '' })}
         onConfirm={() => void executeDelete()}
         isLoading={isDeleting}
       />
@@ -205,9 +202,10 @@ function RastplaetzePageContent() {
 }
 
 function RastplaetzeLoadingFallback() {
+  const t = useTranslations('rastplaetze')
   return (
-    <SeiteLaedt title="Rastplätze">
-      <ListSkeleton label="Rastplätze werden geladen" />
+    <SeiteLaedt title={t('seite.titel')}>
+      <ListSkeleton label={t('seite.laedt')} />
     </SeiteLaedt>
   )
 }

@@ -75,7 +75,7 @@ export const POST = withAuth(
       notizen: body.notizen,
     })
     if (!item) {
-      return apiErrorResponse(500, 'internal', 'Fälligkeit konnte nicht angelegt werden')
+      return apiErrorResponse(500, 'internal', 'Der Termin konnte nicht angelegt werden')
     }
     return NextResponse.json({ success: true, data: item })
   },

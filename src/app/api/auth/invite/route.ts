@@ -20,10 +20,10 @@ export const POST = withAuth(
       .bind(mitreisenderId, userContext.mandantId)
       .first<{ id: string }>()
     if (!mitreisender) {
-      throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+      throw new ApiError(404, 'not_found', 'Person nicht gefunden')
     }
     if (await isMitreisenderVerknuepft(db, userContext.mandantId, mitreisenderId)) {
-      throw new ApiError(400, 'validation', 'Dieser Mitreisende hat bereits einen zugeordneten Benutzer')
+      throw new ApiError(400, 'validation', 'Zu dieser Person gehört schon ein Konto')
     }
 
     const invite = await createInvitation(db, userContext.mandantId, mitreisenderId, role, userContext.userId)

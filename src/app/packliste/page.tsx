@@ -619,7 +619,7 @@ function HomeContent() {
         return
       }
       setAdminForeignWarn({
-        gruppeName: getForeignGruppeNameForWarning(foreignItem, vacationGruppenMap),
+        gruppeName: getForeignGruppeNameForWarning(foreignItem, vacationGruppenMap, t('andererHaushalt')),
         bulkAction: action,
         proceed: () => {
           setAdminForeignWarn(null)
@@ -628,6 +628,7 @@ function HomeContent() {
       })
     },
     [
+      t,
       user,
       multiGroupVacation,
       selectedVacationId,
@@ -1296,6 +1297,7 @@ function HomeContent() {
             gruppeName: getForeignGruppeNameForWarning(
               item,
               vacationGruppenMap,
+              t('andererHaushalt'),
               activeGruppeId
             ),
             markingAsPacked: !isPacked,
@@ -1327,6 +1329,7 @@ function HomeContent() {
         gruppeName: getForeignGruppeNameForWarning(
           item,
           vacationGruppenMap,
+              t('andererHaushalt'),
           activeGruppeId ?? undefined
         ),
         markingAsPacked: !isPacked,
@@ -1930,7 +1933,7 @@ function HomeContent() {
       !isAdminForeignWarnSuppressed(selectedVacationId)
     ) {
       setAdminForeignWarn({
-        gruppeName: getForeignGruppeNameForWarning(item, vacationGruppenMap, gruppeId),
+        gruppeName: getForeignGruppeNameForWarning(item, vacationGruppenMap, t('andererHaushalt'), gruppeId),
         markingAsPacked: !currentStatus,
         proceed: () => {
           setAdminForeignWarn(null)

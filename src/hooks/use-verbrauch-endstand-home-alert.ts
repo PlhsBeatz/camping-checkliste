@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import type { TravelSegment } from '@/lib/travel-segment'
 import { hasArrivedHomeForEndstand } from '@/lib/verbrauch-endstand'
 import { toast } from 'sonner'
@@ -17,6 +18,7 @@ export function useVerbrauchEndstandHomeAlert(params: {
   vacationId: string | null
   isStationary: boolean
 }) {
+  const t = useTranslations('push.nachricht')
   const { position, homeCoords, activeSegment, vacationId, isStationary } = params
   // Modul Verbrauch aus (#255): kein Hinweis, kein Aufruf
   const verbrauchAn = useModulAktiv('verbrauch')
@@ -57,11 +59,11 @@ export function useVerbrauchEndstandHomeAlert(params: {
         if (json.data.alreadySent || !json.data.mediaNames?.length) return
         if (json.data.notified) {
           const media = json.data.mediaNames.join(', ')
-          toast.info(`Endstände erfassen: ${media}`, { duration: 10000 })
+          toast.info(t('endstandHinweis', { medien: media }), { duration: 10000 })
         }
       } catch {
         attemptedRef.current.delete(vacationId)
       }
     })()
-  }, [enabled, position, homeCoords, activeSegment, vacationId, isStationary])
+  }, [enabled, position, homeCoords, activeSegment, vacationId, isStationary, t])
 }

@@ -299,7 +299,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
           className
         )}
         role="status"
-        aria-label="Wettervorhersage wird geladen"
+        aria-label={t('laedt')}
       />
     )
   }

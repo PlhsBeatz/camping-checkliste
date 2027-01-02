@@ -61,7 +61,7 @@ export async function getDB(env?: CloudflareEnv): Promise<D1Database> {
   }
 
   throw new Error(
-    'D1 Database binding "DB" not found. Bitte stellen Sie sicher, dass die Datenbank im Cloudflare Dashboard korrekt an den Worker gebunden ist.'
+    'D1 Database binding "DB" not found. Bitte prüfen, ob die Datenbank im Cloudflare Dashboard an den Worker gebunden ist.'
   )
 }
 

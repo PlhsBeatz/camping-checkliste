@@ -47,6 +47,6 @@ describe('API-Fehlercodes (#414)', () => {
     expect(apiFehlertext({ error: 'Alt-Antwort' })).toBe('Alt-Antwort')
     expect(apiFehlertext({ code: 'unbekannt' })).toBeUndefined()
     expect(apiFehlertext(null)).toBeUndefined()
-    expect(anfrageFehlgeschlagenText(502)).toBe('Anfrage fehlgeschlagen (502)')
+    expect(anfrageFehlgeschlagenText(502)).toBe('Das hat nicht geklappt. Bitte noch einmal versuchen.')
   })
 })

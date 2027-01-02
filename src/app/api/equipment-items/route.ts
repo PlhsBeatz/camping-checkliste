@@ -230,7 +230,7 @@ export const PUT = withAuth(
     ) {
       const ok = await applyEquipmentFaelligkeitDisposition(db, tenant.id, id, wartung_disposition)
       if (!ok) {
-        return apiErrorResponse(500, 'internal', 'Gegenstand gespeichert, Fälligkeiten konnten nicht angepasst werden')
+        return apiErrorResponse(500, 'internal', 'Der Gegenstand ist gespeichert, aber die Termine ließen sich nicht ändern')
       }
     }
 

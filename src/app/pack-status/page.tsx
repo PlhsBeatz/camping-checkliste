@@ -39,7 +39,10 @@ const WS_FETCH_COOLDOWN_MS = 20_000
 type PackStatusResult = { packStatus: PackStatusData | null; error: string | null }
 
 /** Pack-Status laden; offline den zuletzt gespeicherten Snapshot. Fehler kommen als `error`. */
-async function loadPackStatus(vacationId: string): Promise<PackStatusResult> {
+async function loadPackStatus(
+  vacationId: string,
+  texte: { ladeFehler: string; keineVerbindung: string; offlineOhneDaten: string }
+): Promise<PackStatusResult> {
   try {
     const res = await fetch(`/api/pack-status?vacationId=${vacationId}`)
     const data = (await res.json()) as ApiResponse<PackStatusData>
@@ -50,15 +53,15 @@ async function loadPackStatus(vacationId: string): Promise<PackStatusResult> {
       )
       return { packStatus: data.data, error: null }
     }
-    return { packStatus: null, error: apiFehlertext(data) ?? 'Pack-Status konnte nicht geladen werden.' }
+    return { packStatus: null, error: apiFehlertext(data) ?? texte.ladeFehler }
   } catch (e) {
     console.error('Failed to fetch pack status:', e)
-    if (!isOffline()) return { packStatus: null, error: 'Netzwerkfehler beim Laden.' }
+    if (!isOffline()) return { packStatus: null, error: texte.keineVerbindung }
     const cached = await getCachedPackStatus(vacationId)
     if (cached) return { packStatus: cached, error: null }
     return {
       packStatus: null,
-      error: 'Offline und kein zwischengespeicherter Pack-Status für diesen Urlaub.',
+      error: texte.offlineOhneDaten,
     }
   }
 }
@@ -82,6 +85,7 @@ const findNextVacation = (vacations: Vacation[]): Vacation | null => {
 
 function PackStatusContent() {
   const t = useTranslations('packStatus')
+  const tc = useTranslations('common')
   const searchParams = useSearchParams()
   const urlVacationId = searchParams.get('vacation')
 
@@ -124,7 +128,11 @@ function PackStatusContent() {
     enabled: !!selectedVacationId,
     // Aggregation ist teuer (D1 rows_read) – frisch halten übernimmt das WS-Update
     queryFn: async () => {
-      const result = await loadPackStatus(selectedVacationId!)
+      const result = await loadPackStatus(selectedVacationId!, {
+        ladeFehler: t('ladeFehler'),
+        keineVerbindung: tc('networkError'),
+        offlineOhneDaten: t('offlineOhneDaten'),
+      })
       if (result.packStatus) lastPackStatusFetchAtRef.current = Date.now()
       return result
     },

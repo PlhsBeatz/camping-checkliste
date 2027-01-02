@@ -65,7 +65,7 @@ test('Pack-Status: Reserve je Fahrzeug, Randspalte und Gewicht nachtragen', asyn
   await expect(karte('Auto')).toContainText('70 kg')
   await expect(karte('Auto')).not.toContainText('Geringe Reserve')
   await expect(karte('Anhänger')).toContainText('-12 kg')
-  await expect(karte('Anhänger')).toContainText('Überladung')
+  await expect(karte('Anhänger')).toContainText('Überladen')
   await bild(page, 'pc-2200')
 
   // Rahmen und Randspalte wie auf den anderen Seiten, Fahrzeuge nebeneinander

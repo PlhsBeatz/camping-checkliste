@@ -44,7 +44,7 @@ async function loadMitreisendeMitGruppen(): Promise<{
     getCachedMitreisendenGruppen(),
   ])
   if (mitreisende.length === 0 && gruppen.length === 0) {
-    throw new Error('Mitreisende konnten nicht geladen werden')
+    throw new Error('Personen konnten nicht geladen werden')
   }
   return { mitreisende, gruppen }
 }

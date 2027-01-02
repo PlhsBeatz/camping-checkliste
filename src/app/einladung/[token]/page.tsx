@@ -15,16 +15,16 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/password-policy'
 
-const schema = z.object({
-  email: z.string().email('Ungültige E-Mail'),
+const baueSchema = (ungleich: string) => z.object({
+  email: z.string().email(),
   password: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
   passwordConfirm: z.string()
 }).refine(data => data.password === data.passwordConfirm, {
-  message: 'Passwörter stimmen nicht überein',
+  message: ungleich,
   path: ['passwordConfirm']
 })
 
-type FormData = z.infer<typeof schema>
+type FormData = z.infer<ReturnType<typeof baueSchema>>
 
 export default function EinladungPage() {
   const params = useParams()
@@ -48,7 +48,7 @@ export default function EinladungPage() {
     handleSubmit,
     formState: { errors, isSubmitting }
   } = useForm<FormData>({
-    resolver: zodResolver(schema)
+    resolver: zodResolver(baueSchema(ta('passwoerterUngleich')))
   })
 
   useEffect(() => {
@@ -74,12 +74,12 @@ export default function EinladungPage() {
             bereits_mitglied: d.bereits_mitglied === true,
           })
         } else {
-          setError(apiFehlertext(d) ?? 'Einladung ungültig')
+          setError(apiFehlertext(d) ?? t('ungueltig'))
         }
       })
-      .catch(() => setError('Fehler beim Laden'))
+      .catch(() => setError(t('ladeFehler')))
       .finally(() => setLoading(false))
-  }, [token])
+  }, [token, t])
 
   const onSubmit = async (data: FormData) => {
     setError(null)
@@ -94,7 +94,7 @@ export default function EinladungPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(apiFehlertext(json) ?? 'Registrierung fehlgeschlagen')
+      setError(apiFehlertext(json) ?? t('registrierenFehler'))
       return
     }
     // Vollständig neu laden: Der Auth-Zustand stammt noch von vor der Anmeldung (kein Nutzer) –
