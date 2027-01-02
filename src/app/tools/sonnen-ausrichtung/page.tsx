@@ -2,6 +2,7 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react'
+import { toast } from 'sonner'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -636,7 +637,7 @@ function SonnenAusrichtungContent() {
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(apiFehlertext(data) ?? tc('saveFailed'))
+          toast.error(tc('saveFailed'), { description: apiFehlertext(data) })
           return
         }
         if (next.clear) {
@@ -668,7 +669,7 @@ function SonnenAusrichtungContent() {
           })
         )
       } catch {
-        alert(t('saveFailedOffline'))
+        toast.error(t('saveFailedOffline'))
       } finally {
         setSavingStellplatz(false)
       }

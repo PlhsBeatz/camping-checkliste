@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl'
 /** Dialog „Packlisten-Eintrag bearbeiten“ (#245): Anzahl, Gewicht, Bemerkung, Transport. */
-import type { Dispatch, SetStateAction } from 'react'
+import { useEffect, type Dispatch, type SetStateAction } from 'react'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { WeightInput } from '@/components/ui/weight-input'
@@ -58,6 +59,25 @@ export function EditPackingItemDialog({
   const regelKurzLabel = useRegelKurzLabel()
   const t = useTranslations('packliste.editItem')
   const tc = useTranslations('common')
+  const ta = useTranslations('packliste.addItem')
+  const { melde, leere, feld, meldung } = useFeldFehler<'was' | 'kategorie'>()
+  useEffect(() => {
+    if (open) leere()
+  }, [open, leere])
+
+  const speichern = () => {
+    const ohneWas = editItem?.is_temporaer && !packingItemForm.was.trim()
+    const ohneKategorie = editItem?.is_temporaer && !packingItemForm.kategorieId.trim()
+    if (ohneWas || ohneKategorie) {
+      melde({
+        ...(ohneWas && { was: ta('nameRequired') }),
+        ...(ohneKategorie && { kategorie: ta('kategorieRequired') }),
+      })
+      return
+    }
+    void handleUpdatePackingItem()
+  }
+
   return (
     <ResponsiveModal
       open={open}
@@ -80,20 +100,27 @@ export function EditPackingItemDialog({
                 <Label htmlFor="edit-was">{t('was')}</Label>
                 <Input
                   id="edit-was"
+                  {...feld('was')}
                   value={packingItemForm.was}
                   onChange={(e) => setPackingItemForm({ ...packingItemForm, was: e.target.value })}
                   placeholder={t('wasPlaceholder')}
                 />
+                <FeldFehler {...meldung('was')} />
               </div>
               <div>
                 <Label htmlFor="edit-kategorie">{t('kategorie')}</Label>
                 <CategoryGroupedSelectField
                   triggerId="edit-kategorie"
                   value={packingItemForm.kategorieId}
-                  onValueChange={(v) => setPackingItemForm({ ...packingItemForm, kategorieId: v })}
+                  feld={feld('kategorie')}
+                  onValueChange={(v) => {
+                    leere('kategorie')
+                    setPackingItemForm({ ...packingItemForm, kategorieId: v })
+                  }}
                   categories={categories}
                   mainCategories={mainCategories}
                 />
+                <FeldFehler {...meldung('kategorie')} />
               </div>
             </>
           )
@@ -239,7 +266,7 @@ export function EditPackingItemDialog({
             </p>
           )}
         </div>
-        <Button onClick={handleUpdatePackingItem} disabled={isLoading} className="w-full">
+        <Button onClick={speichern} disabled={isLoading} className="w-full">
           {isLoading ? t('updating') : tc('updateSubmit')}
         </Button>
       </div>

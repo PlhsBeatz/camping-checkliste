@@ -13,6 +13,7 @@ import { IndividuelleMitreisendeAuswahl } from '@/components/equipment/individue
 import { MengenRegelEditor } from '@/components/mengen-regel-editor'
 import { Button } from '@/components/ui/button'
 import { CalendarDatePicker } from '@/components/ui/calendar-date-picker'
+import { FeldFehler, type FeldBindung } from '@/components/ui/feld-fehler'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -39,6 +40,7 @@ import {
   removeEquipmentLinkField,
   updateEquipmentLinkField,
   type EquipmentFormValues,
+  type EquipmentPflichtfeld,
   type MitreisendenZeile,
   type TagGroupForEquipment,
 } from '@/lib/equipment-form'
@@ -65,6 +67,8 @@ export interface EquipmentFormBasisProps {
   value: EquipmentFormValues
   onChange: (next: EquipmentFormValues) => void
   idPrefix: string
+  /** Hinweise an fehlenden Pflichtangaben */
+  pflicht?: FeldBindung<EquipmentPflichtfeld>
 }
 
 export type VerknuepfterGegenstand = { id: string; was: string }
@@ -73,6 +77,7 @@ export function EquipmentGegenstandFelder({
   value,
   onChange,
   idPrefix,
+  pflicht,
   categories,
   mainCategories,
   transportVehicles,
@@ -115,21 +120,28 @@ export function EquipmentGegenstandFelder({
           <Label htmlFor={`${idPrefix}-was`}>{tf('was')}</Label>
           <Input
             id={`${idPrefix}-was`}
+            {...pflicht?.feld('was')}
             value={value.was}
             onChange={(e) => onChange({ ...value, was: e.target.value })}
             placeholder={tf('wasPlaceholder')}
           />
+          {pflicht && <FeldFehler {...pflicht.meldung('was')} />}
         </div>
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`${idPrefix}-kategorie`}>{tf('kategorie')}</Label>
           <CategoryGroupedSelectField
             triggerId={`${idPrefix}-kategorie`}
             value={value.kategorie_id}
-            onValueChange={(kategorie_id) => onChange({ ...value, kategorie_id })}
+            feld={pflicht?.feld('kategorie_id')}
+            onValueChange={(kategorie_id) => {
+              pflicht?.leere('kategorie_id')
+              onChange({ ...value, kategorie_id })
+            }}
             categories={categories}
             mainCategories={mainCategories}
             scrollTarget={categorySelectScrollTarget}
           />
+          {pflicht && <FeldFehler {...pflicht.meldung('kategorie_id')} />}
         </div>
         {kategorieHinweis && <div className="empty:hidden md:col-span-2">{kategorieHinweis}</div>}
       </div>
@@ -138,6 +150,7 @@ export function EquipmentGegenstandFelder({
         value={value}
         onChange={onChange}
         idPrefix={idPrefix}
+        pflicht={pflicht}
         transportVehicles={transportVehicles}
       />
 
@@ -159,6 +172,7 @@ function StatusUndTransport({
   value,
   onChange,
   idPrefix,
+  pflicht,
   transportVehicles,
 }: EquipmentFormBasisProps & { transportVehicles: EquipmentFormTransport[] }) {
   const tf = useTranslations('equipment.form')
@@ -175,7 +189,10 @@ function StatusUndTransport({
           beschreibung: tf(`statusBeschreibung.${STATUS_BESCHREIBUNG[status]}`),
         }))}
         wert={value.status}
-        onWertChange={(status) => onChange(applyEquipmentStatusChange(value, status))}
+        onWertChange={(status) => {
+          pflicht?.leere('transport_id')
+          onChange(applyEquipmentStatusChange(value, status))
+        }}
       />
       <div className="grid gap-4 md:grid-cols-2">
         {isAusgemustertStatus(value.status) && (
@@ -195,9 +212,12 @@ function StatusUndTransport({
           </Label>
           <Select
             value={value.transport_id}
-            onValueChange={(transport_id) => onChange({ ...value, transport_id })}
+            onValueChange={(transport_id) => {
+              pflicht?.leere('transport_id')
+              onChange({ ...value, transport_id })
+            }}
           >
-            <SelectTrigger id={`${idPrefix}-transport`}>
+            <SelectTrigger id={`${idPrefix}-transport`} {...pflicht?.feld('transport_id')}>
               <SelectValue placeholder={tf('noTransport')} />
             </SelectTrigger>
             <SelectContent>
@@ -209,6 +229,7 @@ function StatusUndTransport({
               ))}
             </SelectContent>
           </Select>
+          {pflicht && <FeldFehler {...pflicht.meldung('transport_id')} />}
           {transportRequired && (
             <p className="text-sm text-muted-foreground">{tf('transportPflichtHinweis')}</p>
           )}

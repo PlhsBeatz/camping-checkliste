@@ -1,5 +1,7 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useMemo, useCallback, useEffect } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import {
   DndContext,
@@ -286,9 +288,17 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
     }
   }, [defaultKategorieId, form.tag_kategorie_id])
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'kategorie' | 'titel' | 'katTitel'>()
+  useEffect(() => leere(), [showDialog, showKategorieDialog, leere])
+  const meldeTagPflicht = () =>
+    melde({
+      ...(!form.tag_kategorie_id && { kategorie: t('categoryRequired') }),
+      ...(!form.titel.trim() && { titel: t('titleRequired') }),
+    })
+
   const handleCreate = async () => {
     if (!form.titel.trim() || !form.tag_kategorie_id) {
-      alert(t('titleAndCategoryRequired'))
+      meldeTagPflicht()
       return
     }
 
@@ -321,11 +331,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('createError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create tag:', error)
-      alert(tc('createError'))
+      toast.error(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -333,7 +343,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
 
   const handleUpdate = async () => {
     if (!editingTag || !form.titel.trim() || !form.tag_kategorie_id) {
-      alert(t('titleAndCategoryRequired'))
+      meldeTagPflicht()
       return
     }
 
@@ -371,11 +381,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         })
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('updateError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to update tag:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -398,11 +408,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
       if (data.success) {
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('deleteError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to delete tag:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -447,7 +457,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
   const handleSaveKategorie = async () => {
     const titel = katTitel.trim()
     if (!titel) {
-      alert(t('titleRequired'))
+      melde({ katTitel: t('titleRequired') })
       return
     }
 
@@ -470,7 +480,7 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tc('saveError'), { description: apiFehlertext(data) })
         }
       } else {
         const nextReihenfolge =
@@ -488,12 +498,12 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
           setKatTitel('')
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tc('saveError'), { description: apiFehlertext(data) })
         }
       }
     } catch (error) {
       console.error('Failed to save tag category:', error)
-      alert(tc('saveError'))
+      toast.error(tc('saveError'))
     } finally {
       setIsLoading(false)
     }
@@ -513,11 +523,11 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
         setDeleteKatId(null)
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('deleteError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to delete tag category:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -700,9 +710,12 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
             <Label htmlFor="tag-kategorie">{t('categoryLabel')}</Label>
             <Select
               value={form.tag_kategorie_id || defaultKategorieId}
-              onValueChange={(v) => setForm({ ...form, tag_kategorie_id: v })}
+              onValueChange={(v) => {
+                leere('kategorie')
+                setForm({ ...form, tag_kategorie_id: v })
+              }}
             >
-              <SelectTrigger id="tag-kategorie" className="mt-1">
+              <SelectTrigger id="tag-kategorie" className="mt-1" {...feld('kategorie')}>
                 <SelectValue placeholder={t('categoryPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
@@ -719,10 +732,12 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
             <Label htmlFor="tag-titel">{t('titleLabel')}</Label>
             <Input
               id="tag-titel"
+              {...feld('titel')}
               value={form.titel}
               onChange={(e) => setForm({ ...form, titel: e.target.value })}
               placeholder={t('titlePlaceholder')}
             />
+            <FeldFehler {...meldung('titel')} />
           </div>
 
           <div>
@@ -794,11 +809,13 @@ export function TagManager({ tagKategorien, tags, onRefresh }: TagManagerProps) 
             <Label htmlFor="tag-kat-titel">{t('titleLabel')}</Label>
             <Input
               id="tag-kat-titel"
+              {...feld('katTitel')}
               value={katTitel}
               onChange={(e) => setKatTitel(e.target.value)}
               placeholder={t('categoryTitlePlaceholder')}
               className="mt-1"
             />
+            <FeldFehler {...meldung('katTitel')} />
           </div>
           <Button onClick={handleSaveKategorie} disabled={isLoading} className="w-full">
             {isLoading ? tc('savingProgress') : editingKategorie ? tc('updateSubmit') : tc('createSubmit')}

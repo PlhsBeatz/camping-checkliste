@@ -144,3 +144,38 @@ test('Gestörter Server: Hinweis auf den Cache kommt einmal, nicht bei jedem Lad
   await expect(meldung(page, 'Eingeschränkte Verbindung')).toHaveCount(1)
   await bild(page, 'cache')
 })
+
+test('Einstellungen: Pflichtangaben am Feld, Serverfehler oben, keine Browser-Fenster', async ({ page }) => {
+  let browserFenster = false
+  page.on('dialog', (d) => {
+    browserFenster = true
+    void d.dismiss()
+  })
+  await gotoHydrated(page, '/einstellungen/tags')
+  await page.getByRole('button', { name: 'Neue Tag-Kategorie oder neuer Tag' }).click()
+  await page.getByText('Neue Kategorie', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const speichern = dialog.getByRole('button', { name: 'Erstellen' })
+  await speichern.click()
+  await expect(dialog.getByRole('alert')).toHaveText('Bitte einen Titel eingeben')
+  await page.route('**/api/tag-kategorien', (r) =>
+    r.request().method() === 'POST' ? r.fulfill({ status: 500, json: { success: false } }) : r.fallback()
+  )
+  await dialog.getByRole('textbox').fill('Scheitert')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await speichern.click()
+  await expect(meldung(page, 'Fehler beim Speichern')).toBeVisible()
+  await bild(page, 'einstellungen')
+  expect(browserFenster).toBe(false)
+})
+
+test('Ausrüstung: Jede fehlende Pflichtangabe steht an ihrem Feld', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await gotoHydrated(page, '/ausruestung')
+  await page.getByRole('button', { name: 'Gegenstand hinzufügen' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
+  await expect(dialog.getByText('Bitte eine Bezeichnung eingeben')).toBeVisible()
+  await expect(dialog.getByText('Bitte eine Kategorie wählen')).toBeVisible()
+  await bild(page, 'ausruestung-pflicht')
+})

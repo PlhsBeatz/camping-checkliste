@@ -2,6 +2,7 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { PackingList } from '@/components/packing-list-enhanced'
@@ -132,14 +133,8 @@ function HomeContent() {
   const t = useTranslations('packliste.page')
   const tc = useTranslations('common')
   const tx = useTranslations('packliste.xor')
-  const ta = useTranslations('packliste.addItem')
   const tae = useTranslations('packliste.addEquipment')
   /** „Meldung: Detail“ – ohne Detail „Unbekannt“ wie bisher */
-  const withDetail = useCallback(
-    (message: string, detail?: string | null) =>
-      tc('withDetail', { message, detail: detail ?? tc('unknown') }),
-    [tc]
-  )
   const { user, canSelectOtherProfiles, canAccessConfig, gepacktRequiresParentApproval, canEditPauschalEntries } = useAuth()
   const { mutate } = useOptimisticMutation()
 
@@ -989,7 +984,7 @@ function HomeContent() {
 
     if (toAdd.length === 0) {
       pendingMutationsRef.current -= 1
-      alert(t('allAlreadyOnList'))
+      toast.info(t('allAlreadyOnList'))
       return
     }
 
@@ -1234,13 +1229,13 @@ function HomeContent() {
         })
         if (!result.ok && !result.queued) {
           setPackingItems(prevItems)
-          alert(result.error ?? tc('updateError'))
+          toast.error(tc('updateError'), { description: result.error })
         }
       })
     } catch (error) {
       console.error('Failed to set packed:', error)
       setPackingItems(prevItems)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       pendingMutationsRef.current -= 1
     }
@@ -1636,7 +1631,7 @@ function HomeContent() {
       } catch (error) {
         console.error('Failed to bulk update packing items:', error)
         await refetchPackingItemsFromServer()
-        alert(t('bulkEditFailed'))
+        toast.error(t('bulkEditFailed'))
         return false
       } finally {
         pendingMutationsRef.current -= 1
@@ -1770,7 +1765,7 @@ function HomeContent() {
       } catch (error) {
         console.error('Failed to bulk delete packing items:', error)
         await refetchPackingItemsFromServer()
-        alert(t('bulkDeleteFailed'))
+        toast.error(t('bulkDeleteFailed'))
         return false
       } finally {
         pendingMutationsRef.current -= 1
@@ -1836,13 +1831,13 @@ function HomeContent() {
         if (!success) {
           setPackingItems(revertSnapshot)
           await refetchPackingItemsFromServer()
-          alert(t('assignFailed'))
+          toast.error(t('assignFailed'))
         }
       } catch (error) {
         console.error('Failed to set pauschal gruppen:', error)
         setPackingItems(revertSnapshot)
         await refetchPackingItemsFromServer()
-        alert(t('assignFailed'))
+        toast.error(t('assignFailed'))
       } finally {
         pendingMutationsRef.current -= 1
         if (pauschalAssignQueueRef.current.length === 0) {
@@ -2038,12 +2033,12 @@ function HomeContent() {
       const data = (await res.json()) as ApiResponse<boolean>
       if (!data.success) {
         setPackingItems(prevItems)
-        alert(t('confirmError'))
+        toast.error(t('confirmError'))
       }
     } catch (error) {
       console.error('Failed to confirm vorgemerkt:', error)
       setPackingItems(prevItems)
-      alert(t('confirmError'))
+      toast.error(t('confirmError'))
     } finally {
       pendingMutationsRef.current -= 1
     }
@@ -2247,7 +2242,7 @@ function HomeContent() {
         }
       )
       if (!result.ok) {
-        alert(withDetail(tc('resetError'), result.error))
+        toast.error(tc('resetError'), { description: result.error })
         return
       }
       if (!result.offline) {
@@ -2288,7 +2283,7 @@ function HomeContent() {
         { reset: true, mitreisenderId }
       )
       if (!result.ok) {
-        alert(withDetail(t('weightSaveError'), result.error))
+        toast.error(t('weightSaveError'), { description: result.error })
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2301,7 +2296,7 @@ function HomeContent() {
       { weight: parsedWeight, mitreisenderId }
     )
     if (!result.ok) {
-      alert(withDetail(t('weightSaveError'), result.error))
+      toast.error(t('weightSaveError'), { description: result.error })
       return false
     }
     return result.offline ? 'offline' : 'ok'
@@ -2321,7 +2316,7 @@ function HomeContent() {
         { weight: parsedWeight }
       )
       if (!result.ok) {
-        alert(withDetail(t('weightSaveError'), result.error))
+        toast.error(t('weightSaveError'), { description: result.error })
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2334,7 +2329,7 @@ function HomeContent() {
       if (item.einzelgewicht_override == null) return 'ok'
       const result = await patchPackEntryWeight({ packEntryId, reset: true }, { reset: true })
       if (!result.ok) {
-        alert(withDetail(t('weightSaveError'), result.error))
+        toast.error(t('weightSaveError'), { description: result.error })
         return false
       }
       return result.offline ? 'offline' : 'ok'
@@ -2347,7 +2342,7 @@ function HomeContent() {
       { weight: parsedWeight }
     )
     if (!result.ok) {
-      alert(withDetail(t('weightSaveError'), result.error))
+      toast.error(t('weightSaveError'), { description: result.error })
       return false
     }
     return result.offline ? 'offline' : 'ok'
@@ -2407,20 +2402,14 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert(withDetail(tc('updateError'), data.error))
+          toast.error(tc('updateError'), { description: apiFehlertext(data) })
           return
         }
         if (item.is_temporaer) {
           const newWas = packingItemForm.was.trim()
-          if (!newWas) {
-            alert(t('nameRequired'))
-            return
-          }
+          if (!newWas) return
           const kid = packingItemForm.kategorieId.trim()
-          if (!kid) {
-            alert(ta('kategorieRequired'))
-            return
-          }
+          if (!kid) return
           const resWas = await fetch('/api/packing-items', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -2432,7 +2421,7 @@ function HomeContent() {
           })
           const dataWas = (await resWas.json()) as ApiResponse<boolean>
           if (!dataWas.success) {
-            alert(withDetail(t('nameUpdateError'), dataWas.error))
+            toast.error(t('nameUpdateError'), { description: apiFehlertext(dataWas) })
             return
           }
         }
@@ -2453,15 +2442,9 @@ function HomeContent() {
         }
         if (item?.is_temporaer) {
           const newWas = packingItemForm.was.trim()
-          if (!newWas) {
-            alert(t('nameRequired'))
-            return
-          }
+          if (!newWas) return
           const kid = packingItemForm.kategorieId.trim()
-          if (!kid) {
-            alert(ta('kategorieRequired'))
-            return
-          }
+          if (!kid) return
           editPayload.was = newWas
           editPayload.kategorieId = kid
         }
@@ -2472,7 +2455,7 @@ function HomeContent() {
         })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert(withDetail(tc('updateError'), data.error))
+          toast.error(tc('updateError'), { description: apiFehlertext(data) })
           return
         }
       }
@@ -2492,7 +2475,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to update packing item:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       pendingMutationsRef.current -= 1
       setIsLoading(false)
@@ -2541,14 +2524,14 @@ function HomeContent() {
       })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!res.ok || !data.success || data.data === false) {
-        alert(apiFehlertext(data) ?? t('replaceFailed'))
+        toast.error(t('replaceFailed'), { description: apiFehlertext(data) })
         await refetchPackingItemsFromServer()
         return
       }
       await refetchPackingItemsFromServer()
     } catch (error) {
       console.error('Failed to replace packing item with successor:', error)
-      alert(t('replaceFailed'))
+      toast.error(t('replaceFailed'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2576,7 +2559,7 @@ function HomeContent() {
     // wenn der Benutzer keine Berechtigung für pauschale Einträge hat.
     // Ausnahme: temporäre/„temp-like“ Einträge, die aus jedem Profil löschbar sein sollen.
     if (forMitreisenderId && isPauschal && !isTempLike && !canEditPauschalEntries) {
-      alert(t('pauschalOnlyInAll'))
+      toast.warning(t('pauschalOnlyInAll'))
       return
     }
 
@@ -2647,7 +2630,7 @@ function HomeContent() {
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
           failed = true
-          alert(withDetail(t('removeError'), data.error))
+          toast.error(t('removeError'), { description: apiFehlertext(data) })
         }
       }
       if (!failed) {
@@ -2662,7 +2645,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to remove from packing item:', error)
-      alert(t('removeError'))
+      toast.error(t('removeError'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2697,7 +2680,7 @@ function HomeContent() {
         )
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert(withDetail(t('removeError'), data.error))
+          toast.error(t('removeError'), { description: apiFehlertext(data) })
           await refetchPackingItemsFromServer()
           return
         }
@@ -2716,7 +2699,7 @@ function HomeContent() {
         const res = await fetch(`/api/packing-items?id=${id}`, { method: 'DELETE' })
         const data = (await res.json()) as ApiResponse<boolean>
         if (!data.success) {
-          alert(withDetail(tc('deleteError'), data.error))
+          toast.error(tc('deleteError'), { description: apiFehlertext(data) })
           await refetchPackingItemsFromServer()
           return
         }
@@ -2736,7 +2719,7 @@ function HomeContent() {
       }
     } catch (error) {
       console.error('Failed to delete packing item:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
       await refetchPackingItemsFromServer()
     } finally {
       pendingMutationsRef.current -= 1
@@ -2918,7 +2901,7 @@ function HomeContent() {
       setSearchTerm('')
     } catch (error) {
       console.error('Failed to add equipment items:', error)
-      alert(t('addItemsError'))
+      toast.error(t('addItemsError'))
     } finally {
       pendingMutationsRef.current -= 1
       setIsLoading(false)

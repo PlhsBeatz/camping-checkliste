@@ -2,6 +2,7 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import type { ApiResponse } from '@/lib/api-types'
 import type {
@@ -40,7 +41,7 @@ import {
   buildEquipmentApiPayload,
   buildTagGroupsForEquipment,
   createDefaultEquipmentFormValues,
-  getEquipmentFormValidationError,
+  fehlendePflichtfelder,
   mitreisendenZeileAusApi,
   type EquipmentFormValues,
   type MitreisendenZeile,
@@ -94,7 +95,6 @@ export function useTempPromoteEquipment(opts?: {
 
   const t = useTranslations('packliste.tempPromote')
   const tc = useTranslations('common')
-  const tv = useTranslations('equipment.form.validation')
   const [suggestion, setSuggestion] = useState<SmartSuggestion | null>(null)
   const [form, setForm] = useState<EquipmentFormValues>(createDefaultEquipmentFormValues())
   const [hints, setHints] = useState<TempPromotePrefillHint[]>([])
@@ -234,7 +234,7 @@ export function useTempPromoteEquipment(opts?: {
       const was = String(next.payload.was ?? '').trim()
       const kategorieId = String(next.payload.kategorie_id ?? '').trim()
       if (!was || !kategorieId) {
-        alert(t('incomplete'))
+        toast.error(t('incomplete'))
         return false
       }
 
@@ -310,14 +310,14 @@ export function useTempPromoteEquipment(opts?: {
         const json = (await res.json()) as ApiResponse<SmartSuggestion[]>
         const one = json.success && json.data?.[0] ? json.data[0] : null
         if (!one || one.kind !== 'temp_promote') {
-          alert(apiFehlertext(json) || t('notFound'))
+          toast.error(t('notFound'), { description: apiFehlertext(json) })
           return false
         }
         handedOff = true
         return await openForSuggestion(one)
       } catch (error) {
         console.error('temp-promote load failed:', error)
-        alert(t('loadFailed'))
+        toast.error(t('loadFailed'))
         return false
       } finally {
         if (!handedOff) {
@@ -331,11 +331,7 @@ export function useTempPromoteEquipment(opts?: {
 
   const save = useCallback(async () => {
     if (!suggestion) return
-    const validationError = getEquipmentFormValidationError(form)
-    if (validationError) {
-      alert(tv(validationError))
-      return
-    }
+    if (fehlendePflichtfelder(form).length > 0) return
 
     const matchWas = String(suggestion.payload.was ?? form.was).trim()
     const matchKat = String(suggestion.payload.kategorie_id ?? form.kategorie_id).trim()
@@ -356,7 +352,7 @@ export function useTempPromoteEquipment(opts?: {
         },
       })
       if (!result.ok && !result.queued) {
-        alert(result.error ? tc('withDetail', { message: tc('saveError'), detail: result.error }) : tc('saveError'))
+        toast.error(tc('saveError'), { description: result.error })
         return
       }
       if (result.queued) {
@@ -366,19 +362,17 @@ export function useTempPromoteEquipment(opts?: {
 
       const accept = await postSmartSuggestionAction(suggestion.id, 'accept')
       if (!accept.ok) {
-        alert(
-          accept.error || t('acceptFailed')
-        )
+        toast.error(t('acceptFailed'), { description: accept.error })
       }
       close(false)
       await onCompleted?.()
     } catch (error) {
       console.error('Failed to save equipment from temp_promote:', error)
-      alert(tc('saveError'))
+      toast.error(tc('saveError'))
     } finally {
       setSaving(false)
     }
-  }, [suggestion, form, replaceTempInFuturePacklists, mutate, close, onCompleted, t, tc, tv])
+  }, [suggestion, form, replaceTempInFuturePacklists, mutate, close, onCompleted, t, tc])
 
   const dialogState: TempPromoteEquipmentDialogState = {
     open,

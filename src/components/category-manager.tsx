@@ -1,5 +1,7 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useCallback } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import {
   DndContext,
@@ -278,9 +280,12 @@ export function CategoryManager({
     onOpenNewCategoryConsumed?.()
   }, [openNewCategoryTrigger, onOpenNewCategoryConsumed, mainCategories])
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'main' | 'titel' | 'haupt'>()
+  useEffect(() => leere(), [showMainCategoryDialog, showCategoryDialog, leere])
+
   const handleCreateMainCategory = async () => {
     if (!mainCategoryForm.titel) {
-      alert(t('titleRequired'))
+      melde({ main: t('titleRequired') })
       return
     }
 
@@ -324,11 +329,11 @@ export function CategoryManager({
         if (id) await onMainCategoriesChange((prev) => [...prev, { id, ...neu }])
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('createError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create main category:', error)
-      alert(tc('createError'))
+      toast.error(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -336,7 +341,7 @@ export function CategoryManager({
 
   const handleUpdateMainCategory = async () => {
     if (!editingMainCategory || !mainCategoryForm.titel) {
-      alert(t('titleRequired'))
+      melde({ main: t('titleRequired') })
       return
     }
 
@@ -377,11 +382,11 @@ export function CategoryManager({
         await onMainCategoriesChange((prev) => prev.map((m) => (m.id === id ? { ...m, ...neu } : m)))
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('updateError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to update main category:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -405,11 +410,11 @@ export function CategoryManager({
         await onMainCategoriesChange((prev) => prev.filter((m) => m.id !== id))
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('deleteError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to delete main category:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -417,7 +422,10 @@ export function CategoryManager({
 
   const handleCreateCategory = async () => {
     if (!categoryForm.titel || !categoryForm.hauptkategorieId) {
-      alert(t('requiredFields'))
+      melde({
+        ...(!categoryForm.titel && { titel: t('titleRequired') }),
+        ...(!categoryForm.hauptkategorieId && { haupt: t('mainRequired') }),
+      })
       return
     }
 
@@ -464,11 +472,11 @@ export function CategoryManager({
         if (id) await onCategoriesChange((prev) => [...prev, { id, ...neu }])
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('createError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create category:', error)
-      alert(tc('createError'))
+      toast.error(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -476,7 +484,7 @@ export function CategoryManager({
 
   const handleUpdateCategory = async () => {
     if (!editingCategory || !categoryForm.titel) {
-      alert(t('titleRequired'))
+      melde({ titel: t('titleRequired') })
       return
     }
 
@@ -519,11 +527,11 @@ export function CategoryManager({
         await onCategoriesChange((prev) => prev.map((c) => (c.id === id ? { ...c, ...neu } : c)))
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('updateError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to update category:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -547,11 +555,11 @@ export function CategoryManager({
         await onCategoriesChange((prev) => prev.filter((c) => c.id !== id))
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('deleteError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to delete category:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -742,10 +750,12 @@ export function CategoryManager({
               <Label htmlFor="main-cat-titel">{t('titleLabel')}</Label>
               <Input
                 id="main-cat-titel"
+                {...feld('main')}
                 value={mainCategoryForm.titel}
                 onChange={(e) => setMainCategoryForm({ ...mainCategoryForm, titel: e.target.value })}
                 placeholder={t('mainPlaceholder')}
               />
+              <FeldFehler {...meldung('main')} />
             </div>
             <div>
               <Label htmlFor="main-cat-pauschal">{t('pauschal')}</Label>
@@ -825,18 +835,23 @@ export function CategoryManager({
               <Label htmlFor="cat-titel">{t('titleLabel')}</Label>
               <Input
                 id="cat-titel"
+                {...feld('titel')}
                 value={categoryForm.titel}
                 onChange={(e) => setCategoryForm({ ...categoryForm, titel: e.target.value })}
                 placeholder={t('catPlaceholder')}
               />
+              <FeldFehler {...meldung('titel')} />
             </div>
             <div>
               <Label htmlFor="cat-main">{t('mainLabel')}</Label>
               <Select
                 value={categoryForm.hauptkategorieId}
-                onValueChange={(value) => setCategoryForm({ ...categoryForm, hauptkategorieId: value })}
+                onValueChange={(value) => {
+                  leere('haupt')
+                  setCategoryForm({ ...categoryForm, hauptkategorieId: value })
+                }}
               >
-                <SelectTrigger id="cat-main">
+                <SelectTrigger id="cat-main" {...feld('haupt')}>
                   <SelectValue placeholder={t('mainSelect')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -847,6 +862,7 @@ export function CategoryManager({
                   ))}
                 </SelectContent>
               </Select>
+              <FeldFehler {...meldung('haupt')} />
             </div>
             <div>
               <Label htmlFor="cat-pauschal">{t('pauschal')}</Label>

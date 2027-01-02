@@ -3,6 +3,7 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ConfigPageLayout } from '@/components/config-page-layout'
 import { useAuth } from '@/components/auth-provider'
 import { Download, Upload, ChevronDown, Info } from 'lucide-react'
@@ -515,15 +516,7 @@ export default function DatensicherungPage() {
               <ImportFileControls
                 busy={busy}
                 onDryRun={(file) => runImport(true, file)}
-                onImport={(file) => {
-                  if (
-                    typeof window !== 'undefined' &&
-                    !window.confirm(t('importConfirm'))
-                  ) {
-                    return
-                  }
-                  runImport(false, file)
-                }}
+                onImport={(file) => runImport(false, file)}
               />
               {importReport && (
                 <pre className="text-xs whitespace-pre-wrap bg-muted/50 rounded-md p-3 border">
@@ -711,13 +704,9 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
     }
   }
 
+  const [frage, setFrage] = useState(false)
+
   const runFull = async () => {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(t('reoptimizeConfirm'))
-    ) {
-      return
-    }
     setLoading(true)
     setReport(null)
     try {
@@ -821,11 +810,19 @@ function ReoptimizeFotosButton({ disabled }: { disabled: boolean }) {
         <Button type="button" variant="outline" disabled={disabled || loading} onClick={() => void runDry()}>
           {t('dryRun')}
         </Button>
-        <Button type="button" disabled={disabled || loading} onClick={() => void runFull()}>
+        <Button type="button" disabled={disabled || loading} onClick={() => setFrage(true)}>
           {t('recompress')}
         </Button>
       </div>
       {report && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{report}</p>}
+      <ConfirmDialog
+        open={frage}
+        onOpenChange={setFrage}
+        title={t('reoptimizeTitle')}
+        description={t('reoptimizeConfirm')}
+        confirmLabel={t('recompress')}
+        onConfirm={() => void runFull()}
+      />
     </div>
   )
 }
@@ -841,6 +838,7 @@ function ImportFileControls({
 }) {
   const t = useTranslations('datensicherung')
   const [file, setFile] = useState<File | null>(null)
+  const [frage, setFrage] = useState(false)
   return (
     <div className="flex flex-wrap gap-3 items-center">
       <label className="flex items-center gap-2 cursor-pointer">
@@ -861,9 +859,17 @@ function ImportFileControls({
         <Upload className="h-4 w-4" />
         {t('dryRun')}
       </Button>
-      <Button variant="default" disabled={busy} className="gap-2" onClick={() => onImport(file)}>
+      <Button variant="default" disabled={busy} className="gap-2" onClick={() => (file ? setFrage(true) : onImport(null))}>
         {t('doImport')}
       </Button>
+      <ConfirmDialog
+        open={frage}
+        onOpenChange={setFrage}
+        title={t('importTitle')}
+        description={t('importConfirm')}
+        confirmLabel={t('doImport')}
+        onConfirm={() => onImport(file)}
+      />
     </div>
   )
 }

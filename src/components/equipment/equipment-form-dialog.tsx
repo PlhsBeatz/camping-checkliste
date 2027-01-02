@@ -19,17 +19,19 @@ import { Button } from '@/components/ui/button'
 import { useEquipmentStatusLabel } from '@/hooks/use-equipment-labels'
 import type { MainCategory } from '@/lib/db/types'
 import {
-  getEquipmentFormValidationError,
+  fehlendePflichtfelder,
   getEquipmentStatusFieldLocks,
   hasPauschaleForCategory,
   isAusgemustertStatus,
   type EquipmentFormValues,
+  type EquipmentPflichtfeld,
   type MitreisendenZeile,
   type TagGroupForEquipment,
 } from '@/lib/equipment-form'
 import { formatDate, formatNumber } from '@/lib/i18n/format'
 import type { TempPromotePrefillHint } from '@/lib/temp-promote-prefill'
 import { cn, parseWeightInput } from '@/lib/utils'
+import { useFeldFehler } from '@/components/ui/feld-fehler'
 
 const BEREICHE = ['gegenstand', 'menge', 'packen', 'details'] as const
 type Bereich = (typeof BEREICHE)[number]
@@ -114,9 +116,13 @@ export function EquipmentFormDialog({
   const [aktiv, setAktiv] = useState<Bereich | null>(start)
   const sichtbar = aktiv ?? 'gegenstand'
 
+  const { melde, leere, feld, meldung } = useFeldFehler<EquipmentPflichtfeld>()
+
   useEffect(() => {
-    if (open) setAktiv(start)
-  }, [open, sessionKey, start])
+    if (!open) return
+    setAktiv(start)
+    leere()
+  }, [open, sessionKey, start, leere])
 
   const werte = useBereichsWerte({ value, categories, mainCategories, mitreisende })
   const gesperrt = getEquipmentStatusFieldLocks(value.status).gepacktFuerLocked
@@ -129,12 +135,17 @@ export function EquipmentFormDialog({
   const naechster = bereiche[BEREICHE.indexOf(sichtbar) + 1]
 
   const speichern = () => {
-    // Pflichtfelder liegen alle unter „Gegenstand“; die Meldung zeigt der Aufrufer
-    if (getEquipmentFormValidationError(value)) setAktiv('gegenstand')
+    // Pflichtfelder liegen alle unter „Gegenstand“
+    const fehlt = fehlendePflichtfelder(value)
+    if (fehlt.length > 0) {
+      setAktiv('gegenstand')
+      melde(Object.fromEntries(fehlt.map((f) => [f, tf(`validation.${f}`)])))
+      return
+    }
     void onSave()
   }
 
-  const basis = { value, onChange, idPrefix }
+  const basis = { value, onChange, idPrefix, pflicht: { feld, meldung, leere } }
   const hinweis = (description || (prefillHints && prefillHints.length > 0)) && (
     <div className="space-y-2">
       {description && (

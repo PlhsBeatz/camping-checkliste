@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useAuth } from '@/components/auth-provider'
 import { PageShell } from '@/components/page-shell'
@@ -133,12 +134,12 @@ function CampingplaetzePageContent() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(apiFehlertext(data) ?? tl('nichtMoeglich'))
+          toast.error(tl('nichtMoeglich'), { description: apiFehlertext(data) })
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert(apiFehlertext(data) ?? tl('fehler'))
+          toast.error(tl('fehler'), { description: apiFehlertext(data) })
         } else {
           if (data.archived) {
             setItems((prev) =>
@@ -153,7 +154,7 @@ function CampingplaetzePageContent() {
       }
     } catch (error) {
       console.error('Failed to delete campingplatz:', error)
-      alert(tl('fehler'))
+      toast.error(tl('fehler'))
     } finally {
       setIsBusy(false)
       setDeleteTarget(null)
@@ -173,7 +174,7 @@ function CampingplaetzePageContent() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert(apiFehlertext(data) ?? tl('archivFehler'))
+        toast.error(tl('archivFehler'), { description: apiFehlertext(data) })
       } else {
         setItems((prev) =>
           prev.map((c) => (c.id === target.id ? { ...c, is_archived: true } : c))
@@ -181,7 +182,7 @@ function CampingplaetzePageContent() {
       }
     } catch (error) {
       console.error('Failed to archive campingplatz:', error)
-      alert(tl('archivFehler'))
+      toast.error(tl('archivFehler'))
     } finally {
       setIsBusy(false)
       setArchivePrompt(null)

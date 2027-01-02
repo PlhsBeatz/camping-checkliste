@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Suspense, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Rastplatz } from '@/lib/db/types'
@@ -99,13 +100,13 @@ function RastplaetzePageContent() {
       const res = await fetch(`/api/rastplaetze?id=${deleteTarget.id}`, { method: 'DELETE' })
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert(apiFehlertext(data) ?? t('seite.loeschenFehler'))
+        toast.error(t('seite.loeschenFehler'), { description: apiFehlertext(data) })
       } else {
         setItems((prev) => prev.filter((r) => r.id !== deleteTarget.id))
       }
     } catch (error) {
       console.error('Failed to delete rastplatz:', error)
-      alert(t('seite.loeschenFehler'))
+      toast.error(t('seite.loeschenFehler'))
     } finally {
       setDeleteTarget(null)
       setIsDeleting(false)

@@ -347,18 +347,18 @@ export default function CampingplatzDetailPage() {
         if (data.requireArchive) {
           setArchivePrompt(target)
         } else {
-          alert(apiFehlertext(data) ?? tl('nichtMoeglich'))
+          toast.error(tl('nichtMoeglich'), { description: apiFehlertext(data) })
         }
       } else {
         const data = (await res.json()) as { success?: boolean; error?: string; archived?: boolean }
         if (!data.success) {
-          alert(apiFehlertext(data) ?? tl('fehler'))
+          toast.error(tl('fehler'), { description: apiFehlertext(data) })
         } else {
           router.push('/campingplaetze')
         }
       }
     } catch {
-      alert(tl('fehler'))
+      toast.error(tl('fehler'))
     } finally {
       setDeleteBusy(false)
       setDeleteTarget(null)
@@ -375,12 +375,12 @@ export default function CampingplatzDetailPage() {
       )
       const data = (await res.json()) as { success?: boolean; error?: string }
       if (!data.success) {
-        alert(apiFehlertext(data) ?? tl('archivFehler'))
+        toast.error(tl('archivFehler'), { description: apiFehlertext(data) })
       } else {
         router.push('/campingplaetze')
       }
     } catch {
-      alert(tl('archivFehler'))
+      toast.error(tl('archivFehler'))
     } finally {
       setDeleteBusy(false)
       setArchivePrompt(null)

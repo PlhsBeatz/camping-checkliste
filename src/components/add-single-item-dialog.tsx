@@ -2,6 +2,8 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -24,7 +26,8 @@ import {
   buildTagGroupsForEquipment,
   createDefaultEquipmentFormValues,
   equipmentMitreisendenFromPacklistAssignment,
-  getEquipmentFormValidationError,
+  fehlendePflichtfelder,
+  type EquipmentPflichtfeld,
   mitreisendenZeileAusApi,
   type EquipmentFormValues,
   type MitreisendenZeile,
@@ -232,14 +235,18 @@ export function AddSingleItemDialog({
     setEquipmentForm((prev) => (prev.kategorie_id ? prev : { ...prev, kategorie_id: kat }))
   }, [open, categorySuggestion])
 
+  const { melde, leere, feld, meldung } = useFeldFehler<EquipmentPflichtfeld | 'personen'>()
+  useEffect(() => {
+    if (open) leere()
+  }, [open, leere])
+
   const handleSubmit = async () => {
     const was = packForm.was.trim()
-    if (!was) {
-      alert(t('nameRequired'))
-      return
-    }
-    if (!packForm.kategorie_id) {
-      alert(t('kategorieRequired'))
+    if (!was || !packForm.kategorie_id) {
+      melde({
+        ...(!was && { was: t('nameRequired') }),
+        ...(!packForm.kategorie_id && { kategorie_id: t('kategorieRequired') }),
+      })
       return
     }
     const anzahl = parseInt(packForm.anzahl, 10) || 1
@@ -251,9 +258,9 @@ export function AddSingleItemDialog({
     }
 
     if (packForm.saveToEquipment && canEditEquipment) {
-      const validationError = getEquipmentFormValidationError(equipmentPayloadSource)
-      if (validationError) {
-        alert(tv(validationError))
+      const fehlt = fehlendePflichtfelder(equipmentPayloadSource)
+      if (fehlt.length > 0) {
+        melde(Object.fromEntries(fehlt.map((f) => [f, tv(f)])))
         return
       }
     }
@@ -269,7 +276,7 @@ export function AddSingleItemDialog({
         })
         const dataEq = (await resEq.json()) as ApiResponse<EquipmentItem>
         if (!dataEq.success || !dataEq.data?.id) {
-          alert(t('equipmentCreateFailed', { error: apiFehlertext(dataEq) ?? tc('unknown') }))
+          toast.error(t('equipmentCreateFailed'), { description: apiFehlertext(dataEq) })
           return
         }
         const gegenstandId = dataEq.data.id
@@ -305,7 +312,7 @@ export function AddSingleItemDialog({
         })
         const dataPack = (await resPack.json()) as ApiResponse<unknown>
         if (!dataPack.success) {
-          alert(t('packAddFailed', { error: apiFehlertext(dataPack) ?? tc('unknown') }))
+          toast.error(t('packAddFailed'), { description: apiFehlertext(dataPack) })
           return
         }
       } else {
@@ -318,7 +325,7 @@ export function AddSingleItemDialog({
           const allowed = new Set(vacationMitreisende.map((m) => m.id))
           const ids = tempZentralPersonenIds.filter((id) => allowed.has(id))
           if (ids.length === 0) {
-            alert(t('personRequired'))
+            melde({ personen: t('personRequired') })
             setIsSaving(false)
             return
           }
@@ -340,7 +347,7 @@ export function AddSingleItemDialog({
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(t('addFailed', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(t('addFailed'), { description: apiFehlertext(data) })
           return
         }
       }
@@ -348,7 +355,7 @@ export function AddSingleItemDialog({
       onOpenChange(false)
     } catch (e) {
       console.error(e)
-      alert(tc('saveError'))
+      toast.error(tc('saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -367,10 +374,12 @@ export function AddSingleItemDialog({
           <Label htmlFor="add-was">{t('was')}</Label>
           <Input
             id="add-was"
+            {...feld('was')}
             value={packForm.was}
             onChange={(e) => syncPackToEquipment({ ...packForm, was: e.target.value })}
             placeholder={t('wasPlaceholder')}
           />
+          <FeldFehler {...meldung('was')} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -388,11 +397,16 @@ export function AddSingleItemDialog({
             <CategoryGroupedSelectField
               triggerId="add-kategorie"
               value={packForm.kategorie_id}
-              onValueChange={(v) => syncPackToEquipment({ ...packForm, kategorie_id: v })}
+              feld={feld('kategorie_id')}
+              onValueChange={(v) => {
+                leere('kategorie_id')
+                syncPackToEquipment({ ...packForm, kategorie_id: v })
+              }}
               categories={categories}
               mainCategories={mainCategories}
               scrollTarget={categorySelectScrollTarget}
             />
+            <FeldFehler {...meldung('kategorie_id')} />
             {categorySuggestLoading && (
               <p className="text-xs text-muted-foreground mt-1">{t('kategorieSuggesting')}</p>
             )}
@@ -466,7 +480,8 @@ export function AddSingleItemDialog({
                 </div>
               </RadioGroup>
               {tempZentralModus === 'personen' && (
-                <div className="space-y-2 pl-1">
+                <div className="space-y-2 pl-1" {...feld('personen')}>
+                  <FeldFehler {...meldung('personen')} />
                   {vacationMitSortiert.length === 0 ? (
                     <p className="text-xs text-muted-foreground">{t('noPersons')}</p>
                   ) : (
@@ -475,6 +490,7 @@ export function AddSingleItemDialog({
                         <Checkbox
                           checked={tempZentralPersonenIds.includes(m.id)}
                           onCheckedChange={(c) => {
+                            leere('personen')
                             const nextIds =
                               c === true
                                 ? [...new Set([...tempZentralPersonenIds, m.id])]
@@ -533,6 +549,7 @@ export function AddSingleItemDialog({
             value={equipmentForm}
             onChange={setEquipmentForm}
             idPrefix="pack-eq"
+            pflicht={{ feld, meldung, leere }}
             categories={categories}
             mainCategories={mainCategories}
             transportVehicles={transportVehicles}

@@ -50,6 +50,9 @@ export function useFeldFehler<F extends string>() {
   return { melde, leere, feld, meldung }
 }
 
+/** Was ein Formular-Baustein braucht, wenn der Hook im Dialog darüber liegt */
+export type FeldBindung<F extends string> = Pick<ReturnType<typeof useFeldFehler<F>>, 'feld' | 'meldung' | 'leere'>
+
 export function FeldFehler({ id, text, className }: { id: string; text?: string; className?: string }) {
   if (!text) return null
   return (

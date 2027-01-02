@@ -203,16 +203,17 @@ export function applyEquipmentStatusChange(
 }
 
 /** Prüfcode – Text über `equipment.form.validation.<code>` */
-export type EquipmentFormValidationCode = 'required' | 'festInstalliertTransport'
+export type EquipmentPflichtfeld = 'was' | 'kategorie_id' | 'transport_id'
 
-export function getEquipmentFormValidationError(form: EquipmentFormValues): EquipmentFormValidationCode | null {
-  if (!form.was.trim() || !form.kategorie_id) {
-    return 'required'
-  }
-  if (isFestInstalliertStatus(form.status) && (!form.transport_id || form.transport_id === 'none')) {
-    return 'festInstalliertTransport'
-  }
-  return null
+/** Fehlende Pflichtangaben in der Reihenfolge des Formulars; Texte: `equipment.form.validation` */
+export function fehlendePflichtfelder(form: EquipmentFormValues): EquipmentPflichtfeld[] {
+  const ohnePackort = !form.transport_id || form.transport_id === 'none'
+  const fehlt: EquipmentPflichtfeld[] = []
+  if (!form.was.trim()) fehlt.push('was')
+  if (!form.kategorie_id) fehlt.push('kategorie_id')
+  // Was fest eingebaut ist, braucht einen Packort
+  if (isFestInstalliertStatus(form.status) && ohnePackort) fehlt.push('transport_id')
+  return fehlt
 }
 
 export function createDefaultEquipmentFormValues(initialWas = ''): EquipmentFormValues {

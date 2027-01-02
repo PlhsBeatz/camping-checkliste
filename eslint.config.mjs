@@ -45,6 +45,11 @@ const eslintConfig = [
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
+  // Keine Browser-Fenster (#582): Fehler über toast.error, Pflichtangaben über useFeldFehler, Rückfragen über ConfirmDialog
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    rules: { "no-alert": "error" },
+  },
   // Mehrsprachigkeit (#350): neue Texte über messages/de.json (useTranslations), nicht als
   // JSX-Literal. Seit der Migration des Bestands ein Fehler (siehe docs/i18n.md).
   {

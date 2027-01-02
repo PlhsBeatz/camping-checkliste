@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 import { postSmartSuggestionAction } from '@/lib/smart-suggestion-client'
 
 export function useSmartSuggestionAct(onDone: () => Promise<void> | void) {
@@ -16,7 +17,7 @@ export function useSmartSuggestionAct(onDone: () => Promise<void> | void) {
       try {
         const result = await postSmartSuggestionAction(id, action, extra)
         if (!result.ok) {
-          alert(result.error)
+          toast.error(result.error)
           return
         }
         await onDone()
