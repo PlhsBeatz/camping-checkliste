@@ -1,18 +1,16 @@
 import type { Buchungsstatus, StayBookingFields } from './booking-types'
-import { BUCHUNGSSTATUS_LABELS } from './booking-types'
 import { formatBookingMoney } from './booking-format'
 import type { VacationCampingStay } from '@/lib/db/types'
 
+/** `previous`/`next` zur Anzeige; beim Buchungsstatus der gespeicherte Wert (Anzeigename unter `buchung.status`) */
 export type BookingFieldChange = {
   field: keyof StayBookingFields
-  label: string
   previous: string
   next: string
 }
 
 export type BookingFieldPreserved = {
   field: keyof StayBookingFields
-  label: string
   value: string
 }
 
@@ -30,25 +28,6 @@ export function bookingChangesByField(
     out[change.field] = change
   }
   return out
-}
-
-const FIELD_LABELS: Record<keyof StayBookingFields, string> = {
-  platznummer: 'Platznummer',
-  buchungsnummer: 'Buchungsnummer',
-  buchungsstatus: 'Status',
-  checkin_zeit: 'Check-in',
-  checkout_zeit: 'Check-out',
-  zugangscode: 'Zugangscode',
-  unterkunftstyp: 'Unterkunftstyp',
-  preis_gesamt: 'Preis gesamt',
-  waehrung: 'Währung',
-  anzahlung_betrag: 'Anzahlung',
-  restzahlung_faellig_am: 'Restzahlung fällig',
-  buchungsdatum: 'Buchungsdatum',
-  stornierungsfrist: 'Stornierungsfrist',
-  extras_json: 'Extras',
-  kontakt_platz: 'Kontakt Platz',
-  notizen_buchung: 'Notizen',
 }
 
 type StringBookingField = {
@@ -87,10 +66,6 @@ function formatFieldValue(
   currency = 'EUR'
 ): string | null {
   if (isEmptyValue(value)) return null
-  if (field === 'buchungsstatus') {
-    const key = String(value) as Buchungsstatus
-    return BUCHUNGSSTATUS_LABELS[key] ?? String(value)
-  }
   if (field === 'preis_gesamt' || field === 'anzahlung_betrag') {
     const n = typeof value === 'number' ? value : parseFloat(String(value))
     return Number.isFinite(n) ? formatBookingMoney(n, currency) : null
@@ -144,7 +119,6 @@ export function mergeStayBookingFields(
       if (existingFormatted) {
         preserved.push({
           field,
-          label: FIELD_LABELS[field],
           value: existingFormatted,
         })
       }
@@ -163,7 +137,6 @@ export function mergeStayBookingFields(
     if (existingFormatted) {
       changes.push({
         field,
-        label: FIELD_LABELS[field],
         previous: existingFormatted,
         next: incomingFormatted,
       })
@@ -178,7 +151,6 @@ export function mergeStayBookingFields(
       if (existingFormatted && incomingFormatted) {
         changes.push({
           field: 'buchungsstatus',
-          label: FIELD_LABELS.buchungsstatus,
           previous: existingFormatted,
           next: incomingFormatted,
         })
@@ -187,7 +159,6 @@ export function mergeStayBookingFields(
   } else if (formatFieldValue('buchungsstatus', existing.buchungsstatus, currency)) {
     preserved.push({
       field: 'buchungsstatus',
-      label: FIELD_LABELS.buchungsstatus,
       value: formatFieldValue('buchungsstatus', existing.buchungsstatus, currency)!,
     })
   }
@@ -201,7 +172,6 @@ export function mergeStayBookingFields(
       if (existingFormatted) {
         preserved.push({
           field,
-          label: FIELD_LABELS[field],
           value: existingFormatted,
         })
       }
@@ -216,7 +186,6 @@ export function mergeStayBookingFields(
     if (existingFormatted && existingFormatted !== incomingFormatted) {
       changes.push({
         field,
-        label: FIELD_LABELS[field],
         previous: existingFormatted,
         next: incomingFormatted,
       })

@@ -42,5 +42,6 @@ export function getVacationCountdown(vacation: Vacation): VacationCountdown {
   if (daysUntilDeparture > 0) return { text: 'nochBisAbreise', tage: daysUntilDeparture, tone: 'upcoming' }
   if (daysUntilDeparture === 0) return { text: 'heuteLos', tage: 0, tone: 'today' }
   if (daysUntilEnd === 0) return { text: 'letzterTag', tage: 0, tone: 'active' }
-  return { text: 'laeuftNoch', tage: daysUntilEnd === 1 ? 1 : daysUntilEnd + 1, tone: 'active' }
+  // Heute zählt mit, wie in der Urlaubskachel auf „Heute“ (computeVacationTileCountdown)
+  return { text: 'laeuftNoch', tage: daysUntilEnd + 1, tone: 'active' }
 }

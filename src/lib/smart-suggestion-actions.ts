@@ -12,20 +12,33 @@ import {
   type SmartSuggestion,
 } from '@/lib/smart-suggestions'
 
+/** Textschlüssel unter `vorschlaege.fehler` */
+export type SuggestionFehler =
+  | 'angabenFehlen'
+  | 'packlisteFehlt'
+  | 'gegenstandFehlt'
+  | 'urlaubFehlt'
+  | 'packenFehlgeschlagen'
+  | 'gruppeFehlgeschlagen'
+  | 'platzplanFehlt'
+  | 'platzplanUngueltig'
+  | 'platzplanKeinPlan'
+  | 'campingplatzFehlgeschlagen'
+
 export async function applySmartSuggestionAccept(
   db: D1Database,
   mandantId: string,
   suggestion: SmartSuggestion,
   opts?: { url?: string | null }
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: true } | { ok: false; fehler: SuggestionFehler }> {
   if (suggestion.kind === 'packing_add' || suggestion.kind === 'packing_copack') {
     const vacationId = String(suggestion.payload.vacation_id ?? suggestion.kontext_id ?? '')
     const gegenstandId = String(suggestion.payload.gegenstand_id ?? '')
     if (!vacationId || !gegenstandId) {
-      return { ok: false, error: 'Urlaub oder Gegenstand fehlt' }
+      return { ok: false, fehler: 'angabenFehlen' }
     }
     const packlisteId = await getPacklisteId(db, mandantId, vacationId)
-    if (!packlisteId) return { ok: false, error: 'Packliste nicht gefunden' }
+    if (!packlisteId) return { ok: false, fehler: 'packlisteFehlt' }
 
     const existing = await db
       .prepare(
@@ -39,9 +52,9 @@ export async function applySmartSuggestionAccept(
     }
 
     const item = await getEquipmentItem(db, mandantId, gegenstandId)
-    if (!item) return { ok: false, error: 'Gegenstand nicht in der Ausrüstung gefunden' }
+    if (!item) return { ok: false, fehler: 'gegenstandFehlt' }
     const vacation = await getVacation(db, mandantId, vacationId)
-    if (!vacation) return { ok: false, error: 'Urlaub nicht gefunden' }
+    if (!vacation) return { ok: false, fehler: 'urlaubFehlt' }
     const people = await getMitreisendeForVacation(db, mandantId, vacationId)
     const spec = packingAddFromEquipment(item, vacation, people)
     const added = await addPackingItem(
@@ -55,7 +68,7 @@ export async function applySmartSuggestionAccept(
       spec.mitreisende,
       spec.pauschalGruppenModus
     )
-    if (!added) return { ok: false, error: 'Gegenstand konnte nicht auf die Packliste' }
+    if (!added) return { ok: false, fehler: 'packenFehlgeschlagen' }
     await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
@@ -83,7 +96,7 @@ export async function applySmartSuggestionAccept(
     const titel =
       nameList.length >= 2 ? `${nameList[0]} oder ${nameList[1]}` : suggestion.titel
     const group = await createAlternativeGroup(db, mandantId, optionIds, titel)
-    if (!group) return { ok: false, error: 'Gruppe konnte nicht angelegt werden' }
+    if (!group) return { ok: false, fehler: 'gruppeFehlgeschlagen' }
     await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }
@@ -101,15 +114,15 @@ export async function applySmartSuggestionAccept(
   if (suggestion.kind === 'platzplan') {
     const cpId = String(suggestion.payload.campingplatz_id ?? suggestion.kontext_id ?? '')
     const chosen = String(opts?.url ?? suggestion.payload.url ?? '').trim()
-    if (!cpId || !chosen) return { ok: false, error: 'Platzplan-URL fehlt' }
+    if (!cpId || !chosen) return { ok: false, fehler: 'platzplanFehlt' }
     if (!/^https?:\/\//i.test(chosen)) {
-      return { ok: false, error: 'Ungültige Platzplan-URL' }
+      return { ok: false, fehler: 'platzplanUngueltig' }
     }
     if (isRejectedPlatzplanUrl(chosen)) {
-      return { ok: false, error: 'XML- und Sitemap-URLs sind kein Platzplan.' }
+      return { ok: false, fehler: 'platzplanKeinPlan' }
     }
     const updated = await updateCampingplatz(db, mandantId, cpId, { platzplan_url: chosen })
-    if (!updated) return { ok: false, error: 'Campingplatz konnte nicht aktualisiert werden' }
+    if (!updated) return { ok: false, fehler: 'campingplatzFehlgeschlagen' }
     await setSmartSuggestionStatus(db, mandantId, suggestion.id, 'accepted')
     return { ok: true }
   }

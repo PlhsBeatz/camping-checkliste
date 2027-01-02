@@ -8,14 +8,14 @@ import { BrandIconWell } from '@/components/brand-icon-well'
 import type { Rastplatz } from '@/lib/db/types'
 import type { CampingplatzRouteInfo } from '@/lib/client-route-info'
 import type { TravelSegment } from '@/lib/travel-segment'
-import { LEG_LABEL, type LegType } from '@/lib/travel-timeline'
+import type { LegType } from '@/lib/travel-timeline'
 import {
   googleMapsWaypointLimit,
   openSegmentInAdacMaps,
   openSegmentInGoogleMaps,
   type SegmentRouteMatchOptions,
 } from '@/lib/maps-export'
-import { merkmalLabel } from '@/lib/rastplatz-merkmale'
+import { useMerkmalLabel } from '@/hooks/use-merkmal-label'
 import { formatDurationMinutes } from '@/lib/stay-format'
 import { dateFnsLocale, formatNumber } from '@/lib/i18n/format'
 
@@ -40,6 +40,8 @@ const LEG_ICON: Record<LegType, string> = {
 /** Fahrtabschnitt im Detail: Strecke, Fahrzeit, Rastplätze, Export nach Google Maps / ADAC. */
 export function LegDetailView({ segment, legType, date, route, rastplaetze, alongRoute, routeMatch }: Props) {
   const t = useTranslations('reiseplan.abschnitt')
+  const tArt = useTranslations('reiseplan.abschnittsart')
+  const merkmalLabel = useMerkmalLabel()
   const empfehlungen = alongRoute.filter((r) => r.bewertung === 'empfehlung')
   const noGos = alongRoute.filter((r) => r.bewertung === 'no_go')
   const fromLabel = segment.from.kind === 'home' ? t('zuhause') : segment.from.label
@@ -50,7 +52,7 @@ export function LegDetailView({ segment, legType, date, route, rastplaetze, alon
       <div className="flex flex-wrap items-start gap-3">
         <BrandIconWell icon={LEG_ICON[legType]} className="h-11 w-11" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold text-brand-heading">{LEG_LABEL[legType]}</h2>
+          <h2 className="text-base font-semibold text-brand-heading">{tArt(legType)}</h2>
           <p className="text-sm text-muted-foreground">
             {t('vonNach', { from: fromLabel, to: toLabel })}
             {date && ` · ${format(parseISO(date), 'EEE, d. MMM yyyy', { locale: dateFnsLocale() })}`}

@@ -41,7 +41,7 @@ import {
   type VacationDetail,
 } from '@/hooks/use-vacation-detail'
 import { useVacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
-import { buildTravelTimeline, findFocusStayId, LEG_LABEL, type TimelineItem } from '@/lib/travel-timeline'
+import { buildTravelTimeline, findFocusStayId, type TimelineItem } from '@/lib/travel-timeline'
 import { getRastplaetzeAlongSegment } from '@/lib/maps-export'
 import { formatVacationDateRange } from '@/lib/stay-format'
 import { TravelTimeline } from '@/components/travel-timeline'
@@ -106,6 +106,7 @@ function StationPager({
 
 export default function UrlaubDetailPage() {
   const t = useTranslations('urlaube.detail')
+  const tArt = useTranslations('reiseplan.abschnittsart')
   const tc = useTranslations('common')
   const params = useParams()
   const id = typeof params.id === 'string' ? params.id : ''
@@ -432,7 +433,7 @@ export default function UrlaubDetailPage() {
     return (
       <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
         <PageHeader
-          title={LEG_LABEL[selectedLeg.legType]}
+          title={tArt(selectedLeg.legType)}
           subtitle={vacation.titel}
           leading={backButton}
         />

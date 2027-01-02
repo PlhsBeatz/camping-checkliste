@@ -24,7 +24,6 @@ export const GET = withAuth(
         privateKeyParseFailed: status.privateKeyParseFailed,
         keyPairMatch: status.keyPairMatch,
         diagnostics: status.diagnostics,
-        setupHint: status.setupHint,
       },
     })
   },

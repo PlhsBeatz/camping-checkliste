@@ -26,6 +26,7 @@ import {
   weatherPackingHints,
   type WeatherClimate,
   type WeatherDay,
+  type WeatherHint,
   type WeatherKind,
   type WeatherResult,
 } from '@/lib/weather'
@@ -60,7 +61,8 @@ function formatDay(date: string): string {
   return format(parseISO(date), 'EEE d.M.', { locale: dateFnsLocale() })
 }
 
-function HintChips({ hints }: { hints: string[] }) {
+function HintChips({ hints }: { hints: WeatherHint[] }) {
+  const t = useTranslations('reiseplan.wetter.packhinweis')
   if (hints.length === 0) return null
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -69,7 +71,7 @@ function HintChips({ hints }: { hints: string[] }) {
           key={h}
           className="rounded-full bg-brand-orange/15 text-accent-orange px-2 py-0.5 text-[11px] font-medium"
         >
-          {h}
+          {t(h)}
         </li>
       ))}
     </ul>
@@ -225,7 +227,7 @@ function CompactForecast({
   return (
     <ul className={cn('flex gap-1.5', className)} aria-label="Wettervorhersage (Open-Meteo)">
       {upcoming.map((d) => {
-        const { kind, label } = describeWeatherCode(d.code)
+        const { kind, text } = describeWeatherCode(d.code)
         const Icon = KIND_ICONS[kind]
         return (
           <li
@@ -236,7 +238,7 @@ function CompactForecast({
               {format(parseISO(d.date), 'EEE d.', { locale: dateFnsLocale() })}
             </div>
             <Icon className="mx-auto my-0.5 h-4 w-4 text-brand-heading" aria-hidden />
-            <span className="sr-only">{label}</span>
+            <span className="sr-only">{t(`lage.${text}`)}</span>
             <div className="text-xs font-medium leading-tight tabular-nums">
               {d.tempMax != null ? `${Math.round(d.tempMax)}°` : '–'}
             </div>
@@ -339,7 +341,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
       {/* Umbrechen statt seitlich scrollen – keine geschachtelte Scrollleiste */}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1.5">
         {days.map((d) => {
-          const { kind, label } = describeWeatherCode(d.code)
+          const { kind, text } = describeWeatherCode(d.code)
           const Icon = KIND_ICONS[kind]
           return (
             <li
@@ -350,7 +352,7 @@ export function StayWeather({ lat, lng, start, end, className, variant = 'full' 
                 {formatDay(d.date)}
               </div>
               <Icon className="mx-auto my-1 h-5 w-5 text-brand-heading" aria-hidden />
-              <span className="sr-only">{label}</span>
+              <span className="sr-only">{t(`lage.${text}`)}</span>
               <div className="text-xs font-medium tabular-nums">
                 {d.tempMax != null ? `${Math.round(d.tempMax)}°` : '–'}
                 <span className="text-muted-foreground">

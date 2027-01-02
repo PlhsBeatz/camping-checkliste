@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { useMerkmalLabel } from '@/hooks/use-merkmal-label'
 import { RASTPLATZ_MERKMALE } from '@/lib/rastplatz-merkmale'
 import {
   inferRastplatzKategorieFromGoogleTypes,
@@ -83,6 +84,7 @@ export function RastplatzEditModal({
   prefilled,
 }: RastplatzEditModalProps) {
   const t = useTranslations('rastplaetze.edit')
+  const merkmalLabel = useMerkmalLabel()
   const tc = useTranslations('common')
   const [isSaving, setIsSaving] = useState(false)
   const [form, setForm] = useState<RastplatzFormState>(createEmptyForm)
@@ -417,17 +419,17 @@ export function RastplatzEditModal({
           <div className="flex flex-wrap gap-2 mt-1">
             {RASTPLATZ_MERKMALE.map((m) => (
               <button
-                key={m.id}
+                key={m}
                 type="button"
-                onClick={() => toggleMerkmal(m.id)}
+                onClick={() => toggleMerkmal(m)}
                 className={cn(
                   'px-2 py-1 rounded-full text-xs border transition-colors',
-                  form.merkmale.includes(m.id)
+                  form.merkmale.includes(m)
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-muted border-border hover:bg-accent'
                 )}
               >
-                {m.label}
+                {merkmalLabel(m)}
               </button>
             ))}
           </div>

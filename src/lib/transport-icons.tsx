@@ -32,18 +32,18 @@ const LEGACY_TRANSPORT_ICON_KEYS = ['truck'] as const
 type LegacyTransportIconKey = (typeof LEGACY_TRANSPORT_ICON_KEYS)[number]
 type AnyTransportIconKey = TransportIconKey | LegacyTransportIconKey
 
+/** Anzeigenamen unter `transportmittel.iconName` */
 export const TRANSPORT_ICON_OPTIONS: Array<{
   key: TransportIconKey
-  label: string
   Icon: LucideIcon
 }> = [
-  { key: 'car', label: 'Auto', Icon: Car },
-  { key: 'caravan', label: 'Wohnwagen', Icon: Caravan },
-  { key: 'van', label: 'Kastenwagen', Icon: Van },
-  { key: 'bus', label: 'Wohnmobil', Icon: Bus },
-  { key: 'container', label: 'Anhänger', Icon: TransportTrailer },
-  { key: 'package', label: 'Dachbox', Icon: TransportRoofBox },
-  { key: 'box', label: 'Heckträger', Icon: TransportRearBox },
+  { key: 'car', Icon: Car },
+  { key: 'caravan', Icon: Caravan },
+  { key: 'van', Icon: Van },
+  { key: 'bus', Icon: Bus },
+  { key: 'container', Icon: TransportTrailer },
+  { key: 'package', Icon: TransportRoofBox },
+  { key: 'box', Icon: TransportRearBox },
 ]
 
 const ICON_BY_KEY: Record<AnyTransportIconKey, LucideIcon> = {

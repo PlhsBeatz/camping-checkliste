@@ -85,6 +85,7 @@ export interface UrlaubCampingplatzEmail {
   created_at: string
 }
 
+/** Anzeigenamen unter `buchung.status` */
 export const BUCHUNGSSTATUS_OPTIONS: Buchungsstatus[] = [
   'angefragt',
   'gebucht',
@@ -92,18 +93,12 @@ export const BUCHUNGSSTATUS_OPTIONS: Buchungsstatus[] = [
   'storniert',
 ]
 
-export const EMAIL_TYP_LABELS: Record<CampingStayEmailTyp, string> = {
-  reservierungsbestaetigung: 'Reservierungsbestätigung',
-  buchungsbestaetigung: 'Buchungsbestätigung',
-  zahlungsbestaetigung: 'Zahlungsbestätigung',
-  vor_anreise: 'Vor Anreise',
-  stornierung: 'Stornierung',
-  sonstiges: 'Sonstiges',
-}
-
-export const BUCHUNGSSTATUS_LABELS: Record<Buchungsstatus, string> = {
-  angefragt: 'Angefragt',
-  gebucht: 'Gebucht',
-  bezahlt: 'Bezahlt',
-  storniert: 'Storniert',
-}
+/** Anzeigenamen unter `buchung.emailTyp` */
+export const EMAIL_TYP_OPTIONS: CampingStayEmailTyp[] = [
+  'reservierungsbestaetigung',
+  'buchungsbestaetigung',
+  'zahlungsbestaetigung',
+  'vor_anreise',
+  'stornierung',
+  'sonstiges',
+]

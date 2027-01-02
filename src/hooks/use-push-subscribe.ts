@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ensurePushServiceWorker } from '@/lib/push-service-worker'
-import { describeVapidSetupError } from '@/lib/push-vapid-errors'
+import { vapidSetupProblem } from '@/lib/push-vapid-errors'
 
 function urlBase64ToUint8Array(base64String: string): BufferSource {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
@@ -50,6 +50,7 @@ async function readExistingPushSubscription(): Promise<PushSubscription | null> 
 
 export function usePushSubscribe() {
   const t = useTranslations('push.abo')
+  const tEinrichtung = useTranslations('push.einrichtung')
   const [supported, setSupported] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -96,17 +97,13 @@ export function usePushSubscribe() {
             privateKeyConfigured?: boolean
             privateKeyParseFailed?: boolean
             keyPairMatch?: boolean
-            setupHint?: string | null
             diagnostics?: import('@/lib/push-vapid-errors').VapidDiagnostics
           }
         }
         if (j.success && j.data?.publicKey) {
           setPublicKey(j.data.publicKey)
         } else if (j.success && j.data) {
-          setLastError(
-            j.data.setupHint ??
-              describeVapidSetupError({ ...j.data, diagnostics: j.data.diagnostics })
-          )
+          setLastError(tEinrichtung(vapidSetupProblem(j.data)))
         }
       } catch {
         setLastError(t('configFailed'))
@@ -116,7 +113,7 @@ export function usePushSubscribe() {
     return () => {
       cancelled = true
     }
-  }, [t])
+  }, [t, tEinrichtung])
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     setLastError(null)

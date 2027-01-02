@@ -14,7 +14,7 @@ import {
 } from '@/lib/maps-export'
 import { Button } from '@/components/ui/button'
 import { ThumbsUp, ThumbsDown, ExternalLink, Route } from 'lucide-react'
-import { merkmalLabel } from '@/lib/rastplatz-merkmale'
+import { useMerkmalLabel } from '@/hooks/use-merkmal-label'
 
 export type { SegmentRouteMatchOptions }
 
@@ -96,6 +96,7 @@ export function SegmentRastSuggestions({
   rastplaetzeAlongRoute,
 }: SegmentRastSuggestionsProps) {
   const t = useTranslations('rastplaetze.strecke')
+  const merkmalLabel = useMerkmalLabel()
   const alongRoute = useMemo(
     () =>
       rastplaetzeAlongRoute ??

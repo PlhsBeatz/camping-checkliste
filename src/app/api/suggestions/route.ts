@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { createTranslator } from 'next-intl'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import type { D1Database } from '@cloudflare/workers-types'
 import type { CloudflareEnv } from '@/lib/db/client'
@@ -22,6 +23,7 @@ import {
   SMART_SUGGESTION_KINDS,
 } from '@/lib/smart-suggestions'
 import { ApiError, legacyNull, withAuth, zOptId, zText, apiErrorResponse } from '@/lib/api-handler'
+import { nachrichten } from '@/lib/i18n/messages'
 import { z } from 'zod'
 
 const actionSchema = z.object({
@@ -171,7 +173,12 @@ export const POST = withAuth(
         url: body.url?.trim() || null,
       })
       if (!result.ok) {
-        return apiErrorResponse(400, 'validation', result.error)
+        const t = createTranslator({
+          locale: userContext.sprache,
+          messages: nachrichten(userContext.sprache),
+          namespace: 'vorschlaege.fehler',
+        })
+        return apiErrorResponse(400, 'validation', t(result.fehler))
       }
       if (suggestion.kind === 'packing_add' || suggestion.kind === 'packing_copack') {
         const vacationId = String(suggestion.payload.vacation_id ?? suggestion.kontext_id ?? '')

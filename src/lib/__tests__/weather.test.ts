@@ -66,7 +66,7 @@ describe('weather', () => {
   it('beschreibt WMO-Codes', () => {
     expect(describeWeatherCode(0).kind).toBe('clear')
     expect(describeWeatherCode(63).kind).toBe('rain')
-    expect(describeWeatherCode(81).label).toBe('Regenschauer')
+    expect(describeWeatherCode(81).text).toBe('regenschauer')
     expect(describeWeatherCode(95).kind).toBe('thunder')
     expect(describeWeatherCode(73).kind).toBe('snow')
   })
@@ -77,11 +77,11 @@ describe('weather', () => {
       day('2026-07-01', { code: 95, tempMax: 31 }),
       day('2026-07-02', { tempMin: 3, windGustsKmh: 70 }),
     ])
-    expect(hints).toContain('Regen erwartet – Regenkleidung?')
-    expect(hints).toContain('Gewitter möglich – Vorzelt/Markise sichern')
-    expect(hints).toContain('Heiß – Sonnenschutz und genug Wasser')
-    expect(hints).toContain('Kalte Nächte – warme Schlafsachen')
-    expect(hints).toContain('Starke Böen – Heringe und Abspannung prüfen')
+    expect(hints).toContain('regen')
+    expect(hints).toContain('gewitter')
+    expect(hints).toContain('heiss')
+    expect(hints).toContain('kalteNaechte')
+    expect(hints).toContain('starkeBoeen')
   })
 
   it('bildet Vergleichsfenster der Vorjahre (Jahreswechsel, Schalttag)', () => {
@@ -136,8 +136,8 @@ describe('weather', () => {
     }
     expect(climatePackingHints(base)).toEqual([])
     expect(climatePackingHints({ ...base, rainDayShare: 0.4, extremeMin: -1 })).toEqual([
-      'Oft Regen um diese Zeit – Regenkleidung?',
-      'Kalte Nächte möglich – warme Schlafsachen',
+      'oftRegen',
+      'kalteNaechteMoeglich',
     ])
   })
 })

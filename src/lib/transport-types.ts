@@ -14,7 +14,7 @@ export type TransportIconKey =
  * Kein DROP/RECREATE der Tabelle – sonst setzt D1 transport_id-FKs (Ausrüstung etc.) auf NULL.
  */
 
-/** Fahrzeugtypen laut Stammdaten / Migration 0064 */
+/** Fahrzeugtypen laut Stammdaten / Migration 0064; Anzeigenamen unter `transportmittel.typ` */
 export const FAHRZEUGTYPEN = [
   'auto',
   'wohnmobil',
@@ -27,17 +27,6 @@ export const FAHRZEUGTYPEN = [
 ] as const
 
 export type Fahrzeugtyp = (typeof FAHRZEUGTYPEN)[number]
-
-export const FAHRZEUGTYP_LABELS: Record<Fahrzeugtyp, string> = {
-  auto: 'Auto (Zugfahrzeug)',
-  wohnmobil: 'Wohnmobil',
-  kastenwagen: 'Kastenwagen',
-  wohnwagen: 'Wohnwagen',
-  faltcaravan: 'Faltcaravan',
-  anhaenger: 'Anhänger',
-  dachbox: 'Dachbox',
-  hecktraeger: 'Heckträger',
-}
 
 export const ZUGFAEHIGE_TYPEN: readonly Fahrzeugtyp[] = ['auto', 'wohnmobil', 'kastenwagen']
 export const GEZOGENE_TYPEN: readonly Fahrzeugtyp[] = ['wohnwagen', 'faltcaravan', 'anhaenger']

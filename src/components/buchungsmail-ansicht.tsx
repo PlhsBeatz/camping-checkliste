@@ -9,7 +9,6 @@ import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ZeilenSkeleton } from '@/components/list-skeleton'
 import { MailHtmlRahmen } from '@/components/mail-html-rahmen'
 import {
-  EMAIL_TYP_LABELS,
   type BookingImportPending,
   type UrlaubCampingplatzEmail,
 } from '@/lib/booking-types'
@@ -49,11 +48,12 @@ export function BuchungsmailAnsicht({
   onOpenChange: (open: boolean) => void
 }) {
   const t = useTranslations('buchung.emails')
+  const tTyp = useTranslations('buchung.emailTyp')
   return (
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title={email.betreff || ('email_typ' in email ? EMAIL_TYP_LABELS[email.email_typ] : t('ohneBetreff'))}
+      title={email.betreff || ('email_typ' in email ? tTyp(email.email_typ) : t('ohneBetreff'))}
       description={
         <span className="block break-words">
           {email.absender && <span className="block">{t('von', { absender: email.absender })}</span>}

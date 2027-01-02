@@ -41,7 +41,7 @@ import {
 import { cn } from '@/lib/utils'
 import { CountryFlag } from '@/components/country-flag'
 import { compareText, formatLand } from '@/lib/i18n/format'
-import { merkmalLabel } from '@/lib/rastplatz-merkmale'
+import { useMerkmalLabel } from '@/hooks/use-merkmal-label'
 import { RASTPLATZ_KATEGORIEN, rastplatzKategorieLabel } from '@/lib/rastplatz-place-types'
 import { openRastplatzInAdac, openRastplatzInGoogleMaps } from '@/lib/maps-export'
 import {
@@ -58,6 +58,7 @@ interface RastplaetzeTableProps {
 
 export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTableProps) {
   const t = useTranslations('rastplaetze.table')
+  const merkmalLabel = useMerkmalLabel()
   const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()

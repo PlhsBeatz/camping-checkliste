@@ -1473,6 +1473,20 @@
       "keinTrefferAusweiten": "Immer noch kein Treffer. Suche auf alle Orte ausweiten?",
       "linkImport": "Rastplatz per Google-Maps-Link hinzufügen",
       "ausgeweitet": "Suche inkl. Restaurants, Cafés und Gastronomie"
+    },
+    "merkmal": {
+      "sauber": "Sauber",
+      "fruehstueck": "Gutes Frühstück",
+      "wohnwagen_parkplatz": "Wohnwagen-Parkplätze",
+      "wc_dusche": "WC / Dusche",
+      "spielplatz": "Spielplatz",
+      "ruhig": "Ruhig",
+      "viel_verkehr": "Viel Verkehr",
+      "teuer": "Teuer",
+      "günstig": "Günstig",
+      "schmutzig": "Schmutzig",
+      "voll": "Oft voll",
+      "wenig_platz": "Wenig Platz"
     }
   },
   "checklisten": {
@@ -1639,7 +1653,35 @@
       "nichtVerfuegbar": "Wetterdaten gerade nicht verfügbar.",
       "vorhersageTitel": "Wettervorhersage",
       "regenProzent": "{percent} % Regen",
-      "laedt": "Wettervorhersage wird geladen"
+      "laedt": "Wettervorhersage wird geladen",
+      "lage": {
+        "sonnig": "Sonnig",
+        "ueberwiegendSonnig": "Überwiegend sonnig",
+        "teilweiseBewoelkt": "Teilweise bewölkt",
+        "bewoelkt": "Bewölkt",
+        "nebel": "Nebel",
+        "nieselregen": "Nieselregen",
+        "regenschauer": "Regenschauer",
+        "regen": "Regen",
+        "schnee": "Schnee",
+        "gewitter": "Gewitter",
+        "wechselhaft": "Wechselhaft"
+      },
+      "packhinweis": {
+        "regen": "Regen erwartet – Regenkleidung?",
+        "gewitter": "Gewitter möglich – Vorzelt/Markise sichern",
+        "heiss": "Heiß – Sonnenschutz und genug Wasser",
+        "kalteNaechte": "Kalte Nächte – warme Schlafsachen",
+        "starkeBoeen": "Starke Böen – Heringe und Abspannung prüfen",
+        "oftRegen": "Oft Regen um diese Zeit – Regenkleidung?",
+        "heissMoeglich": "Heiß möglich – Sonnenschutz und genug Wasser",
+        "kalteNaechteMoeglich": "Kalte Nächte möglich – warme Schlafsachen"
+      }
+    },
+    "abschnittsart": {
+      "arrival": "Anreise",
+      "transfer": "Weiterfahrt",
+      "return": "Heimfahrt"
     }
   },
   "vorschlaege": {
@@ -1706,6 +1748,18 @@
       "replaceHint": "Nur Urlaube, die noch nicht begonnen haben. Vergangene Packlisten bleiben unverändert.",
       "categoryLoading": "Kategorie wird vorgeschlagen…",
       "duplicate": "Ähnlich zu vorhandener Ausrüstung „{was}“."
+    },
+    "fehler": {
+      "angabenFehlen": "Urlaub oder Gegenstand fehlt",
+      "packlisteFehlt": "Packliste nicht gefunden",
+      "gegenstandFehlt": "Gegenstand nicht in der Ausrüstung gefunden",
+      "urlaubFehlt": "Urlaub nicht gefunden",
+      "packenFehlgeschlagen": "Gegenstand konnte nicht auf die Packliste",
+      "gruppeFehlgeschlagen": "Gruppe konnte nicht angelegt werden",
+      "platzplanFehlt": "Platzplan-URL fehlt",
+      "platzplanUngueltig": "Ungültige Platzplan-URL",
+      "platzplanKeinPlan": "XML- und Sitemap-URLs sind kein Platzplan.",
+      "campingplatzFehlgeschlagen": "Campingplatz konnte nicht aktualisiert werden"
     }
   },
   "sonnen": {
@@ -1946,6 +2000,20 @@
       "anhaenge": "Anhänge",
       "anhangOhneName": "Anhang {nummer}",
       "herunterladen": "{name} herunterladen"
+    },
+    "status": {
+      "angefragt": "Angefragt",
+      "gebucht": "Gebucht",
+      "bezahlt": "Bezahlt",
+      "storniert": "Storniert"
+    },
+    "emailTyp": {
+      "reservierungsbestaetigung": "Reservierungsbestätigung",
+      "buchungsbestaetigung": "Buchungsbestätigung",
+      "zahlungsbestaetigung": "Zahlungsbestätigung",
+      "vor_anreise": "Vor Anreise",
+      "stornierung": "Stornierung",
+      "sonstiges": "Sonstiges"
     }
   },
   "einstellungen": {
@@ -2156,7 +2224,26 @@
       "noEntry": "Dazu gibt es noch keine Daten. Bitte zuerst „Aus Katalog vorschlagen“ oder „Daten im Internet suchen“.",
       "adjustExisting": "Bestehendes Bild: behalten oder neu zuschneiden."
     },
-    "inactive": "Nicht mehr in Gebrauch"
+    "inactive": "Nicht mehr in Gebrauch",
+    "typ": {
+      "auto": "Auto (Zugfahrzeug)",
+      "wohnmobil": "Wohnmobil",
+      "kastenwagen": "Kastenwagen",
+      "wohnwagen": "Wohnwagen",
+      "faltcaravan": "Faltcaravan",
+      "anhaenger": "Anhänger",
+      "dachbox": "Dachbox",
+      "hecktraeger": "Heckträger"
+    },
+    "iconName": {
+      "car": "Auto",
+      "caravan": "Wohnwagen",
+      "van": "Kastenwagen",
+      "bus": "Wohnmobil",
+      "container": "Anhänger",
+      "package": "Dachbox",
+      "box": "Heckträger"
+    }
   },
   "theme": {
     "light": "Hell",
@@ -2706,6 +2793,17 @@
       "notReady": "Das ist noch nicht bereit. Bitte gleich noch einmal versuchen.",
       "denied": "Du hast Benachrichtigungen nicht erlaubt.",
       "failed": "Das Einrichten hat nicht geklappt. Bitte noch einmal versuchen."
+    },
+    "einrichtung": {
+      "privateKeyUngueltigDev": "VAPID_PRIVATE_KEY ist kein gültiges JSON – in .dev.vars in einfache Anführungszeichen setzen.",
+      "privateKeyUngueltig": "Der VAPID Private Key ist fehlerhaft. Als Geheimnis (Text) eine JSON-Zeile eintragen, nicht den Typ „JSON“ im Dashboard.",
+      "schluesselpaar": "VAPID Public- und Private-Key passen nicht zusammen – exakt dasselbe Schlüsselpaar verwenden.",
+      "schluesselNichtGelesen": "VAPID-Schlüssel werden vom Worker nicht gelesen. Prüfen: Worker „camping-packliste-app“ (nicht nur Pages), Umgebung Production, danach neu deployen. Diagnose: GET /api/push/subscribe",
+      "privateKeyFehlt": "VAPID_PUBLIC_KEY ist da, VAPID_PRIVATE_KEY fehlt – als Geheimnis am Worker setzen (Typ Geheimnis, JSON-Inhalt als Text).",
+      "publicKeyFehlt": "VAPID_PUBLIC_KEY fehlt am Worker. Entweder als Geheimnis setzen: npx wrangler secret put VAPID_PUBLIC_KEY (Klartext-Variablen im Dashboard erscheinen nicht in „wrangler secret list“). Nach dem nächsten Deploy wird der Public Key alternativ aus dem Private Key abgeleitet.",
+      "subjectFehlt": "VAPID_SUBJECT fehlt – als Geheimnis setzen: npx wrangler secret put VAPID_SUBJECT (z. B. mailto:deine@email.de).",
+      "schluesselFehlenDev": "VAPID-Schlüssel fehlen in .dev.vars (pnpm dev neu starten).",
+      "nichtKonfiguriert": "Push ist auf dem Server noch nicht konfiguriert. VAPID-Schlüssel am Worker prüfen und neu deployen."
     }
   },
   "kategorien": {

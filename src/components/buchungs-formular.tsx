@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/select'
 import type { VacationCampingStay } from '@/lib/db/types'
 import {
-  BUCHUNGSSTATUS_LABELS,
   BUCHUNGSSTATUS_OPTIONS,
   type Buchungsstatus,
   type StayBookingFields,
@@ -141,6 +140,7 @@ export function BuchungsFelder({
   onChange: (form: StayBookingFields) => void
 }) {
   const t = useTranslations('buchung.form')
+  const tStatus = useTranslations('buchung.status')
   const tc = useTranslations('common')
   const [moreOpen, setMoreOpen] = useState(false)
   const setForm = (update: (f: StayBookingFields) => StayBookingFields) => onChange(update(form))
@@ -227,7 +227,7 @@ export function BuchungsFelder({
               <SelectItem value="_none">—</SelectItem>
               {BUCHUNGSSTATUS_OPTIONS.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {BUCHUNGSSTATUS_LABELS[s]}
+                  {tStatus(s)}
                 </SelectItem>
               ))}
             </SelectContent>

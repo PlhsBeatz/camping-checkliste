@@ -1,4 +1,4 @@
-import { BUCHUNGSSTATUS_LABELS, type Buchungsstatus } from '@/lib/booking-types'
+import type { Buchungsstatus } from '@/lib/booking-types'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 
@@ -42,7 +42,7 @@ export function BookingStatusBadge({
         className
       )}
     >
-      {known ? BUCHUNGSSTATUS_LABELS[known] : status}
+      {known ? t(`status.${known}`) : status}
     </span>
   )
 }
