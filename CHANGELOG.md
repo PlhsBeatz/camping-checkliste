@@ -5,7 +5,11 @@ dieselben Texte zeigt die App unter *Einstellungen → Infos zur App*.
 
 Diese Datei wird erzeugt (`pnpm changelog`) – nicht von Hand bearbeiten.
 
-## 2.8.1 – Titel des Releases>
+## 2.9.0 – Wartung im Blick, Meldungen aus einem Guss
+
+[Release-Notizen](docs/releases/v2.9.0.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.9.0)
+
+## 2.8.1 – Klarere Worte in der ganzen App
 
 [Release-Notizen](docs/releases/v2.8.1.md) · [GitHub-Release](https://github.com/PlhsBeatz/camping-checkliste/releases/tag/v2.8.1)
 
