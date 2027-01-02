@@ -33,7 +33,7 @@ import { useCampingplaetzeQuery, useMitreisendeQuery } from '@/hooks/use-stammda
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import type { ApiResponse } from '@/lib/api-types'
 import { formatBookingMoney } from '@/lib/booking-format'
-import { BUCHUNGSSTATUS_LABELS, type StayBookingFields } from '@/lib/booking-types'
+import type { StayBookingFields } from '@/lib/booking-types'
 import type { Campingplatz, Mitreisender, Vacation, VacationCampingStay } from '@/lib/db/types'
 import { compareText, dateFnsLocale, formatLand } from '@/lib/i18n/format'
 import {
@@ -211,6 +211,7 @@ export function VacationEditModal({
   onSaved,
 }: VacationEditModalProps) {
   const t = useTranslations('urlaube.form')
+  const tStatus = useTranslations('buchung.status')
   const tm = useTranslations('urlaube.mitreisende')
   const tf = useTranslations('urlaube.transport')
   const tc = useTranslations('common')
@@ -519,7 +520,7 @@ export function VacationEditModal({
     if (!b) return null
     const rest = berechneRestzahlung(b)
     return [
-      b.buchungsstatus && BUCHUNGSSTATUS_LABELS[b.buchungsstatus],
+      b.buchungsstatus && tStatus(b.buchungsstatus),
       rest.offen && rest.betrag !== null && t('nochOffen', { betrag: formatBookingMoney(rest.betrag, b.waehrung) ?? '' }),
     ]
       .filter(Boolean)

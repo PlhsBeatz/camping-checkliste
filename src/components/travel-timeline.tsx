@@ -18,7 +18,7 @@ import { EntityThumb } from '@/components/entity-thumb'
 import { StayWeather } from '@/components/stay-weather'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
 import { SegmentRastSuggestions } from '@/components/segment-rast-suggestions'
-import { LEG_LABEL, type TimelineItem } from '@/lib/travel-timeline'
+import type { TimelineItem } from '@/lib/travel-timeline'
 import type { VacationTravelPlan } from '@/hooks/use-vacation-travel-plan'
 import type { VacationCampingStay } from '@/lib/db/types'
 import { campingplatzListThumbnailSrc } from '@/lib/campingplatz-photo-url'
@@ -113,6 +113,7 @@ function LegRow({
   selected?: boolean
 }) {
   const t = useTranslations('reiseplan.zeitleiste')
+  const tArt = useTranslations('reiseplan.abschnittsart')
   const { segment, phase, legType } = item
   const past = phase === 'past'
   const routeMatch = plan.segmentRouteMatchBySegmentId.get(segment.id)
@@ -140,7 +141,7 @@ function LegRow({
             aria-current={selected ? 'true' : undefined}
             className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md py-1 text-left hover:text-foreground"
           >
-            <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
+            <span className="font-medium text-foreground/80">{tArt(legType)}</span>
             {route ? (
               <span className="whitespace-nowrap tabular-nums">
                 {t('distanzDauer', {
@@ -175,7 +176,7 @@ function LegRow({
               rastCount > 0 && 'cursor-pointer hover:text-foreground'
             )}
           >
-            <span className="font-medium text-foreground/80">{LEG_LABEL[legType]}</span>
+            <span className="font-medium text-foreground/80">{tArt(legType)}</span>
             {route ? (
               <span className="whitespace-nowrap tabular-nums">
                 {t('distanzDauer', {
@@ -205,7 +206,7 @@ function LegRow({
               variant="ghost"
               size="sm"
               className="h-7 w-7 shrink-0 p-0 text-muted-foreground"
-              aria-label={t('routenoptionen', { abschnitt: LEG_LABEL[legType] })}
+              aria-label={t('routenoptionen', { abschnitt: tArt(legType) })}
             >
               <MoreVertical className="h-4 w-4" />
             </Button>

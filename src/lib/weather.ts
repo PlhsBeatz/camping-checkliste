@@ -122,47 +122,72 @@ export type WeatherKind =
   | 'snow'
   | 'thunder'
 
-/** WMO-Code → grobe Kategorie (für Icon) und deutsches Label. */
-export function describeWeatherCode(code: number): { kind: WeatherKind; label: string } {
-  if (code === 0) return { kind: 'clear', label: 'Sonnig' }
-  if (code === 1) return { kind: 'partly', label: 'Überwiegend sonnig' }
-  if (code === 2) return { kind: 'partly', label: 'Teilweise bewölkt' }
-  if (code === 3) return { kind: 'cloudy', label: 'Bewölkt' }
-  if (code === 45 || code === 48) return { kind: 'fog', label: 'Nebel' }
-  if (code >= 51 && code <= 57) return { kind: 'drizzle', label: 'Nieselregen' }
+/** Textschlüssel unter `reiseplan.wetter.lage` */
+export type WeatherText =
+  | 'sonnig'
+  | 'ueberwiegendSonnig'
+  | 'teilweiseBewoelkt'
+  | 'bewoelkt'
+  | 'nebel'
+  | 'nieselregen'
+  | 'regenschauer'
+  | 'regen'
+  | 'schnee'
+  | 'gewitter'
+  | 'wechselhaft'
+
+/** Textschlüssel unter `reiseplan.wetter.packhinweis` */
+export type WeatherHint =
+  | 'regen'
+  | 'gewitter'
+  | 'heiss'
+  | 'kalteNaechte'
+  | 'starkeBoeen'
+  | 'oftRegen'
+  | 'heissMoeglich'
+  | 'kalteNaechteMoeglich'
+
+/** WMO-Code → grobe Kategorie (für Icon) und Textschlüssel. */
+export function describeWeatherCode(code: number): { kind: WeatherKind; text: WeatherText } {
+  if (code === 0) return { kind: 'clear', text: 'sonnig' }
+  if (code === 1) return { kind: 'partly', text: 'ueberwiegendSonnig' }
+  if (code === 2) return { kind: 'partly', text: 'teilweiseBewoelkt' }
+  if (code === 3) return { kind: 'cloudy', text: 'bewoelkt' }
+  if (code === 45 || code === 48) return { kind: 'fog', text: 'nebel' }
+  if (code >= 51 && code <= 57) return { kind: 'drizzle', text: 'nieselregen' }
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
-    return { kind: 'rain', label: code >= 80 ? 'Regenschauer' : 'Regen' }
+    return { kind: 'rain', text: code >= 80 ? 'regenschauer' : 'regen' }
   }
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-    return { kind: 'snow', label: 'Schnee' }
+    return { kind: 'snow', text: 'schnee' }
   }
-  if (code >= 95) return { kind: 'thunder', label: 'Gewitter' }
-  return { kind: 'cloudy', label: 'Wechselhaft' }
+  if (code >= 95) return { kind: 'thunder', text: 'gewitter' }
+  return { kind: 'cloudy', text: 'wechselhaft' }
 }
 
 /**
- * Kurze Packhinweise aus der Vorhersage (z. B. „Regen erwartet – Regenkleidung?“).
+ * Kurze Packhinweise aus der Vorhersage (z. B. Regen erwartet), als Textschlüssel.
  * Bewusst wenige, deutliche Schwellen.
  */
-export function weatherPackingHints(days: WeatherDay[]): string[] {
+export function weatherPackingHints(days: WeatherDay[]): WeatherHint[] {
   if (days.length === 0) return []
-  const hints: string[] = []
+  const hints: WeatherHint[] = []
   const rainy = days.filter(
     (d) =>
       (d.precipitationMm ?? 0) >= 2 ||
       (d.precipitationProbability ?? 0) >= 60 ||
       ['rain', 'drizzle', 'thunder'].includes(describeWeatherCode(d.code).kind)
   )
-  if (rainy.length > 0) hints.push('Regen erwartet – Regenkleidung?')
+  if (rainy.length > 0) hints.push('regen')
   if (days.some((d) => describeWeatherCode(d.code).kind === 'thunder')) {
-    hints.push('Gewitter möglich – Vorzelt/Markise sichern')
+    hints.push('gewitter')
   }
   const maxTemp = Math.max(...days.map((d) => d.tempMax ?? -Infinity))
   const minTemp = Math.min(...days.map((d) => d.tempMin ?? Infinity))
-  if (maxTemp >= 28) hints.push('Heiß – Sonnenschutz und genug Wasser')
-  if (minTemp <= 5) hints.push('Kalte Nächte – warme Schlafsachen')
+  if (maxTemp >= 28) hints.push('heiss')
+  if (minTemp <= 5) hints.push('kalteNaechte')
   if (days.some((d) => (d.windGustsKmh ?? 0) >= 60)) {
-    hints.push('Starke Böen – Heringe und Abspannung prüfen')
+    hints.push('starkeBoeen')
   }
   return hints
 }
@@ -312,14 +337,14 @@ export function computeClimate(
 }
 
 /** Packhinweise aus dem Klimamittel – gleiche Schwellen wie bei der Vorhersage. */
-export function climatePackingHints(c: WeatherClimate): string[] {
-  const hints: string[] = []
-  if ((c.rainDayShare ?? 0) >= 0.3) hints.push('Oft Regen um diese Zeit – Regenkleidung?')
+export function climatePackingHints(c: WeatherClimate): WeatherHint[] {
+  const hints: WeatherHint[] = []
+  if ((c.rainDayShare ?? 0) >= 0.3) hints.push('oftRegen')
   if ((c.avgTempMax ?? 0) >= 28 || (c.extremeMax ?? 0) >= 32) {
-    hints.push('Heiß möglich – Sonnenschutz und genug Wasser')
+    hints.push('heissMoeglich')
   }
   if ((c.avgTempMin ?? 99) <= 5 || (c.extremeMin ?? 99) <= 0) {
-    hints.push('Kalte Nächte möglich – warme Schlafsachen')
+    hints.push('kalteNaechteMoeglich')
   }
   return hints
 }

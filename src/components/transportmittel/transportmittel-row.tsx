@@ -20,7 +20,6 @@ import {
   TransportIcon,
 } from '@/lib/transport-icons'
 import {
-  FAHRZEUGTYP_LABELS,
   isAnbau,
   isFahrzeugtyp,
   isTransportActiveOn,
@@ -94,7 +93,7 @@ export function TransportmittelRow({
           >
             {vehicle.name}
             <span className="text-xs font-normal text-muted-foreground">
-              {FAHRZEUGTYP_LABELS[typ]}
+              {tm(`typ.${typ}`)}
             </span>
             {showHaushalt && vehicle.gruppe_name ? (
               <span

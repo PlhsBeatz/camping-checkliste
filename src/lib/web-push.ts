@@ -8,7 +8,7 @@ import {
 } from '@/lib/db/push-subscriptions'
 import type { CloudflareEnv } from '@/lib/db/client'
 import type { PushNotificationPayload } from '@/lib/push-notifications'
-import { describeVapidSetupError, type VapidDiagnostics } from '@/lib/push-vapid-errors'
+import { vapidSetupProblem, type VapidDiagnostics } from '@/lib/push-vapid-errors'
 
 export type PushSendError = {
   endpoint: string
@@ -164,7 +164,6 @@ export async function getVapidConfigStatus(): Promise<{
   privateKeyParseFailed: boolean
   keyPairMatch: boolean
   diagnostics: VapidDiagnostics
-  setupHint: string | null
 }> {
   const env = await resolvePushEnv()
   const derived = env.privateJwk ? derivePublicKeyFromJwk(env.privateJwk) : null
@@ -179,12 +178,7 @@ export async function getVapidConfigStatus(): Promise<{
       (!env.explicitPublicKey || env.explicitPublicKey === derived),
     diagnostics: env.diagnostics,
   }
-  return {
-    ...status,
-    setupHint: status.enabled
-      ? null
-      : describeVapidSetupError({ ...status, diagnostics: env.diagnostics }),
-  }
+  return status
 }
 
 export function getVapidPublicKey(): string | null {
@@ -224,7 +218,7 @@ export async function sendPushToSubscriptions(
   const errors: PushSendError[] = []
 
   if (!pushEnv.privateJwk) {
-    const detail = describeVapidSetupError({
+    const detail = vapidSetupProblem({
       publicKey: pushEnv.publicKey,
       privateKeyConfigured: false,
       privateKeyParseFailed: pushEnv.privateKeyParseFailed,

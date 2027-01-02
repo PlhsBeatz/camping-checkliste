@@ -45,7 +45,6 @@ import {
 } from '@/lib/transport-icons'
 import {
   FAHRZEUGTYPEN,
-  FAHRZEUGTYP_LABELS,
   iconKeyFromFahrzeugtyp,
   isAnbau,
   isFahrzeugtyp,
@@ -926,7 +925,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               <SelectContent>
                 {FAHRZEUGTYPEN.map((t) => (
                   <SelectItem key={t} value={t}>
-                    {FAHRZEUGTYP_LABELS[t]}
+                    {tm(`typ.${t}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -980,7 +979,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
             <Label>{tm('icon')}</Label>
             <p className="text-xs text-muted-foreground mb-2">{tm('iconHint')}</p>
             <div className="flex flex-wrap gap-2">
-              {TRANSPORT_ICON_OPTIONS.map(({ key, label, Icon }) => (
+              {TRANSPORT_ICON_OPTIONS.map(({ key, Icon }) => (
                 <button
                   key={key}
                   type="button"
@@ -992,10 +991,10 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                       : 'border-subtle hover:border-gray-300 dark:hover:border-white/20'
                   )}
                   aria-pressed={form.icon === key}
-                  title={label}
+                  title={tm(`iconName.${key}`)}
                 >
                   <Icon className="h-5 w-5 text-brand-heading" strokeWidth={1.75} />
-                  <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+                  <span className="text-[10px] font-medium text-muted-foreground">{tm(`iconName.${key}`)}</span>
                 </button>
               ))}
             </div>

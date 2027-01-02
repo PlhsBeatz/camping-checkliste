@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight, Mail } from 'lucide-react'
 import { BuchungsmailAnsicht, formatMailDatum } from '@/components/buchungsmail-ansicht'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
-import { EMAIL_TYP_LABELS } from '@/lib/booking-types'
 
 /** Mit einem Aufenthalt verknüpfte Buchungs-E-Mails; ein Tipp öffnet die Mail in der App (#201). */
 export function StayEmailList({ emails }: { emails: UrlaubCampingplatzEmail[] }) {
@@ -29,6 +28,7 @@ export function StayEmailList({ emails }: { emails: UrlaubCampingplatzEmail[] })
 }
 
 function EmailKachel({ email }: { email: UrlaubCampingplatzEmail }) {
+  const tTyp = useTranslations('buchung.emailTyp')
   const [offen, setOffen] = useState(false)
   return (
     <>
@@ -42,7 +42,7 @@ function EmailKachel({ email }: { email: UrlaubCampingplatzEmail }) {
           <span className="flex items-start justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-heading">
               <Mail className="h-4 w-4 shrink-0" aria-hidden />
-              {EMAIL_TYP_LABELS[email.email_typ]}
+              {tTyp(email.email_typ)}
             </span>
             <span className="whitespace-nowrap text-xs text-muted-foreground">
               {email.empfangen_am ? formatMailDatum(email.empfangen_am) : '—'}

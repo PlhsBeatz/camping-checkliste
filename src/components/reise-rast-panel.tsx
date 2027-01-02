@@ -9,6 +9,7 @@ import { ThumbsDown, ThumbsUp, ChevronDown, MapPin, X } from 'lucide-react'
 import type { ApiResponse } from '@/lib/api-types'
 import type { NearbyPlaceResult } from '@/app/api/places/nearby/route'
 import type { Rastplatz, RastplatzBewertung } from '@/lib/db/types'
+import { useMerkmalLabel } from '@/hooks/use-merkmal-label'
 import { RASTPLATZ_MERKMALE } from '@/lib/rastplatz-merkmale'
 import type { ManuelleRast } from '@/hooks/use-rast-vorschlag'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,7 @@ export function ReiseRastPanel({
   onSaved,
 }: ReiseRastPanelProps) {
   const t = useTranslations('rastplaetze.reisePanel')
+  const merkmalLabel = useMerkmalLabel()
   const [selectedIdx, setSelectedIdx] = useState(0)
   const tc = useTranslations('common')
   const [saving, setSaving] = useState(false)
@@ -201,21 +203,21 @@ export function ReiseRastPanel({
           <div className="flex flex-wrap gap-1">
             {RASTPLATZ_MERKMALE.slice(0, 8).map((m) => (
               <button
-                key={m.id}
+                key={m}
                 type="button"
                 onClick={() =>
                   setMerkmale((prev) =>
-                    prev.includes(m.id) ? prev.filter((x) => x !== m.id) : [...prev, m.id]
+                    prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
                   )
                 }
                 className={cn(
                   'text-xs px-2 py-0.5 rounded-full border',
-                  merkmale.includes(m.id)
+                  merkmale.includes(m)
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-muted'
                 )}
               >
-                {m.label}
+                {merkmalLabel(m)}
               </button>
             ))}
           </div>

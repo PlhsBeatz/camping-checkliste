@@ -42,9 +42,8 @@ import type {
   Buchungsstatus,
 } from '@/lib/booking-types'
 import {
-  BUCHUNGSSTATUS_LABELS,
   BUCHUNGSSTATUS_OPTIONS,
-  EMAIL_TYP_LABELS,
+  EMAIL_TYP_OPTIONS,
 } from '@/lib/booking-types'
 import type { StayMatchSuggestion } from '@/lib/booking-stay-matcher'
 import {
@@ -187,13 +186,16 @@ function ImportField({
   onKeepPrevious?: () => void
   children: ReactNode
 }) {
+  const tStatus = useTranslations('buchung.status')
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 min-h-5">
         <Label>{label}</Label>
         {change && (
           <PreviousValuePopover
-            previousValue={change.previous}
+            previousValue={
+              change.field === 'buchungsstatus' ? tStatus(change.previous as Buchungsstatus) : change.previous
+            }
             onKeepPrevious={onKeepPrevious}
           />
         )}
@@ -225,6 +227,8 @@ export function BookingImportDialog({
   onConfirmed,
 }: BookingImportDialogProps) {
   const t = useTranslations('buchung.import')
+  const tStatus = useTranslations('buchung.status')
+  const tEmailTyp = useTranslations('buchung.emailTyp')
   const tf = useTranslations('buchung.form')
   const tc = useTranslations('common')
   const [pendingList, setPendingList] = useState<BookingImportPending[]>([])
@@ -1078,7 +1082,7 @@ export function BookingImportDialog({
                           <SelectItem value="_none">—</SelectItem>
                           {BUCHUNGSSTATUS_OPTIONS.map((s) => (
                             <SelectItem key={s} value={s}>
-                              {BUCHUNGSSTATUS_LABELS[s]}
+                              {tStatus(s)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1094,9 +1098,9 @@ export function BookingImportDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(EMAIL_TYP_LABELS).map(([k, label]) => (
-                          <SelectItem key={k} value={k}>
-                            {label}
+                        {EMAIL_TYP_OPTIONS.map((typ) => (
+                          <SelectItem key={typ} value={typ}>
+                            {tEmailTyp(typ)}
                           </SelectItem>
                         ))}
                       </SelectContent>

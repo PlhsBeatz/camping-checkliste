@@ -12,13 +12,8 @@ import {
 /** Stand eines Aufenthalts relativ zu heute. */
 export type StayTimelineState = 'past' | 'current' | 'upcoming'
 
+/** Anzeigenamen unter `reiseplan.abschnittsart` */
 export type LegType = 'arrival' | 'transfer' | 'return'
-
-export const LEG_LABEL: Record<LegType, string> = {
-  arrival: 'Anreise',
-  transfer: 'Weiterfahrt',
-  return: 'Heimfahrt',
-}
 
 export type TimelineItem =
   | { kind: 'departure'; key: string; date: string; past: boolean }
