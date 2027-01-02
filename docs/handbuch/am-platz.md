@@ -30,8 +30,8 @@ Karte dreht sich mit euch mit.
 <img src="../bilder/campingplaetze-pc.webp" alt="Liste der Campingplätze nach Regionen mit Entfernung und Fahrzeit">
 
 Hier landen Plätze, auf denen ihr wart, und solche, von denen am Nachbartisch erzählt wurde. Entfernung und Fahrzeit
-gelten ab eurer Heimatadresse. Beim ersten Öffnen zeigt die Liste die Plätze, die für kommende Urlaube infrage kommen, über
-den Filter seht ihr alle.
+gelten ab eurer Heimatadresse. Alle Plätze zusammen sind eure Merkliste. Was ihr daraus
+ausblendet, findet ihr über den Filter wieder.
 
 <table><tr>
 <td width="66%"><img src="../bilder/campingplatz-pc.webp" alt="Campingplatz mit Fotos, Vor- und Nachteilen, Karte und Anfahrt"></td>
@@ -60,9 +60,9 @@ Empfiehlt euch jemand einen Platz per Nachricht, geht es noch kürzer: den Link
 
 ### Den richtigen Platz finden
 
-- In der Bewertung legt ihr fest, was der Platz **für kommende Urlaube** bedeutet: Ein **Lieblingsplatz** steht mit Stern vorn
-  in der Liste, **Kommt infrage** ist der Normalfall. **Kommt nicht infrage** blendet den Platz aus, über den Filter findet
-  ihr ihn wieder.
+- Ein **Lieblingsplatz** steht mit Stern ganz vorn. Den Schalter dafür findet ihr beim Bearbeiten unter *Bewertung*.
+- Wart ihr schon dort und sucht lieber etwas Neues? **Aus der Merkliste ausblenden** nimmt den Platz aus der Liste, Fotos,
+  Notizen und Urlaube bleiben gespeichert. Im Filter *Merkliste* holt ihr ihn mit *Ausgeblendete* oder *Alle* zurück.
 - Filtern könnt ihr nach Land, Bundesland, Platz-Typ, Besuchen und der längsten Fahrzeit, die ihr euch antun möchtet.
 - Sortiert wird nach Region, Entfernung oder Name.
 

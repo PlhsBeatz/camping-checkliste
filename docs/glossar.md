@@ -9,7 +9,9 @@ Vorschläge für 2.1.
 | Station | Aufenthalt auf einem Campingplatz innerhalb eines Urlaubs | Stay |
 | Fahrtabschnitt | Strecke zwischen zwei Stationen (inkl. An-/Heimfahrt) | Leg |
 | Campingplatz | Gespeicherter Platz mit Adresse, Fotos, Buchungen | Campsite |
-| Lieblingsplatz / Kommt infrage / Kommt nicht infrage | Einstufung eines Campingplatzes „Für kommende Urlaube“ (früher Top-Favorit und Wunschliste) | Favourite / Worth considering / Not an option |
+| Merkliste | Alle gespeicherten Campingplätze, die nicht ausgeblendet sind (früher Wunschliste) | Shortlist |
+| Lieblingsplatz | Besonders markierter Campingplatz, mit Stern vorn in der Liste (früher Top-Favorit) | Favourite |
+| Aus der Merkliste ausblenden / Ausgeblendet | Platz bleibt gespeichert, fehlt aber in der normalen Liste; unabhängig vom Archiv | Hide from shortlist / Hidden |
 | Rastplatz | Ort für eine Pause unterwegs | Rest stop |
 | Mitreisende | Personen eines Haushalts, die an Urlauben teilnehmen | Travelers |
 | Reisegruppe / Haushalt | Zusammengehörige Mitreisende (z. B. eine Familie) | Household |

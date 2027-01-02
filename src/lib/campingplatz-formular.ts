@@ -6,29 +6,6 @@ import { preparePlaceFieldChange } from '@/lib/place-value-normalize'
 
 export type PlatzTyp = 'Durchreise' | 'Urlaubsplatz' | 'Stellplatz'
 
-/**
- * Bedeutung eines Platzes für kommende Urlaube. Gespeichert wird sie weiter in `aufwunschliste`
- * (steht in der Liste) und `top_favorit` (mit Stern vorn).
- */
-export const VORHABEN = ['liebling', 'infrage', 'nicht'] as const
-export type Vorhaben = (typeof VORHABEN)[number]
-
-type VorhabenFelder = { aufwunschliste?: boolean; top_favorit?: boolean }
-
-export function vorhabenAus(platz: VorhabenFelder): Vorhaben {
-  if (platz.top_favorit) return 'liebling'
-  return platz.aufwunschliste === false ? 'nicht' : 'infrage'
-}
-
-export function vorhabenFelder(vorhaben: Vorhaben): Required<VorhabenFelder> {
-  return { aufwunschliste: vorhaben !== 'nicht', top_favorit: vorhaben === 'liebling' }
-}
-
-/** Altbestand: Favorit, der in der Liste ausgeblendet ist. Das Formular kennt diese Kombination nicht mehr. */
-export function istAusgeblendeterLiebling(platz: VorhabenFelder | null | undefined): boolean {
-  return !!platz?.top_favorit && platz.aufwunschliste === false
-}
-
 export interface CampingplatzFormular {
   name: string
   land: string
@@ -42,7 +19,10 @@ export interface CampingplatzFormular {
   lng: number | null
   pros: string[]
   cons: string[]
-  vorhaben: Vorhaben
+  /** Mit Stern vorn in der Liste (`top_favorit`) */
+  liebling: boolean
+  /** Aus der Merkliste ausgeblendet (`aufwunschliste` = false), unabhängig vom Archiv */
+  ausgeblendet: boolean
   platzplan_url: string
   platzplan_url_vorlage: string
   platzplan_hinweis: string
@@ -65,7 +45,8 @@ export function leeresFormular(): CampingplatzFormular {
     lng: null,
     pros: [''],
     cons: [''],
-    vorhaben: 'infrage',
+    liebling: false,
+    ausgeblendet: false,
     platzplan_url: '',
     platzplan_url_vorlage: '',
     platzplan_hinweis: '',
@@ -89,7 +70,8 @@ export function formularAus(platz: Campingplatz): CampingplatzFormular {
     lng: platz.lng ?? null,
     pros: platz.pros.length ? platz.pros : [''],
     cons: platz.cons.length ? platz.cons : [''],
-    vorhaben: vorhabenAus(platz),
+    liebling: !!platz.top_favorit,
+    ausgeblendet: platz.aufwunschliste === false,
     platzplan_url: platz.platzplan_url ?? '',
     platzplan_url_vorlage: platz.platzplan_url_vorlage ?? '',
     platzplan_hinweis: platz.platzplan_hinweis ?? '',
@@ -116,7 +98,8 @@ export function speicherFelder(form: CampingplatzFormular) {
     lng: form.lng,
     pros: punkte(form.pros),
     cons: punkte(form.cons),
-    ...vorhabenFelder(form.vorhaben),
+    top_favorit: form.liebling,
+    aufwunschliste: !form.ausgeblendet,
     platzplan_url: oderNull(form.platzplan_url),
     platzplan_url_vorlage: oderNull(form.platzplan_url_vorlage),
     platzplan_hinweis: oderNull(form.platzplan_hinweis),

@@ -21,7 +21,7 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **BrandEmptyState** | [`brand-empty-state.tsx`](../src/components/brand-empty-state.tsx) | Seiten-Leerzustand mit Illustration |
 | **ResponsiveModal** | [`ui/responsive-modal.tsx`](../src/components/ui/responsive-modal.tsx) | Formular-Dialoge (Desktop Dialog / Mobile Drawer) |
 | **BereichsDialog** / **BereichsZeile** / **Sprungmarken** | [`bereichs-dialog.tsx`](../src/components/bereichs-dialog.tsx) | Umfangreiche Bearbeiten-Dialoge (Urlaub, Ausrüstung, Campingplatz) – siehe [Bearbeiten in Bereichen](#bearbeiten-in-bereichen) |
-| **SegmentZeile** / **AuswahlListe** / **AuswahlChip** / **HakenZeile** | [`auswahl-felder.tsx`](../src/components/auswahl-felder.tsx) | Auswahl in Formularen: kurze Alternativen nebeneinander, Alternativen mit Erklärung untereinander (alle Beschreibungen auf einen Blick), Mehrfachauswahl als Chips, einzelner Haken |
+| **SegmentZeile** / **AuswahlListe** / **SchalterListe** / **AuswahlChip** / **HakenZeile** | [`auswahl-felder.tsx`](../src/components/auswahl-felder.tsx) | Auswahl in Formularen: kurze Alternativen nebeneinander, Alternativen mit Erklärung untereinander (alle Beschreibungen auf einen Blick), unabhängige Schalter mit Erklärung, Mehrfachauswahl als Chips, einzelner Haken |
 | **ListTile** | [`list-tile.tsx`](../src/components/list-tile.tsx) | Entity-Zeilen (`rounded-xl border-subtle …`) |
 | **BrandFab** | [`brand-fab.tsx`](../src/components/brand-fab.tsx) | Einzelner Floating Action Button |
 | **FabMenuM3** | [`fab-menu-m3.tsx`](../src/components/fab-menu-m3.tsx) | Speed-Dial / Multi-Action-FAB |

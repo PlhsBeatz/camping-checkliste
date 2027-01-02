@@ -340,9 +340,9 @@ export interface Campingplatz {
   /** Google Places Photo Resource-Name (z. B. places/ChIJ.../photos/...) */
   photo_name?: string | null
   is_archived: boolean
-  /** Kommt für kommende Urlaube infrage (steht in der Liste); unabhängig vom Archiv */
+  /** Steht auf der Merkliste; `false` = „Aus der Merkliste ausblenden“, unabhängig vom Archiv */
   aufwunschliste: boolean
-  /** Lieblingsplatz (Stern) – gespeichert zusammen mit `aufwunschliste`, siehe `campingplatz-formular.ts` */
+  /** Lieblingsplatz (Stern), unabhängig von `aufwunschliste` */
   top_favorit: boolean
   /** Link zum Platzplan auf der Plätze-Webseite */
   platzplan_url?: string | null

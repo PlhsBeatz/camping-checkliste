@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { useModulAktiv } from '@/components/auth-provider'
 import { BereichsDialog, BereichsZeile, Sprungmarken } from '@/components/bereichs-dialog'
 import type { CampingplatzAddressResolve, OrtssucheStatus } from '@/components/campingplatz-address-autocomplete'
-import { BewertungBereich, LieblingHinweis } from '@/components/campingplatz-edit/bewertung-bereich'
+import { BewertungBereich } from '@/components/campingplatz-edit/bewertung-bereich'
 import { FotosBereich } from '@/components/campingplatz-edit/fotos-bereich'
 import { PlatzFelder } from '@/components/campingplatz-edit/platz-felder'
 import { GoogleNichtErreichbar, PlatzSuche } from '@/components/campingplatz-edit/platz-suche'
@@ -22,7 +22,6 @@ import {
   abweichungenAusVorschlag,
   fehlendesPflichtfeld,
   formularAus,
-  istAusgeblendeterLiebling,
   istNeuGewaehlt,
   leeresFormular,
   mischeAbweichungen,
@@ -86,7 +85,7 @@ export function CampingplatzEditModal({
   createPrefill = null,
 }: CampingplatzEditModalProps) {
   const t = useTranslations('campingplaetze.edit')
-  const tv = useTranslations('campingplaetze.vorhaben')
+  const tm = useTranslations('campingplaetze.merkliste')
   const tc = useTranslations('common')
   const googleAn = useModulAktiv('google_dienste')
   const neu = !initialCampingplatz
@@ -393,7 +392,6 @@ export function CampingplatzEditModal({
 
   const sichtbar = aktiv ?? 'platz'
   const naechster = aktiv === null ? undefined : BEREICHE[BEREICHE.indexOf(aktiv) + 1]
-  const lieblingHinweis = istAusgeblendeterLiebling(initialCampingplatz) && form.vorhaben === 'liebling'
   const zeigeSuche = sucheOffen && googleAn
   const neueWerte = abweichungen.filter((a) => istNeuGewaehlt(form, a)).length
 
@@ -404,7 +402,8 @@ export function CampingplatzEditModal({
   const werte: Record<Bereich, string> = {
     platz: text(neu && form.name.trim(), form.ort.trim(), form.bundesland.trim()) || t('wert.keinPlatz'),
     bewertung: text(
-      tv(`${form.vorhaben}.name`),
+      form.liebling && tm('liebling.name'),
+      form.ausgeblendet && tm('ausgeblendet'),
       t(`platzTypen.${form.platz_typ}`),
       vorteile > 0 && t('wert.vorteile', { count: vorteile }),
       nachteile > 0 && t('wert.nachteile', { count: nachteile })
@@ -475,11 +474,6 @@ export function CampingplatzEditModal({
                 onClick={() => setAktiv(b.id)}
               />
             ))}
-            {lieblingHinweis && (
-              <div className="px-2 pt-2">
-                <LieblingHinweis />
-              </div>
-            )}
             {!neu && (
               <div className="px-3 pt-3">
                 <div className="space-y-2 border-t border-subtle pt-4">
@@ -577,7 +571,7 @@ export function CampingplatzEditModal({
             )}
           </div>
         )}
-        {bereich('bewertung', <BewertungBereich form={form} onChange={aendere} hinweis={lieblingHinweis} />)}
+        {bereich('bewertung', <BewertungBereich form={form} onChange={aendere} />)}
         {bereich(
           'fotos',
           <FotosBereich

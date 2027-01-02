@@ -275,7 +275,6 @@
       "cons": "Nachteile"
     },
     "table": {
-      "ausgeblendet": "Ausgeblendet",
       "archiviert": "Archiviert",
       "webseiteOeffnen": "Webseite öffnen",
       "videoOeffnen": "Video öffnen",
@@ -300,9 +299,6 @@
       },
       "nurAktive": "Nur aktive",
       "nurArchivierte": "Nur archivierte",
-      "alleAktiven": "Alle aktiven",
-      "filterInfrage": "Kommt infrage und Lieblingsplätze",
-      "filterNicht": "Kommt nicht infrage",
       "schonBesucht": "Schon besucht",
       "nieBesucht": "Noch nie besucht",
       "nurMitKoordinaten": "Nur mit Koordinaten",
@@ -395,7 +391,6 @@
         "Urlaubsplatz": "Für mehrere Tage oder Wochen",
         "Stellplatz": "Einfach, mit wenig Ausstattung"
       },
-      "lieblingHinweis": "Dieser Top-Favorit ist bisher in der Liste ausgeblendet. Als Lieblingsplatz erscheint er nach dem Speichern wieder. Soll er ausgeblendet bleiben, „Kommt nicht infrage“ wählen.",
       "prosCons": "Vor- und Nachteile",
       "pros": "Vorteile",
       "cons": "Nachteile",
@@ -465,20 +460,18 @@
       "keinTreffer": "Kein Campingplatz zu „{suche}“ gefunden.",
       "alleOrte": "In allen Orten suchen"
     },
-    "vorhaben": {
-      "titel": "Für kommende Urlaube",
+    "merkliste": {
+      "titel": "Merkliste",
       "liebling": {
         "name": "Lieblingsplatz",
-        "beschreibung": "Mit Stern vorn in der Liste"
+        "beschreibung": "Steht mit Stern ganz vorn"
       },
-      "infrage": {
-        "name": "Kommt infrage",
-        "beschreibung": "Steht in der Liste"
+      "ausblenden": {
+        "name": "Aus der Merkliste ausblenden",
+        "beschreibung": "Bleibt mit Fotos und Urlauben gespeichert"
       },
-      "nicht": {
-        "name": "Kommt nicht infrage",
-        "beschreibung": "In der Liste ausgeblendet"
-      }
+      "ausgeblendet": "Ausgeblendet",
+      "filterAusgeblendete": "Ausgeblendete"
     }
   },
   "validation": {

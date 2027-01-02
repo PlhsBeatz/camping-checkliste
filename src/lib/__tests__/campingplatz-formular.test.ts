@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CampingplatzAddressResolve } from '@/components/campingplatz-address-autocomplete'
+import type { Campingplatz } from '@/lib/db/types'
 import {
   abweichungenAusOrt,
   abweichungenAusVorschlag,
   fehlendesPflichtfeld,
-  istAusgeblendeterLiebling,
+  formularAus,
   leeresFormular,
   mischeAbweichungen,
   mitFundstelle,
   mitNeuenWerten,
   mitOrt,
   speicherFelder,
-  VORHABEN,
-  vorhabenAus,
-  vorhabenFelder,
 } from '@/lib/campingplatz-formular'
 
 const form = {
@@ -39,19 +37,13 @@ const ort: CampingplatzAddressResolve = {
 }
 const fundstelle = { google_place_id: 'neu', lat: 48, lng: 10 }
 
-describe('Für kommende Urlaube', () => {
-  it('lässt sich speichern und wieder lesen', () => {
-    for (const v of VORHABEN) expect(vorhabenAus(vorhabenFelder(v))).toBe(v)
-  })
-
-  it('erkennt ausgeblendete Favoriten aus dem Altbestand', () => {
-    const alt = { top_favorit: true, aufwunschliste: false }
-    expect(istAusgeblendeterLiebling(alt)).toBe(true)
-    expect(vorhabenAus(alt)).toBe('liebling')
-    expect(vorhabenFelder('liebling')).toEqual({ top_favorit: true, aufwunschliste: true })
-    expect(istAusgeblendeterLiebling({ top_favorit: true })).toBe(false)
-    expect(istAusgeblendeterLiebling(null)).toBe(false)
-  })
+it('Lieblingsplatz und Ausblenden lassen sich unabhängig speichern und wieder lesen', () => {
+  for (const liebling of [true, false])
+    for (const ausgeblendet of [true, false]) {
+      const felder = speicherFelder({ ...form, liebling, ausgeblendet })
+      expect(felder).toMatchObject({ top_favorit: liebling, aufwunschliste: !ausgeblendet })
+      expect(formularAus(felder as unknown as Campingplatz)).toMatchObject({ liebling, ausgeblendet })
+    }
 })
 
 describe('Abweichungen', () => {

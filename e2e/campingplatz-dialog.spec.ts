@@ -187,12 +187,14 @@ test('Anlegen am PC: Bewertung kompakt, Google-Fotos antippen und Bilder dazu', 
   await dialog.getByRole('button', { name: 'Weiter zu Bewertung' }).click()
 
   const hoehen = await Promise.all(
-    ['Für kommende Urlaube', 'Platz-Typ'].map(async (n) => (await dialog.getByRole('radiogroup', { name: n }).boundingBox())!)
+    [dialog.getByRole('group', { name: 'Merkliste' }), dialog.getByRole('radiogroup', { name: 'Platz-Typ' })].map(
+      async (feld) => (await feld.boundingBox())!
+    )
   )
   expect(hoehen[0]!.height).toBeCloseTo(hoehen[1]!.height, 0)
   expect(hoehen[0]!.y).toBeCloseTo(hoehen[1]!.y, 0)
   expect(hoehen[0]!.height).toBeLessThan(180)
-  await dialog.getByRole('radio', { name: 'Lieblingsplatz' }).click()
+  await dialog.getByRole('switch', { name: 'Lieblingsplatz' }).click()
   await dialog.getByRole('radio', { name: 'Durchreise' }).click()
   await dialog.getByLabel('Vorteil 1', { exact: true }).fill('Ruhige Lage')
   await bild(page, 'cp-neu-bewertung-pc')
@@ -283,13 +285,12 @@ test('Bearbeiten: gefundene Werte stehen zur Wahl, Fotos ändern sich erst mit d
   expect(stand.fotos.map((f) => !!f.is_cover)).toEqual([true])
 })
 
-test('Anderer Google-Eintrag überschreibt nichts, ausgeblendeter Favorit wird erklärt', async ({ page }) => {
+test('Anderer Google-Eintrag überschreibt nichts, Lieblingsplatz und Ausblenden sind unabhängig', async ({ page }) => {
   await page.setViewportSize(PHONE)
   const { id, name } = await legePlatzAn(page.request, { aufwunschliste: false, top_favorit: true })
   await mitGoogle(page, { name: 'Anderer Name' })
   const dialog = await oeffnePlatz(page, id)
-  const hinweis = dialog.getByText('Dieser Top-Favorit ist bisher', { exact: false }).filter({ visible: true })
-  await expect(hinweis).toHaveCount(1)
+  await expect(dialog.getByRole('button', { name: /^Bewertung/ }).first()).toContainText('Lieblingsplatz, Ausgeblendet')
   await bild(page, 'cp-edit-uebersicht-phone')
   await dialog.getByRole('button', { name: /^Platz(?!plan)/ }).click()
   await dialog.getByRole('button', { name: 'Anderen Eintrag suchen' }).click()
@@ -301,10 +302,11 @@ test('Anderer Google-Eintrag überschreibt nichts, ausgeblendeter Favorit wird e
   await dialog.getByRole('radiogroup', { name: 'Name' }).getByRole('radio', { name: /Bisher/ }).click()
 
   await dialog.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Bewertung' }).click()
-  await expect(hinweis).toHaveCount(1)
+  const liebling = dialog.getByRole('switch', { name: 'Lieblingsplatz' })
+  await expect(liebling).toBeChecked()
+  await expect(dialog.getByRole('switch', { name: 'Aus der Merkliste ausblenden' })).toBeChecked()
   await bild(page, 'cp-edit-bewertung-phone')
-  await dialog.getByRole('radio', { name: 'Kommt nicht infrage' }).click()
-  await expect(hinweis).toHaveCount(0)
+  await liebling.click()
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click()
   await expect(dialog).toBeHidden({ timeout: 60_000 })
   expect((await holePlatz(page.request, id)).campingplatz).toMatchObject({
@@ -314,6 +316,27 @@ test('Anderer Google-Eintrag überschreibt nichts, ausgeblendeter Favorit wird e
     aufwunschliste: false,
     top_favorit: false,
   })
+})
+
+test('Ausgeblendete Plätze fehlen in der Merkliste und kommen über den Filter zurück', async ({ page }) => {
+  const { name } = await legePlatzAn(page.request, { aufwunschliste: false, top_favorit: true })
+  const sichtbar = await legePlatzAn(page.request)
+  await gotoHydrated(page, '/campingplaetze')
+  await expect(page.getByText(sichtbar.name)).toBeVisible()
+  await expect(page.getByText(name)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Filter, Sortierung und Kriterien ein- oder ausblenden' }).click()
+  const filter = page.getByRole('combobox', { name: 'Merkliste' })
+  await filter.click()
+  await page.getByRole('option', { name: 'Ausgeblendete' }).click()
+  await expect(page.getByText(sichtbar.name)).toHaveCount(0)
+  const zeile = page.getByRole('button').filter({ hasText: name })
+  await expect(zeile).toContainText('Ausgeblendet')
+  await expect(zeile.getByLabel('Lieblingsplatz')).toBeVisible()
+  await bild(page, 'cp-liste-ausgeblendet-pc')
+  await filter.click()
+  await page.getByRole('option', { name: 'Alle', exact: true }).click()
+  await expect(page.getByText(sichtbar.name)).toBeVisible()
+  await expect(page.getByText(name)).toBeVisible()
 })
 
 test('Zurück-Taste am Smartphone fragt vor dem Verwerfen nach', async ({ page }) => {

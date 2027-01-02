@@ -112,7 +112,7 @@ export function CampingplaetzeTable({
   showArchived = false,
 }: CampingplaetzeTableProps) {
   const t = useTranslations('campingplaetze.table')
-  const tv = useTranslations('campingplaetze.vorhaben')
+  const tm = useTranslations('campingplaetze.merkliste')
   const tc = useTranslations('common')
   const router = useRouter()
   const pathname = usePathname()
@@ -533,16 +533,16 @@ export function CampingplaetzeTable({
               {top && (
                 <span
                   className="inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-amber-100 px-1.5 text-amber-800"
-                  title={tv('liebling.name')}
-                  aria-label={tv('liebling.name')}
+                  title={tm('liebling.name')}
+                  aria-label={tm('liebling.name')}
                 >
                   <Star className="h-3 w-3 fill-current" />
                 </span>
               )}
               <span className="min-w-0 truncate font-semibold text-sm">{item.name}</span>
               {!aufWunsch && !item.is_archived && (
-                <span className="inline-flex rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-medium">
-                  {top ? t('ausgeblendet') : tv('nicht.name')}
+                <span className="inline-flex rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-medium">
+                  {tm('ausgeblendet')}
                 </span>
               )}
               {(item.urlaube_zuordnungen ?? 0) > 0 && (
@@ -782,18 +782,18 @@ export function CampingplaetzeTable({
               </Select>
             </div>
             <div>
-              <Label>{tv('titel')}</Label>
+              <Label htmlFor="cp-filter-merkliste">{tm('titel')}</Label>
               <Select
                 value={filterWunsch}
                 onValueChange={(v) => setFilterWunsch(v as FilterWunsch)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="cp-filter-merkliste">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('alleAktiven')}</SelectItem>
-                  <SelectItem value="wish">{t('filterInfrage')}</SelectItem>
-                  <SelectItem value="nowish">{t('filterNicht')}</SelectItem>
+                  <SelectItem value="wish">{tm('titel')}</SelectItem>
+                  <SelectItem value="nowish">{tm('filterAusgeblendete')}</SelectItem>
+                  <SelectItem value="all">{t('alle')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
