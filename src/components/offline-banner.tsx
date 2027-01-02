@@ -279,7 +279,7 @@ export function OfflineBanner() {
       className={cn(
         // Platz rechts (pr) reservieren, damit der schwebende FAB-Button frei bleibt.
         // Nur die Karte selbst ist klickbar (pointer-events-none hier, -auto auf der Karte).
-        'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center pl-2 pr-[4.25rem] sm:pl-3 sm:pr-[5.5rem] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1',
+        'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center lg:left-[280px] lg:pl-8 pl-2 pr-[4.25rem] sm:pl-3 sm:pr-[5.5rem] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1',
         // Schwebendes Overlay – verschiebt nie den Seiteninhalt; sanftes Ein-/Ausblenden.
         'transition-all duration-300 ease-out',
         visible
