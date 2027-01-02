@@ -27,8 +27,8 @@ export function BookingExtraDayDialog({
     <ResponsiveModal
       open={open}
       onOpenChange={onOpenChange}
-      title="Abweichendes Abreisedatum"
-      description="Die Buchungs-E-Mail weicht beim Abreisetag ab. Wie soll das gespeichert werden?"
+      title={t('titel')}
+      description={t('beschreibung')}
       contentClassName="max-w-lg"
     >
       <div className="space-y-4 pb-1">

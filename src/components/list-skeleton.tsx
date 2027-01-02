@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -62,7 +63,9 @@ export type ListSkeletonProps = {
  * Lade-Platzhalter für Entity-Listen – spiegelt `ListTile` (rounded-xl, border-subtle),
  * damit beim Laden kein Layout-Sprung entsteht. Statt `BrandSpinner` in Listen verwenden.
  */
-export function ListSkeleton({ rows = 5, thumb = false, label = 'Wird geladen', className }: ListSkeletonProps) {
+export function ListSkeleton({ rows = 5, thumb = false, label: labelProp, className }: ListSkeletonProps) {
+  const tc = useTranslations('common')
+  const label = labelProp ?? tc('laedt')
   return (
     <div className={cn('space-y-3', className)} role="status" aria-label={label} aria-busy="true">
       {Array.from({ length: rows }, (_, i) => (
@@ -87,13 +90,15 @@ export function ListSkeleton({ rows = 5, thumb = false, label = 'Wird geladen', 
 /** Platzhalter für Karten-Raster (Dashboards, Übersichten). */
 export function CardGridSkeleton({
   cards = 4,
-  label = 'Wird geladen',
+  label: labelProp,
   className,
 }: {
   cards?: number
   label?: string
   className?: string
 }) {
+  const tc = useTranslations('common')
+  const label = labelProp ?? tc('laedt')
   return (
     <div
       className={cn('grid gap-4 sm:grid-cols-2', className)}

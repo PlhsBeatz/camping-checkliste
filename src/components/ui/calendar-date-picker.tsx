@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { format } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
@@ -43,15 +44,18 @@ function parseYmdLocal(ymd: string): Date | undefined {
 export function CalendarDatePicker({
   value,
   onChange,
-  placeholder = 'Datum wählen',
+  placeholder: placeholderProp,
   className,
   disabled,
-  dialogTitle = 'Datum wählen',
+  dialogTitle: dialogTitleProp,
   minDate,
   maxDate,
   showIcon = true,
   size = 'default',
 }: CalendarDatePickerProps) {
+  const tc = useTranslations('common')
+  const placeholder = placeholderProp ?? tc('pickDate')
+  const dialogTitle = dialogTitleProp ?? tc('pickDate')
   const isSmallViewport = useIsSmallViewport()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Date | undefined>()

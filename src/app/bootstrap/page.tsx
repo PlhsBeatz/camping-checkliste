@@ -13,16 +13,16 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE } from '@/lib/password-policy'
 
-const schema = z.object({
-  email: z.string().email('Ungültige E-Mail'),
+const baueSchema = (ungleich: string) => z.object({
+  email: z.string().email(),
   password: z.string().min(PASSWORD_MIN_LENGTH, PASSWORD_MIN_LENGTH_MESSAGE),
   passwordConfirm: z.string()
 }).refine(data => data.password === data.passwordConfirm, {
-  message: 'Passwörter stimmen nicht überein',
+  message: ungleich,
   path: ['passwordConfirm']
 })
 
-type FormData = z.infer<typeof schema>
+type FormData = z.infer<ReturnType<typeof baueSchema>>
 
 export default function BootstrapPage() {
   const t = useTranslations('allgemein.bootstrap')
@@ -35,7 +35,7 @@ export default function BootstrapPage() {
     handleSubmit,
     formState: { errors, isSubmitting }
   } = useForm<FormData>({
-    resolver: zodResolver(schema)
+    resolver: zodResolver(baueSchema(ta('passwoerterUngleich')))
   })
 
   const onSubmit = async (data: FormData) => {
@@ -47,7 +47,7 @@ export default function BootstrapPage() {
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
     if (!res.ok || !json.success) {
-      setError(apiFehlertext(json) ?? 'Setup fehlgeschlagen')
+      setError(apiFehlertext(json) ?? t('fehler'))
       return
     }
     router.push('/')

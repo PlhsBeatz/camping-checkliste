@@ -30,8 +30,8 @@ test('Person mit Konto: Zugang entziehen und Person löschen', async ({ page, re
   await expect(page.getByRole('menuitem', { name: 'Aus Team entfernen' })).toHaveCount(0)
   await page.getByRole('menuitem', { name: 'Löschen' }).click()
 
-  const dialog = page.getByRole('dialog', { name: 'Mitreisenden löschen' })
-  await expect(dialog.getByText(`ist das Benutzerkonto ${email} verknüpft`, { exact: false })).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Person löschen' })
+  await expect(dialog.getByText(`gehört das Konto ${email}`, { exact: false })).toBeVisible()
   const zugang = dialog.getByRole('checkbox', { name: 'Zugang zu diesem Team entziehen' })
   const loeschen = dialog.getByRole('checkbox', { name: `Person „${name}“ endgültig löschen` })
   // Ohne Auswahl nichts zu bestätigen

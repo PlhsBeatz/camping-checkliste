@@ -131,7 +131,7 @@ describe('withAuth', () => {
     expect(await res.json()).toEqual({
       success: false,
       code: 'conflict',
-      error: 'Konflikt mit dem aktuellen Stand',
+      error: 'Jemand anderes hat das gerade geändert. Bitte neu laden.',
     })
   })
 

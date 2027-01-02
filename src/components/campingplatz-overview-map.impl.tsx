@@ -173,8 +173,8 @@ export function CampingplatzOverviewMap({ lat, lng, title, className }: Campingp
   const [interactiveOpen, setInteractiveOpen] = useState(false)
 
   const previewLabel = title ? `${t('enlarge')}: ${title}` : t('enlarge')
-  const modalTitle = title ? `Lage: ${title}` : 'Interaktive Karte'
-  const pinLabel = title ?? 'Campingplatz'
+  const modalTitle = title ? t('modalTitle', { title }) : t('interactive')
+  const pinLabel = title ?? t('pin')
   const pointsKey = `${lat},${lng}`
 
   return (

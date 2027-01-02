@@ -226,6 +226,7 @@ export function PackingList({
   const t = useTranslations('packliste.list');
   const tp = useTranslations('packliste.profile');
   const tc = useTranslations('common');
+  const tm = useTranslations('mitreisende');
   const [undoToast, setUndoToast] = useState<{
     visible: boolean;
     itemName: string;
@@ -276,8 +277,8 @@ export function PackingList({
   const contentTouchStart = useRef<{ x: number; y: number } | null>(null);
 
   const profileGroups = useMemo(
-    () => buildPackProfileGroups(vacationMitreisende, ownGruppeId),
-    [vacationMitreisende, ownGruppeId]
+    () => buildPackProfileGroups(vacationMitreisende, ownGruppeId, tm('noHousehold')),
+    [vacationMitreisende, ownGruppeId, tm]
   );
   const multiGroupActive = useMemo(
     () => hasMultipleVacationGroups(vacationMitreisende),

@@ -1347,7 +1347,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                           : 'bg-muted text-muted-foreground'
                       )}
                     >
-                      {formIsActive ? tc('active') : tc('inactive')}
+                      {formIsActive ? tc('active') : tm('inactive')}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground">

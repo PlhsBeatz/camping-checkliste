@@ -89,7 +89,7 @@ export const POST = withAuth(
       successorAnschaffungsdatum: created.anschaffungsdatum,
     })
     if (!wartungOk) {
-      return apiErrorResponse(500, 'internal', 'Ersetzen gespeichert, Fälligkeiten konnten nicht angepasst werden')
+      return apiErrorResponse(500, 'internal', 'Der Gegenstand ist ersetzt, aber die Termine ließen sich nicht ändern')
     }
 
     if (body.replace_in_templates !== false) {

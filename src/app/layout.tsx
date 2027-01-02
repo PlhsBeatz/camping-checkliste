@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Camping Packliste App',
-    description: 'Organisieren Sie Ihre Campingausrüstung intelligent',
+    description: 'Packlisten, Ausrüstung und Campingplätze für euren Urlaub',
     type: 'website',
   },
 }

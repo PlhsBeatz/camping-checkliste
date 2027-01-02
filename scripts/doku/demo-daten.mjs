@@ -341,7 +341,7 @@ const mail = (von, betreff, datum, html) =>
   [`From: ${von}`, 'To: camping@example.com', `Subject: =?utf-8?B?${Buffer.from(betreff).toString('base64')}?=`, `Date: ${datum}`,
     'MIME-Version: 1.0', 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', Buffer.from(html).toString('base64')].join('\r\n')
 const bestaetigung = (platzname, zeilen) => `<div style="font-family:Arial,sans-serif;max-width:560px;color:#222">
-<h2 style="color:#2b6b7f">${platzname}</h2><p>Hallo Katrin,</p><p>vielen Dank für eure Buchung. Wir freuen uns auf euch!</p>
+<h2 style="color:#2d4f1e">${platzname}</h2><p>Hallo Katrin,</p><p>vielen Dank für eure Buchung. Wir freuen uns auf euch!</p>
 <table cellpadding="6" style="border-collapse:collapse">${zeilen.map(([a, b]) => `<tr><td style="border-bottom:1px solid #ddd;color:#666">${a}</td><td style="border-bottom:1px solid #ddd"><b>${b}</b></td></tr>`).join('')}</table>
 <p>Der Code für die Schranke gilt ab dem Anreisetag. Bitte meldet euch bis 20 Uhr an der Rezeption.</p><p>Viele Grüße<br>Euer Team vom Platz</p></div>`
 const BETREFF_SEE = 'Buchungsbestätigung Uferplatz U 27'
@@ -414,7 +414,7 @@ const vorschlag = (id, kind, titel, begruendung, payload, z = {}) =>
 vorschlag('s1', 'packing_add', 'Sonnenschirm mitnehmen?', 'War bei 4 von 5 Sommerreisen dabei, fehlt aber auf der aktuellen Packliste.',
   { was: 'Sonnenschirm', gegenstand_id: gegenstaende.get('Sonnenschirm'), vacation_id: REISE.id, vacation_titel: 'Sommer an See und Bergen', seasons: ['sommer'] },
   { kontext_typ: 'vacation', kontext_id: REISE.id })
-vorschlag('s2', 'temp_promote', 'Bollerwagen in die Ausrüstung?', '3× nur temporär auf einer Packliste. Als Ausrüstung ist er künftig gleich mit Gewicht dabei.', { was: 'Bollerwagen' })
+vorschlag('s2', 'temp_promote', 'Bollerwagen in die Ausrüstung?', 'Stand 3× nur auf einer Packliste. Als Ausrüstung ist er künftig gleich mit Gewicht dabei.', { was: 'Bollerwagen' })
 vorschlag('s3', 'xor_candidate', 'Hängematte oder Relaxsessel', 'In 7 von 8 Reisen war nur eines von beiden dabei.',
   { names: ['Hängematte', 'Relaxsessel'], ids: [gegenstaende.get('Hängematte'), gegenstaende.get('Relaxsessel')] })
 

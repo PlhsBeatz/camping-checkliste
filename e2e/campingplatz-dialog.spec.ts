@@ -324,7 +324,7 @@ test('Ausgeblendete Plätze fehlen in der Merkliste und kommen über den Filter 
   await gotoHydrated(page, '/campingplaetze')
   await expect(page.getByText(sichtbar.name)).toBeVisible()
   await expect(page.getByText(name)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Filter, Sortierung und Kriterien ein- oder ausblenden' }).click()
+  await page.getByRole('button', { name: 'Filter und Sortierung ein- oder ausblenden' }).click()
   const filter = page.getByRole('combobox', { name: 'Merkliste' })
   await filter.click()
   await page.getByRole('option', { name: 'Ausgeblendete' }).click()

@@ -29,8 +29,8 @@ export function PreviousValuePopover({
         <button
           type="button"
           className="shrink-0 rounded p-0.5 text-accent-orange hover:bg-accent-orange/10"
-          aria-label={`Vorheriger Wert: ${previousValue}`}
-          title={`Vorher: ${previousValue}`}
+          aria-label={t('vorherigerWert', { value: previousValue })}
+          title={t('vorherTitel', { value: previousValue })}
         >
           <History className="h-3.5 w-3.5" />
         </button>

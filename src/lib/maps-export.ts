@@ -268,7 +268,7 @@ export function buildGpxWaypoints(rastplaetze: Rastplatz[], routeName = 'Rastpl�
       (r) =>
         `  <wpt lat="${r.lat}" lon="${r.lng}">
     <name>${escapeXml(r.name)}</name>
-    <desc>${escapeXml(r.bewertung === 'empfehlung' ? 'Empfehlung' : 'No-Go')}${r.bemerkungen ? ' – ' + r.bemerkungen : ''}</desc>
+    <desc>${escapeXml(r.bewertung === 'empfehlung' ? 'Empfehlung' : 'Lieber meiden')}${r.bemerkungen ? ' – ' + r.bemerkungen : ''}</desc>
   </wpt>`
     )
     .join('\n')

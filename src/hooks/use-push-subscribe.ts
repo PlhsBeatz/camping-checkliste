@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ensurePushServiceWorker } from '@/lib/push-service-worker'
 import { describeVapidSetupError } from '@/lib/push-vapid-errors'
 
@@ -48,6 +49,7 @@ async function readExistingPushSubscription(): Promise<PushSubscription | null> 
 }
 
 export function usePushSubscribe() {
+  const t = useTranslations('push.abo')
   const [supported, setSupported] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -107,37 +109,37 @@ export function usePushSubscribe() {
           )
         }
       } catch {
-        setLastError('Push-Konfiguration konnte nicht geladen werden.')
+        setLastError(t('configFailed'))
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [t])
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     setLastError(null)
     if (!supported) {
-      setLastError('Push wird von diesem Browser nicht unterstützt.')
+      setLastError(t('unsupported'))
       return false
     }
     if (!publicKey) {
       pendingSubscribeRef.current = true
-      setLastError('VAPID-Schlüssel noch nicht geladen – bitte kurz warten und erneut versuchen.')
+      setLastError(t('notReady'))
       return false
     }
 
     try {
       const perm = await Notification.requestPermission()
       if (perm !== 'granted') {
-        setLastError('Benachrichtigungen wurden nicht erlaubt.')
+        setLastError(t('denied'))
         return false
       }
 
       const reg = await ensurePushServiceWorker()
       if (!reg) {
-        setLastError('Service Worker für Push konnte nicht registriert werden.')
+        setLastError(t('failed'))
         return false
       }
 
@@ -155,15 +157,15 @@ export function usePushSubscribe() {
         pendingSubscribeRef.current = false
         return true
       }
-      setLastError('Push-Abo konnte nicht in der Datenbank gespeichert werden.')
+      setLastError(t('failed'))
     } catch (e) {
       console.warn('Push subscribe failed:', e)
       setLastError(
-        e instanceof Error ? e.message : 'Push-Abo fehlgeschlagen (Konsole prüfen).'
+        t('failed')
       )
     }
     return false
-  }, [supported, publicKey])
+  }, [supported, publicKey, t])
 
   useEffect(() => {
     if (!supported || !publicKey || !ready || subscribed) return

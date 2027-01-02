@@ -205,7 +205,7 @@ function LegRow({
               variant="ghost"
               size="sm"
               className="h-7 w-7 shrink-0 p-0 text-muted-foreground"
-              aria-label={`Routenoptionen ${LEG_LABEL[legType]}`}
+              aria-label={t('routenoptionen', { abschnitt: LEG_LABEL[legType] })}
             >
               <MoreVertical className="h-4 w-4" />
             </Button>
@@ -440,11 +440,11 @@ export function TravelTimeline({
         const label =
           item.kind === 'departure'
             ? hasHome
-              ? 'Abfahrt zu Hause'
-              : 'Abfahrt'
+              ? t('abfahrtZuHause')
+              : t('abfahrt')
             : hasHome
-              ? 'Ankunft zu Hause'
-              : 'Reiseende'
+              ? t('ankunftZuHause')
+              : t('reiseende')
         return (
           <Row
             key={item.key}
@@ -562,7 +562,7 @@ export function TravelTimeline({
               className="flex items-center gap-1.5 rounded-md py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden />
-              {pastHidden ? `${pastCount} erledigte Einträge anzeigen` : 'Erledigtes ausblenden'}
+              {pastHidden ? t('erledigteAnzeigen', { count: pastCount }) : t('erledigteAusblenden')}
               <ChevronDown
                 className={cn('h-3.5 w-3.5 transition-transform', !pastHidden && 'rotate-180')}
                 aria-hidden

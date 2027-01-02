@@ -25,39 +25,17 @@ import {
   type ShareTargetKind,
 } from '@/lib/share-target'
 
-const OPTION_META: Record<
-  ShareTargetKind,
-  { title: string; description: string; icon: typeof Tent }
-> = {
-  campingplatz: {
-    title: 'Campingplatz',
-    description: 'Als Campingplatz / Stellplatz anlegen',
-    icon: Tent,
-  },
-  rastplatz: {
-    title: 'Rastplatz',
-    description: 'Als Rast-, Park- oder Tankstelle merken',
-    icon: MapPinned,
-  },
-  ausruestung: {
-    title: 'Ausrüstung',
-    description: 'Gegenstand anlegen, Link übernehmen',
-    icon: PackagePlus,
-  },
-  optimierung: {
-    title: 'Optimierung (Idee)',
-    description: 'Idee mit Link anlegen',
-    icon: Lightbulb,
-  },
-  buchung: {
-    title: 'Buchungsimport',
-    description: 'Text/Mail als Urlaubs-Buchung übernehmen',
-    icon: CalendarPlus,
-  },
+const ZIEL_ICON: Record<ShareTargetKind, typeof Tent> = {
+  campingplatz: Tent,
+  rastplatz: MapPinned,
+  ausruestung: PackagePlus,
+  optimierung: Lightbulb,
+  buchung: CalendarPlus,
 }
 
 export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) {
   const t = useTranslations('allgemein.shareTarget')
+  const tc = useTranslations('common')
   const router = useRouter()
   const { loading, canAccessConfig, canWriteOptimierung } = useAuth()
   const [navigating, setNavigating] = useState<ShareTargetKind | null>(null)
@@ -90,7 +68,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
 
   const visibleKinds = useMemo(
     () =>
-      (Object.keys(OPTION_META) as ShareTargetKind[]).filter((k) => allowed.has(k)),
+      (Object.keys(ZIEL_ICON) as ShareTargetKind[]).filter((k) => allowed.has(k)),
     [allowed]
   )
 
@@ -112,7 +90,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
   if (loading) {
     return (
       <PageShell>
-        <BrandSpinner label="Wird geladen…" />
+        <BrandSpinner label={tc('pageLoading')} />
       </PageShell>
     )
   }
@@ -120,8 +98,8 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
   return (
     <PageShell rahmen containerClassName="space-y-6">
       <PageHeader
-        title="Geteilten Inhalt übernehmen"
-        subtitle="Wohin soll das gespeichert werden?"
+        title={t('titel')}
+        subtitle={t('untertitel')}
       />
 
       {previewLines.length > 0 ? (
@@ -148,8 +126,7 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
       ) : (
         <ul className="space-y-2">
           {visibleKinds.map((kind) => {
-            const meta = OPTION_META[kind]
-            const Icon = meta.icon
+            const Icon = ZIEL_ICON[kind]
             const score = scoreByKind.get(kind)
             const isHighlight = highlighted === kind
             const reason = score?.reasons[0]
@@ -179,13 +156,13 @@ export function ShareTargetChooser({ payload }: { payload: SharePayloadInput }) 
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-brand-heading">{meta.title}</span>
+                        <span className="font-medium text-brand-heading">{t(`ziele.${kind}.titel`)}</span>
                         {isHighlight ? (
                           <span className="text-xs font-medium text-primary">{t('vorschlag')}</span>
                         ) : null}
                       </span>
                       <span className="mt-0.5 block text-sm text-muted-foreground">
-                        {meta.description}
+                        {t(`ziele.${kind}.beschreibung`)}
                       </span>
                       {isHighlight && reason ? (
                         <span className="mt-1 block text-xs text-muted-foreground">

@@ -120,7 +120,7 @@ test('Import-Assistent: Einfügen aus Tabelle, Vorlage herunterladen und wieder 
 
   await page.getByRole('button', { name: 'Weiter zur Vorschau' }).click()
   await expect(page.getByText('2 Neu')).toBeVisible()
-  await expect(page.getByText(/Wird neu angelegt:.*1 Hauptkategorie, 1 Kategorie, 1 Transportmittel/)).toBeVisible()
+  await expect(page.getByText(/Wird neu angelegt:.*1 Hauptkategorie, 1 Kategorie, 1 Fahrzeug/)).toBeVisible()
 
   // Weg B: Vorlage wieder einlesen → ohne Zuordnung direkt in die Vorschau
   await page.getByRole('button', { name: 'Zurück' }).click()

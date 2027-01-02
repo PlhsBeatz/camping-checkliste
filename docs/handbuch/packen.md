@@ -10,12 +10,12 @@ Eine Packliste gehört immer zu einem Urlaub. Sie weiß, wie lange ihr fahrt und
 
 Ihr müsst nicht jedes Mal von vorn überlegen, was in den Wohnwagen gehört.
 
-1. [Urlaub anlegen](reise.md#urlaub-anlegen), mit Zeitraum und Mitreisenden.
-2. Packliste öffnen und **Packliste automatisch generieren** wählen.
+1. [Urlaub anlegen](reise.md#urlaub-anlegen), mit Zeitraum und allen, die mitfahren.
+2. Packliste öffnen und **Automatisch zusammenstellen** wählen.
 3. Tags antippen, die zur Reise passen, zum Beispiel *Sommer*, *Strand* oder *Berge*.
 4. Vorschau durchsehen und hinzufügen.
 
-Standard-Gegenstände wie Stromkabel oder Topfset sind immer dabei. Die Tags ergänzen den Rest: die Badesachen für den
+Was wie Stromkabel oder Topfset als **Immer dabei** markiert ist, kommt von selbst mit. Die Tags ergänzen den Rest: die Badesachen für den
 See, die Wanderschuhe für die Berge. Auch was ihr auf den letzten Reisen zusätzlich dabei hattet, wird angeboten.
 
 **Mengen rechnet die App aus.** Für T-Shirts gilt zum Beispiel „pro Tag eins, zwei Reserve, höchstens zehn“, für
@@ -31,12 +31,12 @@ Der Zeltnachbar bringt sein Kanu mit, also müssen die Schwimmwesten noch auf di
 - **Nur für diese Reise:** Mit **Neu anlegen** tragt ihr etwas ein, das nicht zur Ausrüstung gehört, etwa das
   Geburtstagsgeschenk. Wollt ihr es doch behalten, hakt ihr **In Ausrüstung speichern** an.
 
-Im Menü eines Eintrags ändert **Bearbeiten** die Anzahl, das Fahrzeug und die Bemerkung. Auch das Gewicht lässt sich nur für
+Im Menü eines Eintrags ändert **Bearbeiten** die Anzahl, den Packort und die Bemerkung. Auch das Gewicht lässt sich nur für
 diesen Urlaub anpassen: Das Vorzelt ist nach einer verregneten Woche eben schwerer als im Prospekt. In der Ausrüstung
 bleibt der normale Wert stehen, und mit einem Tipp gilt er wieder.
 
 **Etwas ist nicht zu finden?** Die Suche steht unter **Ansicht** neben der Liste, am Smartphone hinter dem runden oder eckigen
-Knopf oben rechts. Sie findet auch, was gerade ausgeblendet ist, und nennt den Grund: *Dauerausstattung*, *Erst am Abreisetag*
+Knopf oben rechts. Sie findet auch, was gerade ausgeblendet ist, und nennt den Grund: *Bleibt im Fahrzeug*, *Erst am Abreisetag*
 oder *Bereits gepackt*.
 
 **Mehrere auf einmal:** Haltet einen Eintrag gedrückt und tippt danach die übrigen an. In der Leiste unten könnt ihr alle
@@ -60,15 +60,15 @@ Im Profil **Alle** hat jeder Eintrag ein rundes Badge je Person eures Haushalts.
 einmal antippen nimmt den Haken zurück. Oben an den Hauptkategorien steht, wie viele Einträge noch offen sind. Die Zahl
 richtet sich nach dem gewählten Profil und der Ansicht; ein Haken heißt: alles gepackt.
 
-Unter **Ansicht** blendet ihr Gepacktes aus. Dann schrumpft die Liste, bis nichts mehr übrig ist. Dort lässt sich auch die
-**Dauerausstattung** einblenden, also alles, was ohnehin immer im Wohnwagen liegt.
+Unter **Ansicht** blendet ihr Gepacktes aus. Dann schrumpft die Liste, bis nichts mehr übrig ist. Dort lässt sich auch
+einblenden, was ohnehin immer im Wohnwagen liegt (**Bleibt im Fahrzeug**).
 
 ## Gemeinsame Sachen
 
-Zahnbürsten braucht jeder, einen Grill nur einer. Solche Sachen sind **pauschal**: ein Eintrag für alle, ein Haken.
+Zahnbürsten braucht jeder, einen Grill nur einer. Solche Sachen packt ihr **gemeinsam**: ein Eintrag für alle, ein Haken.
 
 Fahren zwei Familien zusammen, stellt sich schnell die Frage, wer den Grill mitbringt. Sind mehrere
-[Haushalte](einrichten.md#haushalte) dabei, steht an jedem pauschalen Eintrag, wer sich darum kümmert. Tippt auf
+[Haushalte](einrichten.md#haushalte) dabei, steht an jedem gemeinsamen Eintrag, wer sich darum kümmert. Tippt auf
 **Nicht zugeordnet** und wählt einen oder mehrere Haushalte. Unter **Ansicht → Gemeinsame Einträge** seht ihr alle, nur die
 eigenen oder die, für die sich noch niemand gemeldet hat.
 
@@ -78,13 +78,13 @@ Wollt ihr etwas für einen anderen Haushalt ändern, fragt die App vorsichtshalb
 
 <img src="../bilder/packliste-kind-handy.webp" alt="Lottes Liste: Bücher, Malsachen und Roller sind orange vorgemerkt" width="260" align="right">
 
-Kinder haken ihre Sachen selbst ab, und ihr schaut noch einmal drüber. Mit eingeschalteter **Elternkontrolle** gilt ein
+Kinder haken ihre Sachen selbst ab, und ihr schaut noch einmal drüber. Ist **Eltern bestätigen das Abhaken** eingeschaltet, gilt ein
 Eintrag zunächst als **vorgemerkt** und ist orange. Erst wenn ein Erwachsener bestätigt, wird er grün.
 Im Profil **Alle** genügt dafür ein Tipp auf das orange Badge.
 
 So klärt sich vor der Abfahrt, ob der Roller wirklich in der Dachbox liegt.
 
-Eingestellt wird das bei den Berechtigungen der Person unter *Einstellungen → Personen*. Bestätigen dürfen Admins und
+Eingestellt wird das bei den Rechten der Person unter *Einstellungen → Personen*. Bestätigen dürfen Admins und
 Erwachsene aus demselben Haushalt.
 
 <br clear="both">
@@ -107,7 +107,7 @@ herunter, bietet sie das andere an.
 Eine Seite darf auch aus mehreren Teilen bestehen, etwa Sofa und Hocker gegen zwei Campingstühle.
 
 Angelegt wird das beim Bearbeiten eines Gegenstands in der [Ausrüstung](ausruestung-und-technik.md#ausrüstung). Eine Übersicht
-steht dort im Menü unter **Entweder-oder-Gruppen**.
+steht dort im Menü unter **Entweder-oder**.
 
 ## Zuladung: Pack-Status
 
@@ -120,7 +120,7 @@ Ein Wohnwagen ist schneller voll, als man denkt. Vom Leergewicht bis zur zuläss
 hundert Kilo. **Pack-Status** zeigt für jedes Fahrzeug die **Reserve**, also was noch hineindarf.
 
 - Grün ist in Ordnung, unter 10 % wird die Zahl orange, bei Überladung rot.
-- Der Balken zeigt, woraus sich das Gewicht zusammensetzt: Beladung, Personen, fest Eingebautes, Anbauten.
+- Der Balken zeigt, woraus sich das Gewicht zusammensetzt: Beladung, Personen, fest Eingebautes, Boxen und Träger.
 - Die Dachbox zählt zweimal: mit ihrer eigenen Traglast und als Last auf dem Auto.
 - Einträge ohne Gewicht stehen in einer eigenen Liste. Dort lässt sich das Gewicht direkt nachtragen, für die Ausrüstung
   oder nur für diesen Urlaub.
@@ -137,7 +137,7 @@ Gesamtgewicht und Traglast tragt ihr einmal bei den [Fahrzeugen](ausruestung-und
 <img src="../bilder/drucken-pc.webp" alt="Druckansicht mit Optionen und Vorschau der Packliste">
 
 Manche haken lieber mit dem Stift ab, und beim Beladen in der Einfahrt ist ein Zettel praktisch. Im Menü der Packliste
-öffnet **Drucken** eine Vorschau. Ihr gruppiert nach Kategorie, Person oder Fahrzeug, blendet Erledigtes aus oder druckt
+öffnet **Drucken** eine Vorschau. Ihr gruppiert nach Kategorie, Person oder Packort, blendet Erledigtes aus oder druckt
 nur den Abreisetag. Fertige Voreinstellungen gibt es zum Beispiel fürs Beladen und für die Kinder, eigene Zusammenstellungen
 speichert ihr dazu.
 

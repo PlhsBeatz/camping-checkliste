@@ -172,7 +172,7 @@ export const PUT = withAuth(
         farbe,
         koerpergewicht,
       })
-      if (!aktualisiert) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+      if (!aktualisiert) throw new ApiError(404, 'not_found', 'Person nicht gefunden')
 
       return NextResponse.json({ success: true })
     } catch (error) {
@@ -192,11 +192,11 @@ export const DELETE = withAuth(
 
     // Verknüpftes Konto: erst den Zugang zum Team entziehen (DELETE /api/users/[id]), dann löschen (#405)
     if (await isMitreisenderVerknuepft(db, tenant.id, id)) {
-      throw new ApiError(409, 'conflict', 'Mit diesem Mitreisenden ist ein Benutzerkonto verknüpft – erst den Zugang entziehen')
+      throw new ApiError(409, 'conflict', 'Zu dieser Person gehört ein Konto – bitte zuerst den Zugang entziehen')
     }
     const success = await deleteMitreisender(db, tenant.id, id)
 
-    if (!success) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+    if (!success) throw new ApiError(404, 'not_found', 'Person nicht gefunden')
 
     return NextResponse.json({ success: true })
   },

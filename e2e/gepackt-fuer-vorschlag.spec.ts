@@ -35,23 +35,23 @@ test('„Gepackt für“ wird vorgeschlagen, eigene Auswahl bleibt erhalten (#47
   await was.fill('Schwimmflügel')
   await expect(packen).toContainText(kind)
   await packen.click()
-  await expect(dialog.getByRole('radio', { name: 'Individuell' })).toBeChecked()
+  await expect(dialog.getByRole('radio', { name: 'Bestimmte Personen' })).toBeChecked()
   await expect(dialog.getByRole('checkbox', { name: kind })).toBeChecked()
   await expect(hinweis).toBeVisible()
 
   const gegenstand = dialog.getByRole('button', { name: /^Gegenstand/ })
   await gegenstand.click()
   await was.fill('Grill')
-  await expect(packen).toContainText('Pauschal')
+  await expect(packen).toContainText('Gemeinsam')
   await was.fill('Etwas Unklares')
   await expect(packen).toContainText('Alle einzeln')
 
   // Selbst gewählt: spätere Vorschläge ändern nichts mehr
   await packen.click()
-  await dialog.getByRole('radio', { name: 'Pauschal' }).click()
+  await dialog.getByRole('radio', { name: 'Gemeinsam' }).click()
   await gegenstand.click()
   const antwort = page.waitForResponse('**/api/suggestions/category')
   await was.fill('Schwimmbrille')
   await antwort
-  await expect(packen).toContainText('Pauschal')
+  await expect(packen).toContainText('Gemeinsam')
 })

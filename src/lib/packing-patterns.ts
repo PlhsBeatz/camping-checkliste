@@ -557,7 +557,7 @@ export async function publishPatternSuggestions(
         kind: 'packing_copack',
         fingerprint,
         titel: `${missingWas} fehlt oft nicht, wenn ${present} dabei ist`,
-        begruendung: `In ${Math.round(pair.confidence * 100)} % der Reisen mit dem einen Gegenstand war auch der andere auf der Liste.`,
+        begruendung: `In ${Math.round(pair.confidence * 100)} % der Urlaube mit dem einen Gegenstand war auch der andere auf der Liste.`,
         payload: {
           gegenstand_id: missing,
           was: missingWas,
@@ -597,8 +597,8 @@ export async function publishPatternSuggestions(
     const ok = await upsertSmartSuggestion(db, mandantId, {
       kind: 'temp_promote',
       fingerprint: `temp:${temp.was.toLowerCase()}|${temp.kategorie_id}`,
-      titel: `„${temp.was}“ immer wieder nur temporär`,
-      begruendung: `In ${temp.count} Urlauben als temporärer Eintrag – in die Ausrüstung übernehmen?`,
+      titel: `„${temp.was}“ steht oft nur auf der Packliste`,
+      begruendung: `In ${temp.count} Urlauben dabei, aber nicht in der Ausrüstung. Übernehmen?`,
       payload: { was: temp.was, kategorie_id: temp.kategorie_id },
       kontext_typ: next ? 'vacation' : null,
       kontext_id: next?.id ?? null,

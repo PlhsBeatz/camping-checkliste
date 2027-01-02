@@ -360,7 +360,7 @@ export function guessStatus(raw: string): EquipmentStatus {
   const exact = EQUIPMENT_STATUS_VALUES.find((s) => s.toLowerCase() === n)
   if (exact) return exact
   if (/fest|install|verbaut/.test(n)) return 'Fest Installiert'
-  if (/immer/.test(n)) return 'Immer gepackt'
+  if (/immer|bleibt/.test(n)) return 'Immer gepackt'
   if (/ausgemustert|defekt|weg|verkauft|alt/.test(n)) return 'Ausgemustert'
   return 'Normal'
 }

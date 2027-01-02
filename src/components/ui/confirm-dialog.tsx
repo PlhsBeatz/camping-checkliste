@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 
@@ -31,15 +32,19 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Löschen',
-  cancelLabel = 'Abbrechen',
-  loadingLabel = 'Wird gelöscht...',
+  confirmLabel: confirmLabelProp,
+  cancelLabel: cancelLabelProp,
+  loadingLabel: loadingLabelProp,
   variant = 'destructive',
   onConfirm,
   isLoading = false,
   confirmDisabled = false,
   children,
 }: ConfirmDialogProps) {
+  const tc = useTranslations('common')
+  const confirmLabel = confirmLabelProp ?? tc('delete')
+  const cancelLabel = cancelLabelProp ?? tc('cancel')
+  const loadingLabel = loadingLabelProp ?? tc('deleting')
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const busy = isLoading || isSubmitting
 

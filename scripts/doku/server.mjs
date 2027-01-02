@@ -21,6 +21,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       NEXT_DEV_WRANGLER_ENV: 'e2e',
       // wie in playwright.config.ts
       JWT_SECRET: 'e2e-test-secret-nur-fuer-lokale-tests-0123456789',
+      // Platzhalter, damit der Buchungsimport als eingerichtet gilt – Aufrufe sperrt uhr.cjs
+      OPENROUTER_API_KEY: 'nur-fuer-screenshots',
       DOKU_UHR_DATEI: UHR_DATEI,
       NODE_OPTIONS: `--require "${preload}" --max-old-space-size=6144`,
     },

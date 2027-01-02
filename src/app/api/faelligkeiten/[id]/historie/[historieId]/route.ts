@@ -28,12 +28,12 @@ export const PUT = withAuth<Params, typeof historieUpdateSchema>(
 
     const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
-      return apiErrorResponse(404, 'not_found', 'Historieneintrag nicht gefunden')
+      return apiErrorResponse(404, 'not_found', 'Eintrag im Verlauf nicht gefunden')
     }
 
     const entry = await updateFaelligkeitHistorie(db, tenant.id, historieId, body)
     if (!entry) {
-      return apiErrorResponse(500, 'internal', 'Historie konnte nicht aktualisiert werden')
+      return apiErrorResponse(500, 'internal', 'Der Verlauf konnte nicht aktualisiert werden')
     }
     return NextResponse.json({ success: true, data: entry })
   },
@@ -55,12 +55,12 @@ export const DELETE = withAuth<Params>(
 
     const existing = await getFaelligkeitHistorieEntry(db, tenant.id, historieId)
     if (!existing || existing.faelligkeit_id !== id) {
-      return apiErrorResponse(404, 'not_found', 'Historieneintrag nicht gefunden')
+      return apiErrorResponse(404, 'not_found', 'Eintrag im Verlauf nicht gefunden')
     }
 
     const ok = await deleteFaelligkeitHistorie(db, tenant.id, historieId)
     if (!ok) {
-      return apiErrorResponse(500, 'internal', 'Historie konnte nicht gelöscht werden')
+      return apiErrorResponse(500, 'internal', 'Der Verlauf konnte nicht gelöscht werden')
     }
     return NextResponse.json({ success: true })
   },

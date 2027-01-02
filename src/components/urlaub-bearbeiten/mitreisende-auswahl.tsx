@@ -23,12 +23,13 @@ export function MitreisendeAuswahl({
   neu: boolean
 }) {
   const t = useTranslations('urlaube.mitreisende')
+  const tm = useTranslations('mitreisende')
   const standard = useMemo(
     () => sortMitreisendeNachRolleUndName(alle.filter((m) => m.urlaub_standard_mitnehmen)),
     [alle]
   )
   const weitere = useMemo(() => alle.filter((m) => !m.urlaub_standard_mitnehmen), [alle])
-  const gruppen = useMemo(() => groupAllMitreisendeByGruppe(weitere), [weitere])
+  const gruppen = useMemo(() => groupAllMitreisendeByGruppe(weitere, tm('noHousehold')), [weitere, tm])
   const weitereDabei = weitere.filter((m) => gewaehlt.includes(m.id)).length
   const [offen, setOffen] = useState(weitereDabei > 0)
 

@@ -84,10 +84,10 @@ Mengen und über die Rechte, die ihr vergeben könnt.
 
 | Recht | Für wen | Bedeutet |
 |---|---|---|
-| **Pauschale Einträge bearbeiten** | alle | darf auch [gemeinsame Sachen](packen.md#gemeinsame-sachen) ändern und abhaken |
-| **Gepackt erfordert Elternkontrolle** | Kinder | Haken gelten erst nach [Bestätigung](packen.md#kinder-packen-mit) |
-| **Wartung** lesen oder bearbeiten | Erwachsene | sieht Termine oder pflegt sie auch |
-| **Optimierungen** lesen oder bearbeiten | Erwachsene | sieht Ideen oder legt selbst welche an |
+| **Darf gemeinsame Sachen ändern und abhaken** | alle | gilt für alles, was [einmal für alle](packen.md#gemeinsame-sachen) gepackt wird |
+| **Eltern bestätigen das Abhaken** | Kinder | Haken gelten erst nach [Bestätigung](packen.md#kinder-packen-mit) |
+| **Wartung** ansehen oder bearbeiten | Erwachsene | sieht Termine oder pflegt sie auch |
+| **Optimierungen** ansehen oder bearbeiten | Erwachsene | sieht Ideen oder legt selbst welche an |
 
 Erwachsene Mitglieder packen auch für die anderen in ihrem Haushalt. Kinder haken ihre eigene Liste ab.
 
@@ -115,7 +115,7 @@ Betreiber eurer Installation sie eingerichtet hat.
 ## Benachrichtigungen
 
 Unter *Einstellungen → Benachrichtigungen* wählt ihr, was auf das Smartphone kommt: fällige Wartungen, Restzahlungen,
-Rastplatz-Empfehlungen voraus, geplante Optimierungen oder der fehlende Endstand der Gasflasche nach der Heimkehr. Die
+Rastplatz-Empfehlungen voraus, geplante Optimierungen oder nach der Heimkehr die Frage, was in der Gasflasche noch übrig ist. Die
 Auswahl gilt für euer Konto. Jedes Gerät fragt einmal nach Erlaubnis.
 
 ## Darstellung
@@ -134,7 +134,7 @@ Auf der Anmeldeseite führt **Passwort vergessen** zu einem Link per E-Mail. Er 
 **Kommt keine E-Mail,** weil eure Installation keine verschickt, hilft ein Admin oder Inhaber eures Teams:
 
 1. *Einstellungen → Personen* öffnen und bei der Person **Passwort zurücksetzen** wählen.
-2. Das temporäre Passwort weitergeben, am besten persönlich.
+2. Das vorläufige Passwort weitergeben, am besten persönlich.
 3. Die Person meldet sich damit an und vergibt gleich ein eigenes.
 
 Das Passwort eines Inhabers kann nur ein Inhaber zurücksetzen.

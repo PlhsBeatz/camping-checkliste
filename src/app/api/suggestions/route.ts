@@ -150,7 +150,7 @@ export const POST = withAuth(
     if (urlaubId && !canPackForAll(userContext)) {
       const zugriff = await requireUrlaubZugriff(db, userContext, urlaubId)
       if (!zugriff.packen) {
-        return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+        return apiErrorResponse(403, 'forbidden', 'Das darfst du in diesem Team nicht.')
       }
     }
 

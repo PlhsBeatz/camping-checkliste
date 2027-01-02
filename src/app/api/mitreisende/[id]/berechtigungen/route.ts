@@ -14,7 +14,7 @@ export const GET = withAuth<{ id: string }>(
     }
 
     const berechtigungen = await getMitreisendeBerechtigungenImTeam(db, tenant.id, id)
-    if (berechtigungen === null) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+    if (berechtigungen === null) throw new ApiError(404, 'not_found', 'Person nicht gefunden')
     return NextResponse.json({ success: true, data: berechtigungen })
   },
   { route: 'GET /api/mitreisende/[id]/berechtigungen', role: 'admin' }
@@ -29,7 +29,7 @@ export const PUT = withAuth<{ id: string }, typeof berechtigungenSchema>(
 
     const berechtigungen = Array.isArray(body.berechtigungen) ? body.berechtigungen : []
     const success = await setMitreisendeBerechtigungen(db, tenant.id, id, berechtigungen)
-    if (success === null) throw new ApiError(404, 'not_found', 'Mitreisender nicht gefunden')
+    if (success === null) throw new ApiError(404, 'not_found', 'Person nicht gefunden')
     if (!success) {
       return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
     }

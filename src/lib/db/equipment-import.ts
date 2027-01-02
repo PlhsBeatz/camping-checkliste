@@ -123,11 +123,11 @@ export async function importEquipment(
   }
   check(hkOk, input.newKategorien.map((k) => k.hauptkategorie), input.newHauptkategorien.length, 'Hauptkategorie')
   check(katOk, items.map((i) => i.kategorie), input.newKategorien.length, 'Kategorie')
-  check(trOk, items.map((i) => i.transport), input.newTransportmittel.length, 'Transportmittel')
+  check(trOk, items.map((i) => i.transport), input.newTransportmittel.length, 'Packort')
   check(tagOk, items.flatMap((i) => i.tags ?? []), input.newTags.length, 'Tag')
   for (const i of items) {
     for (const p of i.standard_mitreisende ?? []) {
-      if (!persOk.has(p)) throw new ImportValidationError('Mitreisende/r nicht gefunden')
+      if (!persOk.has(p)) throw new ImportValidationError('Person nicht gefunden')
     }
   }
   for (const u of input.update) {

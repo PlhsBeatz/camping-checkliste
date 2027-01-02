@@ -37,14 +37,14 @@ export const POST = withAuth(
     if (mitreisenderId) {
       const stamm = await getMitreisenderStammdaten(db, tenant.id, mitreisenderId)
       if (!stamm) {
-        return apiErrorResponse(404, 'not_found', 'Mitreisender nicht gefunden')
+        return apiErrorResponse(404, 'not_found', 'Person nicht gefunden')
       }
       const childPerms = await getMitreisendeBerechtigungen(db, tenant.id, mitreisenderId)
       if (!canConfirmVorgemerktForChild(userContext, stamm, childPerms)) {
-        return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+        return apiErrorResponse(403, 'forbidden', 'Das darfst du in diesem Team nicht.')
       }
     } else if (!canPackForAll(userContext)) {
-      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+      return apiErrorResponse(403, 'forbidden', 'Das darfst du in diesem Team nicht.')
     }
 
     const success = mitreisenderId

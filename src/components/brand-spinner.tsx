@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 export type BrandSpinnerProps = {
@@ -18,6 +19,7 @@ export function BrandSpinner({
   bare = false,
   size = 'lg',
 }: BrandSpinnerProps) {
+  const tc = useTranslations('common')
   const ring = (
     <div
       className={cn(
@@ -25,7 +27,7 @@ export function BrandSpinner({
         size === 'lg' ? 'h-12 w-12' : 'h-8 w-8'
       )}
       role="status"
-      aria-label={label ?? 'Wird geladen'}
+      aria-label={label ?? tc('laedt')}
     />
   )
 

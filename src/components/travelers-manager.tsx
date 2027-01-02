@@ -29,7 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2, AlertTriangle } from 'lucide-react'
+import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2 } from 'lucide-react'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -45,7 +45,6 @@ import {
   KIND_BERECHTIGUNG_OPTIONS,
   ERWACHSEN_BERECHTIGUNG_OPTIONS,
   filterErwachsenBerechtigungen,
-  isWartungOptimierungBerechtigung,
   toggleBerechtigung,
 } from '@/lib/berechtigungen'
 import {
@@ -191,6 +190,7 @@ export function TravelersManager({
   onOpenNewGroupConsumed,
 }: TravelersManagerProps) {
   const { canAccessConfig, user, refetch } = useAuth()
+  const tb = useTranslations('berechtigungen')
   const tr = useTranslations('mitreisende')
   const tc = useTranslations('common')
   const [showDialog, setShowDialog] = useState(false)
@@ -300,20 +300,6 @@ export function TravelersManager({
       },
     ].sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
   }, [sortedGruppen, form.gruppeId, gruppen, travelers, tr])
-
-  const selectedGruppeMeta = gruppen.find((g) => g.id === form.gruppeId)
-  const inStandardReisegruppe = selectedGruppeMeta?.urlaub_standard_mitnehmen ?? false
-  const showNonStandardGroupPermWarning =
-    !inStandardReisegruppe &&
-    formBerechtigungen.some(isWartungOptimierungBerechtigung)
-
-  const inviteGruppeMeta = inviteTraveler
-    ? gruppen.find((g) => g.id === inviteTraveler.gruppe_id)
-    : undefined
-  const inviteInStandardReisegruppe = inviteGruppeMeta?.urlaub_standard_mitnehmen ?? false
-  const showInviteNonStandardGroupPermWarning =
-    !inviteInStandardReisegruppe &&
-    inviteBerechtigungen.some(isWartungOptimierungBerechtigung)
 
   const handleCreate = async () => {
     if (!form.name.trim()) {
@@ -991,20 +977,11 @@ export function TravelersManager({
                         htmlFor={`perm-${opt.key}`}
                         className="text-sm font-medium leading-none cursor-pointer"
                       >
-                        {opt.label}
+                        {tb(opt.key)}
                       </label>
                     </div>
                   ))}
                 </div>
-                {showNonStandardGroupPermWarning && (
-                  <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-                    <AlertTriangle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
-                      aria-hidden
-                    />
-                    <p>{tr('permissionsWarning')}</p>
-                  </div>
-                )}
               </div>
             )}
             <Button
@@ -1063,20 +1040,11 @@ export function TravelersManager({
                           }}
                         />
                         <label htmlFor={`invite-perm-${opt.key}`} className="text-sm font-medium leading-none cursor-pointer">
-                          {opt.label}
+                          {tb(opt.key)}
                         </label>
                       </div>
                     ))}
                   </div>
-                  {showInviteNonStandardGroupPermWarning && (
-                    <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-                      <AlertTriangle
-                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300"
-                        aria-hidden
-                      />
-                      <p>{tr('permissionsWarning')}</p>
-                    </div>
-                  )}
                 </div>
               )}
               <Button onClick={handleCreateInvite} disabled={isLoading} className="w-full">

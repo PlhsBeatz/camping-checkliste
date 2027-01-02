@@ -76,6 +76,7 @@ function StationPager({
   next: VacationCampingStay | undefined
   onSelect: (stayId: string) => void
 }) {
+  const t = useTranslations('urlaube.detail')
   return (
     <div className="flex items-center">
       <Button
@@ -84,7 +85,7 @@ function StationPager({
         size="icon"
         disabled={!prev}
         onClick={() => prev && onSelect(prev.id)}
-        aria-label="Vorherige Station"
+        aria-label={t('vorherigeStation')}
       >
         <ChevronLeft className="h-5 w-5" />
       </Button>
@@ -94,7 +95,7 @@ function StationPager({
         size="icon"
         disabled={!next}
         onClick={() => next && onSelect(next.id)}
-        aria-label="Nächste Station"
+        aria-label={t('naechsteStation')}
       >
         <ChevronRight className="h-5 w-5" />
       </Button>
@@ -285,7 +286,7 @@ export default function UrlaubDetailPage() {
       const res = await fetch(`/api/vacations?id=${vacation.id}`, { method: 'DELETE' })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!data.success) {
-        alert('Fehler beim Löschen: ' + (apiFehlertext(data) ?? 'Unbekannt'))
+        alert(apiFehlertext(data) ?? t('loeschenFehler'))
       } else {
         queryClient.setQueryData<Vacation[]>(queryKeys.vacations.list, (prev) =>
           prev?.filter((v) => v.id !== vacation.id)
@@ -293,7 +294,7 @@ export default function UrlaubDetailPage() {
         router.push('/urlaube')
       }
     } catch {
-      alert('Fehler beim Löschen des Urlaubs.')
+      alert(t('loeschenFehler'))
     } finally {
       setDeleteBusy(false)
       setShowDeleteConfirm(false)
@@ -381,8 +382,8 @@ export default function UrlaubDetailPage() {
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="Urlaub löschen"
-        description="Möchten Sie diesen Urlaub wirklich löschen? Die zugehörige Packliste wird ebenfalls entfernt."
+        title={t('loeschenTitel')}
+        description={t('loeschenFrage', { name: vacation?.titel ?? '' })}
         onConfirm={executeDelete}
         isLoading={deleteBusy}
       />
@@ -396,7 +397,7 @@ export default function UrlaubDetailPage() {
       size="icon"
       className="shrink-0"
       onClick={backToPlan}
-      aria-label="Zurück zum Reiseplan"
+      aria-label={t('zurueckZumPlan')}
     >
       <ArrowLeft className="h-5 w-5" />
     </Button>
@@ -408,7 +409,7 @@ export default function UrlaubDetailPage() {
       <PageShell rahmen containerClassName="space-y-6" afterContent={dialogs}>
         <PageHeader
           title={selectedStay.campingplatz.name}
-          subtitle={`Station ${selectedIndex + 1} von ${sortedStays.length} · ${vacation.titel}`}
+          subtitle={`${t('station', { index: selectedIndex + 1, total: sortedStays.length })} · ${vacation.titel}`}
           leading={backButton}
           actions={
             sortedStays.length > 1 ? (
@@ -443,7 +444,7 @@ export default function UrlaubDetailPage() {
   const header = (
     <PageHeader
       hilfe="reiseplan"
-      title={vacation?.titel ?? 'Urlaub'}
+      title={vacation?.titel ?? t('urlaub')}
       leading={<BackLink href="/urlaube" variant="icon" label={t('zurListe')} className="-mx-1.5" />}
       subtitle={vacation ? formatVacationDateRange(vacation.startdatum, vacation.enddatum) : '—'}
       actions={
@@ -455,7 +456,7 @@ export default function UrlaubDetailPage() {
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9 shrink-0 rounded-full border-0 bg-transparent text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/30"
-                aria-label="Weitere Aktionen"
+                aria-label={tc('moreActions')}
               >
                 <MoreVertical className="h-5 w-5" />
               </Button>
@@ -543,7 +544,7 @@ export default function UrlaubDetailPage() {
             ref={setAsideEl}
             className="sticky min-w-0 space-y-4"
             style={{ top: asideTop }}
-            aria-label="Details zur Auswahl"
+            aria-label={t('auswahlDetails')}
           >
             {renderMap({ highlight: true })}
             {selectedStay && selectedTab && (

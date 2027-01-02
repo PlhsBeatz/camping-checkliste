@@ -232,9 +232,9 @@ test.describe('Smartphone', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('checkbox', { name: 'Status ändern' }).tap()
     await dialog.getByRole('combobox', { name: 'Status' }).tap()
-    await page.getByRole('option', { name: 'Fest installiert' }).tap()
-    // Fest installiert braucht ein Transportmittel – ohne lässt sich nichts übernehmen
-    await expect(dialog.getByText(/hätten kein Transportmittel/)).toBeVisible()
+    await page.getByRole('option', { name: 'Fest eingebaut' }).tap()
+    // Fest eingebaut braucht einen Packort – ohne lässt sich nichts übernehmen
+    await expect(dialog.getByText(/hätten keinen Packort/)).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Änderungen übernehmen' })).toBeDisabled()
     await bild(page, 'phone-dialog')
   })

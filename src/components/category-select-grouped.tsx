@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   SelectContentPlain,
   SelectGroup,
@@ -25,6 +26,7 @@ export type CategorySelectScrollTarget =
 function groupCategories(
   categories: CategoryWithMainTitle[],
   mainCategories: MainCategory[],
+  unbekannt: string,
 ): { mainId: string; mainTitle: string; items: CategoryWithMainTitle[] }[] {
   const grouped = new Map<string, CategoryWithMainTitle[]>()
   for (const c of categories) {
@@ -48,7 +50,7 @@ function groupCategories(
   for (const [mainId, items] of grouped) {
     if (result.some((r) => r.mainId === mainId)) continue
     items.sort((a, b) => (a.reihenfolge ?? 0) - (b.reihenfolge ?? 0))
-    const title = items[0]?.hauptkategorie_titel ?? 'Unbekannt'
+    const title = items[0]?.hauptkategorie_titel ?? unbekannt
     result.push({ mainId, mainTitle: title, items })
   }
 
@@ -132,7 +134,11 @@ export function CategorySelectGroupedItems({
   categories,
   mainCategories,
 }: CategorySelectGroupedItemsProps) {
-  const groups = useMemo(() => groupCategories(categories, mainCategories), [categories, mainCategories])
+  const tc = useTranslations('common')
+  const groups = useMemo(
+    () => groupCategories(categories, mainCategories, tc('unknownCategory')),
+    [categories, mainCategories, tc]
+  )
 
   return (
     <>
@@ -179,8 +185,10 @@ export function CategoryGroupedSelectField({
   scrollTarget = null,
   triggerId,
   ariaLabel,
-  placeholder = 'Kategorie wählen',
+  placeholder: placeholderProp,
 }: CategoryGroupedSelectFieldProps) {
+  const tc = useTranslations('common')
+  const placeholder = placeholderProp ?? tc('pickCategory')
   const [open, setOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   /** Scroll-Ziel ohne Effect-Deps (Parent übergibt oft jedes Render ein neues Objekt). */

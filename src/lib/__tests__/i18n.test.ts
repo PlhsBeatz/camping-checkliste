@@ -66,7 +66,7 @@ describe('zod-Fehler-Map', () => {
     expect(meldung(z.array(z.string()).max(1), ['a', 'b'])).toBe('Höchstens 1 Eintrag')
     expect(meldung(z.email(), 'x')).toBe('Ungültige E-Mail')
     expect(meldung(z.enum(['a', 'b']), 'c')).toBe('Ungültige Auswahl')
-    expect(meldung(z.number().int(), 1.5)).toBe('Ganze Zahl erwartet')
+    expect(meldung(z.number().int(), 1.5)).toBe('Bitte eine ganze Zahl eingeben')
     expect(meldung(z.strictObject({}), { x: 1 })).toBe('Unbekannte Felder: x')
   })
 

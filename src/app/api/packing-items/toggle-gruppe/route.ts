@@ -24,7 +24,7 @@ const toggleGruppeSchema = z.object({
 export const PUT = withAuth(
   async ({ db, body, userContext, tenant }) => {
     if (!canEditPauschalEntries(userContext)) {
-      return apiErrorResponse(403, 'forbidden', 'Keine Berechtigung')
+      return apiErrorResponse(403, 'forbidden', 'Das darfst du in diesem Team nicht.')
     }
 
     const { packingItemId, gruppeId, gepackt } = body

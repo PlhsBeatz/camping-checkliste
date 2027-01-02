@@ -19,7 +19,7 @@ import { z } from 'zod'
 import { isAnbau, isFahrzeugtyp, zulGesamtgewichtForAnbau } from '@/lib/transport-types'
 
 const transportBodySchema = zJsonObject // Felder prüft parseTransportBody einzeln
-const NAME_VERGEBEN = 'Ein Transportmittel mit diesem Namen gibt es schon'
+const NAME_VERGEBEN = 'Diesen Namen gibt es schon'
 const getQuery = z.object({ usageId: zOptId.optional() })
 const idQuery = z.object({ id: zOptId.optional() })
 
@@ -35,7 +35,7 @@ function parseTransportBody(body: Record<string, unknown>): TransportVehicleInpu
 
   const eigengewicht = Number(body.eigengewicht)
   if (!Number.isFinite(eigengewicht) || eigengewicht < 0) {
-    return { error: 'Eigengewicht muss 0 oder größer sein' }
+    return { error: 'Das Leergewicht muss 0 oder größer sein' }
   }
 
   let zulGesamtgewicht = Number(body.zulGesamtgewicht ?? body.zul_gesamtgewicht)
@@ -135,7 +135,7 @@ async function validateGruppeIdForWrite(
 ): Promise<{ error: string } | null> {
   if (!parsed.gruppeId) {
     if (await hasAnyMitreisendenGruppe(db, mandantId)) return null
-    return { error: 'Bitte zuerst unter Mitreisende einen Haushalt anlegen.' }
+    return { error: 'Bitte zuerst unter Einstellungen → Personen einen Haushalt anlegen.' }
   }
   if (!(await mitreisendenGruppeExists(db, mandantId, parsed.gruppeId))) {
     return { error: 'Haushalt nicht gefunden' }
@@ -178,7 +178,7 @@ export const POST = withAuth(
     }
     // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
     if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
-      throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+      throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
     }
 
     const replaceOfId =
@@ -228,7 +228,7 @@ export const PUT = withAuth(
 
     if (body.action === 'inactivate') {
       const ok = await inactivateTransportVehicle(db, tenant.id, id)
-      if (!ok) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+      if (!ok) throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
       return NextResponse.json({ success: true, data: { inactivated: true } })
     }
 
@@ -243,12 +243,12 @@ export const PUT = withAuth(
     }
     // Träger/Nachfolger dürfen nur Fahrzeuge des Teams sein
     if (!(await transportVerweiseImTeam(db, tenant.id, [parsed.traegerTransportId, parsed.ersetztDurchId]))) {
-      throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+      throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
     }
 
     if (await transportNameVergeben(db, tenant.id, parsed.name, id)) throw new ApiError(409, 'conflict', NAME_VERGEBEN)
     const success = await updateTransportVehicle(db, tenant.id, id, parsed)
-    if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+    if (!success) throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
 
     return NextResponse.json({ success: true })
   },
@@ -267,7 +267,7 @@ export const DELETE = withAuth(
     }
 
     const success = await deleteTransportVehicle(db, tenant.id, id)
-    if (!success) throw new ApiError(404, 'not_found', 'Transportmittel nicht gefunden')
+    if (!success) throw new ApiError(404, 'not_found', 'Fahrzeug nicht gefunden')
     // Grundriss-Kopien des Fahrzeugs im Team mitnehmen (Katalog-Bilder bleiben)
     const bucket = await getCampingPhotosR2(env)
     if (bucket) await loescheTeamGrundrisse(bucket, tenant.id, id)
