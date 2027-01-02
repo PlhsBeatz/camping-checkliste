@@ -398,18 +398,6 @@ function VorlageFormFields({
             {t('sicherheitsrelevant')}
           </Label>
         </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="vorlage-quittierung"
-            checked={form.quittierung_erforderlich}
-            onCheckedChange={(checked) =>
-              setForm((f) => ({ ...f, quittierung_erforderlich: checked === true }))
-            }
-          />
-          <Label htmlFor="vorlage-quittierung" className="font-normal cursor-pointer">
-            {t('quittierungErforderlich')}
-          </Label>
-        </div>
       </div>
 
       <div className="space-y-2">

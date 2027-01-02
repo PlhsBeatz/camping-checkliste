@@ -12,6 +12,8 @@ export const APP_EINSTELLUNG = {
   buchungsmailVerworfen: 'buchungsmail.verworfen',
   /** Stand des Einrichtungsassistenten (siehe `db/einrichtung.ts`) */
   onboardingStand: 'onboarding.stand',
+  /** Ausgeblendete Wartungs-Vorschläge: Liste aus `vorschlagSchluessel` */
+  wartungVorschlaegeAusgeblendet: 'wartung.vorschlaege_ausgeblendet',
 } as const
 
 export type AppEinstellungSchluessel = (typeof APP_EINSTELLUNG)[keyof typeof APP_EINSTELLUNG]

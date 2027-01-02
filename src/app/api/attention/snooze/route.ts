@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAttentionSnoozes, upsertAttentionSnooze } from '@/lib/db/attention'
+import { erinnerungZuruecksetzen } from '@/lib/db/wartung'
 import { canAccessConfig, canReadOptimierung, canReadWartung } from '@/lib/permissions'
 import { canSeeAllVacations } from '@/lib/faehigkeiten'
 import { addCalendarDays, todayInAppTimezone } from '@/lib/app-timezone'
@@ -93,6 +94,10 @@ export const POST = withAuth(
     const ok = await upsertAttentionSnooze(db, userContext.mandantId, itemKey, cap.untilYmd)
     if (!ok) {
       return apiErrorResponse(500, 'internal', 'Speichern fehlgeschlagen')
+    }
+
+    if (itemKey.startsWith('wartung:')) {
+      await erinnerungZuruecksetzen(db, userContext.mandantId, itemKey.slice('wartung:'.length))
     }
 
     const updatedSnoozes = await getAttentionSnoozes(db, userContext.mandantId)

@@ -36,7 +36,7 @@ Vorschläge für 2.1.
 | Zuladung | Erlaubtes Zusatzgewicht eines Fahrzeugs | Payload |
 | Wartung | Wiederkehrende Prüfungen und Arbeiten | Maintenance |
 | Termin | Eintrag in der Wartung (früher „Fälligkeit“) | Due item |
-| Abhaken / Gesehen | Termin erledigen bzw. nur die Warnung ausblenden (früher „Quittieren“, „Zur Kenntnis genommen“) | Check off / Seen |
+| Erledigt | Termin abschließen, danach gilt das nächste Datum (früher „Quittieren“). „Gesehen“ steht nur noch bei älteren Einträgen im Verlauf | Done |
 | Verlauf | Was mit einem Termin bisher passiert ist (früher „Historie“) | History |
 | Verbrauchsart | Was gemessen wird: Gas, Wasser, Strom … (früher „Medium“) | Consumption type |
 | Lieber meiden | Schlecht bewerteter Rastplatz (früher „No-Go“) | Avoid |

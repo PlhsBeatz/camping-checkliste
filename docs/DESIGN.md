@@ -208,6 +208,10 @@ An Reisetagen steht über den Kacheln der Knopf „Ich mache gerade Rast“ (`Ra
 
 Bausteine unter [`components/campingplatz-detail/`](../src/components/campingplatz-detail/). Hauptspalte: Fotos, Vor- und Nachteile, Platzplan. Randspalte „Lage und Anfahrt“: Landkarte mit fester Höhe (220 px), Adresse, Fahrt, Webseite, ADAC, darunter die Urlaube an diesem Platz. Am Smartphone steht sie direkt nach den Fotos. Fotos: Titelbild groß, höchstens fünf Felder inklusive Video, weitere über „+N“ in der Vollbildansicht. Zurück als Pfeil im Seitenkopf.
 
+### Wartung
+
+Bausteine unter [`components/wartung/`](../src/components/wartung/). Reihenfolge: Filter, „Steht bald an“ als Karten mit „Erledigt“ und „Später erinnern“, „Hat noch Zeit“ als Zeilen in einer Karte (nur Monat und Jahr). „Habt ihr daran schon gedacht?“ und „Zuletzt erledigt“ stehen am PC in der Randspalte, am Smartphone darunter. Vorschläge kommen aus `lib/wartung-vorschlaege.ts` (Texte unter `wartung.vorschlag`): je Fahrzeugart, erkannt am Namen vorhandener Termine; Fahrzeuge ganz ohne Termin zuerst und orange. Filter und offener Termin stehen in der URL (`?transport=`, `?bereich=`, `?termin=`) und wechseln ohne Serveranfrage.
+
 ### Hilfe
 
 `/hilfe` und `/hilfe/<kapitel>` zeigen das Handbuch aus `docs/handbuch/` ([Technik](entwicklung.md#hilfe-in-der-app)). Text höchstens `max-w-3xl`, „In diesem Kapitel“ ab `xl` in der Randspalte, darunter zugeklappt über dem Text. Bilder lassen sich antippen und vergrößern; PC- und Smartphone-Bild stehen am Smartphone untereinander.

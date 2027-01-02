@@ -817,7 +817,7 @@ export function buildAttentionFeed(input: AttentionFeedInput): AttentionFeed {
           : overdue
             ? t('wartungUeberfaelligRisiko')
             : null,
-        href: `/tools/wartung?bearbeiten=${encodeURIComponent(f.id)}`,
+        href: `/tools/wartung?termin=${encodeURIComponent(f.id)}`,
         score,
         dueYmd,
         sicherheitsrelevant: safety,

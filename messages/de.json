@@ -895,9 +895,9 @@
       "sonstiges": "Sonstiges"
     },
     "typ": {
-      "festes_datum": "Festes Datum",
-      "intervall": "Intervall",
-      "alter_anzeige": "Alter / Gültigkeit"
+      "festes_datum": "Gibt es nur einmal",
+      "intervall": "Kommt immer wieder",
+      "alter_anzeige": "Wird mit der Zeit zu alt"
     },
     "ampel": {
       "ok": "OK",
@@ -915,46 +915,67 @@
       "monate": "Monate",
       "jahre": "Jahre"
     },
-    "timeBlock": {
-      "ueberfaellig": "Überfällig",
-      "this_month": "Diesen Monat fällig",
-      "next_month": "Nächsten Monat fällig",
-      "this_year": "Dieses Jahr fällig",
-      "next_year": "Nächstes Jahr fällig",
-      "later": "Später",
-      "info": "Information"
+    "title": "Wartung",
+    "loading": "Wartung wird geladen",
+    "create": "Termin anlegen",
+    "filter": {
+      "label": "Termine anzeigen für",
+      "alles": "Alles",
+      "ausruestung": "Ausrüstung",
+      "sonstiges": "Sonstiges"
     },
-    "card": {
-      "faellig": "Fällig: {datum}",
-      "alter": "Alter: ca. {count, plural, one {# Jahr} other {# Jahre}}",
-      "quittieren": "Abhaken",
-      "historie": "Verlauf"
+    "liste": {
+      "bald": "Steht bald an",
+      "zeit": "Hat noch Zeit",
+      "zuletzt": "Zuletzt erledigt",
+      "nichtsBald": "Gerade steht nichts an.",
+      "rest": "{count, plural, =0 {heute} one {noch # Tag} other {noch # Tage}}",
+      "ueber": "{count, plural, one {seit # Tag fällig} other {seit # Tagen fällig}}",
+      "bis": "Bis {datum}",
+      "war": "War fällig am {datum}",
+      "gehoertBis": "{name} · bis {datum}",
+      "gehoertWar": "{name} · war fällig am {datum}",
+      "sicherheit": "Wichtig für die Sicherheit",
+      "urlaubVorher": "Läuft ab, während ihr im Urlaub seid. Besser noch vor der Abfahrt am {datum}.",
+      "urlaubJetzt": "Läuft ab, während ihr unterwegs seid.",
+      "erinnerungAb": "Wir erinnern euch wieder am {datum}.",
+      "erledigt": "Erledigt",
+      "spaeter": "Später erinnern",
+      "alter": "{count, plural, =0 {unter 1 Jahr alt} one {1 Jahr alt} other {# Jahre alt}}",
+      "ohneTermin": "Noch ohne Datum"
+    },
+    "gedacht": {
+      "title": "Habt ihr daran schon gedacht?",
+      "leer": "Noch nichts eingetragen",
+      "fehlt": "Hier fehlt vielleicht noch etwas",
+      "mehr": "{count, plural, one {# weiterer} other {# weitere}}",
+      "anlegen": "{name} für {fahrzeug} eintragen",
+      "ausblenden": "{name} für {fahrzeug} ausblenden",
+      "ausblendenStart": "Einzelne Vorschläge ausblenden",
+      "ausblendenHinweis": "Tippt an, was ihr nicht braucht.",
+      "fertig": "Fertig",
+      "wiederZeigen": "{count, plural, one {# ausgeblendeten Vorschlag} other {# ausgeblendete Vorschläge}} wieder zeigen"
     },
     "empty": {
       "title": "Noch keine Termine",
       "filtered": "Hierfür gibt es gerade keine Termine.",
-      "admin": "Legt einen Termin an oder wählt eine Vorlage – dann behaltet ihr die Wartung im Blick.",
+      "admin": "Tippt auf das Plus und tragt ein, woran wir euch erinnern sollen.",
       "reader": "Sobald es Termine gibt, erscheinen sie hier."
     },
-    "title": "Wartung",
-    "loading": "Wartung wird geladen",
-    "filtered": "Gefiltert:",
-    "filterTransportFallback": "Fahrzeug",
-    "removeFilter": "Filter entfernen",
-    "create": "Neuer Termin",
     "meldung": {
       "erledigt": "„{name}“ ist erledigt",
       "erledigtBis": "„{name}“ ist erledigt, wieder fällig am {datum}",
-      "quittiert": "„{name}“ als gesehen markiert"
+      "spaeter": "Wir erinnern euch am {datum} wieder an „{name}“",
+      "gespeichert": "„{name}“ ist gespeichert"
     },
     "confirmDelete": {
       "title": "Termin löschen?",
       "description": "„{name}“ wird mit seinem Verlauf endgültig gelöscht."
     },
     "zuordnung": {
-      "title": "Zuordnung wählen",
+      "title": "Wozu gehört der Termin?",
       "typ": {
-        "none": "Keine",
+        "none": "Zu nichts davon",
         "equipment": "Ausrüstung",
         "transport": "Fahrzeug"
       },
@@ -964,74 +985,226 @@
       "noResults": "Keine Gegenstände gefunden",
       "noEquipment": "Keine Ausrüstung vorhanden",
       "categoryCount": "{name} ({count})",
-      "labelEquipment": "Ausrüstung: {name}",
+      "labelEquipment": "{name}",
       "labelEquipmentFallback": "Ausrüstung",
-      "labelTransport": "Fahrzeug: {name}",
+      "labelTransport": "{name}",
       "labelTransportFallback": "Fahrzeug"
     },
-    "quittierung": {
-      "title": "Abhaken: {name}",
-      "introAlter": "Bei „Erledigt / getauscht“ trägst du die Daten des neuen Gegenstands ein (z. B. neuer Feuerlöscher oder Reifen).",
-      "intro": "Ist das erledigt, oder willst du nur die Warnung ausblenden?",
-      "datum": "Erledigt am",
-      "alterHint": "Nur bei „Erledigt / getauscht“: Füll mindestens eines der Felder aus.",
-      "bezugDatum": "Gekauft oder hergestellt am",
-      "gueltigBis": "Gültig bis",
-      "notiz": "Notiz (optional)",
-      "alterRequired": "Bitte „Gekauft oder hergestellt am“ oder „Gültig bis“ angeben.",
-      "quittiert": "Gesehen",
-      "erledigt": "Erledigt / getauscht"
+    "erledigt": {
+      "title": "{name} erledigt",
+      "wann": "Wann war das?",
+      "heute": "Heute",
+      "gestern": "Gestern",
+      "anderer": "Anderer Tag",
+      "tagWaehlen": "Tag wählen",
+      "naechstesMal": "Nächstes Mal",
+      "bezug": "Wann wurde das Neue gekauft oder hergestellt?",
+      "bezugHinweis": "Ab diesem Tag rechnen wir neu. Bei Reifen und Schläuchen steht er meist auf dem Teil.",
+      "ablauf": "Bis wann hält das Neue?",
+      "neuesDatum": "Gibt es schon einen neuen Termin?",
+      "neuesDatumWaehlen": "Neues Datum (optional)",
+      "ohneNeues": "Ohne neues Datum ist der Termin fertig und steht dann unter „Zuletzt erledigt“.",
+      "notiz": "Wollt ihr noch etwas festhalten?",
+      "notizPlatzhalter": "Zum Beispiel Werkstatt, Kosten oder was getauscht wurde",
+      "speichern": "Erledigt",
+      "dochNicht": "Noch nicht gemacht? Später erinnern",
+      "datumFehlt": "Wählt bitte ein Datum."
+    },
+    "spaeter": {
+      "title": "Wann sollen wir euch erinnern?",
+      "intro": "Der Termin bleibt beim {datum}. Ihr bekommt bis dahin nur keine Meldung mehr.",
+      "grenzeSicherheit": "Weil der Termin wichtig für die Sicherheit ist, geht das bis höchstens {datum}.",
+      "label": "Erinnern",
+      "art": {
+        "nach_urlaub": "Nach dem Urlaub",
+        "eine_woche": "In einer Woche",
+        "woche_vorher": "Eine Woche vorher",
+        "anderer": "Anderer Tag"
+      },
+      "selbst": "Selbst aussuchen",
+      "speichern": "Erinnern"
+    },
+    "detail": {
+      "zurueck": "Zurück zur Wartung",
+      "bis": "Bis {datum}",
+      "war": "War fällig am {datum}",
+      "fertig": "Erledigt",
+      "ohneTermin": "Noch ohne Datum",
+      "gehoertZu": "Gehört zu",
+      "wieOft": "Wie oft?",
+      "haltbar": "Wie lange hält es?",
+      "erinnerung": "Erinnerung",
+      "erinnerungVorher": "{dauer} vorher",
+      "gekauft": "Gekauft oder hergestellt am",
+      "zuletzt": "Zuletzt erledigt",
+      "gutZuWissen": "Gut zu wissen",
+      "notiz": "Notiz",
+      "nichtGefunden": "Diesen Termin gibt es nicht mehr.",
+      "einmal": "Einmal",
+      "alle": "{einheit, select, tage {{count, plural, one {Jeden Tag} other {Alle # Tage}}} monate {{count, plural, one {Jeden Monat} other {Alle # Monate}}} other {{count, plural, one {Jedes Jahr} other {Alle # Jahre}}}}",
+      "haeltEtwa": "Hält etwa {dauer}"
+    },
+    "dauer": {
+      "tage": "{count, plural, one {1 Tag} other {# Tage}}",
+      "woche": "{count, plural, one {1 Woche} other {# Wochen}}",
+      "monat": "{count, plural, one {1 Monat} other {# Monate}}"
     },
     "historie": {
-      "title": "Verlauf: {name}",
-      "empty": "Noch keine Einträge.",
+      "title": "Verlauf",
+      "empty": "Noch nichts erledigt.",
       "ereignis": {
         "erledigt": "Erledigt",
         "quittiert": "Gesehen",
         "notiz": "Notiz"
       },
-      "ereignisLabel": "Ereignis",
+      "ereignisLabel": "Was war?",
       "datum": "Datum",
       "notiz": "Notiz",
-      "initialdaten": "Beim Anlegen eingetragen",
-      "detailTyp": "Typ: {typ}",
-      "detailBezug": "Gekauft oder hergestellt am: {datum}",
-      "detailErsteErledigung": "Zuerst erledigt: {datum}",
-      "detailGueltigBis": "Gültig bis: {datum}",
-      "detailIntervall": "Intervall: {intervall}",
+      "angelegt": "Beim Anlegen eingetragen",
       "loadFailed": "Der Verlauf konnte nicht geladen werden",
       "saveNetworkError": "Keine Verbindung, nichts gespeichert. Bitte noch einmal versuchen.",
       "deleteNetworkError": "Keine Verbindung, nichts gelöscht. Bitte noch einmal versuchen.",
       "confirmDelete": {
         "title": "Eintrag aus dem Verlauf löschen?",
-        "description": "Der Eintrag wird endgültig gelöscht. War der Termin damit abgehakt, wird neu berechnet, wann er fällig ist."
+        "description": "Der Eintrag wird endgültig gelöscht. War der Termin damit erledigt, rechnen wir neu, wann er wieder fällig ist."
       }
+    },
+    "auswahl": {
+      "frage": "Woran sollen wir euch erinnern?",
+      "fuer": "Wofür?",
+      "ausruestung": "Ausrüstung",
+      "gruppe": {
+        "sicherheit": "Gas und Sicherheit",
+        "fahrzeug": "Fahrzeug und Papiere",
+        "ausruestung": "Ausrüstung",
+        "eigene": "Eure Vorlagen"
+      },
+      "festesDatum": "Mit festem Datum",
+      "vorhanden": "Habt ihr schon",
+      "eigenes": "Etwas Eigenes anlegen",
+      "zurueck": "Zurück zur Auswahl"
     },
     "form": {
       "titleEdit": "Termin bearbeiten",
       "titleCreate": "Termin anlegen",
-      "vorlage": "Aus Vorlage",
-      "vorlagePlaceholder": "Optional: Vorlage wählen…",
-      "hinweis": "Gut zu wissen",
-      "name": "Name",
-      "nameRequired": "Bitte einen Namen eingeben",
-      "typ": "Typ",
-      "keineZuordnung": "Keine Zuordnung",
+      "name": "Wie heißt der Termin?",
+      "nameRequired": "Gebt dem Termin bitte einen Namen.",
+      "gehoertZu": "Gehört zu",
+      "keineZuordnung": "Zu keinem Fahrzeug und keiner Ausrüstung",
       "aendern": "Ändern",
-      "zuordnen": "Zuordnen",
-      "bezugDatum": "Gekauft oder hergestellt am",
-      "faelligAm": "Fällig am",
-      "gueltigBis": "Gültig bis",
-      "faelligkeitsdatumWaehlen": "Datum wählen",
-      "rhythmusTitle": "Wie oft?",
-      "letzteErledigung": "Zuletzt erledigt",
-      "intervall": "Intervall",
-      "rhythmus": "Rhythmus",
-      "warnung": "Warnung",
-      "tageVorher": "Tage vorher",
+      "zuordnen": "Aussuchen",
+      "mehr": "Weitere Angaben",
+      "worum": "Worum geht es?",
+      "typText": {
+        "intervall": "Prüfungen, Filter, Batterien",
+        "festes_datum": "Versicherung, Ende der Garantie",
+        "alter_anzeige": "Reifen, Gasschlauch, Druckminderer"
+      },
+      "wieOft": "Wie oft?",
+      "wieLange": "Wie lange hält es?",
+      "abstand": {
+        "1": "Jedes Jahr",
+        "2": "Alle 2 Jahre",
+        "5": "Alle 5 Jahre",
+        "6": "6 Jahre",
+        "10": "10 Jahre"
+      },
+      "andererAbstand": "Anders",
+      "ablaufdatum": "Bis Datum",
+      "abstandZahl": "Anzahl",
+      "abstandEinheit": "Einheit",
+      "monatsende": "Gilt immer bis zum Ende des Monats",
+      "wannZuletzt": "Wann zuletzt?",
+      "weissNicht": "Weiß ich nicht",
+      "wannNaechstes": "Wann ist es das nächste Mal fällig?",
+      "dochZuletzt": "Lieber eintragen, wann es zuletzt war",
+      "monat": "Monat",
+      "jahr": "Jahr",
+      "monatHinweis": "Bei der Hauptuntersuchung steht das auf der Plakette am Kennzeichen.",
+      "wannFaellig": "Wann ist es so weit?",
+      "bezug": "Gekauft oder hergestellt am",
+      "gueltigBis": "Hält bis",
+      "erinnern": "Wann sollen wir euch erinnern?",
+      "erinnernVorher": "{dauer} vorher",
+      "vorschauAm": "Nächstes Mal am {datum}",
+      "vorschauEinmal": "Fällig am {datum}",
+      "vorschau": "Wir erinnern euch {dauer} vorher",
+      "datumFehlt": "Ohne Datum können wir euch nicht erinnern.",
       "sicherheitsrelevant": "Wichtig für die Sicherheit",
-      "quittierungErforderlich": "Muss abgehakt werden",
-      "notizen": "Notizen"
+      "sicherheitText": "Steht auf „Heute“ ganz oben",
+      "notizen": "Notiz"
+    },
+    "vorschlag": {
+      "tuev": {
+        "name": "Hauptuntersuchung (TÜV)",
+        "kurz": "TÜV",
+        "hinweis": "Der nächste Termin steht auf der Plakette am Kennzeichen und im Fahrzeugschein. Meist sind es 2 Jahre, bei neuen Fahrzeugen anfangs oft 3. Schwere Wohnmobile müssen häufiger hin."
+      },
+      "gaspruefung": {
+        "name": "Gasprüfung",
+        "kurz": "Gasprüfung",
+        "hinweis": "Meist alle 2 Jahre fällig. Der nächste Termin steht in der Prüfbescheinigung und auf der Plakette."
+      },
+      "inspektion": {
+        "name": "Inspektion",
+        "kurz": "Inspektion",
+        "hinweis": "Wie oft, steht im Serviceheft. Viele Hersteller empfehlen einmal im Jahr oder nach gefahrenen Kilometern."
+      },
+      "dichtigkeit": {
+        "name": "Dichtigkeitsprüfung",
+        "kurz": "Dichtigkeit",
+        "hinweis": "Viele Hersteller verlangen sie jedes Jahr, sonst kann die Garantie auf Dichtigkeit erlöschen."
+      },
+      "reifen": {
+        "name": "Reifen",
+        "kurz": "Reifen",
+        "hinweis": "Das Alter steht als vierstellige DOT-Nummer auf dem Reifen: 3522 heißt 35. Woche 2022. Für Tempo 100 dürfen Reifen am Wohnwagen höchstens 6 Jahre alt sein."
+      },
+      "gasschlauch": {
+        "name": "Gasschlauch",
+        "kurz": "Gasschlauch",
+        "hinweis": "Gasschläuche werden meist 10 Jahre nach der Herstellung getauscht. Das Datum steht auf dem Schlauch."
+      },
+      "druckminderer": {
+        "name": "Druckminderer",
+        "kurz": "Druckminderer",
+        "hinweis": "Druckminderer werden meist 10 Jahre nach der Herstellung getauscht. Das Datum steht auf dem Gerät."
+      },
+      "comelder": {
+        "name": "Batterie im CO-Melder",
+        "kurz": "Batterie im CO-Melder",
+        "hinweis": "Wie lange Batterie und Melder halten, steht auf dem Gerät. Testet ihn vor jeder Reise kurz."
+      },
+      "versicherung": {
+        "name": "Versicherung",
+        "kurz": "Versicherung",
+        "hinweis": "Viele Verträge lassen sich bis einen Monat vor dem Ende kündigen."
+      },
+      "schutzbrief": {
+        "name": "Schutzbrief",
+        "kurz": "Schutzbrief",
+        "hinweis": "Schaut vor der Reise nach, ob er auch für den Anhänger und im Ausland gilt."
+      },
+      "batterie": {
+        "name": "Batterie im Fahrzeug",
+        "kurz": "Batterie",
+        "hinweis": "Batterien halten meist um die 5 Jahre. Langes Stehen im Winter verkürzt das."
+      },
+      "feuerloescher": {
+        "name": "Feuerlöscher prüfen",
+        "kurz": "Feuerlöscher",
+        "hinweis": "Die Prüfung wird meist alle 2 Jahre empfohlen. Der letzte Termin steht auf dem Aufkleber."
+      },
+      "verbandkasten": {
+        "name": "Verbandkasten",
+        "kurz": "Verbandkasten",
+        "hinweis": "Das Ablaufdatum steht auf der Packung."
+      },
+      "wasserfilter": {
+        "name": "Wasserfilter",
+        "kurz": "Wasserfilter",
+        "hinweis": "Wie oft er gewechselt werden muss, steht auf dem Filter oder in der Anleitung."
+      }
     }
   },
   "wartungVorlagen": {
@@ -1046,7 +1219,6 @@
     "rhythmus": "Rhythmus",
     "warnung": "Warnung (Tage vorher)",
     "sicherheitsrelevant": "Wichtig für die Sicherheit",
-    "quittierungErforderlich": "Muss abgehakt werden",
     "notizen": "Notizen für neue Termine",
     "hinweis": "Hinweis (nur in Vorlagen-Verwaltung)",
     "hinweisPlaceholder": "Steht beim Anlegen unter „Gut zu wissen“…",

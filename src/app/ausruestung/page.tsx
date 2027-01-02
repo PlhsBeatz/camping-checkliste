@@ -690,7 +690,7 @@ function AusruestungPageContent() {
                     const faelligkeitId = faelligkeitIdMap.get(item.id)
                     if (faelligkeitId) {
                       router.push(
-                        `/tools/wartung?bearbeiten=${encodeURIComponent(faelligkeitId)}`
+                        `/tools/wartung?termin=${encodeURIComponent(faelligkeitId)}`
                       )
                     } else {
                       router.push(

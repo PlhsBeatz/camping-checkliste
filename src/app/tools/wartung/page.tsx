@@ -1,47 +1,57 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/components/auth-provider'
+import { BrandFab } from '@/components/brand-fab'
+import { PageHeader } from '@/components/page-header'
 import { PageShell } from '@/components/page-shell'
 import { SeiteLaedt } from '@/components/seite-laedt'
-import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
-import { BrandFab } from '@/components/brand-fab'
-import { CardGridSkeleton } from '@/components/list-skeleton'
-import { X } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { apiFehlertext } from '@/lib/api-fehlertext'
-import type { ApiResponse } from '@/lib/api-types'
-import { todayInAppTimezone } from '@/lib/app-timezone'
-import { formatCalendarDateDe } from '@/lib/booking-stay-dates'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useBottomToast } from '@/components/undo-toast'
-import { toast } from 'sonner'
-import { fetchApiData } from '@/lib/api-query'
-import { queryKeys } from '@/lib/query-keys'
+import { ErledigtDialog } from '@/components/wartung/erledigt-dialog'
+import { SpaeterDialog } from '@/components/wartung/spaeter-dialog'
+import { TerminDetail } from '@/components/wartung/termin-detail'
+import { TerminDialog, type TerminDialogStart } from '@/components/wartung/termin-dialog'
+import { tagMitWochentag, tagMonatJahr } from '@/components/wartung/termin-format'
+import { WartungSkeleton } from '@/components/wartung/wartung-skeleton'
+import { WartungUebersichtAnsicht, type WartungFilter } from '@/components/wartung/wartung-uebersicht'
 import {
   useCategoriesQuery,
   useEquipmentItemsQuery,
   useMainCategoriesQuery,
   useTransportVehiclesQuery,
+  useVacationsQuery,
 } from '@/hooks/use-stammdaten-queries'
-import type { Faelligkeit, FaelligkeitDashboard } from '@/lib/db/wartung'
-import { FaelligkeitDashboardView } from '@/components/wartung/faelligkeit-dashboard'
-import { FaelligkeitFormDialog } from '@/components/wartung/faelligkeit-form-dialog'
-import { FaelligkeitQuittierungDialog } from '@/components/wartung/faelligkeit-quittierung-dialog'
-import { FaelligkeitHistorieList } from '@/components/wartung/faelligkeit-historie-list'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { flattenFaelligkeitDashboard } from '@/lib/faelligkeit-time-groups'
-import { getCachedFaelligkeiten } from '@/lib/offline-sync'
-import { cacheFaelligkeiten } from '@/lib/offline-db'
+import { apiFehlertext } from '@/lib/api-fehlertext'
+import { fetchApiData } from '@/lib/api-query'
+import type { ApiResponse } from '@/lib/api-types'
+import { todayInAppTimezone } from '@/lib/app-timezone'
+import type { Faelligkeit, FaelligkeitVorlage, WartungUebersicht } from '@/lib/db/wartung'
+import { cacheFaelligkeiten, cacheFaelligkeitVorlagen } from '@/lib/offline-db'
+import { getCachedFaelligkeiten, getCachedFaelligkeitVorlagen } from '@/lib/offline-sync'
+import { queryKeys } from '@/lib/query-keys'
+import { isTransportActiveOn } from '@/lib/transport-types'
+import { spaeterMoeglichkeiten } from '@/lib/wartung-termin'
+import { vorschlaegeFuer } from '@/lib/wartung-vorschlaege'
 
-/** Dashboard laden und Fälligkeiten in IndexedDB spiegeln; offline aus dem Cache gruppieren. */
-async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
+const SEITE = '/tools/wartung'
+
+/** Übersicht laden und Termine in IndexedDB spiegeln; offline aus dem Cache gruppieren. */
+async function ladeUebersicht(): Promise<WartungUebersicht> {
   try {
-    const data = await fetchApiData<FaelligkeitDashboard>('/api/faelligkeiten/dashboard', {
-      cache: 'no-store',
-    })
+    const data = await fetchApiData<WartungUebersicht>('/api/faelligkeiten/dashboard', { cache: 'no-store' })
     await cacheFaelligkeiten([
       ...data.ueberfaellig,
       ...data.bald_faellig,
@@ -52,10 +62,36 @@ async function loadFaelligkeitDashboard(): Promise<FaelligkeitDashboard> {
   } catch (error) {
     const cached = await getCachedFaelligkeiten()
     if (cached.length === 0) throw error
-    const d: FaelligkeitDashboard = { ueberfaellig: [], bald_faellig: [], ok: [], nur_info: [] }
+    const d: WartungUebersicht = {
+      ueberfaellig: [],
+      bald_faellig: [],
+      ok: [],
+      nur_info: [],
+      zuletzt: [],
+      ausgeblendet: [],
+    }
     for (const item of cached) d[item.ampel_status ?? 'ok'].push(item)
     return d
   }
+}
+
+async function ladeVorlagen(): Promise<FaelligkeitVorlage[]> {
+  try {
+    const data = await fetchApiData<FaelligkeitVorlage[]>('/api/faelligkeit-vorlagen')
+    await cacheFaelligkeitVorlagen(data).catch((e) => console.warn('cacheFaelligkeitVorlagen failed:', e))
+    return data
+  } catch {
+    return getCachedFaelligkeitVorlagen()
+  }
+}
+
+/** Adresse der Seite; Filter und offener Termin stehen in der URL */
+function adresse(filter: WartungFilter, termin?: string): string {
+  const q = new URLSearchParams()
+  if (filter === 'ausruestung' || filter === 'sonstiges') q.set('bereich', filter)
+  else if (filter !== 'alles') q.set('transport', filter)
+  if (termin) q.set('termin', termin)
+  return q.size > 0 ? `${SEITE}?${q}` : SEITE
 }
 
 function WartungPageContent() {
@@ -64,241 +100,308 @@ function WartungPageContent() {
   const { showBottomToast, bottomToast } = useBottomToast()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const queryClient = useQueryClient()
   const { canReadWartung, canWriteWartung, loading: authLoading } = useAuth()
-  const queryEnabled = !authLoading && canReadWartung
-  const dashboardQuery = useQuery({
-    queryKey: queryKeys.faelligkeiten.dashboard,
-    enabled: queryEnabled,
-    queryFn: loadFaelligkeitDashboard,
-  })
-  const dashboard = dashboardQuery.data ?? null
-  const { data: equipment } = useEquipmentItemsQuery()
-  const { data: categories } = useCategoriesQuery()
-  const { data: mainCategories } = useMainCategoriesQuery()
-  const { data: transports } = useTransportVehiclesQuery()
-  const loading = queryEnabled && dashboardQuery.isPending
-
-  const [formOpen, setFormOpen] = useState(false)
-  const [editItem, setEditItem] = useState<Faelligkeit | null>(null)
-  const [quittItem, setQuittItem] = useState<Faelligkeit | null>(null)
-  const [historieItem, setHistorieItem] = useState<Faelligkeit | null>(null)
-  const [deleteItem, setDeleteItem] = useState<Faelligkeit | null>(null)
-  const [initialEquipmentId, setInitialEquipmentId] = useState<string | null>(null)
-  const [initialEquipmentName, setInitialEquipmentName] = useState<string | null>(null)
-  const [initialTransportId, setInitialTransportId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (authLoading) return
-    if (!canReadWartung) {
-      router.replace('/')
-    }
-  }, [authLoading, canReadWartung, router])
-
-  const refetchDashboard = dashboardQuery.refetch
-  const refreshDashboard = useCallback(async () => {
-    await refetchDashboard()
-  }, [refetchDashboard])
-
-  const handleQuittiert = async (item: Faelligkeit, typ: 'quittiert' | 'erledigt') => {
-    const { data } = await refetchDashboard()
-    if (typ === 'quittiert') {
-      showBottomToast(t('meldung.quittiert', { name: item.name }))
-      return
-    }
-    const termin = data
-      ? flattenFaelligkeitDashboard(data).find((f) => f.id === item.id)?.naechste_faelligkeit?.slice(0, 10)
-      : null
-    const neuerTermin =
-      termin && termin !== item.naechste_faelligkeit?.slice(0, 10) && termin > todayInAppTimezone() ? termin : null
-    showBottomToast(
-      neuerTermin
-        ? t('meldung.erledigtBis', { name: item.name, datum: formatCalendarDateDe(neuerTermin) })
-        : t('meldung.erledigt', { name: item.name })
-    )
-  }
-
-  const handleEdit = (item: Faelligkeit) => {
-    setEditItem(item)
-    setInitialEquipmentId(null)
-    setInitialEquipmentName(null)
-    setInitialTransportId(null)
-    setFormOpen(true)
-  }
-
-  const handleNew = () => {
-    setEditItem(null)
-    setInitialEquipmentId(null)
-    setInitialEquipmentName(null)
-    setInitialTransportId(null)
-    setFormOpen(true)
-  }
-
-  const handleDelete = async () => {
-    if (!deleteItem) return
-    const id = deleteItem.id
-    setDeleteItem(null)
-    try {
-      const res = await fetch(`/api/faelligkeiten/${id}`, { method: 'DELETE' })
-      const data = (await res.json()) as ApiResponse<unknown>
-      if (!res.ok || !data.success) {
-        toast.error(tCommon('deleteFailed'), { description: apiFehlertext(data) })
-        return
-      }
-      await refreshDashboard()
-    } catch (error) {
-      console.error('Fälligkeit löschen fehlgeschlagen:', error)
-      toast.error(tCommon('deleteFailed'), { description: tCommon('networkError') })
-    }
-  }
+  const aktiv = !authLoading && canReadWartung
+  const heute = todayInAppTimezone()
 
   const neuParam = searchParams.get('neu')
   const equipmentParam = searchParams.get('equipment')
   const transportParam = searchParams.get('transport')
-  const bearbeitenParam = searchParams.get('bearbeiten')
-  const filterTransportId = transportParam && !neuParam ? transportParam : null
+  const bereichParam = searchParams.get('bereich')
+  // `bearbeiten` steht noch in älteren Links
+  const terminId = searchParams.get('termin') ?? searchParams.get('bearbeiten')
+  const filter: WartungFilter =
+    bereichParam === 'ausruestung' || bereichParam === 'sonstiges'
+      ? bereichParam
+      : transportParam && !neuParam
+        ? transportParam
+        : 'alles'
 
-  const filterTransportName =
-    filterTransportId != null
-      ? transports.find((t) => t.id === filterTransportId)?.name
-      : null
+  const uebersichtQuery = useQuery({
+    queryKey: queryKeys.faelligkeiten.dashboard,
+    enabled: aktiv,
+    queryFn: ladeUebersicht,
+  })
+  const uebersicht = uebersichtQuery.data ?? null
+  const laedt = aktiv && uebersichtQuery.isPending
+  const termine = useMemo(
+    () =>
+      uebersicht
+        ? [...uebersicht.ueberfaellig, ...uebersicht.bald_faellig, ...uebersicht.ok, ...uebersicht.nur_info]
+        : [],
+    [uebersicht]
+  )
+
+  const { data: equipment, isPending: equipmentLaedt } = useEquipmentItemsQuery()
+  const { data: categories } = useCategoriesQuery()
+  const { data: mainCategories } = useMainCategoriesQuery()
+  const { data: transports } = useTransportVehiclesQuery()
+  const { data: urlaube } = useVacationsQuery({ enabled: aktiv })
+  const fahrzeuge = useMemo(
+    () => transports.filter((f) => isTransportActiveOn(f, heute) && vorschlaegeFuer(f).length > 0),
+    [transports, heute]
+  )
+
+  const [dialog, setDialog] = useState<TerminDialogStart | null>(null)
+  const [erledigt, setErledigt] = useState<Faelligkeit | null>(null)
+  const [spaeter, setSpaeter] = useState<Faelligkeit | null>(null)
+  const [loeschen, setLoeschen] = useState<Faelligkeit | null>(null)
+  const [stand, setStand] = useState(0)
+
+  const vorlagenQuery = useQuery({
+    queryKey: queryKeys.faelligkeitVorlagen.list,
+    enabled: aktiv && (canWriteWartung || terminId != null),
+    queryFn: ladeVorlagen,
+  })
+  const vorlagen = vorlagenQuery.data ?? []
+
+  // Erledigte einmalige Termine stehen nicht mehr in der Übersicht
+  const ausUebersicht = terminId ? termine.find((f) => f.id === terminId) : undefined
+  const einzelQuery = useQuery({
+    queryKey: [...queryKeys.faelligkeiten.all, 'termin', terminId],
+    enabled: aktiv && terminId != null && !laedt && !ausUebersicht,
+    queryFn: () => fetchApiData<Faelligkeit>(`/api/faelligkeiten/${encodeURIComponent(terminId ?? '')}`, { cache: 'no-store' }),
+    retry: false,
+  })
+  const termin = ausUebersicht ?? (terminId ? einzelQuery.data : undefined)
 
   useEffect(() => {
-    if (loading || formOpen || neuParam !== '1' || !canWriteWartung) return
+    if (!authLoading && !canReadWartung) router.replace('/')
+  }, [authLoading, canReadWartung, router])
 
-    setEditItem(null)
-    if (equipmentParam) {
-      setInitialEquipmentId(equipmentParam)
-      setInitialTransportId(null)
-      const eq = equipment.find((e) => e.id === equipmentParam)
-      setInitialEquipmentName(eq?.was ?? null)
-    } else if (transportParam) {
-      setInitialEquipmentId(null)
-      setInitialEquipmentName(null)
-      setInitialTransportId(transportParam)
-    } else {
-      setInitialEquipmentId(null)
-      setInitialEquipmentName(null)
-      setInitialTransportId(null)
-    }
-    setFormOpen(true)
-    const nextUrl = filterTransportId
-      ? `/tools/wartung?transport=${encodeURIComponent(filterTransportId)}`
-      : '/tools/wartung'
-    router.replace(nextUrl, { scroll: false })
-  }, [
-    neuParam,
-    equipmentParam,
-    transportParam,
-    filterTransportId,
-    loading,
-    formOpen,
-    canWriteWartung,
-    equipment,
-    router,
-  ])
-
+  // Öffnen und Schließen ohne Serveranfrage; zurück an dieselbe Stelle der Liste
+  const ausListe = useRef(false)
+  const listenPosition = useRef(0)
+  const oeffne = (id: string) => {
+    ausListe.current = true
+    listenPosition.current = window.scrollY
+    window.history.pushState(null, '', adresse(filter, id))
+  }
+  const schliesse = useCallback(() => {
+    if (ausListe.current) window.history.back()
+    else window.history.replaceState(null, '', adresse(filter))
+  }, [filter])
   useEffect(() => {
-    if (loading || formOpen || !bearbeitenParam || !canWriteWartung || !dashboard) return
-
-    const all = flattenFaelligkeitDashboard(dashboard)
-    const item = all.find((f) => f.id === bearbeitenParam)
-    if (item) {
-      setEditItem(item)
-      setInitialEquipmentId(null)
-      setInitialEquipmentName(null)
-      setInitialTransportId(null)
-      setFormOpen(true)
+    if (terminId) {
+      window.scrollTo(0, 0)
+    } else if (ausListe.current) {
+      ausListe.current = false
+      window.scrollTo(0, listenPosition.current)
     }
-    router.replace('/tools/wartung', { scroll: false })
-  }, [bearbeitenParam, loading, formOpen, canWriteWartung, dashboard, router])
+  }, [terminId])
 
-  if (authLoading || !canReadWartung) {
-    return <WartungLaedt />
+  const aktualisiere = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.faelligkeiten.all })
+    setStand((s) => s + 1)
   }
 
-  return (
-    <PageShell rahmen containerClassName="space-y-6">
-      <PageHeader title={t('title')} hilfe="wartung" />
+  const meldeErledigt = async (item: Faelligkeit, naechster: string | null) => {
+    await aktualisiere()
+    showBottomToast(
+      naechster && naechster > heute
+        ? t('meldung.erledigtBis', { name: item.name, datum: tagMonatJahr(naechster) })
+        : t('meldung.erledigt', { name: item.name })
+    )
+  }
 
-          {loading ? (
-            <CardGridSkeleton label={t('loading')} />
-          ) : dashboard ? (
-            <>
-              {filterTransportId && (
-                <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-                  <span>
-                    {t('filtered')}{' '}
-                    <span className="font-medium">
-                      {filterTransportName ?? t('filterTransportFallback')}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2"
-                    onClick={() => router.replace('/tools/wartung', { scroll: false })}
-                  >
-                    <X className="h-4 w-4 mr-1" />
-                    {t('removeFilter')}
-                  </Button>
-                </div>
-              )}
-              <FaelligkeitDashboardView
-                dashboard={dashboard}
-                filterTransportId={filterTransportId}
-                canAdmin={canWriteWartung}
-                onQuittieren={setQuittItem}
-                onHistorie={setHistorieItem}
-                onEdit={handleEdit}
-                onDelete={setDeleteItem}
-              />
-            </>
-          ) : null}
+  const blendeAus = async (ausgeblendet: string[]) => {
+    const vorher = queryClient.getQueryData<WartungUebersicht>(queryKeys.faelligkeiten.dashboard)
+    const setze = (wert: string[]) =>
+      queryClient.setQueryData<WartungUebersicht>(queryKeys.faelligkeiten.dashboard, (d) =>
+        d ? { ...d, ausgeblendet: wert } : d
+      )
+    setze(ausgeblendet)
+    try {
+      const res = await fetch('/api/faelligkeiten/vorschlaege', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ausgeblendet }),
+      })
+      const json = (await res.json()) as ApiResponse<unknown>
+      if (res.ok && json.success) return
+      toast.error(tCommon('saveFailed'), { description: apiFehlertext(json) })
+    } catch {
+      toast.error(tCommon('saveFailed'), { description: tCommon('networkError') })
+    }
+    setze(vorher?.ausgeblendet ?? [])
+  }
 
-          {canWriteWartung && (
-            <BrandFab onClick={handleNew} aria-label={t('create')} />
-          )}
+  const loesche = async () => {
+    if (!loeschen) return
+    const { id } = loeschen
+    setLoeschen(null)
+    try {
+      const res = await fetch(`/api/faelligkeiten/${id}`, { method: 'DELETE' })
+      const json = (await res.json()) as ApiResponse<unknown>
+      if (!res.ok || !json.success) {
+        toast.error(tCommon('deleteFailed'), { description: apiFehlertext(json) })
+        return
+      }
+      schliesse()
+      await queryClient.invalidateQueries({ queryKey: queryKeys.faelligkeiten.dashboard })
+    } catch (error) {
+      console.error('Termin löschen fehlgeschlagen:', error)
+      toast.error(tCommon('deleteFailed'), { description: tCommon('networkError') })
+    }
+  }
 
-      <FaelligkeitFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        item={editItem}
-        equipment={equipment}
-        transports={transports}
-        categories={categories}
-        mainCategories={mainCategories}
-        initialEquipmentId={initialEquipmentId}
-        initialEquipmentName={initialEquipmentName}
-        initialTransportId={initialTransportId}
-        onSaved={() => void refreshDashboard()}
+  // Direkt zum Anlegen, z. B. aus Ausrüstung oder Fahrzeugen
+  useEffect(() => {
+    if (laedt || neuParam !== '1' || !canWriteWartung) return
+    if (equipmentParam && equipmentLaedt) return
+    setDialog(
+      equipmentParam
+        ? {
+            art: 'neu',
+            equipmentId: equipmentParam,
+            equipmentName: equipment.find((e) => e.id === equipmentParam)?.was,
+          }
+        : { art: 'neu', transportId: transportParam ?? undefined }
+    )
+    window.history.replaceState(null, '', SEITE)
+  }, [neuParam, equipmentParam, transportParam, laedt, canWriteWartung, equipment, equipmentLaedt])
+
+  if (authLoading || !canReadWartung) return <WartungLaedt />
+
+  const detailOffen = terminId != null
+  const dialoge = (
+    <>
+      {canWriteWartung && !detailOffen && (
+        <BrandFab
+          onClick={() =>
+            setDialog({
+              art: 'neu',
+              transportId: fahrzeuge.some((f) => f.id === filter) ? filter : filter === 'ausruestung' ? null : undefined,
+            })
+          }
+          aria-label={t('create')}
+        />
+      )}
+      <TerminDialog
+        start={dialog}
+        heute={heute}
+        fahrzeuge={fahrzeuge}
+        termine={termine}
+        vorlagen={vorlagen}
+        stammdaten={{ equipment, categories, mainCategories, transports }}
+        onClose={() => setDialog(null)}
+        onGespeichert={(name) => {
+          void aktualisiere()
+          showBottomToast(t('meldung.gespeichert', { name }))
+        }}
+        onOeffnen={(f) => {
+          setDialog(null)
+          // Der Drawer nimmt beim Schließen seinen eigenen Verlaufseintrag zurück
+          window.setTimeout(() => oeffne(f.id), 100)
+        }}
       />
-
-      <FaelligkeitQuittierungDialog
-        open={!!quittItem}
-        onOpenChange={(o) => !o && setQuittItem(null)}
-        item={quittItem}
-        onDone={(item, typ) => void handleQuittiert(item, typ)}
+      <ErledigtDialog
+        termin={erledigt}
+        heute={heute}
+        spaeterMoeglich={erledigt != null && spaeterMoeglichkeiten(erledigt, urlaube, heute) != null}
+        onSpaeter={() => {
+          setSpaeter(erledigt)
+          setErledigt(null)
+        }}
+        onClose={() => setErledigt(null)}
+        onErledigt={(item, naechster) => void meldeErledigt(item, naechster)}
+      />
+      <SpaeterDialog
+        termin={spaeter}
+        urlaube={urlaube}
+        heute={heute}
+        onClose={() => setSpaeter(null)}
+        onGespeichert={(item, ab) => {
+          void aktualisiere()
+          showBottomToast(t('meldung.spaeter', { name: item.name, datum: tagMitWochentag(ab) }))
+        }}
+      />
+      <ConfirmDialog
+        open={!!loeschen}
+        onOpenChange={(o) => !o && setLoeschen(null)}
+        title={t('confirmDelete.title')}
+        description={loeschen ? t('confirmDelete.description', { name: loeschen.name }) : ''}
+        onConfirm={() => void loesche()}
       />
       {bottomToast}
+    </>
+  )
 
-      <FaelligkeitHistorieList
-        open={!!historieItem}
-        onOpenChange={(o) => !o && setHistorieItem(null)}
-        faelligkeitId={historieItem?.id ?? null}
-        faelligkeitName={historieItem?.name ?? ''}
-        faelligkeit={historieItem}
-        canAdmin={canWriteWartung}
-        onChanged={() => void refreshDashboard()}
+  return (
+    <PageShell rahmen containerClassName="space-y-6" afterContent={dialoge}>
+      <PageHeader
+        title={detailOffen ? (termin?.name ?? t('title')) : t('title')}
+        hilfe={detailOffen ? undefined : 'wartung'}
+        leading={
+          detailOffen ? (
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={schliesse} aria-label={t('detail.zurueck')}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          ) : undefined
+        }
+        actions={
+          termin && canWriteWartung ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={tCommon('actions')}>
+                  <MoreVertical className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setDialog({ art: 'bearbeiten', termin })}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  {tCommon('edit')}
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" onSelect={() => setLoeschen(termin)}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {tCommon('delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : undefined
+        }
       />
 
-      <ConfirmDialog
-        open={!!deleteItem}
-        onOpenChange={(o) => !o && setDeleteItem(null)}
-        title={t('confirmDelete.title')}
-        description={deleteItem ? t('confirmDelete.description', { name: deleteItem.name }) : ''}
-        onConfirm={() => void handleDelete()}
-      />
+      {laedt || (detailOffen && !termin && einzelQuery.isLoading) ? (
+        <WartungSkeleton label={t('loading')} />
+      ) : detailOffen ? (
+        termin ? (
+          <TerminDetail
+            termin={termin}
+            heute={heute}
+            urlaube={urlaube}
+            fahrzeuge={transports}
+            vorlagen={vorlagen}
+            stand={stand}
+            darfAendern={canWriteWartung}
+            onErledigt={() => setErledigt(termin)}
+            onSpaeter={() => setSpaeter(termin)}
+            onGeaendert={() => void aktualisiere()}
+          />
+        ) : (
+          <p className="text-muted-foreground">{t('detail.nichtGefunden')}</p>
+        )
+      ) : uebersicht ? (
+        <WartungUebersichtAnsicht
+          termine={termine}
+          zuletzt={uebersicht.zuletzt}
+          ausgeblendet={uebersicht.ausgeblendet}
+          filter={filter}
+          onFilter={(f) => window.history.replaceState(null, '', adresse(f))}
+          alleFahrzeuge={transports}
+          fahrzeuge={fahrzeuge}
+          urlaube={urlaube}
+          heute={heute}
+          darfAendern={canWriteWartung}
+          terminHref={(id) => adresse(filter, id)}
+          onOeffnen={oeffne}
+          onErledigt={setErledigt}
+          onSpaeter={setSpaeter}
+          onAnlegen={(fahrzeug, vorschlag) => setDialog({ art: 'neu', transportId: fahrzeug.id, vorschlag })}
+          onAusgeblendet={(liste) => void blendeAus(liste)}
+        />
+      ) : null}
     </PageShell>
   )
 }
@@ -306,8 +409,8 @@ function WartungPageContent() {
 function WartungLaedt() {
   const t = useTranslations('wartung')
   return (
-    <SeiteLaedt title={t('title')} containerClassName="space-y-6">
-      <CardGridSkeleton label={t('loading')} />
+    <SeiteLaedt title={t('title')}>
+      <WartungSkeleton label={t('loading')} />
     </SeiteLaedt>
   )
 }
