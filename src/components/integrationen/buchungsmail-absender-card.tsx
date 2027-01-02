@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Copy, Mail, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -87,8 +88,9 @@ export function BuchungsmailAbsenderCard() {
     }
   }
 
+  const [frageErneuern, setFrageErneuern] = useState(false)
+
   const adresseErneuern = async () => {
-    if (typeof window !== 'undefined' && !window.confirm(t('adresseErneuernConfirm'))) return
     setBusy(true)
     setMeldung(null)
     try {
@@ -136,7 +138,7 @@ export function BuchungsmailAbsenderCard() {
                   <Button size="sm" variant="outline" onClick={() => void adresseKopieren()} aria-label={t('adresseKopieren')}>
                     <Copy className="h-4 w-4" />
                   </Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void adresseErneuern()}>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => setFrageErneuern(true)}>
                     <RefreshCw className="mr-1.5 h-4 w-4" />
                     {t('adresseErneuern')}
                   </Button>
@@ -209,6 +211,14 @@ export function BuchungsmailAbsenderCard() {
           </>
         )}
       </CardContent>
+      <ConfirmDialog
+        open={frageErneuern}
+        onOpenChange={setFrageErneuern}
+        title={t('adresseErneuernTitel')}
+        description={t('adresseErneuernConfirm')}
+        confirmLabel={t('adresseErneuern')}
+        onConfirm={() => void adresseErneuern()}
+      />
     </Card>
   )
 }

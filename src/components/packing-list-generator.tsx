@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
@@ -177,7 +178,7 @@ export function PackingListGenerator({
         items = [...items, ...extra]
       }
       if (items.length === 0) {
-        alert(t('noneSelected'))
+        toast.warning(t('noneSelected'))
         return
       }
       await onGenerate(items)
@@ -187,7 +188,7 @@ export function PackingListGenerator({
       setSelectedExtraIds([])
     } catch (error) {
       console.error('Failed to generate packing list:', error)
-      alert(t('failed'))
+      toast.error(t('failed'))
     } finally {
       setIsLoading(false)
     }

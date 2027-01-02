@@ -1,8 +1,11 @@
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useKopieren } from '@/hooks/use-kopieren'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -29,7 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Trash2, Star, MoreVertical, Pencil, Mail, Copy, KeyRound, Share2 } from 'lucide-react'
+import { Trash2, Star, MoreVertical, Pencil, Mail, Check, Copy, KeyRound, Share2 } from 'lucide-react'
 import { BrandEmptyState } from '@/components/brand-empty-state'
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -301,9 +304,13 @@ export function TravelersManager({
     ].sort((a, b) => a.sort_order - b.sort_order || compareText(a.name, b.name))
   }, [sortedGruppen, form.gruppeId, gruppen, travelers, tr])
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'name' | 'haushalt'>()
+  useEffect(() => leere(), [showDialog, showGroupDialog, leere])
+  const { kopiert: linkKopiert, kopiere: kopiereLink } = useKopieren()
+
   const handleCreate = async () => {
     if (!form.name.trim()) {
-      alert(tr('nameRequired'))
+      melde({ name: tr('nameRequired') })
       return
     }
 
@@ -329,11 +336,11 @@ export function TravelersManager({
         setForm(emptyTravelerForm(defaultGruppeId))
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('createError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create traveler:', error)
-      alert(tc('createError'))
+      toast.error(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -341,7 +348,7 @@ export function TravelersManager({
 
   const handleUpdate = async () => {
     if (!editingTraveler || !form.name.trim()) {
-      alert(tr('nameRequired'))
+      melde({ name: tr('nameRequired') })
       return
     }
 
@@ -364,7 +371,7 @@ export function TravelersManager({
       })
       const data = (await res.json()) as ApiResponse<unknown>
       if (!data.success) {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('updateError'), { description: apiFehlertext(data) })
         return
       }
       if (editingTraveler.user_id && formUserRole && formUserRole !== editingTraveler.user_role) {
@@ -375,7 +382,7 @@ export function TravelersManager({
         })
         const roleData = (await roleRes.json()) as ApiResponse<unknown>
         if (!roleData.success) {
-          alert(tr('roleUpdateFailed'))
+          toast.warning(tr('roleUpdateFailed'))
         }
       }
       if (form.personentyp === 'kind') {
@@ -386,7 +393,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as ApiResponse<unknown>
         if (!permData.success) {
-          alert(tr('permissionsUpdateFailed'))
+          toast.warning(tr('permissionsUpdateFailed'))
         }
       } else if (editingTraveler.user_id && formUserRole && isMemberRole(formUserRole)) {
         const permRes = await fetch(`/api/mitreisende/${editingTraveler.id}/berechtigungen`, {
@@ -398,7 +405,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as ApiResponse<unknown>
         if (!permData.success) {
-          alert(tr('permissionsUpdateFailed'))
+          toast.warning(tr('permissionsUpdateFailed'))
         }
       }
       setShowDialog(false)
@@ -409,7 +416,7 @@ export function TravelersManager({
       await onRefresh()
     } catch (error) {
       console.error('Failed to update traveler:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -436,7 +443,7 @@ export function TravelersManager({
         const res = await fetch(`/api/users/${encodeURIComponent(kontoId)}`, { method: 'DELETE' })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tc('deleteError'), { description: apiFehlertext(data) })
           return
         }
       }
@@ -446,12 +453,12 @@ export function TravelersManager({
         })
         const data = (await res.json()) as ApiResponse<unknown>
         if (!data.success) {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tc('deleteError'), { description: apiFehlertext(data) })
         }
       }
     } catch (error) {
       console.error('Failed to delete traveler:', error)
-      alert(tc('deleteError'))
+      toast.error(tc('deleteError'))
     } finally {
       setIsLoading(false)
       onRefresh()
@@ -507,7 +514,7 @@ export function TravelersManager({
 
   const handleSaveGroup = async () => {
     if (!groupForm.name.trim()) {
-      alert(tr('householdNameRequired'))
+      melde({ haushalt: tr('householdNameRequired') })
       return
     }
     setIsLoading(true)
@@ -527,10 +534,10 @@ export function TravelersManager({
         setEditingGroup(null)
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tr('householdSaveFailed'), { description: apiFehlertext(data) })
       }
     } catch {
-      alert(tr('householdSaveFailed'))
+      toast.error(tr('householdSaveFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -548,10 +555,10 @@ export function TravelersManager({
         setDeleteGroupId(null)
         await onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tr('householdDeleteFailed'), { description: apiFehlertext(data) })
       }
     } catch {
-      alert(tr('householdDeleteFailed'))
+      toast.error(tr('householdDeleteFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -599,11 +606,11 @@ export function TravelersManager({
         setEditingTraveler(null)
         setAssignMeConfirmOpen(false)
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tr('assignFailed'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to assign me:', error)
-      alert(tr('assignFailed'))
+      toast.error(tr('assignFailed'))
     } finally {
       setIsLoading(false)
     }
@@ -626,7 +633,7 @@ export function TravelersManager({
         })
         const permData = (await permRes.json()) as { success?: boolean }
         if (!permData.success) {
-          alert(tr('permissionsSaveFailed'))
+          toast.error(tr('permissionsSaveFailed'))
           return
         }
       }
@@ -639,21 +646,18 @@ export function TravelersManager({
       if (data.success && data.link) {
         setInviteLink(data.link)
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tr('inviteFailed'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create invite:', error)
-      alert(tr('inviteFailed'))
+      toast.error(tr('inviteFailed'))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const copyInviteLink = () => {
-    if (inviteLink && navigator.clipboard) {
-      navigator.clipboard.writeText(inviteLink)
-      alert(tr('linkCopied'))
-    }
+  const copyInviteLink = async () => {
+    if (inviteLink && !(await kopiereLink(inviteLink))) toast.error(tr('copyFailed'))
   }
 
   const handleResetPassword = async (traveler: Mitreisender) => {
@@ -678,10 +682,10 @@ export function TravelersManager({
           temporaryPassword: data.temporaryPassword
         })
       } else {
-        alert(apiFehlertext(data) ?? tr('resetFailed'))
+        toast.error(tr('resetFailed'), { description: apiFehlertext(data) })
       }
     } catch {
-      alert(tc('resetError'))
+      toast.error(tc('resetError'))
     } finally {
       setResettingUserId(null)
     }
@@ -824,10 +828,12 @@ export function TravelersManager({
               <Label htmlFor="traveler-name">{tr('nameLabel')}</Label>
               <Input
                 id="traveler-name"
+                {...feld('name')}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder={tr('namePlaceholder')}
               />
+              <FeldFehler {...meldung('name')} />
             </div>
             {showAssignMeOption && (
               <div className="space-y-2 pt-4">
@@ -1058,8 +1064,14 @@ export function TravelersManager({
               </p>
               <div className="flex gap-2">
                 <Input value={inviteLink} readOnly className="font-mono text-xs" />
-                <Button variant="outline" size="icon" onClick={copyInviteLink} title={tr('copyLink')}>
-                  <Copy className="h-4 w-4" />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => void copyInviteLink()}
+                  title={tr('copyLink')}
+                  aria-label={linkKopiert ? tr('linkCopied') : tr('copyLink')}
+                >
+                  {linkKopiert ? <Check className="h-4 w-4 text-brand-heading" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
               <Button variant="secondary" onClick={() => setInviteTraveler(null)} className="w-full">
@@ -1082,10 +1094,12 @@ export function TravelersManager({
             <Label htmlFor="group-name">{tr('nameLabel')}</Label>
             <Input
               id="group-name"
+              {...feld('haushalt')}
               value={groupForm.name}
               onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
               placeholder={tr('householdNamePlaceholder')}
             />
+            <FeldFehler {...meldung('haushalt')} />
           </div>
           <div className="flex items-start space-x-2">
             <Checkbox

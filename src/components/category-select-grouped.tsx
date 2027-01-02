@@ -171,6 +171,8 @@ interface CategoryGroupedSelectFieldProps {
   /** Nur ohne sichtbares Label */
   ariaLabel?: string
   placeholder?: string
+  /** Anbindung an `useFeldFehler` (Pflichtangabe fehlt) */
+  feld?: React.AriaAttributes
 }
 
 /**
@@ -186,6 +188,7 @@ export function CategoryGroupedSelectField({
   triggerId,
   ariaLabel,
   placeholder: placeholderProp,
+  feld,
 }: CategoryGroupedSelectFieldProps) {
   const tc = useTranslations('common')
   const placeholder = placeholderProp ?? tc('pickCategory')
@@ -245,7 +248,7 @@ export function CategoryGroupedSelectField({
 
   return (
     <Select open={open} onOpenChange={setOpen} value={value} onValueChange={onValueChange}>
-      <SelectTrigger id={triggerId} aria-label={ariaLabel}>
+      <SelectTrigger id={triggerId} aria-label={ariaLabel} {...feld}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContentPlain ref={contentRef}>

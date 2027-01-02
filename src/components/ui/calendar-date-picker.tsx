@@ -31,6 +31,8 @@ export interface CalendarDatePickerProps {
   /** Kalender-Icon am Trigger (Default: an). */
   showIcon?: boolean
   size?: 'default' | 'sm'
+  /** Anbindung an `useFeldFehler` (Pflichtangabe fehlt) */
+  feld?: React.AriaAttributes
 }
 
 function parseYmdLocal(ymd: string): Date | undefined {
@@ -52,6 +54,7 @@ export function CalendarDatePicker({
   maxDate,
   showIcon = true,
   size = 'default',
+  feld,
 }: CalendarDatePickerProps) {
   const tc = useTranslations('common')
   const placeholder = placeholderProp ?? tc('pickDate')
@@ -138,6 +141,7 @@ export function CalendarDatePicker({
           type="button"
           variant="outline"
           size={size}
+          {...feld}
           disabled={disabled}
           className={triggerClassName}
           onClick={() => {
@@ -180,6 +184,7 @@ export function CalendarDatePicker({
           type="button"
           variant="outline"
           size={size}
+          {...feld}
           disabled={disabled}
           className={triggerClassName}
         >

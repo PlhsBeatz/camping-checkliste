@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { BulkPackingDeleteDialog } from '@/components/bulk-packing-delete-dialog'
 import { BulkSelectionBar } from '@/components/bulk-selection-bar'
@@ -62,7 +63,6 @@ export function EquipmentBulkActions({
   onRefresh,
 }: EquipmentBulkActionsProps) {
   const t = useTranslations('ausruestung.auswahl')
-  const tc = useTranslations('common')
   const { mutate } = useOptimisticMutation()
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -97,7 +97,7 @@ export function EquipmentBulkActions({
   const meldeFehler = async (text: string, detail?: string) => {
     // Ein Teil kann schon gespeichert sein – die Anzeige folgt dem Server
     await onRefresh().catch(() => undefined)
-    alert(detail ? tc('withDetail', { message: text, detail }) : text)
+    toast.error(text, { description: detail })
   }
 
   const speichern = async (patch: BulkEquipmentPatch, wartungDisposition?: 'keep' | 'archive') => {

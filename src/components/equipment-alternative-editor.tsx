@@ -2,6 +2,7 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react'
 import { ChevronDown, ChevronRight, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,7 @@ export const EquipmentAlternativeEditor = forwardRef<
       })
       const json = (await res.json()) as ApiResponse<AlternativeGroup>
       if (!json.success || !json.data) {
-        alert(apiFehlertext(json) ?? t('saveFailed'))
+        toast.error(t('saveFailed'), { description: apiFehlertext(json) })
         return false
       }
       onGroupsChange([...groups, json.data])
@@ -95,7 +96,7 @@ export const EquipmentAlternativeEditor = forwardRef<
       setExpanded(true)
       return true
     } catch {
-      alert(t('saveFailed'))
+      toast.error(t('saveFailed'))
       return false
     } finally {
       setSaving(false)
@@ -112,7 +113,7 @@ export const EquipmentAlternativeEditor = forwardRef<
     })
     const json = (await res.json()) as ApiResponse<unknown>
     if (!json.success) {
-      alert(apiFehlertext(json) ?? t('groupDeleteFailed'))
+      toast.error(t('groupDeleteFailed'), { description: apiFehlertext(json) })
       return
     }
     onGroupsChange(groups.filter((g) => g.id !== groupId))

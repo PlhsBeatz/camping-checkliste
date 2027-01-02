@@ -610,9 +610,10 @@
     "adresseKopieren": "Adresse kopieren",
     "adresseKopiert": "Adresse kopiert.",
     "adresseErneuern": "Neue Adresse erzeugen",
-    "adresseErneuernConfirm": "Neue Import-Adresse erzeugen? Die bisherige Adresse nimmt danach keine Mails mehr an – Weiterleitungen müssen angepasst werden.",
+    "adresseErneuernConfirm": "Die bisherige Adresse nimmt danach keine Mails mehr an – Weiterleitungen müssen angepasst werden.",
     "dialogTitle": "Weiterleitung per E-Mail",
-    "dialogHint": "Die Import-Adresse deines Teams findest du unter Einstellungen → Integrationen. Dorthin weitergeleitete Buchungsbestätigungen erscheinen hier."
+    "dialogHint": "Die Import-Adresse deines Teams findest du unter Einstellungen → Integrationen. Dorthin weitergeleitete Buchungsbestätigungen erscheinen hier.",
+    "adresseErneuernTitel": "Neue Import-Adresse erzeugen?"
   },
   "urlaube": {
     "form": {
@@ -1424,7 +1425,8 @@
       "naeheLeer": "Kein Rastplatz in der Nähe gefunden. Such ihn oben über Name oder Adresse.",
       "standortVerweigert": "Die App darf deinen Standort nicht sehen. Erlaube ihn oder such oben über Name oder Adresse.",
       "standortFehler": "Standort oder Suche haben nicht geklappt.",
-      "pflicht": "Bitte einen Namen eingeben und einen Ort auswählen."
+      "nameFehlt": "Bitte einen Namen eingeben",
+      "ortFehlt": "Bitte einen Ort suchen und auswählen"
     },
     "reisePanel": {
       "title": "Rastplatz hinzufügen?",
@@ -2227,7 +2229,7 @@
     "assignFailed": "Fehler bei der Zuordnung",
     "permissionsSaveFailed": "Die Rechte konnten nicht gespeichert werden.",
     "inviteFailed": "Fehler beim Erstellen der Einladung",
-    "linkCopied": "Link kopiert!",
+    "linkCopied": "Link kopiert",
     "resetFailed": "Passwort konnte nicht zurückgesetzt werden",
     "shareText": "Neues Passwort für {email}:\n\n{password}\n\nBitte nach dem ersten Anmelden unter „Mein Konto“ → „Passwort ändern“ ein eigenes Passwort setzen.",
     "passwordReset": "Passwort zurückgesetzt",
@@ -2284,7 +2286,8 @@
     "deleteLinkedConfirmAccess": "Zugang entziehen",
     "deleteLinkedConfirmBoth": "Zugang entziehen und Person löschen",
     "deleteLinkedRunning": "Wird ausgeführt…",
-    "noHouseholdHint": "In diesem Team gibt es noch keinen Haushalt. Lege zuerst einen an, denn jede Person gehört zu einem Haushalt."
+    "noHouseholdHint": "In diesem Team gibt es noch keinen Haushalt. Lege zuerst einen an, denn jede Person gehört zu einem Haushalt.",
+    "copyFailed": "Kopieren fehlgeschlagen"
   },
   "passwort": {
     "currentRequired": "Bitte das aktuelle Passwort eingeben",
@@ -2713,7 +2716,6 @@
     "weightPerPerson": "{weight} kg/Person",
     "addSub": "+ Unterkategorie hinzufügen",
     "titleRequired": "Bitte einen Titel eingeben",
-    "requiredFields": "Bitte alle Pflichtfelder ausfüllen",
     "noSubs": "Keine Unterkategorien",
     "empty": "Noch keine Kategorien. Legt über den Button unten („Neue Hauptkategorie“) die erste an.",
     "editMain": "Hauptkategorie bearbeiten",
@@ -2735,13 +2737,13 @@
     "deleteMain": "Hauptkategorie löschen",
     "deleteCategory": "Kategorie löschen",
     "deleteMainConfirm": "Hauptkategorie löschen?",
-    "deleteCategoryConfirm": "Kategorie löschen?"
+    "deleteCategoryConfirm": "Kategorie löschen?",
+    "mainRequired": "Bitte eine Hauptkategorie wählen"
   },
   "tags": {
     "dragCategory": "Kategorie zum Sortieren ziehen",
     "categoryMenu": "Tag-Kategorie bearbeiten oder löschen",
     "noLabelsInCategory": "Keine Tags in dieser Kategorie",
-    "titleAndCategoryRequired": "Bitte Titel und Kategorie wählen",
     "titleRequired": "Bitte einen Titel eingeben",
     "emptyStructure": "Noch keine Tag-Kategorien. Legt die erste über den runden Button unten und „Neue Kategorie“ an.",
     "emptyLabels": "Noch keine Tags. Legt sie über den runden Button unten und „Neuer Tag“ an. Kategorien sortiert ihr am Griff-Symbol.",
@@ -2766,7 +2768,8 @@
     "deleteLabelConfirm": "Tag löschen? Er wird auch von allen Gegenständen entfernt.",
     "deleteCategory": "Tag-Kategorie löschen?",
     "deleteCategoryWithLabels": "Diese Kategorie enthält {count, plural, one {# Tag. Er wird} other {# Tags. Sie werden}} mitgelöscht und von allen Gegenständen entfernt.",
-    "deleteCategoryEmpty": "Die leere Kategorie wird endgültig gelöscht."
+    "deleteCategoryEmpty": "Die leere Kategorie wird endgültig gelöscht.",
+    "categoryRequired": "Bitte eine Kategorie wählen"
   },
   "integrationen": {
     "preview": {
@@ -2968,13 +2971,13 @@
     "r2UmzugOhneDatei": "Bei {anzahl} fehlte die Datei bereits, nur der Verweis wurde angepasst.",
     "r2UmzugUebersprungen": "{anzahl} von einem anderen Team mitgenutzt und deshalb nicht verschoben.",
     "r2UmzugFehler": "{anzahl, plural, one {# Fehler} other {# Fehler}}, z. B.: {erster}",
-    "reoptimizeTitle": "Camping-Fotos verkleinern",
+    "reoptimizeTitle": "Alle Fotos neu komprimieren?",
     "reoptimizeDetail": "Vorhandene Fotos werden neu komprimiert (WebP, kleinere Kantenlänge). Sehr große Bilder können übersprungen werden. Neue Uploads bleiben unverändert bei höherer Qualität. Der Probelauf zählt nur Einträge; die echte Komprimierung läuft in mehreren Schritten und kann etwas dauern.",
     "reoptimizeDescription": "Vorhandene Campingplatz-Fotos neu komprimieren, um Speicherplatz zu sparen.",
     "import": "Import",
     "importDetail": "Technisch: Zusammenführung per ID (bestehende Zeilen werden überschrieben, fehlende ergänzt). Es werden keine Zeilen automatisch gelöscht. ZIP mit Bildern und reine Textdatei werden automatisch erkannt.",
     "importDescription": "Schreibt nur in das aktive Team. Vorhandene Einträge mit gleicher ID werden aktualisiert; nichts wird automatisch gelöscht.",
-    "importConfirm": "Sicherung einspielen? Vorhandene Einträge werden überschrieben.",
+    "importConfirm": "Vorhandene Einträge werden überschrieben.",
     "responseHtml": "Die Server-Antwort ist HTML ({status}), kein JSON — oft Worker-Zeitüberschreitung, Routing oder eine zwischengeschaltete Zwischenspeicherung (z. B. Service Worker). Ein Neuladen ohne Cache kann helfen; nach Deploy die neue Service-Worker-Version abwarten.",
     "responseNotJson": "Unerwartete Antwort ({status}), kein JSON: {snippet}",
     "responseInvalidJson": "Antwort ist kein gültiges JSON: {error}",
@@ -2982,7 +2985,7 @@
     "encInfo": " WebP für den Nachlauf: max. {maxEdge}px, Qualität {quality}%.",
     "mpInfo": " Dekodierung: große JPG/PNG über ~{mp} MP werden übersprungen.",
     "dryReport": "Probelauf: {total} Fotos gefunden. Geschätzt {batches} Schritt(e) à bis zu {batchSize} Foto(s).",
-    "reoptimizeConfirm": "Alle vorhandenen Camping-Fotos in mehreren Schritten neu komprimieren? Bestehende Bilddateien werden überschrieben.",
+    "reoptimizeConfirm": "Alle vorhandenen Camping-Fotos werden in mehreren Schritten neu komprimiert. Die bisherigen Bilddateien werden überschrieben.",
     "noDataField": "Antwort ohne data-Feld.",
     "progress": "Komprimierung … Schritt {round}. Bereits erfolgreich optimiert (Summe): {processed}{max}.",
     "progressMax": " von maximal {total} Einträgen",
@@ -2993,7 +2996,8 @@
     "dryRun": "Probelauf",
     "recompress": "Bestand neu komprimieren",
     "backupFile": "Backup-Datei",
-    "doImport": "Importieren"
+    "doImport": "Importieren",
+    "importTitle": "Sicherung einspielen?"
   },
   "appInfos": {
     "versionHeading": "Version {version}",
@@ -3278,8 +3282,9 @@
       "addLink": "Link hinzufügen",
       "kategorieShort": "Kategorie",
       "validation": {
-        "required": "Bitte alle Pflichtfelder ausfüllen",
-        "festInstalliertTransport": "Was fest eingebaut ist, braucht einen Packort"
+        "was": "Bitte eine Bezeichnung eingeben",
+        "kategorie_id": "Bitte eine Kategorie wählen",
+        "transport_id": "Was fest eingebaut ist, braucht einen Packort"
       },
       "similarTo": "Ähnlich zu vorhandener Ausrüstung „{name}“.",
       "bereichMenge": "Menge",
@@ -3789,12 +3794,12 @@
     },
     "sonstiges": "Sonstiges",
     "addItem": {
-      "nameRequired": "Bitte einen Namen eingeben.",
-      "kategorieRequired": "Bitte eine Kategorie wählen.",
-      "equipmentCreateFailed": "Fehler beim Anlegen in der Ausrüstung: {error}",
-      "packAddFailed": "Fehler beim Hinzufügen zur Packliste: {error}",
-      "personRequired": "Bitte mindestens eine Person auswählen.",
-      "addFailed": "Fehler beim Hinzufügen: {error}",
+      "nameRequired": "Bitte einen Namen eingeben",
+      "kategorieRequired": "Bitte eine Kategorie wählen",
+      "equipmentCreateFailed": "In der Ausrüstung anlegen fehlgeschlagen",
+      "packAddFailed": "Auf die Packliste setzen fehlgeschlagen",
+      "personRequired": "Bitte mindestens eine Person auswählen",
+      "addFailed": "Hinzufügen fehlgeschlagen",
       "title": "Gegenstand hinzufügen",
       "was": "Bezeichnung *",
       "wasPlaceholder": "z. B. Hummus, Brot...",
@@ -3878,7 +3883,6 @@
       "assignFailed": "Zuordnung fehlgeschlagen",
       "confirmError": "Fehler beim Bestätigen",
       "weightSaveError": "Fehler beim Speichern des Gewichts",
-      "nameRequired": "Bitte eine Bezeichnung eingeben.",
       "nameUpdateError": "Fehler beim Aktualisieren der Bezeichnung",
       "replaceFailed": "Ersatz konnte nicht übernommen werden",
       "pauschalOnlyInAll": "Gemeinsame Einträge lassen sich nur im Packprofil „Alle“ entfernen.",

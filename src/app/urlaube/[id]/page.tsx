@@ -5,6 +5,7 @@ import { useAuth, useModulAktiv } from '@/components/auth-provider'
 import { notifyVacationSearchParamChanged } from '@/hooks/use-vacation-search-param'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Aufklappen } from '@/components/aufklappen'
 import { Button } from '@/components/ui/button'
@@ -286,7 +287,7 @@ export default function UrlaubDetailPage() {
       const res = await fetch(`/api/vacations?id=${vacation.id}`, { method: 'DELETE' })
       const data = (await res.json()) as ApiResponse<boolean>
       if (!data.success) {
-        alert(apiFehlertext(data) ?? t('loeschenFehler'))
+        toast.error(t('loeschenFehler'), { description: apiFehlertext(data) })
       } else {
         queryClient.setQueryData<Vacation[]>(queryKeys.vacations.list, (prev) =>
           prev?.filter((v) => v.id !== vacation.id)
@@ -294,7 +295,7 @@ export default function UrlaubDetailPage() {
         router.push('/urlaube')
       }
     } catch {
-      alert(t('loeschenFehler'))
+      toast.error(t('loeschenFehler'))
     } finally {
       setDeleteBusy(false)
       setShowDeleteConfirm(false)

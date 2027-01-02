@@ -2,6 +2,8 @@
 
 import { apiFehlertext } from '@/lib/api-fehlertext'
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
@@ -296,15 +298,20 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     }
   }
 
+  const { melde, leere, feld, meldung } = useFeldFehler<
+    'name' | 'eigengewicht' | 'traglast' | 'zulGesamt' | 'laenge' | 'breite' | 'tauschdatum'
+  >()
+  useEffect(() => leere(), [showDialog, editingVehicle, replaceVehicle, leere])
+
   const buildPayload = () => {
     const name = form.name.trim()
     const eigen = parseWeightInput(form.eigengewicht)
-    if (!name) return { error: tm('validation.name') }
-    if (eigen === null || eigen < 0) return { error: tm('validation.eigengewicht') }
+    if (!name) return { error: { name: tm('validation.name') } }
+    if (eigen === null || eigen < 0) return { error: { eigengewicht: tm('validation.eigengewicht') } }
 
     if (anbauMode) {
       const trag = parseWeightInput(form.maxTraglast)
-      if (trag === null || trag <= 0) return { error: tm('validation.traglast') }
+      if (trag === null || trag <= 0) return { error: { traglast: tm('validation.traglast') } }
       return {
         payload: {
           name,
@@ -329,20 +336,20 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     }
 
     const zul = parseWeightInput(form.zulGesamtgewicht)
-    if (zul === null || zul <= 0) return { error: tm('validation.zulGesamt') }
+    if (zul === null || zul <= 0) return { error: { zulGesamt: tm('validation.zulGesamt') } }
     const stuetz = parseWeightInput(form.maxStuetzlast)
     const baujahrRaw = form.baujahr.trim() ? Number(form.baujahr.trim()) : null
     const laengeRaw = form.laengeM.trim() ? Number(form.laengeM.replace(',', '.')) : null
     const breiteRaw = form.breiteM.trim() ? Number(form.breiteM.replace(',', '.')) : null
     if (supportsGrundriss(form.fahrzeugtyp)) {
       if (laengeRaw != null && (!Number.isFinite(laengeRaw) || laengeRaw <= 0 || laengeRaw > 15)) {
-        return { error: tm('validation.laenge') }
+        return { error: { laenge: tm('validation.laenge') } }
       }
       if (breiteRaw != null && (!Number.isFinite(breiteRaw) || breiteRaw <= 0 || breiteRaw > 15)) {
-        return { error: tm('validation.breite') }
+        return { error: { breite: tm('validation.breite') } }
       }
       if ((laengeRaw == null) !== (breiteRaw == null)) {
-        return { error: tm('validation.laengeBreite') }
+        return { error: { laenge: tm('validation.laengeBreite') } }
       }
     }
     return {
@@ -442,7 +449,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
   const handleCreate = async () => {
     const built = buildPayload()
     if ('error' in built && built.error) {
-      alert(built.error)
+      melde(built.error)
       return
     }
     if (!('payload' in built) || !built.payload) return
@@ -472,11 +479,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('createError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to create transport vehicle:', error)
-      alert(tc('createError'))
+      toast.error(tc('createError'))
     } finally {
       setIsLoading(false)
     }
@@ -486,7 +493,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
     if (!editingVehicle) return
     const built = buildPayload()
     if ('error' in built && built.error) {
-      alert(built.error)
+      melde(built.error)
       return
     }
     if (!('payload' in built) || !built.payload) return
@@ -514,11 +521,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('updateError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to update transport vehicle:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsLoading(false)
     }
@@ -526,12 +533,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
 
   const handleReplace = async () => {
     if (!replaceVehicle || !tauschdatum) {
-      alert(tm('tauschdatumRequired'))
+      melde({ tauschdatum: tm('tauschdatumRequired') })
       return
     }
     const built = buildPayload()
     if ('error' in built && built.error) {
-      alert(built.error)
+      melde(built.error)
       return
     }
     if (!('payload' in built) || !built.payload) return
@@ -553,11 +560,11 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
         resetForm()
         onRefresh()
       } else {
-        alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+        toast.error(tc('replaceError'), { description: apiFehlertext(data) })
       }
     } catch (error) {
       console.error('Failed to replace transport vehicle:', error)
-      alert(tc('replaceError'))
+      toast.error(tc('replaceError'))
     } finally {
       setIsLoading(false)
     }
@@ -603,7 +610,7 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tm('inactivateFailed'), { description: apiFehlertext(data) })
         }
       } else {
         const res = await fetch(`/api/transport-vehicles?id=${deleteVehicleId}`, {
@@ -614,12 +621,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
           setDeleteVehicleId(null)
           onRefresh()
         } else {
-          alert(tc('errorWithDetail', { error: apiFehlertext(data) ?? tc('unknown') }))
+          toast.error(tc('deleteError'), { description: apiFehlertext(data) })
         }
       }
     } catch (error) {
       console.error('Failed to remove transport vehicle:', error)
-      alert(deleteMode === 'inactivate' ? tm('inactivateFailed') : tc('deleteError'))
+      toast.error(deleteMode === 'inactivate' ? tm('inactivateFailed') : tc('deleteError'))
     } finally {
       setIsLoading(false)
     }
@@ -892,11 +899,14 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                 <CalendarDatePicker
                   value={tauschdatum}
                   onChange={(v) => {
+                    leere('tauschdatum')
                     setTauschdatum(v)
                     setForm((prev) => ({ ...prev, aktivVon: v }))
                   }}
                   placeholder={tm('tauschdatumPlaceholder')}
+                  feld={feld('tauschdatum')}
                 />
+                <FeldFehler {...meldung('tauschdatum')} />
                 <p className="text-xs text-muted-foreground mt-1">
                   {tm('tauschdatumHint')}
                 </p>
@@ -937,10 +947,12 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
             <Label htmlFor="vehicle-name">{tm('nameLabel')}</Label>
             <Input
               id="vehicle-name"
+              {...feld('name')}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder={tm('namePlaceholder')}
             />
+            <FeldFehler {...meldung('name')} />
           </div>
 
           {showHaushaltSelect && (
@@ -1039,19 +1051,23 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
                   <Label>{tm('laengeAufbau')}</Label>
                   <Input
                     inputMode="decimal"
+                    {...feld('laenge')}
                     value={form.laengeM}
                     onChange={(e) => setForm({ ...form, laengeM: e.target.value })}
                     placeholder={tm('laengePlaceholder')}
                   />
+                  <FeldFehler {...meldung('laenge')} />
                 </div>
                 <div>
                   <Label>{tm('breite')}</Label>
                   <Input
                     inputMode="decimal"
+                    {...feld('breite')}
                     value={form.breiteM}
                     onChange={(e) => setForm({ ...form, breiteM: e.target.value })}
                     placeholder={tm('breitePlaceholder')}
                   />
+                  <FeldFehler {...meldung('breite')} />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -1234,22 +1250,26 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               <div>
                 <Label>{tm('eigengewicht')}</Label>
                 <WeightInput
+                  {...feld('eigengewicht')}
                   value={form.eigengewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, eigengewicht: parsed != null ? String(parsed) : '' })
                   }
                   placeholder={tm('placeholderExample', { value: '18' })}
                 />
+                <FeldFehler {...meldung('eigengewicht')} />
               </div>
               <div>
                 <Label>{tm('traglast')}</Label>
                 <WeightInput
+                  {...feld('traglast')}
                   value={form.maxTraglast}
                   onChange={(_, parsed) =>
                     setForm({ ...form, maxTraglast: parsed != null ? String(parsed) : '' })
                   }
                   placeholder={tm('placeholderExample', { value: '50' })}
                 />
+                <FeldFehler {...meldung('traglast')} />
                 <p className="text-xs text-muted-foreground mt-1">
                   {tm('traglastHint')}
                 </p>
@@ -1287,22 +1307,26 @@ export function TransportmittelManager({ vehicles, onRefresh }: TransportmittelM
               <div>
                 <Label>{tm('zulGesamt')}</Label>
                 <WeightInput
+                  {...feld('zulGesamt')}
                   value={form.zulGesamtgewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, zulGesamtgewicht: parsed != null ? String(parsed) : '' })
                   }
                   placeholder={tm('placeholderExample', { value: '2000' })}
                 />
+                <FeldFehler {...meldung('zulGesamt')} />
               </div>
               <div>
                 <Label>{tm('eigengewicht')}</Label>
                 <WeightInput
+                  {...feld('eigengewicht')}
                   value={form.eigengewicht}
                   onChange={(_, parsed) =>
                     setForm({ ...form, eigengewicht: parsed != null ? String(parsed) : '' })
                   }
                   placeholder={tm('placeholderExample', { value: '1475' })}
                 />
+                <FeldFehler {...meldung('eigengewicht')} />
                 <p className="text-xs text-muted-foreground mt-1">
                   {tm('nutzlastHint')}
                 </p>

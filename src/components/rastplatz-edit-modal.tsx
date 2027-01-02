@@ -5,6 +5,8 @@ import { STANDARD_LAND } from '@/lib/laender'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, LocateFixed, MapPin, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { useTranslations } from 'next-intl'
 import type { ApiResponse } from '@/lib/api-types'
 import type { NearbyPlaceResult } from '@/app/api/places/nearby/route'
@@ -202,9 +204,21 @@ export function RastplatzEditModal({
     }))
   }
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'ort' | 'name'>()
+  useEffect(() => {
+    if (open) leere()
+  }, [open, leere])
+  const ortGewaehlt = form.lat != null && form.lng != null
+  useEffect(() => {
+    if (ortGewaehlt) leere('ort')
+  }, [ortGewaehlt, leere])
+
   const handleSave = async () => {
     if (!form.name.trim() || form.lat == null || form.lng == null) {
-      alert(t('pflicht'))
+      melde({
+        ...((form.lat == null || form.lng == null) && { ort: t('ortFehlt') }),
+        ...(!form.name.trim() && { name: t('nameFehlt') }),
+      })
       return
     }
     setIsSaving(true)
@@ -231,13 +245,13 @@ export function RastplatzEditModal({
       })
       const data = (await res.json()) as ApiResponse<Rastplatz>
       if (!data.success || !data.data) {
-        alert(apiFehlertext(data) ?? tc('saveFailed'))
+        toast.error(tc('saveFailed'), { description: apiFehlertext(data) })
         return
       }
       onSaved(data.data)
       onOpenChange(false)
-    } catch (e) {
-      alert(tc('withDetail', { message: tc('saveFailed'), detail: String(e) }))
+    } catch {
+      toast.error(tc('saveFailed'), { description: tc('networkError') })
     } finally {
       setIsSaving(false)
     }
@@ -282,7 +296,7 @@ export function RastplatzEditModal({
           </Button>
         </div>
 
-        <div>
+        <div {...feld('ort')} onInput={undefined} tabIndex={-1} className="outline-none">
           <Label>{t('adresseSuchen')}</Label>
           <RastplatzAddressAutocomplete
             value={form.adresse || form.name}
@@ -305,6 +319,7 @@ export function RastplatzEditModal({
               }))
             }
           />
+          <FeldFehler {...meldung('ort')} />
         </div>
 
         {!initialRastplatz && (
@@ -369,9 +384,11 @@ export function RastplatzEditModal({
           <Label htmlFor="rp-name">{t('name')}</Label>
           <Input
             id="rp-name"
+            {...feld('name')}
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           />
+          <FeldFehler {...meldung('name')} />
         </div>
 
         <div>

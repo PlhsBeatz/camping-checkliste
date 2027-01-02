@@ -13,6 +13,7 @@ import { BrandFab } from '@/components/brand-fab'
 import { SeiteLaedt } from '@/components/seite-laedt'
 import { ListSkeleton } from '@/components/list-skeleton'
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { toast } from 'sonner'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -42,7 +43,7 @@ import {
   createDefaultEquipmentFormValues,
   equipmentFormValuesFromItem,
   equipmentFormValuesForReplace,
-  getEquipmentFormValidationError,
+  fehlendePflichtfelder,
   mitreisendenZeileAusApi,
   type EquipmentFormValues,
   type MitreisendenZeile,
@@ -83,12 +84,9 @@ import { Label } from '@/components/ui/label'
 
 function AusruestungPageContent() {
   const t = useTranslations('ausruestung')
-  const tv = useTranslations('equipment.form.validation')
   const tf = useTranslations('equipment.form')
   const tAlt = useTranslations('equipment.alternative')
   const tc = useTranslations('common')
-  const withDetail = (message: string, detail?: string | null) =>
-    detail ? tc('withDetail', { message, detail }) : message
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -401,7 +399,7 @@ function AusruestungPageContent() {
         payload,
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(tc('replaceError'), result.error))
+        toast.error(tc('replaceError'), { description: result.error })
         return
       }
       if (result.queued) {
@@ -432,18 +430,14 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to replace equipment:', error)
-      alert(tc('replaceError'))
+      toast.error(tc('replaceError'))
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleSaveEquipment = async () => {
-    const validationError = getEquipmentFormValidationError(formData)
-    if (validationError) {
-      alert(tv(validationError))
-      return
-    }
+    if (fehlendePflichtfelder(formData).length > 0) return
 
     if (replacingItem) {
       const openItems = await loadFaelligkeitenForItem(replacingItem.id)
@@ -469,7 +463,7 @@ function AusruestungPageContent() {
         payload: { id: clientId, ...buildEquipmentApiPayload(formData) },
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(tc('saveError'), result.error))
+        toast.error(tc('saveError'), { description: result.error })
         return
       }
       if (result.queued) {
@@ -485,7 +479,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to save equipment:', error)
-      alert(tc('saveError'))
+      toast.error(tc('saveError'))
     } finally {
       setIsSaving(false)
     }
@@ -510,7 +504,7 @@ function AusruestungPageContent() {
         payload,
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(tc('updateError'), result.error))
+        toast.error(tc('updateError'), { description: result.error })
         return
       }
       if (result.queued) {
@@ -536,7 +530,7 @@ function AusruestungPageContent() {
       resetForm()
     } catch (error) {
       console.error('Failed to update equipment:', error)
-      alert(tc('updateError'))
+      toast.error(tc('updateError'))
     } finally {
       setIsSaving(false)
     }
@@ -544,11 +538,7 @@ function AusruestungPageContent() {
 
   const handleUpdateEquipment = async () => {
     if (!editingItem) return
-    const validationError = getEquipmentFormValidationError(formData)
-    if (validationError) {
-      alert(tv(validationError))
-      return
-    }
+    if (fehlendePflichtfelder(formData).length > 0) return
 
     if (editingItem.status !== 'Ausgemustert' && formData.status === 'Ausgemustert') {
       const openItems = await loadFaelligkeitenForItem(editingItem.id)
@@ -581,14 +571,14 @@ function AusruestungPageContent() {
         key: equipmentId,
       })
       if (!result.ok && !result.queued) {
-        alert(withDetail(t('deleteItemError'), result.error))
+        toast.error(t('deleteItemError'), { description: result.error })
         return
       }
       await syncEquipmentSnapshot(equipmentItems.filter((item) => item.id !== equipmentId))
       if (result.queued) meldeOffline(t('offline.geloescht'))
     } catch (error) {
       console.error('Failed to delete equipment:', error)
-      alert(t('deleteItemError'))
+      toast.error(t('deleteItemError'))
     } finally {
       setIsDeleting(false)
     }
@@ -604,7 +594,7 @@ function AusruestungPageContent() {
       })
       const json = (await res.json()) as ApiResponse<unknown>
       if (!json.success) {
-        alert(apiFehlertext(json) ?? tAlt('groupDeleteFailed'))
+        toast.error(tAlt('groupDeleteFailed'), { description: apiFehlertext(json) })
         return
       }
       setAlternativeGroups((prev) => {
@@ -614,7 +604,7 @@ function AusruestungPageContent() {
       })
       alternativeGroupsLoadedRef.current = true
     } catch {
-      alert(tAlt('groupDeleteFailed'))
+      toast.error(tAlt('groupDeleteFailed'))
     }
   }
 
