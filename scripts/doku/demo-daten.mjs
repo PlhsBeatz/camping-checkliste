@@ -364,6 +364,8 @@ faellig('w3', 'Hauptuntersuchung Wohnwagen', 'fahrzeug', '2027-04-30', { interva
 faellig('w4', 'Feuerlöscher prüfen', 'sicherheit', '2027-03-15', { sicherheitsrelevant: 1, equipment_id: gegenstaende.get('Feuerlöscher'), transport_id: null })
 faellig('w5', 'Gasschlauch tauschen', 'sicherheit', '2031-05-01', { intervall_wert: 10, sicherheitsrelevant: 1 })
 faellig('w6', 'Reifen Wohnwagen', 'fahrzeug', '2028-03-01', { intervall_wert: 6 })
+neu('faelligkeiten_historie', { id: 'wh1', faelligkeit_id: 'w3', ereignis_typ: 'erledigt', datum: '2025-04-16', notiz: 'Ohne Mängel' })
+neu('faelligkeiten_historie', { id: 'wh2', faelligkeit_id: 'w1', ereignis_typ: 'erledigt', datum: '2024-08-10' })
 
 neu('verbrauch_medien', { id: 'gas', schluessel: 'gas', name: 'Gas', einheit: 'kg', messmodus: 'abnahme', label_wert_start: 'Gewicht Anfang', label_wert_ende: 'Gewicht Ende', sort_order: 10 })
 neu('verbrauch_medien', { id: 'strom', schluessel: 'strom', name: 'Strom', einheit: 'kWh', messmodus: 'zunahme', label_wert_start: 'Zählerstand Anfang', label_wert_ende: 'Zählerstand Ende', sort_order: 40 })

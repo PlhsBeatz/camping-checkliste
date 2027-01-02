@@ -1,12 +1,14 @@
 /**
  * Tägliche Push-Erinnerungen und Webhooks für Wartungs-Fälligkeiten.
  * Erinnerung: X Tage vor Fälligkeit (warnung_tage_vorher), einmal pro Zyklus.
- * Fälligkeit: am/ nach Fälligkeitstag, Webhook einmal pro Zyklus.
+ * Fälligkeit: am/ nach Fälligkeitstag, Push und Webhook einmal pro Zyklus.
+ * Nachhaken: eine Woche nach dem Termin noch ein Push, falls nichts erledigt ist.
  */
 import type { D1Database } from '@cloudflare/workers-types'
 import {
   listFaelligkeitenDueForPush,
   listFaelligkeitenDueForWebhook,
+  listFaelligkeitenUeberfaelligSeit,
   listUsersWithWartungPush,
   markFaelligkeitDueSent,
   markFaelligkeitPushSent,
@@ -15,6 +17,8 @@ import { buildWartungDuePush } from '@/lib/push-notifications'
 import { sendePushJeSprache } from '@/lib/push-je-sprache'
 import { buildWartungWebhookPayload } from '@/lib/wartung-webhook-payload'
 import { buildWartungCloudEvent, deliverEventToAllWebhooks } from '@/lib/webhooks'
+
+const NACHHAKEN_NACH_TAGEN = 7
 
 /** Tageslauf eines Teams (#408): Erinnerungen und „fällig“-Webhooks, `today` in der Team-Zeitzone */
 export async function processWartungFaelligkeitPush(
@@ -30,6 +34,12 @@ export async function processWartungFaelligkeitPush(
   due_webhooks: number
 }> {
   const reminderItems = await listFaelligkeitenDueForPush(db, mandantId, today)
+  const dueItems = await listFaelligkeitenDueForWebhook(db, mandantId, today)
+  const nachhaken = await listFaelligkeitenUeberfaelligSeit(db, mandantId, today, NACHHAKEN_NACH_TAGEN)
+  // Ein gemeinsamer Push je Tag, jeder Termin darin nur einmal
+  const pushItems = [
+    ...new Map([...reminderItems, ...dueItems, ...nachhaken].map((i) => [i.id, i] as const)).values(),
+  ]
   let reminderPushes = 0
   let reminderNotified = 0
 
@@ -42,12 +52,14 @@ export async function processWartungFaelligkeitPush(
         buildWartungCloudEvent('de.camping-packliste.wartung.reminder', payload)
       )
     }
+  }
 
+  if (pushItems.length > 0) {
     const recipients = await listUsersWithWartungPush(db, mandantId)
     if (recipients.length > 0) {
       const result = await sendePushJeSprache(db, mandantId, recipients, (locale) =>
         buildWartungDuePush({
-          items: reminderItems.map((i) => ({
+          items: pushItems.map((i) => ({
             id: i.id,
             name: i.name,
             ampel_status: i.ampel_status ?? 'bald_faellig',
@@ -60,7 +72,9 @@ export async function processWartungFaelligkeitPush(
       reminderPushes += result.sent
       if (result.sent > 0) reminderNotified = 1
     }
+  }
 
+  if (reminderItems.length > 0) {
     await markFaelligkeitPushSent(
       db,
       mandantId,
@@ -68,7 +82,6 @@ export async function processWartungFaelligkeitPush(
     )
   }
 
-  const dueItems = await listFaelligkeitenDueForWebhook(db, mandantId, today)
   if (dueItems.length > 0) {
     for (const item of dueItems) {
       const payload = buildWartungWebhookPayload(item, 'due', today)

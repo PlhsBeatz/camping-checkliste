@@ -18,7 +18,7 @@ import {
   normalizeFaelligkeitTyp,
   normalizeIntervallRhythmus,
 } from '@/lib/faelligkeit-status'
-import { normalizeCalendarDate, todayInAppTimezone } from '@/lib/app-timezone'
+import { addCalendarDays, normalizeCalendarDate, todayInAppTimezone } from '@/lib/app-timezone'
 import { faelligkeitToHistorieInitial } from '@/lib/faelligkeit-historie-utils'
 import { TRANSPORT_NAME_SQL } from './transport-name'
 
@@ -58,6 +58,8 @@ export interface Faelligkeit {
   equipment_was?: string | null
   transport_name?: string | null
   ampel_status?: FaelligkeitAmpelStatus
+  /** „Später erinnern“: bis zu diesem Tag keine Meldung (aus `attention_snooze`) */
+  erinnern_ab?: string | null
   /** Team der Fälligkeit – nur in den Cron-Listen über alle Teams gesetzt */
   mandant_id?: string
 }
@@ -97,6 +99,20 @@ export interface FaelligkeitDashboard {
   nur_info: Faelligkeit[]
 }
 
+export interface ZuletztErledigt {
+  id: string
+  faelligkeit_id: string
+  name: string
+  datum: string
+}
+
+/** Antwort von `/api/faelligkeiten/dashboard`: Termine und was die Seite daneben zeigt */
+export interface WartungUebersicht extends FaelligkeitDashboard {
+  zuletzt: ZuletztErledigt[]
+  /** Ausgeblendete Vorschläge („Habt ihr daran schon gedacht?“), siehe `vorschlagSchluessel` */
+  ausgeblendet: string[]
+}
+
 const FAELLIGKEIT_SPALTEN = `
   SELECT f.id, f.mandant_id, f.name, f.kategorie, f.typ,
          f.equipment_id, f.transport_id,
@@ -104,6 +120,8 @@ const FAELLIGKEIT_SPALTEN = `
          f.intervall_einheit, f.intervall_wert, f.intervall_rhythmus, f.warnung_tage_vorher,
          f.sicherheitsrelevant, f.quittierung_erforderlich, f.push_reminder_sent, f.push_due_sent,
          f.notizen, f.is_archived, f.created_at, f.updated_at,
+         (SELECT s.snoozed_until FROM attention_snooze s
+          WHERE s.mandant_id = f.mandant_id AND s.item_key = 'wartung:' || f.id) AS erinnern_ab,
          a.was AS equipment_was,
          ${TRANSPORT_NAME_SQL} AS transport_name
   FROM faelligkeiten f
@@ -162,6 +180,7 @@ function mapFaelligkeitRow(row: Record<string, unknown>): Faelligkeit {
     updated_at: String(row.updated_at || ''),
     equipment_was: row.equipment_was != null ? String(row.equipment_was) : null,
     transport_name: row.transport_name != null ? String(row.transport_name) : null,
+    erinnern_ab: row.erinnern_ab != null ? String(row.erinnern_ab) : null,
     ...(row.mandant_id != null ? { mandant_id: String(row.mandant_id) } : {}),
   }
   item.ampel_status = computeAmpelStatus(item)
@@ -278,6 +297,22 @@ export async function getFaelligkeitDashboard(
     dashboard[status].push(item)
   }
   return dashboard
+}
+
+/** Zuletzt Erledigtes, auch von einmaligen Terminen, die danach aus der Liste verschwinden */
+export async function getZuletztErledigt(db: D1Database, mandantId: string, limit = 3): Promise<ZuletztErledigt[]> {
+  const res = await db
+    .prepare(
+      `SELECT h.id, h.faelligkeit_id, h.datum, f.name
+       FROM faelligkeiten_historie h
+       JOIN faelligkeiten f ON f.id = h.faelligkeit_id AND f.mandant_id = h.mandant_id
+       WHERE h.mandant_id = ? AND h.ereignis_typ = 'erledigt'
+       ORDER BY h.datum DESC, h.created_at DESC
+       LIMIT ?`
+    )
+    .bind(mandantId, limit)
+    .all<ZuletztErledigt>()
+  return (res.results || []).map((z) => ({ ...z, datum: normalizeCalendarDate(z.datum) }))
 }
 
 /** Alle Fälligkeiten mit Ausrüstungs-Zuordnung (ohne ID-Liste, z. B. für Ausrüstungs-Übersicht). */
@@ -596,6 +631,11 @@ export async function updateFaelligkeit(
       updates.bezug_datum !== undefined
     ) {
       setField('naechste_faelligkeit', persisted.naechste_faelligkeit)
+      // Neuer Termin: wieder erinnern, auch wenn für den alten schon alles verschickt ist
+      if (persisted.naechste_faelligkeit !== existing.naechste_faelligkeit) {
+        if (updates.push_reminder_sent === undefined) setField('push_reminder_sent', 0)
+        if (updates.push_due_sent === undefined) setField('push_due_sent', 0)
+      }
     }
     if (updates.intervall_einheit !== undefined) {
       setField('intervall_einheit', updates.intervall_einheit)
@@ -789,6 +829,7 @@ async function getFaelligkeitHistorieRow(
   return getFaelligkeitHistorieEntry(db, mandantId, id)
 }
 
+/** Zuletzt erledigt laut Verlauf, sonst der beim Anlegen eingetragene Tag */
 async function recomputeLetzteErledigungFromHistorie(
   db: D1Database,
   mandantId: string,
@@ -797,22 +838,28 @@ async function recomputeLetzteErledigungFromHistorie(
   const row = await db
     .prepare(
       `SELECT datum FROM faelligkeiten_historie
-       WHERE faelligkeit_id = ? AND mandant_id = ? AND ereignis_typ IN ('erledigt', 'quittiert')
+       WHERE faelligkeit_id = ? AND mandant_id = ? AND ereignis_typ = 'erledigt'
        ORDER BY datum DESC, created_at DESC
        LIMIT 1`
     )
     .bind(faelligkeitId, mandantId)
     .first<{ datum: string }>()
 
+  const faelligkeit = await getFaelligkeit(db, mandantId, faelligkeitId)
+  if (!faelligkeit) return
+
   await updateFaelligkeit(db, mandantId, faelligkeitId, {
-    letzte_erledigung_am: row ? normalizeCalendarDate(row.datum) : null,
+    letzte_erledigung_am: row ? normalizeCalendarDate(row.datum) : faelligkeit.initial_erledigung_am,
+    // Einmaliger Termin ohne „erledigt“ im Verlauf ist wieder offen
+    ...(faelligkeit.typ === 'festes_datum' && faelligkeit.is_archived && !row ? { is_archived: false } : {}),
     push_reminder_sent: false,
     push_due_sent: false,
   })
 }
 
+/** Nur wirklich Erledigtes verschiebt den nächsten Termin – „gesehen“ (`quittiert`) nicht. */
 function historieAffectsLetzteErledigung(ereignisTyp: FaelligkeitEreignisTyp): boolean {
-  return ereignisTyp === 'erledigt' || ereignisTyp === 'quittiert'
+  return ereignisTyp === 'erledigt'
 }
 
 export async function addFaelligkeitHistorie(
@@ -853,23 +900,25 @@ export async function addFaelligkeitHistorie(
         push_due_sent: false,
       }
 
-      if (data.ereignis_typ === 'erledigt') {
-        const faelligkeit = await getFaelligkeit(db, mandantId, data.faelligkeit_id)
-        if (faelligkeit?.typ === 'alter_anzeige') {
-          if (data.bezug_datum !== undefined) {
-            patch.bezug_datum = data.bezug_datum
-              ? normalizeCalendarDate(data.bezug_datum)
-              : null
-          }
-          if (data.gueltig_bis !== undefined) {
-            patch.gueltig_bis = data.gueltig_bis
-              ? normalizeCalendarDate(data.gueltig_bis)
-              : null
-          }
+      const faelligkeit = await getFaelligkeit(db, mandantId, data.faelligkeit_id)
+      if (faelligkeit?.typ === 'alter_anzeige') {
+        if (data.bezug_datum !== undefined) {
+          patch.bezug_datum = data.bezug_datum ? normalizeCalendarDate(data.bezug_datum) : null
         }
+        if (data.gueltig_bis !== undefined) {
+          patch.gueltig_bis = data.gueltig_bis ? normalizeCalendarDate(data.gueltig_bis) : null
+        }
+      } else if (faelligkeit?.typ === 'festes_datum') {
+        // Einmaliger Termin: mit neuem Datum geht es weiter, sonst ist er fertig
+        if (data.gueltig_bis) patch.gueltig_bis = normalizeCalendarDate(data.gueltig_bis)
+        else patch.is_archived = true
       }
 
       await updateFaelligkeit(db, mandantId, data.faelligkeit_id, patch)
+      await db
+        .prepare('DELETE FROM attention_snooze WHERE mandant_id = ? AND item_key = ?')
+        .bind(mandantId, `wartung:${data.faelligkeit_id}`)
+        .run()
     }
 
     const row = await db
@@ -1002,9 +1051,13 @@ export async function listFaelligkeitenDueForPush(
            AND f.naechste_faelligkeit IS NOT NULL
            AND f.naechste_faelligkeit != ''
            AND COALESCE(f.push_reminder_sent, 0) = 0
-           AND julianday(f.naechste_faelligkeit) - julianday(?) <= f.warnung_tage_vorher`
+           AND julianday(f.naechste_faelligkeit) - julianday(?) <= f.warnung_tage_vorher
+           AND NOT EXISTS (
+             SELECT 1 FROM attention_snooze s
+             WHERE s.mandant_id = f.mandant_id AND s.item_key = 'wartung:' || f.id AND s.snoozed_until > ?
+           )`
       )
-      .bind(mandantId, today)
+      .bind(mandantId, today, today)
       .all<Record<string, unknown>>()
     return (res.results || []).map(mapFaelligkeitRow)
   } catch (error) {
@@ -1036,6 +1089,33 @@ export async function listFaelligkeitenDueForWebhook(
     console.error('Error listFaelligkeitenDueForWebhook:', error)
     return []
   }
+}
+
+/** Tageslauf: Termine, die genau seit `tage` Tagen überfällig sind (einmaliges Nachhaken) */
+export async function listFaelligkeitenUeberfaelligSeit(
+  db: D1Database,
+  mandantId: string,
+  today: string,
+  tage: number
+): Promise<Faelligkeit[]> {
+  try {
+    const res = await db
+      .prepare(`${FAELLIGKEIT_SELECT} AND f.is_archived = 0 AND f.naechste_faelligkeit = ?`)
+      .bind(mandantId, addCalendarDays(today, -tage))
+      .all<Record<string, unknown>>()
+    return (res.results || []).map(mapFaelligkeitRow)
+  } catch (error) {
+    console.error('Error listFaelligkeitenUeberfaelligSeit:', error)
+    return []
+  }
+}
+
+/** „Später erinnern“: Nach Ablauf kommt die Erinnerung noch einmal */
+export async function erinnerungZuruecksetzen(db: D1Database, mandantId: string, id: string): Promise<void> {
+  await db
+    .prepare('UPDATE faelligkeiten SET push_reminder_sent = 0 WHERE id = ? AND mandant_id = ?')
+    .bind(id, mandantId)
+    .run()
 }
 
 /** Cron: als erinnert markieren – IDs aus der Liste über alle Teams */

@@ -186,42 +186,54 @@ Ist alles abgehakt, verschwindet die Liste von „Heute“. Denkt deshalb ans **
 ## Wartung
 
 <table><tr>
-<td width="66%"><img src="../bilder/wartung-pc.webp" alt="Wartungsliste, sortiert nach Fälligkeit"></td>
+<td width="66%"><img src="../bilder/wartung-pc.webp" alt="Wartung: was bald ansteht, was noch Zeit hat und was vielleicht noch fehlt"></td>
 <td width="34%"><img src="../bilder/wartung-handy.webp" alt="Wartung auf dem Smartphone"></td>
 </tr></table>
 
-Gasprüfung, Dichtigkeit, Hauptuntersuchung, Reifenalter: Die Termine liegen Jahre auseinander und fallen gern in den
-Urlaub. Fälliges erscheint auf „Heute“ und auf Wunsch als Benachrichtigung.
+Gasprüfung, Dichtigkeit, TÜV, Reifenalter: Die Termine liegen Jahre auseinander und fallen gern in den Urlaub. Oben steht,
+was **bald ansteht**, darunter, was **noch Zeit hat**. Läuft etwas ab, während ihr unterwegs seid, steht das gleich dabei.
+Mit den Knöpfen ganz oben seht ihr nur ein Fahrzeug oder nur die Ausrüstung.
+
+### Habt ihr daran schon gedacht?
+
+Hier steht je Fahrzeug, was üblich ist und bei euch noch fehlt, zum Beispiel der TÜV fürs Auto. Ein Tipp darauf legt den
+Termin an. Was ihr nicht braucht, nehmt ihr über **Einzelne Vorschläge ausblenden** heraus. Das gilt für euer ganzes Team.
 
 ### Termin anlegen
 
-<img src="../bilder/wartung-anlegen-handy.webp" alt="Fälligkeit bearbeiten: Gasprüfung Wohnwagen mit Intervall" width="260" align="right">
+<img src="../bilder/wartung-anlegen-handy.webp" alt="Termin anlegen: Vorschläge für den Wohnwagen" width="260" align="right">
 
-Tippt auf **+** und nehmt am besten eine **Vorlage**, sie bringt gängige Intervalle mit. Sonst wählt ihr den Typ selbst:
+Tippt auf **+**, wählt das Fahrzeug und dann, woran wir euch erinnern sollen. Mit **Etwas Eigenes anlegen** tragt ihr alles
+andere ein. Bei einem Vorschlag braucht es meist nur noch ein Datum, den Rest ändert ihr bei Bedarf unter **Weitere Angaben**.
+Die wichtigste Frage dort ist, worum es geht:
 
-- **Intervall** für alles, was wiederkehrt, etwa alle zwei Jahre die Gasprüfung. Der **Rhythmus** *Zum Monatsende* passt zur
-  Hauptuntersuchung.
-- **Festes Datum** für einmalige Termine, zum Beispiel das Ende der Garantie.
-- **Alter / Gültigkeit** für Dinge, die einfach alt werden: Reifen, Gasschlauch, Feuerlöscher.
+- **Kommt immer wieder**, etwa alle zwei Jahre die Gasprüfung. Ihr wisst nicht, wann sie zuletzt war? Dann tragt über **Weiß ich
+  nicht** ein, wann sie das nächste Mal fällig ist. Beim TÜV reicht der Monat auf der Plakette.
+- **Gibt es nur einmal**, zum Beispiel das Ende der Garantie.
+- **Wird mit der Zeit zu alt**: Reifen, Gasschlauch, Druckminderer. Hier zählt, wann das Teil gekauft oder hergestellt wurde.
 
-Dazu ordnet ihr ein Fahrzeug oder einen Gegenstand zu und legt fest, wie viele Tage vorher die Warnung kommt. **Sicherheitsrelevant**
-stellt den Termin auf „Heute“ nach ganz oben.
+Unten seht ihr gleich, wann es so weit ist und wann wir euch erinnern. **Wichtig für die Sicherheit** stellt den Termin auf
+„Heute“ nach ganz oben. Die Abstände sind übliche Werte. Im Zweifel gilt, was Hersteller oder Prüfstelle sagen.
 
 <br clear="both">
 
-### Erledigt oder nur gesehen
+### Erledigt oder später
 
-**Quittieren** steht im Menü eines Termins, wenn er **Sicherheitsrelevant** ist oder bei ihm **Quittierung erforderlich** angehakt
-wurde. Bei allen anderen tragt ihr über **Bearbeiten** die letzte Erledigung ein. Beim Quittieren habt ihr zwei Möglichkeiten,
-und beide landen in der **Historie**:
+**Erledigt** fragt, wann es war, und zeigt den nächsten Termin. Bei Reifen und Schläuchen tragt ihr ein, wann das neue Teil
+hergestellt wurde. Ein einmaliger Termin ist damit fertig, es sei denn, ihr gebt gleich ein neues Datum an.
 
-- **Erledigt / getauscht** heißt, die Arbeit ist gemacht. Bei einem Intervall nennt euch die App den nächsten Termin. Bei Reifen und Schläuchen tragt ihr gleich die neuen Daten ein.
-- **Zur Kenntnis genommen** heißt, ihr wisst Bescheid.
+**Später erinnern** verschiebt nur die Meldung, der Termin bleibt. Ist er wichtig für die Sicherheit, geht das bis drei Wochen
+vorher. Danach fehlt der Knopf, damit nichts untergeht.
 
-Bei einem Intervall rechnet die App in beiden Fällen ab dem eingetragenen Datum weiter. Habt ihr die Gasprüfung also nur
-gelesen und nicht gemacht, quittiert sie noch nicht. Bei einem festen Datum tragt ihr den nächsten Termin selbst ein.
+Als Benachrichtigung melden wir uns zum gewählten Zeitpunkt, am Tag selbst und noch einmal eine Woche danach, falls
+nichts erledigt ist. Einschalten könnt ihr das unter *Einstellungen → Benachrichtigungen*.
 
-Eigene Vorlagen legt ihr unter *Einstellungen → Wartungs-Vorlagen* an. Löscht ihr eine, bleiben die Termine daraus bestehen.
+Ein Tipp auf einen Termin zeigt alle Angaben und den **Verlauf**. Bearbeiten und Löschen stehen dort im Menü oben rechts. Habt
+ihr etwas aus Versehen als erledigt eingetragen, löscht den Eintrag im Verlauf, dann gilt wieder der alte Termin. Habt ihr dabei neue Daten eingetragen,
+etwa bei Reifen, ändert ihr die über **Bearbeiten** zurück.
+
+Eigene Vorlagen legt ihr unter *Einstellungen → Wartungs-Vorlagen* an. Sie stehen beim Anlegen unter **Eure Vorlagen**, und passt
+eine zu einem Vorschlag, gelten ihre Werte. Löscht ihr eine, bleiben die Termine daraus bestehen.
 
 ## Gas und Strom
 

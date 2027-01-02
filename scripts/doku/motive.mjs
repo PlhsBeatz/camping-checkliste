@@ -106,7 +106,7 @@ export const MOTIVE = [
   motiv('checkliste-handy', 'handy', 'vorher', '/tools/checklisten?id=c0'),
   motiv('wartung-pc', 'pc', 'vorher', '/tools/wartung'),
   motiv('wartung-handy', 'handy', 'vorher', '/tools/wartung'),
-  motiv('wartung-anlegen-handy', 'handy', 'vorher', '/tools/wartung?bearbeiten=w1', { warten: 1500 }),
+  motiv('wartung-anlegen-handy', 'handy', 'vorher', '/tools/wartung?neu=1&transport=ww', { warten: 1500 }),
   motiv('verbrauch-pc', 'pc', 'vorher', '/tools/verbrauch', { warten: 2000 }),
   motiv('verbrauch-handy', 'handy', 'vorher', '/tools/verbrauch', { warten: 2000 }),
   motiv('verbrauch-messung-handy', 'handy', 'vorher', '/tools/verbrauch', {
