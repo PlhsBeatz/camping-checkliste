@@ -687,7 +687,7 @@ export const EquipmentTable = React.memo(({
       case 'Fest Installiert':
         return 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-200'
       case 'Ausgemustert':
-        return 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-200'
+        return 'bg-destructive-well text-destructive'
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-muted dark:text-foreground'
     }

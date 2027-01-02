@@ -31,7 +31,8 @@ Bei neuen Screens: bestehende Shells und Komponenten spiegeln, keine Parallel-La
 | **SkeletonBereich** | [`list-skeleton.tsx`](../src/components/list-skeleton.tsx) | Rahmen für seitennahe Skeletons (Vorbild: [`UrlaubslisteSkeleton`](../src/components/urlaube/urlaubsliste-skeleton.tsx)): Screenreader-Ansage, eine gemeinsame Animation |
 | **CalendarDatePicker** | [`ui/calendar-date-picker.tsx`](../src/components/ui/calendar-date-picker.tsx) | **Standard für jede Datumsauswahl** (Popover Desktop / Dialog Mobile, `minDate`/`maxDate`); kein natives `<input type="date">` |
 | **StayDateRangePicker** | [`stay-date-range-picker.tsx`](../src/components/stay-date-range-picker.tsx) | Zeitraum eines Aufenthalts (An-/Abreise) |
-| **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; optional `danger` |
+| **BrandIconWell** | [`brand-icon-well.tsx`](../src/components/brand-icon-well.tsx) | Dezente Icon-Fläche (`bg-brand-muted`) für Overview-/Einstiege; `ton` orange/rot für Warnung und Fehler |
+| **ErfolgsMeldung** / **FeldFehler** | [`erfolgs-meldung.tsx`](../src/components/erfolgs-meldung.tsx), [`ui/feld-fehler.tsx`](../src/components/ui/feld-fehler.tsx) | Bestätigung unten bzw. fehlende Angabe am Feld – siehe [Meldungen](#meldungen) |
 | **Aufklappen** | [`aufklappen.tsx`](../src/components/aufklappen.tsx) | Bereich, der auf- und zuklappt; siehe [Bewegung](#bewegung) |
 | **EntityThumb** | [`entity-thumb.tsx`](../src/components/entity-thumb.tsx) | Listen-Vorschaubild Ort/Platz (`sm`/`md`); ohne Foto Brand-Well + Icon, kein „Kein Bild“-Text |
 | **CardTitle** | [`ui/card.tsx`](../src/components/ui/card.tsx) | Default `text-lg` (nicht mehr `text-2xl`) |
@@ -61,6 +62,7 @@ Definiert in `src/app/globals.css` (`:root` / `.dark`):
 | `.text-brand-heading` | Seiten- und Kartentitel |
 | `.border-subtle` | Ruhige Listen-/Kartenränder (Light/Dark) |
 | `--brand-orange` | Akzente / besondere Highlights |
+| `--destructive` / `text-destructive`, `bg-destructive`, `.bg-destructive-well` | Ziegelrot für Fehler, Löschen, Überladung – Text, Fläche mit weißer Schrift, helles Symbolfeld. Keine `red-*`-Klassen |
 | shadcn `primary`, `muted`, `card`, … | Buttons, Formulare (`bg-primary` ≈ Brand-Grün) |
 
 **Nicht:** rohes `rgb(45,79,30)` in neuem Code – `.bg-brand` / `bg-primary` nutzen.  
@@ -223,7 +225,7 @@ In Packliste und Ausrüstung gleich; neue Listen nutzen dieselben Bausteine und 
 - **Auswählen:** langer Druck bzw. Menüeintrag „Auswählen“. Danach schaltet die ganze Zeile um, der FAB verschwindet, unten steht die `BulkSelectionBar`. Escape, X oder die Abwahl des letzten Eintrags beendet die Auswahl (`useBulkSelection`).
 - **Filter:** Aktionen wirken nur auf sichtbare Einträge. Ausgeblendete bleiben gemerkt und stehen als „· n ausgeblendet“ in der Leiste.
 - **Bearbeiten:** je Feld ein `BulkEditField`. Gemeinsame Werte sind vorbelegt, geändert wird nur, was angehakt ist.
-- **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach Toast mit „Rückgängig“.
+- **Löschen:** `BulkPackingDeleteDialog` mit Namen, ab 4 Einträgen mit Haken, ab 10 mit Eintippen der Anzahl, danach die Bestätigung mit „Rückgängig“.
 - **Gruppen** (nur Ausrüstung): Knopf in der Kategoriezeile und im Spaltenkopf, bei Teilauswahl mit Strich (`aria-pressed="mixed"`).
 
 ### Bearbeiten in Bereichen
@@ -243,11 +245,22 @@ Dialoge mit vielen Feldern nutzen den `BereichsDialog` (#572); kleine Formulare 
 
 ### Meldungen
 
-Kurze Meldungen laufen nur über `sonner` (`toast.success`, `toast.error` …), Rückgängig über `UndoToast`. Je Ereignis genau ein Hinweis:
+Was gelingt, steht unten in Markengrün; was Aufmerksamkeit braucht, steht oben als Karte mit Symbolfeld (#582). Keine Pastellfarben, kein `alert()`/`confirm()`.
 
-- **Offline und offene Änderungen** zeigt das `OfflineBanner`. Beim Laden aus dem Cache kommt offline deshalb nichts dazu; `showCacheToast` meldet sich nur, wenn der Server trotz Verbindung nicht antwortet, und höchstens alle fünf Minuten.
-- **Offline gespeichert** (`showQueuedToast`) bestätigt Speichern und Löschen, nicht das Abhaken.
-- **Wiederkehrende Meldungen** bekommen eine feste `id`, damit sie sich ersetzen statt zu stapeln.
+| Situation | Ort | Baustein |
+|---|---|---|
+| Eigene Aktion geklappt (auch mit „Rückgängig“) | unten, 5 s | `meldeErfolg(text, { symbol, detail, onUndo })` aus `lib/meldung.ts` |
+| … ohne Netz gespeichert | unten, 5 s | `meldeOffline(text)` – dieselbe Meldung mit Wolke |
+| Fehler · Warnung · Hinweis oder Ergebnis | oben, 8 s | `toast.error` · `toast.warning` · `toast.info` (sonner), nie `toast.success` |
+| Pflichtangabe fehlt | am Feld | `useFeldFehler` + `FeldFehler`: roter Rand, Text, der Dialog springt hin |
+| Rückfrage vor dem Löschen | Mitte | `ConfirmDialog` |
+| Offline, offene oder abgelehnte Änderungen | unten, solange | `OfflineBanner` |
+
+- **Eine Meldung je Ereignis.** Unten ersetzt die neue die alte. Sie nennt die Sache („Optimierung gelöscht“, nicht „Gelöscht“) und übersteht Seitenwechsel und geschlossene Dialoge.
+- **Keine Meldung**, wenn das Ergebnis ohnehin zu sehen ist (Foto erscheint als Kachel). Kopieren bestätigt der Knopf selbst mit Haken (`useKopieren`). Abhaken bekommt nur „Rückgängig“, offline ohne Zusatz.
+- **Nichts verdecken:** Was fest am unteren Rand steht, trägt `data-unten-belegt`; die Meldung setzt sich darüber. `data-meldung-rechts` gibt am PC die rechte Kante des Inhalts vor.
+- **Aus dem Cache geladen:** `showCacheToast` meldet sich nur, wenn der Server trotz Verbindung nicht antwortet, und höchstens alle fünf Minuten.
+- **Wiederkehrende Meldungen oben** bekommen eine feste `id`, damit sie sich ersetzen statt zu stapeln.
 
 ### Bewegung
 
@@ -263,7 +276,7 @@ Animationen erklären, was gerade passiert ist, und bleiben kurz: 150–250 ms, 
 - **Balken:** 250 ms (`Progress`; eigene Balken mit `transition-[width] duration-[250ms]`).
 - **Reduzierte Bewegung:** Dialoge und Menüs blenden nur ein und aus, `transition-transform`/`transition-all` sind abgeschaltet (`globals.css`). Eigene `transition-[…]` brauchen weiter `motion-reduce:transition-none`.
 - **Richtung:** Inhalte kommen von dort, wo ihr Tab liegt – alte und neue Liste gleiten nebeneinander weiter (`useTabWechsel`), ohne Überblenden, das wirkt wie Flackern; Zahlen rollen beim Abhaken nach oben weiter.
-- **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`UndoToast`).
+- **Rückgängig-Meldung:** Der Balken zeigt die Restzeit, danach gleitet sie hinaus (`ErfolgsMeldung`).
 
 ### Packprofil (Packliste)
 

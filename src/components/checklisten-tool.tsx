@@ -74,6 +74,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
+import { entferneRueckgaengig, kuerzeFuerMeldung, meldeErfolg } from '@/lib/meldung'
 import { useNachlauf } from '@/hooks/use-nachlauf'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
@@ -84,19 +86,11 @@ import {
 } from '@/lib/offline-sync'
 import { cacheChecklisten } from '@/lib/offline-db'
 import { showCacheToast } from '@/lib/offline-toast'
-import { UndoToast } from '@/components/undo-toast'
 import {
   CHECKLISTE_HUB_ANLAESSE,
   normalizeHubAnlass,
   type ChecklisteHubAnlass,
 } from '@/lib/checkliste-hub-anlass'
-
-/** Toast-Zeilenumbruch vermeiden: einheitlich kürzen */
-function truncateForUndoToast(s: string, maxLen: number): string {
-  const t = s.trim()
-  if (t.length <= maxLen) return t
-  return `${t.slice(0, maxLen)}…`
-}
 
 /** Checkbox wie in der Packliste (Pauschal / normales Abhaken) */
 const CHECKLIST_RUNNER_CHECKBOX_CLASS =
@@ -151,7 +145,7 @@ function ChecklisteRunnerEintrag({
   const handleChecked = (checked: boolean) => {
     onToggle(checklistId, entry.id, checked)
     if (checked && hideErledigteEinträge && onShowUndo) {
-      const textPart = truncateForUndoToast(entry.text, 72)
+      const textPart = kuerzeFuerMeldung(entry.text, 72)
       onShowUndo(t('doneUndo', { text: textPart }), () => {
         onToggle(checklistId, entry.id, false)
       })
@@ -532,17 +526,15 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
   const [katTitel, setKatTitel] = useState('')
   /** Runner: abgehakte Einträge ausblenden (Standard an – wie Packliste). */
   const [hideErledigteEinträge, setHideErledigteEinträge] = useState(true)
-  const [undoToast, setUndoToast] = useState<{
-    visible: boolean
-    message: string
-    action: () => void
-  } | null>(null)
 
   const sensors = useSensors(
     useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 8 } }),
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
+
+  const { melde, leere, feld, meldung } = useFeldFehler<'text' | 'titel'>()
+  useEffect(() => leere(), [entryModal, katModal, leere])
 
   useEffect(() => {
     if (loadFailed) toast.error(t('loadFailed'), { id: 'checklisten-laden' })
@@ -568,15 +560,11 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
 
   useEffect(() => {
     setHideErledigteEinträge(true)
-    setUndoToast(null)
+    entferneRueckgaengig()
   }, [detailId])
 
   const showChecklistUndo = useCallback((message: string, undoAction: () => void) => {
-    setUndoToast({
-      visible: true,
-      message,
-      action: undoAction,
-    })
+    meldeErfolg(message, { onUndo: undoAction })
   }, [])
 
   const openChecklist = useCallback((id: string) => {
@@ -841,7 +829,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     setNewListOpen(false)
     setNewListTitel('')
     setNewListAnlass('keine')
-    toast.success(t('created'))
+    meldeErfolg(t('created'))
     await load()
   }
 
@@ -874,7 +862,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       setEditMode(false)
     }
     setDeleteListId(null)
-    toast.success(t('deletedList'))
+    meldeErfolg(t('deletedList'), { symbol: 'geloescht' })
     await load()
   }
 
@@ -887,7 +875,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       return
     }
     setResetListId(null)
-    toast.success(t('resetDone'))
+    meldeErfolg(t('resetDone'))
     await load()
   }
 
@@ -895,7 +883,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (!entryModal) return
     const text = entryText.trim()
     if (!text) {
-      toast.error(t('textRequired'))
+      melde({ text: t('textRequired') })
       return
     }
     if (entryModal.entry) {
@@ -933,7 +921,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
     if (!katModal) return
     const titel = katTitel.trim()
     if (!titel) {
-      toast.error(t('titleRequired'))
+      melde({ titel: t('titleRequired') })
       return
     }
     if (katModal.katId) {
@@ -979,7 +967,7 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
       return
     }
     setDeleteKat(null)
-    toast.success(t('deletedKategorie'))
+    meldeErfolg(t('deletedKategorie'), { symbol: 'geloescht' })
     await load()
   }
 
@@ -1250,14 +1238,6 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
           </div>
         )}
 
-        {undoToast ? (
-          <UndoToast
-            isVisible={undoToast.visible}
-            message={undoToast.message}
-            onUndo={undoToast.action}
-            onDismiss={() => setUndoToast(null)}
-          />
-        ) : null}
 
         <ConfirmDialog
           open={resetListId !== null}
@@ -1300,10 +1280,12 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
             <Label htmlFor="entry-text">{t('entryText')}</Label>
             <Input
               id="entry-text"
+              {...feld('text')}
               value={entryText}
               onChange={e => setEntryText(e.target.value)}
               placeholder={t('entryPlaceholder')}
             />
+            <FeldFehler {...meldung('text')} />
             <Button onClick={saveEntry}>{tCommon('save')}</Button>
           </div>
         </ResponsiveModal>
@@ -1321,10 +1303,12 @@ export function ChecklistenTool({ onHeaderContextChange, headerTrailingRef }: Ch
             <Label htmlFor="kat-titel">{t('katTitel')}</Label>
             <Input
               id="kat-titel"
+              {...feld('titel')}
               value={katTitel}
               onChange={e => setKatTitel(e.target.value)}
               placeholder={t('katPlaceholder')}
             />
+            <FeldFehler {...meldung('titel')} />
             <Button onClick={saveKategorie}>{tCommon('save')}</Button>
           </div>
         </ResponsiveModal>

@@ -248,7 +248,7 @@ export function RastplaetzeTable({ items, onEdit, onDelete }: RastplaetzeTablePr
         {r.bewertung === 'empfehlung' ? (
           <ThumbsUp className="h-5 w-5 text-green-700" />
         ) : (
-          <ThumbsDown className="h-5 w-5 text-red-700" />
+          <ThumbsDown className="h-5 w-5 text-destructive" />
         )}
       </div>
       {/* Am PC stehen Merkmale und Bemerkungen in einer eigenen Spalte */}

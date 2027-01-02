@@ -54,7 +54,7 @@ import {
   type BookingFieldChange,
 } from '@/lib/booking-merge'
 import { notifyBookingImportChanged } from '@/lib/booking-import-events'
-import { useBottomToast } from '@/components/undo-toast'
+import { meldeErfolg } from '@/lib/meldung'
 import { CurrencyInput } from '@/components/currency-input'
 import {
   BookingExtraDayDialog,
@@ -63,6 +63,7 @@ import {
 import { isExtraDepartureDayBooking } from '@/lib/booking-stay-dates'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { ChevronDown, Loader2, MailOpen, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Input as InputComponent } from '@/components/ui/input'
@@ -254,7 +255,6 @@ export function BookingImportDialog({
   const [bookedEndDatum, setBookedEndDatum] = useState<string | null>(null)
   const [extraDayPromptOpen, setExtraDayPromptOpen] = useState(false)
   const skipStaysFetchRef = useRef(false)
-  const { showBottomToast, bottomToast } = useBottomToast()
 
   const clearReviewState = useCallback(() => {
     setSelectedId(null)
@@ -565,9 +565,11 @@ export function BookingImportDialog({
     setExtraDayPromptOpen(false)
   }, [])
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'text' | 'urlaub' | 'platz'>()
+
   const analyzePaste = async () => {
     if (!pasteInhalt.trim()) {
-      toast.error(t('textFehlt'))
+      melde({ text: t('textFehlt') })
       return
     }
     setLoading(true)
@@ -603,7 +605,7 @@ export function BookingImportDialog({
   const analyzeWithAi = async () => {
     const inhalt = pasteInhalt.trim()
     if (!selectedId && !inhalt) {
-      toast.error(t('textOderMailFehlt'))
+      melde({ text: t('textOderMailFehlt') })
       return
     }
     setAiAnalyzing(true)
@@ -637,7 +639,7 @@ export function BookingImportDialog({
           : selectedId
             ? t('quelleOhnePdf')
             : t('quelleNurText')
-      toast.success(
+      toast.info(
         meta.pdfs_skipped.length > 0
           ? t('kiFertigUebersprungen', { quelle: pdfInfo, count: meta.pdfs_skipped.length })
           : t('kiFertig', { quelle: pdfInfo })
@@ -648,7 +650,10 @@ export function BookingImportDialog({
   }
 
   const createFromPaste = async () => {
-    if (!pasteInhalt.trim()) return
+    if (!pasteInhalt.trim()) {
+      melde({ text: t('textFehlt') })
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/booking-import', {
@@ -667,7 +672,6 @@ export function BookingImportDialog({
       }
       await loadList()
       await loadPending(data.data.pending.id)
-      toast.success(t('uebernommen'))
     } finally {
       setLoading(false)
     }
@@ -675,11 +679,11 @@ export function BookingImportDialog({
 
   const confirm = async () => {
     if (!selectedId || !urlaubId) {
-      toast.error(t('urlaubFehlt'))
+      melde({ urlaub: t('urlaubFehlt') })
       return
     }
     if (stayId === '_new' && !campingplatzId) {
-      toast.error(t('platzFehlt'))
+      melde({ platz: t('platzFehlt') })
       return
     }
     if (extraDayCase && !dateRangeResolution) {
@@ -713,7 +717,7 @@ export function BookingImportDialog({
       }
       await loadList()
       clearReviewState()
-      showBottomToast(t('gespeichert'))
+      meldeErfolg(t('gespeichert'))
       onConfirmed?.()
     } finally {
       setSaving(false)
@@ -771,11 +775,13 @@ export function BookingImportDialog({
                 <div>
                   <Label>{t('emailText')}</Label>
                   <Textarea
+                    {...feld('text')}
                     className="min-h-[100px] font-mono text-xs"
                     value={pasteInhalt}
                     onChange={(e) => setPasteInhalt(e.target.value)}
                     placeholder={t('textPlaceholder')}
                   />
+                  <FeldFehler {...meldung('text')} />
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   <Button
@@ -901,8 +907,14 @@ export function BookingImportDialog({
                 )}
                 <div>
                   <Label>{t('urlaub')}</Label>
-                  <Select value={urlaubId} onValueChange={setUrlaubId}>
-                    <SelectTrigger>
+                  <Select
+                    value={urlaubId}
+                    onValueChange={(v) => {
+                      leere('urlaub')
+                      setUrlaubId(v)
+                    }}
+                  >
+                    <SelectTrigger {...feld('urlaub')}>
                       <SelectValue placeholder={t('urlaubWaehlen')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -913,6 +925,7 @@ export function BookingImportDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  <FeldFehler {...meldung('urlaub')} />
                 </div>
                 <div>
                   <Label>{t('aufenthalt')}</Label>
@@ -933,8 +946,14 @@ export function BookingImportDialog({
                 {stayId === '_new' && (
                   <div>
                     <Label>{t('campingplatz')}</Label>
-                    <Select value={campingplatzId} onValueChange={setCampingplatzId}>
-                      <SelectTrigger>
+                    <Select
+                      value={campingplatzId}
+                      onValueChange={(v) => {
+                        leere('platz')
+                        setCampingplatzId(v)
+                      }}
+                    >
+                      <SelectTrigger {...feld('platz')}>
                         <SelectValue placeholder={t('platzWaehlen')} />
                       </SelectTrigger>
                       <SelectContent>
@@ -945,6 +964,7 @@ export function BookingImportDialog({
                         ))}
                       </SelectContent>
                     </Select>
+                    <FeldFehler {...meldung('platz')} />
                   </div>
                 )}
                 <div className="space-y-1.5">
@@ -1298,7 +1318,6 @@ export function BookingImportDialog({
       onChooseExtraDay={chooseExtraDayBooking}
       onChooseUpdateStay={chooseUpdateStayDates}
     />
-    {bottomToast}
     </>
   )
 }

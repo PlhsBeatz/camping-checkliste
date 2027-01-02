@@ -12,6 +12,7 @@ import { ReiseModusProvider } from '@/components/reise-modus-provider'
 import { LayoutChildren } from '@/components/layout-children'
 import { PushNavigateListener } from '@/components/push-navigate-listener'
 import { Toaster } from '@/components/ui/sonner'
+import { ErfolgsMeldung } from '@/components/erfolgs-meldung'
 import { OnboardingStart } from '@/components/onboarding-start'
 import { STARTSEITE_SKRIPT } from '@/lib/startseite'
 import { I18nSetup } from '@/components/i18n-setup'
@@ -94,7 +95,8 @@ export default async function RootLayout({
             <PushNavigateListener />
             <ChunkLoadRecovery />
             <PwaUpdatePrompt />
-            <Toaster richColors closeButton position="top-center" />
+            <Toaster />
+            <ErfolgsMeldung />
             </BookingImportBadgeProvider>
           </AuthProvider>
           </QueryProvider>

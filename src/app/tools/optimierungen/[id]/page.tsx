@@ -19,7 +19,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { UndoToast } from '@/components/undo-toast'
 import {
   CheckCircle2,
   ExternalLink,
@@ -39,13 +38,14 @@ import {
   cacheOptimierungen,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
-import { showCacheToast, showQueuedToast } from '@/lib/offline-toast'
+import { showCacheToast, meldeOffline } from '@/lib/offline-toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useVacationsQuery } from '@/hooks/use-stammdaten-queries'
 import { fetchApiData } from '@/lib/api-query'
 import { queryKeys } from '@/lib/query-keys'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { toast } from 'sonner'
+import { kuerzeFuerMeldung, meldeErfolg } from '@/lib/meldung'
 import { OptimierungEditDialog } from '@/components/optimierung-edit-dialog'
 import { PhotoLightbox } from '@/components/photo-lightbox'
 import {
@@ -53,7 +53,6 @@ import {
   openExternalUrl,
   optimierungFotoSrc,
   PrioritaetIcon,
-  truncateForUndoToast,
   useFaelligkeitTexte,
 } from '@/components/optimierung-shared'
 
@@ -158,11 +157,6 @@ export default function OptimierungDetailPage() {
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
-  const [undoToast, setUndoToast] = useState<{
-    visible: boolean
-    message: string
-    action: () => void
-  } | null>(null)
 
   useEffect(() => {
     if (authLoading) return
@@ -215,11 +209,9 @@ export default function OptimierungDetailPage() {
         const previousStatus = item.status
         const ok = await patchStatus(item.id, 'erledigt', previousStatus)
         if (!ok) return
-        const textPart = truncateForUndoToast(item.titel, 72)
-        setUndoToast({
-          visible: true,
-          message: tToast('doneUndo', { titel: textPart }),
-          action: () => {
+        const textPart = kuerzeFuerMeldung(item.titel, 72)
+        meldeErfolg(tToast('doneUndo', { titel: textPart }), {
+          onUndo: () => {
             void patchStatus(item.id, previousStatus, 'erledigt')
           },
         })
@@ -252,9 +244,9 @@ export default function OptimierungDetailPage() {
         /* ignore */
       }
       if (result.queued) {
-        showQueuedToast({ description: tToast('deleteQueued') })
+        meldeOffline(tToast('geloescht'))
       } else {
-        toast.success(tc('deleted'))
+        meldeErfolg(tToast('geloescht'), { symbol: 'geloescht' })
       }
       router.push('/tools/optimierungen')
     } catch (e) {
@@ -482,14 +474,6 @@ export default function OptimierungDetailPage() {
         isLoading={deleteBusy}
       />
 
-      {undoToast ? (
-        <UndoToast
-          isVisible={undoToast.visible}
-          message={undoToast.message}
-          onUndo={undoToast.action}
-          onDismiss={() => setUndoToast(null)}
-        />
-      ) : null}
     </PageShell>
   )
 }

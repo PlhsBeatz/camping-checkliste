@@ -74,7 +74,7 @@ function LoginForm() {
         {/* method="post": Ein Absenden vor der Hydration darf das Passwort nicht in die URL schreiben */}
         <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
-            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+            <div className="rounded-lg border border-destructive/30 bg-destructive-well px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -88,7 +88,7 @@ function LoginForm() {
               {...register('email')}
             />
             {errors.email && (
-              <p className="text-sm text-red-600">{errors.email.message}</p>
+              <p className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -100,7 +100,7 @@ function LoginForm() {
               {...register('password')}
             />
             {errors.password && (
-              <p className="text-sm text-red-600">{errors.password.message}</p>
+              <p className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>

@@ -51,7 +51,7 @@ Auf vielen Plätzen ist das Netz schwach oder das WLAN reicht nur bis zum Waschh
 bleiben auf dem Gerät und lassen sich weiter abhaken. Ein Hinweis zeigt, was noch nicht übertragen ist. Sobald wieder eine
 Verbindung besteht, gleicht die App ab. Haben zwei Personen dasselbe geändert, gilt die spätere Änderung.
 
-Konnte etwas nicht übertragen werden, steht es im Hinweis oben mit **Erneut senden**.
+Konnte etwas nicht übertragen werden, steht es im Hinweis am unteren Rand mit **Erneut senden**.
 
 > Meldet euch nicht ab, solange noch etwas aussteht. Beim **Abmelden** löscht die App alles, was auf dem Gerät gespeichert ist,
 > auch Änderungen, die noch nicht übertragen sind. Sie warnt vorher. Dasselbe gilt beim Wechsel in ein anderes Team, und der

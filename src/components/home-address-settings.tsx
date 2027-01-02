@@ -137,7 +137,7 @@ export function HomeAddressSettings() {
         {googleAn && !homeQuery.isLoading && homeAddress.trim() && homeLat === null && (
           <p className="text-sm text-muted-foreground">{t('auswaehlen')}</p>
         )}
-        {homeError && <p className="text-sm text-red-600">{homeError}</p>}
+        {homeError && <p className="text-sm text-destructive">{homeError}</p>}
         {homeSuccess && !homeError && (
           <p className="text-sm text-emerald-700">
             {t('saved')}

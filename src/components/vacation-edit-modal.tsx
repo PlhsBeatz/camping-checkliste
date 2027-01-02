@@ -5,6 +5,7 @@ import { addDays, format } from 'date-fns'
 import { useTranslations } from 'next-intl'
 import { Car, CalendarDays, ListChecks, Plus, TriangleAlert, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
 import { SegmentZeile } from '@/components/auswahl-felder'
 import { BereichsDialog, BereichsZeile } from '@/components/bereichs-dialog'
 import { buchungAusAufenthalt, speichereBuchung } from '@/components/buchungs-formular'
@@ -41,7 +42,7 @@ import {
   getCachedVacationMitreisende,
   getCachedVacations,
 } from '@/lib/offline-sync'
-import { isOffline, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, meldeOffline } from '@/lib/offline-toast'
 import { berechneRestzahlung } from '@/lib/restzahlung'
 import { berechneEtappen } from '@/lib/urlaub-etappen'
 import { deriveReisezielName } from '@/lib/vacation-helpers'
@@ -364,6 +365,8 @@ export function VacationEditModal({
     setAktiv(station(key))
   }
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'titel' | 'zeitraum'>()
+
   const schliesse = () => onOpenChange(false)
 
   /** Offline geht nur, was die Warteschlange kennt: Fahrzeuge und Sitzplätze. */
@@ -380,7 +383,7 @@ export function VacationEditModal({
         transportIds,
         sitzTransportByMitreisender: sitz,
       })
-      showQueuedToast()
+      meldeOffline(t('offlineGespeichert'))
     }
     schliesse()
   }
@@ -487,12 +490,12 @@ export function VacationEditModal({
   const handleSave = async () => {
     if (!form.titel.trim()) {
       setAktiv('titel')
-      toast.error(t('titelFehlt'))
+      melde({ titel: t('titelFehlt') })
       return
     }
     if (!start || !ende) {
       setAktiv('titel')
-      toast.error(t('zeitraumFehlt'))
+      melde({ zeitraum: t('zeitraumFehlt') })
       return
     }
     setSpeichert(true)
@@ -628,10 +631,12 @@ export function VacationEditModal({
         <Label htmlFor="titel">{t('titel')}</Label>
         <Input
           id="titel"
+          {...feld('titel')}
           placeholder={t('titelPlaceholder')}
           value={form.titel}
           onChange={(e) => setForm({ ...form, titel: e.target.value })}
         />
+        <FeldFehler {...meldung('titel')} />
       </div>
       {etappen.start ? (
         <div className="space-y-1.5">
@@ -647,11 +652,16 @@ export function VacationEditModal({
           <StayDateRangePicker
             startDatum={form.startdatum}
             endDatum={form.enddatum}
-            onChange={(startdatum, enddatum) => setForm({ ...form, startdatum, enddatum })}
+            onChange={(startdatum, enddatum) => {
+              leere('zeitraum')
+              setForm({ ...form, startdatum, enddatum })
+            }}
+            feld={feld('zeitraum')}
             dialogTitle={t('reisedatumWaehlen')}
             emptyLabel={t('startEndWaehlen')}
             size="default"
           />
+          <FeldFehler {...meldung('zeitraum')} />
         </div>
       )}
       <div className="space-y-1.5">

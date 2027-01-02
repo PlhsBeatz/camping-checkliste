@@ -1,12 +1,13 @@
 /**
  * Einheitliche Offline-Hinweise. Den Zustand „offline“ und die Zahl offener Änderungen zeigt schon das
- * `OfflineBanner` – hier nur, was darüber hinausgeht. Feste IDs: Ein Hinweis wird ersetzt, nie gestapelt.
+ * `OfflineBanner` – hier nur, was darüber hinausgeht.
  */
 
 import { createTranslator } from 'next-intl'
 import { toast } from 'sonner'
 import { currentLocale } from '@/lib/i18n/format'
 import { nachrichten } from '@/lib/i18n/messages'
+import { meldeErfolg } from '@/lib/meldung'
 
 /** Der Cache-Hinweis kommt bei einer Störung nicht bei jedem Laden erneut */
 const CACHE_HINWEIS_ABSTAND_MS = 5 * 60_000
@@ -32,14 +33,11 @@ export function showCacheToast(description: string): void {
 
 /**
  * Bestätigung nach Speichern/Löschen, wenn die Änderung in der Warteschlange liegt.
- * Nicht beim Abhaken: Dort genügen `UndoToast` und Banner.
+ * Dieselbe grüne Meldung wie online, mit Wolke. Nicht beim Abhaken: Dort genügen „Rückgängig“ und Banner.
  */
-export function showQueuedToast(opts?: { description?: string }): void {
+export function meldeOffline(text?: string): void {
   const t = hinweisT()
-  toast.info(t('gespeichertTitel'), {
-    id: 'offline-gespeichert',
-    description: opts?.description ?? t('gespeichertText'),
-  })
+  meldeErfolg(text ?? t('gespeichertTitel'), { detail: t('gespeichertText'), symbol: 'wolke' })
 }
 
 /**

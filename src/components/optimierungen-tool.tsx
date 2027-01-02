@@ -16,6 +16,7 @@ import type {
   OptimierungStatus,
 } from '@/lib/db/types'
 import { toast } from 'sonner'
+import { kuerzeFuerMeldung, meldeErfolg } from '@/lib/meldung'
 import { useEinklappListe } from '@/hooks/use-einklapp-liste'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOfflineApiQuery } from '@/hooks/use-offline-api-query'
@@ -28,7 +29,7 @@ import {
   cacheOptimierungen,
   removeCachedOptimierung,
 } from '@/lib/offline-db'
-import { isOffline, showCacheToast, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, showCacheToast, meldeOffline } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -41,7 +42,6 @@ import {
   IdeaEmptyIllustration,
   SearchEmptyIllustration,
 } from '@/components/brand-empty-illustrations'
-import { UndoToast } from '@/components/undo-toast'
 import {
   Select,
   SelectContent,
@@ -75,7 +75,6 @@ import {
   OPT_CHECKBOX_CLASS,
   PrioritaetIcon,
   STATUS_LIST_ORDER,
-  truncateForUndoToast,
   useFaelligkeitTexte,
 } from '@/components/optimierung-shared'
 import { ListSkeleton } from '@/components/list-skeleton'
@@ -140,11 +139,6 @@ export function OptimierungenTool({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [openLinksMenuId, setOpenLinksMenuId] = useState<string | null>(null)
 
-  const [undoToast, setUndoToast] = useState<{
-    visible: boolean
-    message: string
-    action: () => void
-  } | null>(null)
 
   const [headerMenuMounted, setHeaderMenuMounted] = useState(false)
   useEffect(() => {
@@ -247,8 +241,8 @@ export function OptimierungenTool({
       } catch {
         /* ignore */
       }
-      if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast.success(tc('deleted'))
+      if (result.queued) meldeOffline(tToast('geloescht'))
+      else meldeErfolg(tToast('geloescht'), { symbol: 'geloescht' })
       if (!isOffline()) await load()
     } catch (e) {
       console.error(e)
@@ -297,11 +291,9 @@ export function OptimierungenTool({
         const previousStatus = item.status
         const ok = await patchStatus(item.id, 'erledigt', previousStatus)
         if (!ok) return
-        const textPart = truncateForUndoToast(item.titel, 72)
-        setUndoToast({
-          visible: true,
-          message: tToast('doneUndo', { titel: textPart }),
-          action: () => {
+        const textPart = kuerzeFuerMeldung(item.titel, 72)
+        meldeErfolg(tToast('doneUndo', { titel: textPart }), {
+          onUndo: () => {
             void patchStatus(item.id, previousStatus, 'erledigt')
           },
         })
@@ -590,14 +582,6 @@ export function OptimierungenTool({
         }}
       />
 
-      {undoToast ? (
-        <UndoToast
-          isVisible={undoToast.visible}
-          message={undoToast.message}
-          onUndo={undoToast.action}
-          onDismiss={() => setUndoToast(null)}
-        />
-      ) : null}
 
       <ConfirmDialog
         open={deleteTarget !== null}

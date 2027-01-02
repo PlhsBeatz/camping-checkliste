@@ -59,7 +59,7 @@ export function useVerbrauchEndstandHomeAlert(params: {
         if (json.data.alreadySent || !json.data.mediaNames?.length) return
         if (json.data.notified) {
           const media = json.data.mediaNames.join(', ')
-          toast.info(t('endstandHinweis', { medien: media }), { duration: 10000 })
+          toast.info(t('endstandHinweis', { medien: media }))
         }
       } catch {
         attemptedRef.current.delete(vacationId)

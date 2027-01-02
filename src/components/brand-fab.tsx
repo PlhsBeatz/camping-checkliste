@@ -50,6 +50,7 @@ export function BrandFab({
       <Button
         type="button"
         size="icon"
+        data-unten-belegt
         onClick={onClick}
         aria-label={ariaLabel}
         className={cn(

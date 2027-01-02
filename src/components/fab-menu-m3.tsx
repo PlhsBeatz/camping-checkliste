@@ -73,6 +73,7 @@ export function FabMenuM3({ open, onOpenChange, actions, ariaLabel, className }:
         <button
           ref={fabRef}
           type="button"
+          data-unten-belegt
           aria-expanded={open}
           aria-haspopup="menu"
           aria-controls={open ? menuId : undefined}

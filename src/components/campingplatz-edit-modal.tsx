@@ -229,7 +229,7 @@ export function CampingplatzEditModal({
 
   const suchePlatzplan = async () => {
     const ergebnis = await recherchiere(formRef.current)
-    if (ergebnis === 'plan') toast.success(t('platzplanGefunden'))
+    if (ergebnis === 'plan') toast.info(t('platzplanGefunden'))
     else if (ergebnis === 'nichts') toast.info(t('platzplanNichtGefunden'))
     else if (ergebnis === 'fehler') toast.error(t('platzplanSucheFehler'))
   }
@@ -246,7 +246,7 @@ export function CampingplatzEditModal({
     if (!neu) {
       const gefunden = abweichungenAusOrt(formRef.current, ort)
       setFundstelle({ google_place_id: ort.googlePlaceId ?? '', lat: ort.lat, lng: ort.lng })
-      if (gefunden.length === 0) toast.success(t('eintragPasst'))
+      if (gefunden.length === 0) toast.info(t('eintragPasst'))
       zeigeVergleich(gefunden)
       return
     }
@@ -298,7 +298,7 @@ export function CampingplatzEditModal({
       setHeuteGeprueft(true)
       const gefunden = abweichungenAusVorschlag(formRef.current, data.data?.changes ?? [])
       if (gefunden.length === 0) {
-        toast.success(t('keineAbweichungen'))
+        toast.info(t('keineAbweichungen'))
         return
       }
       if (data.data?.suggestionId) setVorschlagId(data.data.suggestionId)

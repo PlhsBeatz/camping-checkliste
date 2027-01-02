@@ -13,6 +13,7 @@ import { RASTPLATZ_MERKMALE } from '@/lib/rastplatz-merkmale'
 import type { ManuelleRast } from '@/hooks/use-rast-vorschlag'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { meldeErfolg } from '@/lib/meldung'
 import { cacheRastplatz } from '@/lib/offline-db'
 
 interface ReiseRastPanelProps {
@@ -74,7 +75,7 @@ export function ReiseRastPanel({
         toast.error(apiFehlertext(data) ?? tc('saveFailed'))
         return
       }
-      toast.success(bewertung === 'empfehlung' ? t('empfehlungGespeichert') : t('noGoGespeichert'))
+      meldeErfolg(bewertung === 'empfehlung' ? t('empfehlungGespeichert') : t('noGoGespeichert'))
       try {
         await cacheRastplatz(data.data)
       } catch {
@@ -92,6 +93,7 @@ export function ReiseRastPanel({
 
   return (
     <section
+      data-unten-belegt
       aria-label={t('title')}
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 z-50 max-w-md mx-auto"
     >

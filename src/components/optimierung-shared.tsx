@@ -113,12 +113,6 @@ export function useFaelligkeitTexte() {
   return { hinweisText, listLine, modusLabel }
 }
 
-export function truncateForUndoToast(s: string, maxLen: number): string {
-  const t = s.trim()
-  if (t.length <= maxLen) return t
-  return `${t.slice(0, maxLen)}…`
-}
-
 export function openExternalUrl(raw: string): void {
   const trimmed = raw.trim()
   if (!trimmed) return

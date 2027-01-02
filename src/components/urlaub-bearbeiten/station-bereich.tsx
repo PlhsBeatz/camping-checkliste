@@ -1,8 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Copy, Map as MapIcon, Sun, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Copy, Map as MapIcon, Sun, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { useKopieren } from '@/hooks/use-kopieren'
 import { BuchungsFelder } from '@/components/buchungs-formular'
 import { StayDateRangePicker } from '@/components/stay-date-range-picker'
 import { Button } from '@/components/ui/button'
@@ -47,13 +48,9 @@ export function StationBereich({
   const platznummer = buchung.platznummer?.trim() ?? ''
   const platzplanUrl = campingplatz ? buildPlatzplanUrl(campingplatz, platznummer) : null
 
+  const { kopiert, kopiere } = useKopieren()
   const kopieren = async () => {
-    try {
-      await navigator.clipboard.writeText(platznummer)
-      toast.success(t('platznummerKopiert'))
-    } catch {
-      toast.error(t('kopierenFehlgeschlagen'))
-    }
+    if (!(await kopiere(platznummer))) toast.error(t('kopierenFehlgeschlagen'))
   }
 
   return (
@@ -108,8 +105,8 @@ export function StationBereich({
         )}
         {platznummer && (
           <Button type="button" variant="outline" className="h-11" onClick={() => void kopieren()}>
-            <Copy className="mr-1.5 h-4 w-4" />
-            {t('platznummerKopieren')}
+            {kopiert ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
+            <span aria-live="polite">{kopiert ? t('platznummerKopiert') : t('platznummerKopieren')}</span>
           </Button>
         )}
       </div>

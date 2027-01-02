@@ -21,9 +21,11 @@ import {
   FAELLIGKEIT_MODI,
 } from '@/lib/optimierung-faelligkeit'
 import { toast } from 'sonner'
+import { FeldFehler, useFeldFehler } from '@/components/ui/feld-fehler'
+import { meldeErfolg } from '@/lib/meldung'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useOptimierungUebernehmen } from '@/hooks/use-optimierung-uebernehmen'
-import { isOffline, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, meldeOffline } from '@/lib/offline-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -177,12 +179,17 @@ export function OptimierungEditDialog({
     }
   }
 
+  const { melde, leere, feld, meldung } = useFeldFehler<'titel'>()
+  useEffect(() => {
+    if (open) leere()
+  }, [open, leere])
+
   const handleSave = async () => {
     if (saving) return
     if (!isCreate && !item) return
     const titel = form.titel.trim()
     if (!titel) {
-      toast.error(tToast('titleRequired'))
+      melde({ titel: tToast('titleRequired') })
       return
     }
 
@@ -235,8 +242,9 @@ export function OptimierungEditDialog({
 
       if (pendingFiles.length > 0 && newId) {
         if (isOffline() || queued) {
-          toast.info(queued ? tToast('savedOffline') : tToast('savedEntry'), {
-            description: tToast('fotosOnlineOnly'),
+          meldeErfolg(isCreate ? tToast('created') : tToast('gespeichert'), {
+            detail: tToast('fotosOnlineOnly'),
+            symbol: 'wolke',
           })
           close()
           if (!queued) await onSaved()
@@ -256,11 +264,9 @@ export function OptimierungEditDialog({
       close()
       if (!queued) {
         await onSaved()
-        toast.success(isCreate ? tToast('created') : tc('saved'))
+        meldeErfolg(isCreate ? tToast('created') : tToast('gespeichert'))
       } else {
-        showQueuedToast({
-          description: isCreate ? tToast('createQueued') : undefined,
-        })
+        meldeOffline(isCreate ? tToast('created') : tToast('gespeichert'))
       }
     } catch (e) {
       console.error(e)
@@ -286,8 +292,8 @@ export function OptimierungEditDialog({
       setDeleteOpen(false)
       close()
       await onDeleted?.(item.id)
-      if (result.queued) showQueuedToast({ description: tToast('deleteQueued') })
-      else toast.success(tc('deleted'))
+      if (result.queued) meldeOffline(tToast('geloescht'))
+      else meldeErfolg(tToast('geloescht'), { symbol: 'geloescht' })
     } catch (e) {
       console.error(e)
       toast.error(tc('deleteFailed'), { description: tc('networkError') })
@@ -314,10 +320,10 @@ export function OptimierungEditDialog({
       if (result.queued) await uebernehmen(item, item.id, { status: 'verworfen' })
       close()
       if (result.queued) {
-        showQueuedToast()
+        meldeOffline(tToast('discarded'))
       } else {
         await onSaved()
-        toast.success(tToast('discarded'))
+        meldeErfolg(tToast('discarded'))
       }
     } catch (e) {
       console.error(e)
@@ -345,7 +351,6 @@ export function OptimierungEditDialog({
       await uploadPendingFiles(item.id, compressed)
       await loadFotos(item.id)
       await onSaved()
-      toast.success(tToast('fotosAdded', { count: compressed.length }))
     } catch (err) {
       console.error(err)
       toast.error(tToast('uploadFailed'), { description: err instanceof Error ? err.message : tc('unknownError') })
@@ -392,11 +397,13 @@ export function OptimierungEditDialog({
             <Label htmlFor="opt-titel">{tEdit('titel')}</Label>
             <Input
               id="opt-titel"
+              {...feld('titel')}
               className="mt-1"
               value={form.titel}
               onChange={(e) => setForm((f) => ({ ...f, titel: e.target.value }))}
               autoFocus={isCreate}
             />
+            <FeldFehler {...meldung('titel')} />
           </div>
           <div>
             <Label htmlFor="opt-notiz">{tEdit('notiz')}</Label>
@@ -541,7 +548,7 @@ export function OptimierungEditDialog({
                     disabled={fotoBusy || isCreate}
                     onClick={() => void deleteFoto(f.id)}
                     aria-label={tEdit('fotoDelete')}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-red-600 text-white shadow-sm disabled:opacity-50"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-destructive text-destructive-foreground shadow-sm disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                   </button>
@@ -564,7 +571,7 @@ export function OptimierungEditDialog({
                       setPendingFiles((prev) => prev.filter((_, idx) => idx !== i))
                     }
                     aria-label={tEdit('pendingRemove')}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-red-600 text-white shadow-sm"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded bg-destructive text-destructive-foreground shadow-sm"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                   </button>

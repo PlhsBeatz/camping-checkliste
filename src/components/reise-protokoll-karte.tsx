@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
+import { meldeErfolg } from '@/lib/meldung'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Switch } from '@/components/ui/switch'
@@ -49,7 +50,7 @@ export function ReiseProtokollKarte() {
   const markieren = async () => {
     await protokollMarkieren()
     laden()
-    toast.success(t('markiert'))
+    meldeErfolg(t('markiert'))
   }
 
   const speichern = async () => {
@@ -75,7 +76,7 @@ export function ReiseProtokollKarte() {
   const loeschen = async () => {
     try {
       await loescheProtokoll()
-      toast.success(t('geloescht'))
+      meldeErfolg(t('geloescht'), { symbol: 'geloescht' })
     } catch {
       toast.error(tc('deleteFailed'))
     }

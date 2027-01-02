@@ -915,7 +915,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
           bewegung !== "zu" && isPackedForOpacity && !isAusgemustert && "opacity-60",
           !bulkSelected && "border-subtle dark:border-white/10",
           showAusgemustertHighlight && !bulkSelected &&
-            "border-red-400/80 bg-red-50 dark:border-red-500/60 dark:bg-red-950/35",
+            "border-destructive/60 bg-destructive-well",
           bulkSelectionMode && bulkSelectable && !bulkSelected && "border-dashed border-primary/30",
           bulkSelected &&
             "border-primary/40 bg-[rgb(237,242,233)] dark:bg-[rgb(38,48,34)] hover:bg-[rgb(229,236,224)] dark:hover:bg-[rgb(42,52,38)]",
@@ -940,7 +940,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
         )}
         {showAusgemustertHighlight && !bulkSelected && (
           <span
-            className="pointer-events-none absolute inset-y-0 left-0 w-1 rounded-l-[10px] bg-red-500"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1 rounded-l-[10px] bg-destructive"
             aria-hidden
           />
         )}
@@ -1057,7 +1057,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   className={cn(
                     'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0',
                     showAusgemustertHighlight
-                      ? 'bg-red-600 text-white dark:bg-red-500'
+                      ? 'bg-destructive text-destructive-foreground'
                       : 'bg-muted text-muted-foreground'
                   )}
                   title={
@@ -1096,7 +1096,7 @@ export const PackingItem: React.FC<PackingItemProps> = ({
                   <span
                     className={cn(
                       showAusgemustertHighlight
-                        ? 'font-medium text-red-700 dark:text-red-300'
+                        ? 'font-medium text-destructive'
                         : 'text-muted-foreground'
                     )}
                   >

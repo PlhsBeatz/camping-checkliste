@@ -1,18 +1,6 @@
 import type { PackingItem, PackingItemMitreisender } from '@/lib/db/types'
 import { applyBulkDeleteToItem } from '@/lib/bulk-packing-profile'
 
-export type ShowPackListUndoToast = (opts: {
-  message?: string
-  itemName?: string
-  action: () => void
-}) => void
-
-export function truncateForDeleteUndoToast(text: string, maxLen = 72): string {
-  const trimmed = text.trim()
-  if (trimmed.length <= maxLen) return trimmed
-  return `${trimmed.slice(0, maxLen)}…`
-}
-
 export function clonePackingItemSnapshot(item: PackingItem): PackingItem {
   return structuredClone(item)
 }

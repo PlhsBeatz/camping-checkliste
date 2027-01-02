@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apiJson, gotoHydrated, unique } from './helpers'
 
-/** Meldungen in Checklisten und Optimierungen sind sichtbar – und je Ereignis nur einmal. */
+/** Meldungen: Erfolge unten in Grün, Fehler und Hinweise oben – je Ereignis nur eine. */
 test.use({ serviceWorkers: 'block' })
 
 const meldungen = (page: Page) => page.locator('[data-sonner-toast]')
 const meldung = (page: Page, text: string) => meldungen(page).filter({ hasText: text })
+const erfolg = (page: Page) => page.locator('[data-erfolgsmeldung]')
 const bild = async (page: Page, name: string) => {
   if (!process.env.E2E_SCREENSHOT_DIR) return
   await page.waitForTimeout(500)
@@ -22,7 +23,8 @@ test('Checklisten: Erfolg, Fehler und fehlende Verbindung', async ({ page, conte
   }
   const titel = unique('Abfahrt')
   await anlegen(titel)
-  await expect(meldung(page, 'Checkliste angelegt')).toBeVisible()
+  await expect(erfolg(page)).toContainText('Checkliste angelegt')
+  await expect(meldungen(page)).toHaveCount(0)
   await expect(page.getByText(titel)).toBeVisible()
 
   await page.route('**/api/checklisten', (r) =>
@@ -65,7 +67,7 @@ test('Optimierungen: Anlegen und abgelehnte Änderung', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').first().fill(titel)
   await dialog.getByRole('button', { name: 'Anlegen' }).click()
-  await expect(meldung(page, 'Optimierung angelegt')).toBeVisible()
+  await expect(erfolg(page)).toContainText('Optimierung angelegt')
 
   await page.route('**/api/optimierungen/*', (r) =>
     r.request().method() === 'PUT' ? r.fulfill({ status: 400, json: { success: false } }) : r.fallback()
@@ -86,17 +88,52 @@ test('Optimierungen offline: Speichern wird bestätigt, Abhaken nicht doppelt ge
   await context.setOffline(true)
 
   await page.getByRole('checkbox', { name: new RegExp(vorhanden) }).click()
-  await expect(page.locator('[data-undo-toast]')).toBeVisible()
+  await expect(erfolg(page).getByRole('button', { name: 'Rückgängig' })).toBeVisible()
+  await expect(erfolg(page)).not.toContainText('Wird gesendet')
   await expect(meldungen(page)).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Neue Optimierung' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').first().fill(unique('Schlauch kürzen'))
   await dialog.getByRole('button', { name: 'Anlegen' }).click()
-  await expect(meldung(page, 'Offline gespeichert')).toBeVisible()
-  await expect(meldungen(page)).toHaveCount(1)
+  await expect(erfolg(page)).toContainText('Optimierung angelegt')
+  await expect(erfolg(page)).toContainText('Wird gesendet, sobald du wieder Netz hast')
+  await expect(erfolg(page)).toHaveCount(1)
+  await expect(meldungen(page)).toHaveCount(0)
+  // Nichts verdecken: Die Meldung steht über dem Offline-Banner
+  await page.waitForTimeout(600)
+  const kasten = await erfolg(page).boundingBox()
+  const banner = await page.locator('[data-unten-belegt]', { hasText: /offline/i }).first().boundingBox()
+  expect(kasten!.y + kasten!.height).toBeLessThanOrEqual(banner!.y)
   await bild(page, 'offline')
   await context.setOffline(false)
+})
+
+test('Löschen: Meldung nennt die Sache und übersteht den Seitenwechsel', async ({ page, request }) => {
+  const titel = unique('Haken')
+  const { id } = await apiJson<{ id: string }>(request, 'POST', '/api/optimierungen', { titel })
+  await gotoHydrated(page, `/tools/optimierungen/${id}`)
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+  await page.getByRole('menuitem', { name: 'Löschen' }).click()
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Löschen' }).click()
+  await expect(page).toHaveURL(/\/tools\/optimierungen$/)
+  await expect(erfolg(page)).toContainText('Optimierung gelöscht')
+  await bild(page, 'geloescht')
+})
+
+test('Pflichtangabe fehlt: Hinweis am Feld, keine Meldung oben', async ({ page }) => {
+  await gotoHydrated(page, '/tools/optimierungen')
+  await page.getByRole('button', { name: 'Neue Optimierung' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Anlegen' }).click()
+  const feld = dialog.getByRole('textbox').first()
+  await expect(feld).toHaveAttribute('aria-invalid', 'true')
+  await expect(feld).toBeFocused()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(meldungen(page)).toHaveCount(0)
+  await bild(page, 'pflichtangabe')
+  await feld.fill('Haken')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
 })
 
 test('Gestörter Server: Hinweis auf den Cache kommt einmal, nicht bei jedem Laden', async ({ page, request }) => {

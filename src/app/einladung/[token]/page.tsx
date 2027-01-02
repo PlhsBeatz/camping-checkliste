@@ -136,7 +136,7 @@ export default function EinladungPage() {
   if (error && !invitation) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-scroll-pattern p-4 gap-4">
-        <p className="text-red-600 text-center">{error}</p>
+        <p className="text-destructive text-center">{error}</p>
         <Button asChild variant="outline">
           <a href="/login">{ta('toLogin')}</a>
         </Button>
@@ -168,7 +168,7 @@ export default function EinladungPage() {
         {invitation?.angemeldet_als ? (
           <div className="space-y-4">
             {error && (
-              <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+              <div className="rounded-lg border border-destructive/30 bg-destructive-well px-4 py-3 text-sm text-destructive">
                 {error}
               </div>
             )}
@@ -191,7 +191,7 @@ export default function EinladungPage() {
         {/* method="post": Ein Absenden vor der Hydration darf das Passwort nicht in die URL schreiben */}
         <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
-            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+            <div className="rounded-lg border border-destructive/30 bg-destructive-well px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -205,7 +205,7 @@ export default function EinladungPage() {
               {...register('email')}
             />
             {errors.email && (
-              <p className="text-sm text-red-600">{errors.email.message}</p>
+              <p className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -217,7 +217,7 @@ export default function EinladungPage() {
               {...register('password')}
             />
             {errors.password && (
-              <p className="text-sm text-red-600">{errors.password.message}</p>
+              <p className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -229,7 +229,7 @@ export default function EinladungPage() {
               {...register('passwordConfirm')}
             />
             {errors.passwordConfirm && (
-              <p className="text-sm text-red-600">{errors.passwordConfirm.message}</p>
+              <p className="text-sm text-destructive">{errors.passwordConfirm.message}</p>
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>

@@ -5,14 +5,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCheck, Clock, ChevronRight, Search, X } from "lucide-react";
-import { useId, useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type MutableRefObject, type ReactNode } from "react";
+import { useId, useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from "react";
 import {
   PackingItem as DBPackingItem,
   type Mitreisender,
   type TransportVehicle,
 } from '@/lib/db/types';
 import { MarkAllConfirmationDialog, type TravelerForMarkAll } from "./mark-all-confirmation-dialog";
-import { UndoToast } from "./undo-toast";
+import { meldeErfolg, type ErfolgsOptionen } from '@/lib/meldung';
 import { BrandEmptyState } from "@/components/brand-empty-state";
 import {
   EMPTY_ILLUSTRATION_CLASS,
@@ -29,7 +29,6 @@ import {
 } from "@/lib/user-colors";
 import { BRAND_GREEN_RGB } from "@/lib/brand-colors";
 import { sortMitreisendeNachRolleUndName } from "@/lib/mitreisenden-sort";
-import type { ShowPackListUndoToast } from '@/lib/packing-delete-undo';
 import { buildPackProfileGroups } from '@/lib/pack-profile-groups';
 import { PackProfileGroupOverviewList } from '@/components/pack-profile-person-groups';
 import { BulkSelectionBar } from '@/components/bulk-selection-bar';
@@ -149,7 +148,6 @@ interface PackingListProps {
    */
   highlightAusgemustert?: boolean;
   /** Parent kann Undo-Toast auslösen (z. B. nach Löschen in page.tsx) */
-  showUndoToastRef?: MutableRefObject<ShowPackListUndoToast | null>;
   /** Karten rechts neben der Liste (ab `xl`), laufen beim Scrollen mit */
   randspalte?: ReactNode;
 }
@@ -205,7 +203,6 @@ export function PackingList({
   isAdmin = false,
   highlightAusgemustert = true,
   randspalte,
-  showUndoToastRef,
 }: PackingListProps) {
   const [assignmentItemId, setAssignmentItemId] = useState<string | null>(null);
   const [bulkSelectionMode, setBulkSelectionMode] = useState(false);
@@ -226,28 +223,10 @@ export function PackingList({
   const t = useTranslations('packliste.list');
   const tp = useTranslations('packliste.profile');
   const tc = useTranslations('common');
+  const tu = useTranslations('packliste.undo');
   const tm = useTranslations('mitreisende');
-  const [undoToast, setUndoToast] = useState<{
-    visible: boolean;
-    itemName: string;
-    message?: string;
-    action: () => void;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!showUndoToastRef) return;
-    showUndoToastRef.current = (opts) => {
-      setUndoToast({
-        visible: true,
-        itemName: opts.itemName ?? '',
-        message: opts.message,
-        action: opts.action,
-      });
-    };
-    return () => {
-      showUndoToastRef.current = null;
-    };
-  }, [showUndoToastRef]);
+  const meldeGepackt = (name: string, onUndo: ErfolgsOptionen['onUndo']) =>
+    meldeErfolg(tu('packed', { name }), { onUndo });
 
   const [internalActiveMainCategory, setInternalActiveMainCategory] = useState('');
   const activeMainCategory =
@@ -720,24 +699,16 @@ export function PackingList({
 
     if (hidePackedItems && travelerNames.length > 0) {
       const itemId = item.id;
-      setUndoToast({
-        visible: true,
-        itemName: t('itemWithPersons', { item: item.was, persons: travelerNames.join(', ') }),
-        action: () => {
-          const undoUpdates = updates.map((u) => ({ ...u, newStatus: !u.newStatus }))
-          onToggleMultipleMitreisende(itemId, undoUpdates)
-        },
+      meldeGepackt(t('itemWithPersons', { item: item.was, persons: travelerNames.join(', ') }), () => {
+        const undoUpdates = updates.map((u) => ({ ...u, newStatus: !u.newStatus }))
+        onToggleMultipleMitreisende(itemId, undoUpdates)
       });
     }
   };
 
   const showToast = (itemName: string, travelerName: string | undefined, undoAction: () => void) => {
     const displayName = travelerName ? t('itemWithPersons', { item: itemName, persons: travelerName }) : itemName;
-    setUndoToast({
-      visible: true,
-      itemName: displayName,
-      action: undoAction
-    });
+    meldeGepackt(displayName, undoAction);
   };
 
   const isItemFullyPackedForView = useCallback(
@@ -1252,6 +1223,7 @@ export function PackingList({
         <div className={cn("flex min-h-full flex-col px-4 sm:px-6 lg:px-8", wechselLaeuft && "overflow-clip")}>
         <div className={cn("flex w-full flex-1 flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-6", RAHMEN_BREITE)}>
         <div
+          data-meldung-rechts
           className={cn(
             "min-w-0 flex-1 pt-6 pb-6 lg:pb-24 select-none [webkit-touch-callout:none]",
             bulkSelectionMode && "pb-24 touch-manipulation",
@@ -1532,17 +1504,6 @@ export function PackingList({
         </div>
         </div>
       </div>
-      {undoToast && (
-        /* Am PC an der rechten Kante der Liste: Rahmenrand + Randspalte 320 + Abstand 24 */
-        <UndoToast
-          isVisible={undoToast.visible}
-          itemName={undoToast.itemName}
-          message={undoToast.message}
-          onUndo={undoToast.action}
-          onDismiss={() => setUndoToast(null)}
-          className="xl:right-[calc(max(2rem,100%-1592px)+344px)]"
-        />
-      )}
       {assignmentItem && onSetPauschalGruppen && (
         <PauschalGruppeAssignmentModal
           open={!!assignmentItem}
@@ -1578,11 +1539,8 @@ export function PackingList({
             onBulkSetPauschalGruppen(ids, payload);
             setBulkAssignOpen(false);
             exitBulkSelection();
-            setUndoToast({
-              visible: true,
-              itemName: '',
-              message: t('assignedCount', { count: ids.length }),
-              action: () => {
+            meldeErfolg(t('assignedCount', { count: ids.length }), {
+              onUndo: () => {
                 const undoEntries = [...previous.entries()].filter(
                   (entry): entry is [string, PauschalGruppenAssignmentPayload] => entry[1] != null
                 );
@@ -1682,12 +1640,7 @@ export function PackingList({
               const ok = result === true || (typeof result === 'object' && result.ok);
               if (ok) {
                 if (typeof result === 'object' && result.undo) {
-                  setUndoToast({
-                    visible: true,
-                    itemName: '',
-                    message: result.undo.message,
-                    action: result.undo.action,
-                  });
+                  meldeErfolg(result.undo.message, { symbol: 'geloescht', onUndo: result.undo.action });
                 }
                 exitBulkSelection();
               }

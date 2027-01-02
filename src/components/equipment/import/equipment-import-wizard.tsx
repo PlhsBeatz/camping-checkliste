@@ -14,6 +14,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ClipboardPaste, Download, FileSpreadsheet, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { meldeErfolg } from '@/lib/meldung'
 import { ResponsiveModal } from '@/components/ui/responsive-modal'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -220,7 +221,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
           : guessColumnTargets(t.headers, stamm.mitreisende)
       if (profile) {
         nextMaps = profile.maps
-        toast.message(ti('profileApplied'))
+        toast.info(ti('profileApplied'))
       }
     }
     setTargets(nextTargets)
@@ -347,7 +348,7 @@ export function EquipmentImportWizard({ open, onOpenChange, onImported }: Props)
       const r = await fetchApiData<UndoResult>(`/api/equipment-items/import/${encodeURIComponent(importId)}/undo`, {
         method: 'POST',
       })
-      toast.success(
+      meldeErfolg(
         ti('undoDone', { deleted: r.deleted, restored: r.restored }) +
           (r.keptInUse > 0 ? ti('undoKept', { count: r.keptInUse }) : '')
       )
