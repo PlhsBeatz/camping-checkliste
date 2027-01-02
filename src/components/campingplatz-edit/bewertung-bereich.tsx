@@ -9,63 +9,52 @@ import {
   Plus,
   SquareParking,
   Star,
-  ThumbsUp,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { AuswahlListe } from '@/components/auswahl-felder'
+import { AuswahlListe, SchalterListe } from '@/components/auswahl-felder'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { VORHABEN, type CampingplatzFormular, type PlatzTyp, type Vorhaben } from '@/lib/campingplatz-formular'
+import type { CampingplatzFormular, PlatzTyp } from '@/lib/campingplatz-formular'
 import { Abschnitt } from './abschnitt'
 
-const VORHABEN_SYMBOL: Record<Vorhaben, LucideIcon> = { liebling: Star, infrage: ThumbsUp, nicht: EyeOff }
 const TYPEN: { typ: PlatzTyp; icon: LucideIcon }[] = [
   { typ: 'Urlaubsplatz', icon: Caravan },
   { typ: 'Durchreise', icon: Moon },
   { typ: 'Stellplatz', icon: SquareParking },
 ]
 
-/** Hinweis für Favoriten, die bisher in der Liste ausgeblendet waren */
-export function LieblingHinweis() {
-  const t = useTranslations('campingplaetze.edit')
-  return (
-    <p role="note" className="rounded-lg border border-accent-orange bg-[hsl(var(--accent-orange)/0.1)] px-3.5 py-3 text-sm leading-snug text-foreground">
-      {t('lieblingHinweis')}
-    </p>
-  )
-}
-
 export function BewertungBereich({
   form,
   onChange,
-  hinweis,
 }: {
   form: CampingplatzFormular
   onChange: (felder: Partial<CampingplatzFormular>) => void
-  hinweis: boolean
 }) {
   const t = useTranslations('campingplaetze.edit')
-  const tv = useTranslations('campingplaetze.vorhaben')
+  const tm = useTranslations('campingplaetze.merkliste')
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
-        {hinweis && (
-          <div className="md:col-span-2">
-            <LieblingHinweis />
-          </div>
-        )}
-        <AuswahlListe
-          label={tv('titel')}
-          wert={form.vorhaben}
-          onWertChange={(vorhaben) => onChange({ vorhaben })}
-          optionen={VORHABEN.map((v) => ({
-            value: v,
-            label: tv(`${v}.name`),
-            beschreibung: tv(`${v}.beschreibung`),
-            icon: VORHABEN_SYMBOL[v],
-          }))}
+        <SchalterListe
+          label={tm('titel')}
+          schalter={[
+            {
+              label: tm('liebling.name'),
+              beschreibung: tm('liebling.beschreibung'),
+              icon: Star,
+              checked: form.liebling,
+              onCheckedChange: (liebling) => onChange({ liebling }),
+            },
+            {
+              label: tm('ausblenden.name'),
+              beschreibung: tm('ausblenden.beschreibung'),
+              icon: EyeOff,
+              checked: form.ausgeblendet,
+              onCheckedChange: (ausgeblendet) => onChange({ ausgeblendet }),
+            },
+          ]}
         />
         <AuswahlListe
           label={t('platzTyp')}

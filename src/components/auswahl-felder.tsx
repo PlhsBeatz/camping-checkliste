@@ -1,9 +1,10 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { Check, type LucideIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 const FOKUS =
@@ -116,6 +117,56 @@ export function AuswahlListe<T extends string>({
           </RadioGroupPrimitive.Item>
         ))}
       </RadioGroupPrimitive.Root>
+    </div>
+  )
+}
+
+/** Voneinander unabhängige Schalter mit Erklärung, passend neben einer `AuswahlListe`. */
+export function SchalterListe({
+  label,
+  schalter,
+}: {
+  label: string
+  schalter: readonly {
+    label: string
+    beschreibung: string
+    icon: LucideIcon
+    checked: boolean
+    onCheckedChange: (checked: boolean) => void
+  }[]
+}) {
+  const id = useId()
+  return (
+    <div className="flex h-full flex-col gap-1.5">
+      <div className="text-sm font-medium" aria-hidden>
+        {label}
+      </div>
+      <div role="group" aria-label={label} className="grid flex-1 gap-0.5 rounded-lg border border-subtle p-1">
+        {schalter.map((s, i) => (
+          <label
+            key={s.label}
+            htmlFor={`${id}-${i}`}
+            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 transition-colors hover:bg-muted"
+          >
+            <s.icon className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span id={`${id}-${i}-name`} className="block text-sm font-semibold leading-snug">
+                {s.label}
+              </span>
+              <span id={`${id}-${i}-text`} className="block text-[13px] leading-snug text-muted-foreground">
+                {s.beschreibung}
+              </span>
+            </span>
+            <Switch
+              id={`${id}-${i}`}
+              aria-labelledby={`${id}-${i}-name`}
+              aria-describedby={`${id}-${i}-text`}
+              checked={s.checked}
+              onCheckedChange={s.onCheckedChange}
+            />
+          </label>
+        ))}
+      </div>
     </div>
   )
 }
