@@ -8,6 +8,7 @@ import {
   bumpWarnings,
   compareVersions,
   git,
+  geplanteVersion,
   info,
   isReleasePr,
   latestTagVersion,
@@ -27,7 +28,7 @@ const prs = mergedPullRequests(current, 'origin/main').filter((pr) => !isRelease
 if (prs.length) {
   info(`Auf main, noch nicht veröffentlicht (${prs.length}):`)
   for (const pr of prs) {
-    const planned = pr.milestone || pr.issues.find((i) => i.milestone)?.milestone
+    const planned = geplanteVersion(pr)
     info(`  #${pr.number} ${pr.title}${planned ? `  [${planned}]` : '  [ohne Milestone]'}`)
   }
 } else {

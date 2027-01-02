@@ -37,11 +37,13 @@ Die App liest Milestones und Issues direkt über die REST-API (Cloudflare-`GITHU
 
 | Abschnitt | Quelle |
 |-----------|--------|
-| **Version X.Y.Z** (je offener Milestone, max. 4, nach Zieldatum/Version) | Issues des Milestones; Zieldatum, Beschreibung, Fortschritt aus dem Milestone |
+| **Version X.Y.Z** (je offener Milestone, max. 4, nach Zieldatum/Version) | Issues und eigenständige PRs des Milestones; Zieldatum und Beschreibung aus dem Milestone, Fortschritt aus den angezeigten Einträgen |
 | **Ohne feste Version** | offene Issues ohne Milestone mit `status:in-progress` / `status:in-test` |
-| **Was ist neu** | Issues des zuletzt geschlossenen Milestones (= letzte veröffentlichte Version) |
+| **Was ist neu** | Issues und eigenständige PRs des zuletzt geschlossenen Milestones (= letzte veröffentlichte Version) |
 
 Status je Issue: geschlossen + Milestone offen = **Fertig** (gemergt, noch nicht live), geschlossen + Milestone geschlossen = **Veröffentlicht**, sonst nach `status:*`-Label, ohne Label **Geplant**. Den Milestone schließt der Deploy-Workflow beim Release.
+
+**Keine Dopplungen:** Ein PR erscheint nur, wenn er im Titel und in der Beschreibung kein Issue derselben Version nennt (`roadmapEintraege` in `src/lib/github-feedback.ts`). Nie erscheinen Release-PRs, ungemergt geschlossene PRs und Technisches (`chore`, `docs`, `ci`, `test`, `refactor`, `build`, `style`). Angezeigt wird der PR-Titel ohne Präfix und Issue-Nummer, also verständlich formulieren. Status: offen = **In Arbeit**, mit Label `staging` = **In Test**, gemergt = **Fertig** bzw. **Veröffentlicht**.
 
 **Hinweis:** Die eingebaute Project-Automation „Auto-add“ ist optional. Zuverlässig ist die Repo-Action **Add Issues to Project**.
 
@@ -124,7 +126,8 @@ node scripts/sync-project-status-labels.mjs
 1. Pro geplanter Version einen Milestone anlegen (Issues → Milestones → New), **Titel genau die Version**, z. B. `1.4.0`; optional Zieldatum.
 2. Issues dem Milestone zuweisen (oder im Board in die Swimlane ziehen). Kein Milestone = Backlog. Status Todo folgt automatisch.
 3. Im Project-Board *Group by: Milestone* einstellen (siehe oben). Status-Spalten bleiben wie gehabt.
-4. PRs mit `Closes #123` verknüpfen – dann erkennt die Release-Prüfung die geplante Version.
+4. PRs mit `Closes #123` verknüpfen, Teil-PRs mit `Teil von #123` – dann erkennt die Release-Prüfung die geplante Version.
+5. **PRs bekommen nur dann selbst einen Milestone, wenn sie zu keinem Issue gehören.** Sonst stehen Issue und PR doppelt auf der Milestone-Seite; die Release-Prüfung weist darauf hin. Ausnahme ist der Release-PR, den `pnpm release:publish` selbst zuordnet.
 
 ### Ablauf
 
@@ -167,7 +170,7 @@ Für den Workflow wird `GH_PROJECT_TOKEN` (Classic-PAT mit `repo`) genutzt, dami
 
 | Wo | Was |
 |----|-----|
-| PR-Check **Release-Prüfung** (eigener Workflow `release-check.yml`, läuft auch bei Milestone/„Closes #…“) | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung ohne Milestone. |
+| PR-Check **Release-Prüfung** (eigener Workflow `release-check.yml`, läuft auch bei Milestone/„Closes #…“) | Release-PR: Versionen gleich, genau ein Schritt, Tag neu, Notizen vorhanden und kein Entwurf mehr (sonst ❌). Warnung bei Patch mit neuen Features oder Versionsänderung außerhalb `release/…`. Normale PRs: Warnung, wenn weder PR noch zugehöriges Issue einen Milestone hat oder beide denselben tragen. |
 | Deploy-Workflow | Version schon getaggt → kein Build. Neue Version → Deploy, Health-Check, danach Tag + Release + Milestone schließen. |
 | Issue **🚀 Nicht veröffentlichte Änderungen** | Automatisch nach jedem Merge: Liste der unveröffentlichten PRs, Milestone-Fortschritt, Hinweis „Release X bereit“. Schließt sich nach dem Release. |
 | Workflow **Deploy Staging** | PR mit Label `staging` (oder Run workflow) → Build, Migrationen und Deploy auf die Staging-Umgebung, URL als PR-Kommentar. Siehe [staging.md](staging.md). |

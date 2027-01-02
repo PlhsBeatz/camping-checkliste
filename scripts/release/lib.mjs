@@ -216,14 +216,51 @@ export function mergedPullRequests(sinceVersion, ref = 'HEAD') {
   return fetchPullRequests([...numbers])
 }
 
-/** Lädt PRs per GraphQL (eine Anfrage für alle). Nicht gemergte Nummern/Issues fallen raus. */
+/**
+ * Issues, zu denen ein PR laut Text gehört, ohne sie zu schließen: „Teil von #12“, „Teil 2 von #12“
+ * oder die Nummer im Titel („… (#12, Teil 1)“). Beiläufige Erwähnungen zählen nicht.
+ */
+export function teilVonIssues({ title, body }) {
+  const ausTitel = [...(title || '').matchAll(/(?<![\w/])#(\d+)\b/g)]
+  const ausText = [...(body || '').matchAll(/\bTeil\s+(?:\d+\s+)?(?:von|zu)\s+(?:Issue\s+)?#(\d+)\b/gi)]
+  return [...new Set([...ausTitel, ...ausText].map((m) => Number(m[1])))]
+}
+
+/** Geplante Version: eigener Milestone, sonst der eines verknüpften Issues. */
+export function geplanteVersion(pr) {
+  return pr.milestone || pr.issues.find((i) => i.milestone)?.milestone || pr.teilVon?.find((i) => i.milestone)?.milestone || null
+}
+
+/** Nummer und Milestone der genannten Issues. PRs und unbekannte Nummern fallen raus. */
+export function issueMilestones(numbers) {
+  if (!numbers.length) return []
+  const [owner, name] = repo().split('/')
+  const fields = numbers
+    .map((n) => `i${n}: issueOrPullRequest(number: ${n}) { ... on Issue { number milestone { title } } }`)
+    .join('\n')
+  try {
+    const data = graphql(`query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`, {
+      owner,
+      name,
+    })
+    return Object.values(data.repository)
+      .filter((i) => i?.number)
+      .map((i) => ({ number: i.number, milestone: i.milestone?.title ?? null }))
+  } catch (e) {
+    // Nur für Hinweise gebraucht – eine falsche Nummer im Text darf nichts abbrechen
+    warn(`Genannte Issues konnten nicht geladen werden: ${e.message}`)
+    return []
+  }
+}
+
+/** Lädt PRs per GraphQL (eine Anfrage für alle, dazu eine für „Teil von #…“). Nicht gemergte Nummern/Issues fallen raus. */
 export function fetchPullRequests(numbers) {
   const [owner, name] = repo().split('/')
   const fields = numbers
     .map(
       (n) => `p${n}: issueOrPullRequest(number: ${n}) {
         ... on PullRequest {
-          number title url merged mergedAt headRefName
+          number title body url merged mergedAt headRefName
           labels(first: 20) { nodes { name } }
           milestone { title }
           closingIssuesReferences(first: 10) {
@@ -237,8 +274,12 @@ export function fetchPullRequests(numbers) {
     owner,
     name,
   })
-  return Object.values(data.repository)
-    .filter((pr) => pr && pr.merged)
+  const gemergt = Object.values(data.repository).filter((pr) => pr && pr.merged)
+  const ohneVersion = gemergt.filter(
+    (pr) => !isReleasePr({ branch: pr.headRefName }) && !pr.milestone && !pr.closingIssuesReferences.nodes.some((i) => i.milestone)
+  )
+  const genannt = new Map(issueMilestones([...new Set(ohneVersion.flatMap(teilVonIssues))]).map((i) => [i.number, i]))
+  return gemergt
     .map((pr) => ({
       number: pr.number,
       title: pr.title,
@@ -254,6 +295,7 @@ export function fetchPullRequests(numbers) {
         labels: i.labels.nodes.map((l) => l.name),
         milestone: i.milestone?.title ?? null,
       })),
+      teilVon: teilVonIssues(pr).flatMap((n) => genannt.get(n) ?? []),
     }))
     .sort((a, b) => a.number - b.number)
 }

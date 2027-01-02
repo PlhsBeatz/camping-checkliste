@@ -50,8 +50,6 @@ type GitHubMilestone = {
   state: 'open' | 'closed'
   due_on: string | null
   closed_at: string | null
-  open_issues: number
-  closed_issues: number
 }
 
 type GitHubIssue = {
@@ -61,7 +59,8 @@ type GitHubIssue = {
   body?: string | null
   labels: Array<{ name: string } | string>
   milestone?: Pick<GitHubMilestone, 'number' | 'title'> | null
-  pull_request?: unknown
+  /** Nur bei Pull-Requests gesetzt – die Issues-API liefert beides */
+  pull_request?: { merged_at?: string | null } | null
 }
 
 /** Entfernt den App-Metadaten-Block unter dem Trenner --- */
@@ -292,6 +291,7 @@ export type RoadmapVersion = {
   description: string | null
   dueOn: string | null
   closedAt: string | null
+  /** Gezählt wird nur, was in `items` steht – nicht die Milestone-Zähler (Issues + PRs) */
   openIssues: number
   closedIssues: number
   items: RoadmapIssue[]
@@ -335,6 +335,62 @@ function toRoadmapIssue(issue: GitHubIssue, released: boolean): RoadmapIssue {
   }
 }
 
+/** PRs mit diesem Präfix sind für Nutzer nicht interessant. */
+const TECHNISCHE_PR_PRAEFIXE = new Set(['chore', 'docs', 'ci', 'test', 'refactor', 'build', 'style'])
+
+const PR_PRAEFIX = /^(\w+)(?:\([^)]*\))?!?:\s*/
+
+/** Alle im Text genannten Nummern (`#12`), ohne Verweise auf andere Repos (`owner/repo#12`). */
+function genannteNummern(text: string): number[] {
+  return [...text.matchAll(/(?<![\w/])#(\d+)\b/g)].map((m) => Number(m[1]))
+}
+
+/** PR als eigener Roadmap-Eintrag; `null`, wenn er für Nutzer nichts Eigenes zeigt. */
+function toRoadmapPullRequest(pr: GitHubIssue, released: boolean): RoadmapIssue | null {
+  const gemergt = !!pr.pull_request?.merged_at
+  if (pr.state === 'closed' && !gemergt) return null
+  if (/^Release v?\d/i.test(pr.title)) return null
+
+  const praefix = PR_PRAEFIX.exec(pr.title)?.[1]?.toLowerCase()
+  if (praefix && TECHNISCHE_PR_PRAEFIXE.has(praefix)) return null
+
+  const titel = pr.title
+    .replace(PR_PRAEFIX, '')
+    .replace(/\s*\(#\d+[^)]*\)\s*$/, '')
+    .trim()
+  const status: FeedbackStatus = gemergt
+    ? 'erledigt'
+    : labelNames(pr).includes('staging')
+      ? 'in_test'
+      : 'in_progress'
+  return {
+    issueNumber: pr.number,
+    title: titel.charAt(0).toUpperCase() + titel.slice(1),
+    type: praefix === 'feat' ? 'enhancement' : praefix === 'fix' ? 'bug' : mapIssueType(pr),
+    status,
+    statusLabel: roadmapStatusLabel(status, released),
+  }
+}
+
+/**
+ * Einträge einer Version ohne Dopplungen: alle Issues, dazu nur die PRs, die kein Issue
+ * derselben Version nennen. Die bloße Nennung genügt, weil Teil-PRs kein „Closes #…“ tragen.
+ */
+export function roadmapEintraege(eintraege: GitHubIssue[], released: boolean): RoadmapIssue[] {
+  const issues = eintraege.filter((e) => !e.pull_request)
+  const issueNummern = new Set(issues.map((i) => i.number))
+  const eigenePrs = eintraege
+    .filter((e) => e.pull_request)
+    .filter((pr) => !genannteNummern(`${pr.title}\n${pr.body ?? ''}`).some((n) => issueNummern.has(n)))
+    .map((pr) => toRoadmapPullRequest(pr, released))
+    .filter((pr) => pr !== null)
+  return [...issues.map((i) => toRoadmapIssue(i, released)), ...eigenePrs].sort(
+    (a, b) =>
+      ROADMAP_STATUS_ORDER[a.status] - ROADMAP_STATUS_ORDER[b.status] ||
+      a.issueNumber - b.issueNumber
+  )
+}
+
 function compareVersionTitles(a: string, b: string): number {
   const pa = normalizeVersionTag(a).split('.').map((n) => Number.parseInt(n, 10))
   const pb = normalizeVersionTag(b).split('.').map((n) => Number.parseInt(n, 10))
@@ -365,27 +421,21 @@ async function loadRoadmapVersion(
     `/repos/${owner}/${repoName}/issues?milestone=${milestone.number}&state=${released ? 'closed' : 'all'}&per_page=100`,
     `Issues für ${milestone.title}`
   )
-  const items = issues
-    .filter((i) => !i.pull_request)
-    .map((i) => toRoadmapIssue(i, released))
-    .sort(
-      (a, b) =>
-        ROADMAP_STATUS_ORDER[a.status] - ROADMAP_STATUS_ORDER[b.status] ||
-        a.issueNumber - b.issueNumber
-    )
+  const items = roadmapEintraege(issues, released)
+  const fertig = items.filter((i) => i.status === 'erledigt').length
   return {
     version: milestone.title,
     description: milestone.description?.trim() || null,
     dueOn: milestone.due_on,
     closedAt: milestone.closed_at,
-    openIssues: milestone.open_issues,
-    closedIssues: milestone.closed_issues,
+    openIssues: items.length - fertig,
+    closedIssues: fertig,
     items,
   }
 }
 
 /**
- * Roadmap aus Milestones: offene Versionen mit ihren Issues, laufende Arbeit ohne Version
+ * Roadmap aus Milestones: offene Versionen mit ihren Issues und eigenständigen PRs, laufende Arbeit ohne Version
  * und die zuletzt veröffentlichte Version. 3 + n GitHub-Requests.
  */
 export async function fetchRoadmap(repo?: string): Promise<RoadmapPayload> {
