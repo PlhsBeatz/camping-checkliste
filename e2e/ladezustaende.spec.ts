@@ -82,8 +82,9 @@ test('Abruf scheitert ohne Verbindung: kein Skeleton ohne Ende', async ({ page, 
     await route.abort('internetdisconnected').catch(() => {})
   })
   await page.goto('/einstellungen/transportmittel')
-  // Rechte sind geprüft, sobald die Karte steht – vorher ginge auch die Anmeldung mit offline
-  await expect(page.getByRole('heading', { name: 'Fahrzeuge & Co.' }).first()).toBeVisible()
+  // Rechte sind geprüft, sobald die Karte steht – vorher ginge auch die Anmeldung mit offline.
+  // Auf ihre Beschreibung warten: Den Titel trägt auch der Seitenkopf, der schon vorher da ist.
+  await expect(page.getByText('Auto, Wohnwagen, Dachbox und alles andere, worin ihr etwas mitnehmt. Damit rechnet die App die Gewichte aus.')).toBeVisible()
   await context.setOffline(true)
   abbrechen()
   await expect(page.getByText(/Noch keine Fahrzeuge/)).toBeVisible()
