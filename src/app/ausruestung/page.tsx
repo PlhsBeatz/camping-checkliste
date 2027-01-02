@@ -68,7 +68,7 @@ import {
   useTransportVehiclesQuery,
 } from '@/hooks/use-stammdaten-queries'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
-import { showQueuedToast } from '@/lib/offline-toast'
+import { meldeOffline } from '@/lib/offline-toast'
 import { useCategorySuggestion, useGepacktFuerVorschlag } from '@/hooks/use-category-suggestion'
 import {
   formatXorChoice,
@@ -422,9 +422,7 @@ function AusruestungPageContent() {
           ...equipmentItems.map((item) => (item.id === retired.id ? retired : item)),
           successor,
         ])
-        showQueuedToast({
-          description: t('replaceQueued'),
-        })
+        meldeOffline(t('offline.ersetzt'))
       } else {
         await refreshEquipmentList()
       }
@@ -479,7 +477,7 @@ function AusruestungPageContent() {
           ...equipmentItems,
           equipmentItemFromFormValues(formData, { id: clientId, tagCatalog: tags }),
         ])
-        showQueuedToast()
+        meldeOffline(t('offline.gespeichert'))
       } else {
         await refreshEquipmentList()
       }
@@ -528,7 +526,7 @@ function AusruestungPageContent() {
         await syncEquipmentSnapshot(
           equipmentItems.map((item) => (item.id === next.id ? next : item))
         )
-        showQueuedToast()
+        meldeOffline(t('offline.gespeichert'))
       } else {
         await refreshEquipmentList()
       }
@@ -587,7 +585,7 @@ function AusruestungPageContent() {
         return
       }
       await syncEquipmentSnapshot(equipmentItems.filter((item) => item.id !== equipmentId))
-      if (result.queued) showQueuedToast()
+      if (result.queued) meldeOffline(t('offline.geloescht'))
     } catch (error) {
       console.error('Failed to delete equipment:', error)
       alert(t('deleteItemError'))

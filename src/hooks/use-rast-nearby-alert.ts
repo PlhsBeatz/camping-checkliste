@@ -78,7 +78,7 @@ export function useRastNearbyAlert(params: {
         ? `${Math.round(closest.dist)} km`
         : `${Math.round(closest.dist * 10) / 10} km`
     const msg = `Empfehlung in ca. ${distLabel}: ${closest.r.name}`
-    toast.info(msg, { duration: 10000 })
+    toast.info(msg)
 
     if (pushEnabled) {
       const payload = buildRastplatzNearbyPush({

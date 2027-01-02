@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useBottomToast } from '@/components/undo-toast'
+import { meldeErfolg } from '@/lib/meldung'
 import { ErledigtDialog } from '@/components/wartung/erledigt-dialog'
 import { SpaeterDialog } from '@/components/wartung/spaeter-dialog'
 import { TerminDetail } from '@/components/wartung/termin-detail'
@@ -97,7 +97,6 @@ function adresse(filter: WartungFilter, termin?: string): string {
 function WartungPageContent() {
   const t = useTranslations('wartung')
   const tCommon = useTranslations('common')
-  const { showBottomToast, bottomToast } = useBottomToast()
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
@@ -198,7 +197,7 @@ function WartungPageContent() {
 
   const meldeErledigt = async (item: Faelligkeit, naechster: string | null) => {
     await aktualisiere()
-    showBottomToast(
+    meldeErfolg(
       naechster && naechster > heute
         ? t('meldung.erledigtBis', { name: item.name, datum: tagMonatJahr(naechster) })
         : t('meldung.erledigt', { name: item.name })
@@ -229,7 +228,7 @@ function WartungPageContent() {
 
   const loesche = async () => {
     if (!loeschen) return
-    const { id } = loeschen
+    const { id, name } = loeschen
     setLoeschen(null)
     try {
       const res = await fetch(`/api/faelligkeiten/${id}`, { method: 'DELETE' })
@@ -239,6 +238,7 @@ function WartungPageContent() {
         return
       }
       schliesse()
+      meldeErfolg(t('meldung.geloescht', { name }), { symbol: 'geloescht' })
       await queryClient.invalidateQueries({ queryKey: queryKeys.faelligkeiten.dashboard })
     } catch (error) {
       console.error('Termin löschen fehlgeschlagen:', error)
@@ -288,7 +288,7 @@ function WartungPageContent() {
         onClose={() => setDialog(null)}
         onGespeichert={(name) => {
           void aktualisiere()
-          showBottomToast(t('meldung.gespeichert', { name }))
+          meldeErfolg(t('meldung.gespeichert', { name }))
         }}
         onOeffnen={(f) => {
           setDialog(null)
@@ -314,7 +314,7 @@ function WartungPageContent() {
         onClose={() => setSpaeter(null)}
         onGespeichert={(item, ab) => {
           void aktualisiere()
-          showBottomToast(t('meldung.spaeter', { name: item.name, datum: tagMitWochentag(ab) }))
+          meldeErfolg(t('meldung.spaeter', { name: item.name, datum: tagMitWochentag(ab) }))
         }}
       />
       <ConfirmDialog
@@ -324,7 +324,6 @@ function WartungPageContent() {
         description={loeschen ? t('confirmDelete.description', { name: loeschen.name }) : ''}
         onConfirm={() => void loesche()}
       />
-      {bottomToast}
     </>
   )
 

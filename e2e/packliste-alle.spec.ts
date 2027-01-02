@@ -165,7 +165,7 @@ test('Packliste „Alle“: Badges haken ab, Tabs zählen mit, Abreisetag klappt
   await expect(page.locator('[data-restzeit]')).toHaveCount(1)
   await page.getByRole('button', { name: /Rückgängig/ }).click()
   await expect(badge('Pullover', ben)).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('[data-undo-toast]')).toHaveCount(0)
+  await expect(page.locator('[data-erfolgsmeldung]')).toHaveCount(0)
   // Ein Filterwechsel blendet ohne Zusammenklappen um
   await gepacktes.getByRole('button', { name: 'Anzeigen' }).last().click()
   await expect(page.locator('[data-bewegung]')).toHaveCount(0)

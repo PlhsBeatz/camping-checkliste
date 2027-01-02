@@ -36,6 +36,8 @@ export type StayDateRangePickerProps = {
   emptyLabel?: string
   buttonClassName?: string
   size?: 'sm' | 'default'
+  /** Anbindung an `useFeldFehler` (Pflichtangabe fehlt) */
+  feld?: React.AriaAttributes
 }
 
 export function StayDateRangePicker({
@@ -46,6 +48,7 @@ export function StayDateRangePicker({
   emptyLabel: emptyLabelProp,
   buttonClassName,
   size = 'sm',
+  feld,
 }: StayDateRangePickerProps) {
   const t = useTranslations('urlaube.form')
   const dialogTitle = dialogTitleProp ?? t('zeitraumWaehlen')
@@ -118,11 +121,12 @@ export function StayDateRangePicker({
 
   const triggerButton = (
     <Button
+      {...feld}
       type="button"
       variant="outline"
       size={size}
       className={cn(
-        'justify-start text-left font-normal',
+        'justify-start text-left font-normal aria-[invalid=true]:border-destructive',
         size === 'sm' ? 'h-8 w-full' : 'w-full',
         !hasDates && 'text-muted-foreground',
         buttonClassName

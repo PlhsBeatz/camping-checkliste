@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { CloudOff, RefreshCw, AlertCircle, AlertTriangle, RotateCcw, X } from 'lucide-react'
+import { AlertCircle, CloudOff, CloudUpload, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { Aufklappen } from '@/components/aufklappen'
+import { BrandIconWell } from '@/components/brand-icon-well'
 import { Button } from '@/components/ui/button'
 import {
   getSyncQueueStats,
@@ -292,30 +293,21 @@ export function OfflineBanner() {
     >
     <div
       className={cn(
-        'w-full max-w-2xl rounded-xl border shadow-lg backdrop-blur',
-        visible && 'pointer-events-auto',
-        !isOnline
-          ? 'bg-amber-100/95 border-amber-300'
-          : showFailedState
-            ? 'bg-red-50/95 border-red-200'
-            : 'bg-blue-50/95 border-blue-200'
+        'w-full max-w-2xl rounded-xl border border-subtle bg-card text-card-foreground shadow-lg',
+        visible && 'pointer-events-auto'
       )}
+      data-unten-belegt
     >
-      <div className="px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
+      <div className="flex items-center gap-2 p-2 text-sm sm:gap-3">
         {!isOnline ? (
-          <CloudOff className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-700 flex-shrink-0" aria-hidden />
+          <BrandIconWell ton="orange"><CloudOff className="h-5 w-5" /></BrandIconWell>
         ) : showFailedState ? (
-          <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-red-700 flex-shrink-0" aria-hidden />
+          <BrandIconWell ton="rot"><AlertCircle className="h-5 w-5" /></BrandIconWell>
         ) : (
-          <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-700 flex-shrink-0" aria-hidden />
+          <BrandIconWell><CloudUpload className="h-5 w-5" /></BrandIconWell>
         )}
         <div className="flex-1 min-w-0">
-          <span
-            className={cn(
-              'font-medium truncate block',
-              !isOnline ? 'text-amber-900' : showFailedState ? 'text-red-900' : 'text-blue-900'
-            )}
-          >
+          <span className="block truncate font-medium">
             <span className="sm:hidden">{mobileStatusText}</span>
             <span className="hidden sm:inline">
               {!isOnline ? (
@@ -389,7 +381,7 @@ export function OfflineBanner() {
               key={e.id}
               className={cn(
                 'flex items-center gap-2 text-xs py-1.5 px-2 rounded border',
-                failed ? 'bg-red-50 border-red-200' : 'bg-card/70 border-subtle'
+                failed ? 'border-destructive/30 bg-destructive-well' : 'border-subtle'
               )}
             >
               <div className="flex-1 min-w-0">
@@ -402,7 +394,7 @@ export function OfflineBanner() {
                   {!failed && e.lastError ? ` · ${e.lastError}` : ''}
                 </div>
                 {failed && (
-                  <div className="text-red-800 break-words">
+                  <div className="break-words text-destructive">
                     {e.httpStatus
                       ? t('rejectedWithStatus', { status: e.httpStatus, error: e.lastError ?? t('unknownError') })
                       : t('rejected', { error: e.lastError ?? t('unknownError') })}

@@ -7,7 +7,7 @@ import { BulkSelectionBar } from '@/components/bulk-selection-bar'
 import type { CategoryWithMainTitle } from '@/components/category-select-grouped'
 import { BulkEquipmentEditModal } from '@/components/equipment/bulk-equipment-edit-modal'
 import { EquipmentFaelligkeitDispositionDialog } from '@/components/equipment/equipment-faelligkeit-disposition-dialog'
-import { useBottomToast } from '@/components/undo-toast'
+import { meldeErfolg } from '@/lib/meldung'
 import type { BulkSelection } from '@/hooks/use-bulk-selection'
 import { useOptimisticMutation, type MutationResult } from '@/hooks/use-optimistic-mutation'
 import { apiFehlertext } from '@/lib/api-fehlertext'
@@ -18,7 +18,7 @@ import type { EquipmentItem, MainCategory, Tag, TransportVehicle } from '@/lib/d
 import type { Faelligkeit } from '@/lib/db/wartung'
 import { isAusgemustertStatus, type MitreisendenZeile, type TagGroupForEquipment } from '@/lib/equipment-form'
 import { enqueueSync, processSyncQueue } from '@/lib/offline-sync'
-import { showQueuedToast } from '@/lib/offline-toast'
+import { meldeOffline } from '@/lib/offline-toast'
 
 interface EquipmentBulkActionsProps {
   selection: BulkSelection
@@ -64,7 +64,6 @@ export function EquipmentBulkActions({
   const t = useTranslations('ausruestung.auswahl')
   const tc = useTranslations('common')
   const { mutate } = useOptimisticMutation()
-  const { showBottomToast, bottomToast } = useBottomToast()
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
@@ -129,10 +128,10 @@ export function EquipmentBulkActions({
         await onItemsChange(
           itemsRef.current.map((i) => (betroffen.has(i.id) ? applyBulkEquipmentPatch(i, patch, stammdaten) : i))
         )
-        showQueuedToast()
+        meldeOffline(t('editDone', { count: betroffen.size }))
       } else {
         await onRefresh().catch(() => undefined)
-        showBottomToast(
+        meldeErfolg(
           fehlend > 0
             ? t('editPartly', { updated: geaendert, failed: fehlend })
             : t('editDone', { count: geaendert })
@@ -193,11 +192,11 @@ export function EquipmentBulkActions({
     }
     if (inWarteschlange) {
       await zurueckInAnzeige()
-      showQueuedToast()
+      meldeOffline(t('restoreDone', { count: geloescht.length }))
       return
     }
     await onRefresh().catch(() => undefined)
-    showBottomToast(t('restoreDone', { count: geloescht.length }))
+    meldeErfolg(t('restoreDone', { count: geloescht.length }))
   }
 
   const loeschen = async () => {
@@ -225,9 +224,10 @@ export function EquipmentBulkActions({
       const weg = new Set(geloescht.map((i) => i.id))
       await onItemsChange(itemsRef.current.filter((i) => !weg.has(i.id)))
       selection.stop()
-      showBottomToast(t('deleteDone', { count: geloescht.length }), () =>
-        void rueckgaengig(geloescht, loeschungIds, inWarteschlange)
-      )
+      meldeErfolg(t('deleteDone', { count: geloescht.length }), {
+        symbol: 'geloescht',
+        onUndo: () => void rueckgaengig(geloescht, loeschungIds, inWarteschlange),
+      })
     } finally {
       setIsBusy(false)
     }
@@ -281,7 +281,6 @@ export function EquipmentBulkActions({
         }}
       />
 
-      {bottomToast}
     </>
   )
 }

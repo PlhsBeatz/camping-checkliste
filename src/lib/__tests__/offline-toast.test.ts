@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const toast = vi.hoisted(() => ({ warning: vi.fn(), info: vi.fn() }))
+const toast = vi.hoisted(() => ({ warning: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
 
 const verbindung = (onLine: boolean) => vi.stubGlobal('navigator', { onLine })
@@ -34,14 +34,16 @@ describe('offline-toast', () => {
     expect(toast.warning).toHaveBeenCalledTimes(2)
   })
 
-  it('ersetzt „Offline gespeichert“, statt Meldungen zu stapeln', async () => {
+  it('bestätigt offline wie online mit der grünen Meldung, ergänzt um den Versand', async () => {
     verbindung(false)
-    const { showQueuedToast } = await import('@/lib/offline-toast')
-    showQueuedToast()
-    showQueuedToast({ description: 'Gelöscht' })
-    expect(toast.info.mock.calls.map(([, o]) => (o as { id: string }).id)).toEqual([
-      'offline-gespeichert',
-      'offline-gespeichert',
-    ])
+    const { meldeOffline } = await import('@/lib/offline-toast')
+    const { leseErfolg } = await import('@/lib/meldung')
+    meldeOffline()
+    expect(leseErfolg()).toMatchObject({ text: 'Gespeichert', symbol: 'wolke' })
+    meldeOffline('Optimierung gelöscht')
+    expect(leseErfolg()).toMatchObject({
+      text: 'Optimierung gelöscht',
+      detail: 'Wird gesendet, sobald du wieder Netz hast',
+    })
   })
 })

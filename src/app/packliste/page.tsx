@@ -93,10 +93,8 @@ import {
   applyPersonDeleteToSnapshot,
   buildPackingItemRestorePayload,
   clonePackingItemSnapshot,
-  truncateForDeleteUndoToast,
   mergeMitreisendeBack,
   restoreItemsInList,
-  type ShowPackListUndoToast,
 } from '@/lib/packing-delete-undo'
 import { findNextVacation } from './_lib/find-next-vacation'
 import { groupEquipmentForAddDialog } from './_lib/group-equipment'
@@ -119,7 +117,8 @@ import {
   packingItemMutationKey,
   packingMitreisenderMutationKey,
 } from '@/lib/packing-mutation-queue'
-import { isOffline, showQueuedToast } from '@/lib/offline-toast'
+import { isOffline, meldeOffline } from '@/lib/offline-toast'
+import { kuerzeFuerMeldung, meldeErfolg } from '@/lib/meldung'
 import {
   cachePackingItems,
 } from '@/lib/offline-db'
@@ -229,7 +228,6 @@ function HomeContent() {
     itemName: string
     travelers: Array<{ id: string; name: string; gepackt?: boolean; gepackt_vorgemerkt?: boolean }>
   } | null>(null)
-  const packListUndoRef = useRef<ShowPackListUndoToast | null>(null)
   const [listDisplayMode, setListDisplayMode] = useState<'alles' | 'packliste'>(
     defaultPacklistUi.listDisplayMode
   )
@@ -466,8 +464,8 @@ function HomeContent() {
     []
   )
 
-  const showDeleteUndoToast = useCallback((message: string, action: () => void) => {
-    packListUndoRef.current?.({ message, action })
+  const meldeEntfernt = useCallback((message: string, action: () => void) => {
+    meldeErfolg(message, { symbol: 'geloescht', onUndo: action })
   }, [])
 
   const buildDeleteUndoAction = useCallback(
@@ -2206,9 +2204,7 @@ function HomeContent() {
           await enqueueSync('pack-status-entry-weight', 'patch', body.packEntryId, body, {
             vacationId: selectedVacationId,
           })
-          showQueuedToast({
-            description: t('weightOffline'),
-          })
+          meldeOffline(t('gewichtGespeichert'))
           if (optimistic) {
             applyOptimisticPackEntryWeight(body.packEntryId, optimistic)
           }
@@ -2655,8 +2651,8 @@ function HomeContent() {
         }
       }
       if (!failed) {
-        showDeleteUndoToast(
-          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
+        meldeEntfernt(
+          t('deleteUndo', { name: kuerzeFuerMeldung(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete,
             removedRows,
@@ -2706,8 +2702,8 @@ function HomeContent() {
           return
         }
 
-        showDeleteUndoToast(
-          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
+        meldeEntfernt(
+          t('deleteUndo', { name: kuerzeFuerMeldung(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete,
             removedRows,
@@ -2729,8 +2725,8 @@ function HomeContent() {
           setXorJustRemoved({ id: item.gegenstand_id, was: item.was })
         }
 
-        showDeleteUndoToast(
-          t('deleteUndo', { name: truncateForDeleteUndoToast(displayName) }),
+        meldeEntfernt(
+          t('deleteUndo', { name: kuerzeFuerMeldung(displayName) }),
           buildDeleteUndoAction(snapshot, {
             afterDelete: null,
             removedRows: [],
@@ -3189,7 +3185,6 @@ function HomeContent() {
                   onBulkSelectionModeChange={setBulkSelectionActive}
                   onToggleGruppe={canEditPauschalEntries ? handleToggleGruppe : undefined}
                   isAdmin={!!user && canPackForAll(user)}
-                  showUndoToastRef={packListUndoRef}
                   randspalte={<PackingSettingsCards {...packEinstellungen} />}
               />
                 </>

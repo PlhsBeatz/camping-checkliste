@@ -15,6 +15,7 @@
     "retry": "Erneut versuchen",
     "create": "Anlegen",
     "close": "Schließen",
+    "meldungen": "Meldungen",
     "noMatches": "Keine Treffer",
     "unknownError": "Unbekannter Fehler",
     "networkError": "Keine Verbindung. Bitte noch einmal versuchen.",
@@ -670,7 +671,8 @@
       "buchungFehlgeschlagen": "Die Buchungsdaten konnten nicht gespeichert werden.",
       "mitreisendeFehlgeschlagen": "Wer mitfährt, konnte nicht gespeichert werden.",
       "fahrzeugeFehlgeschlagen": "Die Fahrzeuge konnten nicht gespeichert werden.",
-      "offlineNurFahrzeuge": "Ohne Verbindung lassen sich hier nur Fahrzeuge und Sitzplätze ändern."
+      "offlineNurFahrzeuge": "Ohne Verbindung lassen sich hier nur Fahrzeuge und Sitzplätze ändern.",
+      "offlineGespeichert": "Urlaub gespeichert"
     },
     "transport": {
       "titel": "Fahrzeuge & Co.",
@@ -836,19 +838,16 @@
     "toast": {
       "doneUndo": "„{titel}“ erledigt",
       "statusFailed": "Status konnte nicht gespeichert werden",
-      "deleteQueued": "Wird gelöscht, sobald du wieder Netz hast.",
       "titleRequired": "Bitte einen Titel eingeben",
-      "savedOffline": "Offline gespeichert",
-      "savedEntry": "Eintrag gespeichert",
       "fotosOnlineOnly": "Fotos können erst online hochgeladen werden.",
       "savedUploadFailed": "Eintrag gespeichert, Foto-Upload fehlgeschlagen",
       "created": "Optimierung angelegt",
-      "createQueued": "Die Optimierung wird gesendet, sobald du wieder Netz hast.",
       "discardFailed": "Verwerfen fehlgeschlagen",
-      "discarded": "Als verworfen markiert",
-      "fotosAdded": "{count, plural, one {Foto hinzugefügt} other {# Fotos hinzugefügt}}",
+      "discarded": "Optimierung verworfen",
       "uploadFailed": "Foto-Upload fehlgeschlagen",
-      "fotoDeleteFailed": "Foto konnte nicht gelöscht werden"
+      "fotoDeleteFailed": "Foto konnte nicht gelöscht werden",
+      "gespeichert": "Optimierung gespeichert",
+      "geloescht": "Optimierung gelöscht"
     },
     "confirm": {
       "deleteTitle": "Optimierung löschen?",
@@ -966,7 +965,8 @@
       "erledigt": "„{name}“ ist erledigt",
       "erledigtBis": "„{name}“ ist erledigt, wieder fällig am {datum}",
       "spaeter": "Wir erinnern euch am {datum} wieder an „{name}“",
-      "gespeichert": "„{name}“ ist gespeichert"
+      "gespeichert": "„{name}“ ist gespeichert",
+      "geloescht": "„{name}“ ist gelöscht"
     },
     "confirmDelete": {
       "title": "Termin löschen?",
@@ -1860,7 +1860,6 @@
       "quellePdf": "{count, plural, one {# PDF} other {# PDFs}} ausgewertet",
       "quelleOhnePdf": "ohne PDF",
       "quelleNurText": "nur E-Mail-Text",
-      "uebernommen": "Übernommen – bitte prüfen und speichern",
       "urlaubFehlt": "Bitte einen Urlaub wählen",
       "platzFehlt": "Bitte einen Campingplatz oder einen vorhandenen Aufenthalt wählen",
       "gespeichert": "Buchung gespeichert"
@@ -2476,8 +2475,8 @@
     },
     "offlineHinweis": {
       "cacheTitel": "Eingeschränkte Verbindung",
-      "gespeichertTitel": "Offline gespeichert",
-      "gespeichertText": "Die Änderung wird gesendet, sobald du wieder Netz hast."
+      "gespeichertTitel": "Gespeichert",
+      "gespeichertText": "Wird gesendet, sobald du wieder Netz hast"
     }
   },
   "standort": {
@@ -3061,7 +3060,6 @@
   "ausruestung": {
     "title": "Ausrüstung",
     "angelegt": "Angelegt {date}",
-    "replaceQueued": "Wird ersetzt, sobald du wieder Netz hast.",
     "deleteItemError": "Fehler beim Löschen des Gegenstands",
     "altGroups": "Entweder-oder",
     "altGroupsDescription": "Beim Packen: nur eine Seite wählen.",
@@ -3105,6 +3103,11 @@
       "deleteFailed": "Die Gegenstände konnten nicht gelöscht werden",
       "restoreDone": "{count, plural, one {# Gegenstand wiederhergestellt} other {# Gegenstände wiederhergestellt}}",
       "restoreFailed": "Die Gegenstände konnten nicht wiederhergestellt werden"
+    },
+    "offline": {
+      "gespeichert": "Gegenstand gespeichert",
+      "ersetzt": "Gegenstand ersetzt",
+      "geloescht": "Gegenstand gelöscht"
     }
   },
   "equipment": {
@@ -3612,7 +3615,8 @@
       "incomplete": "Vorschlag unvollständig – Name oder Kategorie fehlt.",
       "notFound": "Vorschlag nicht gefunden.",
       "loadFailed": "Vorschlag konnte nicht geladen werden.",
-      "acceptFailed": "Ausrüstung gespeichert, aber Vorschlag konnte nicht als erledigt markiert werden."
+      "acceptFailed": "Ausrüstung gespeichert, aber Vorschlag konnte nicht als erledigt markiert werden.",
+      "offlineGespeichert": "Gegenstand angelegt"
     },
     "undo": {
       "packed": "{name} als gepackt markiert"
@@ -3873,7 +3877,6 @@
       "deleteUndo": "„{name}\" von der Packliste entfernt",
       "assignFailed": "Zuordnung fehlgeschlagen",
       "confirmError": "Fehler beim Bestätigen",
-      "weightOffline": "Das Gewicht wird gesendet, sobald du wieder Netz hast.",
       "weightSaveError": "Fehler beim Speichern des Gewichts",
       "nameRequired": "Bitte eine Bezeichnung eingeben.",
       "nameUpdateError": "Fehler beim Aktualisieren der Bezeichnung",
@@ -3895,7 +3898,8 @@
         "profile": "Diesen Eintrag nur für diese Person entfernen?",
         "plain": "Diesen Eintrag von der Packliste entfernen?"
       },
-      "andererHaushalt": "einem anderen Haushalt"
+      "andererHaushalt": "einem anderen Haushalt",
+      "gewichtGespeichert": "Gewicht gespeichert"
     }
   },
   "packStatus": {
@@ -3923,7 +3927,7 @@
       "ungueltig": "Bitte ein gültiges Gewicht eingeben.",
       "speichernFehler": "Speichern fehlgeschlagen.",
       "netzwerkFehler": "Keine Verbindung, nichts gespeichert. Bitte noch einmal versuchen.",
-      "offlineGespeichert": "Das Gewicht wird gesendet, sobald du wieder Netz hast.",
+      "offlineGespeichert": "Gewicht gespeichert",
       "gewichtStueck": "Gewicht (Stück)",
       "nurUrlaub": "Nur für diesen Urlaub",
       "inAusruestung": "In Ausrüstung speichern",

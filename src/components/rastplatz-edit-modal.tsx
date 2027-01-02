@@ -273,7 +273,7 @@ export function RastplatzEditModal({
             variant={form.bewertung === 'no_go' ? 'default' : 'outline'}
             className={cn(
               'flex-1',
-              form.bewertung === 'no_go' && 'bg-red-700 hover:bg-red-800'
+              form.bewertung === 'no_go' && 'bg-destructive hover:bg-destructive/90'
             )}
             onClick={() => setForm((f) => ({ ...f, bewertung: 'no_go' }))}
           >

@@ -14,7 +14,7 @@ import { StayBookingDetails } from '@/components/stay-booking-details'
 import { StayBookingForm } from '@/components/buchungs-formular'
 import { StayEmailList } from '@/components/stay-email-list'
 import { BookingStatusBadge } from '@/components/booking-status-badge'
-import { useBottomToast } from '@/components/undo-toast'
+import { meldeErfolg } from '@/lib/meldung'
 import type { VacationCampingStay } from '@/lib/db/types'
 import type { UrlaubCampingplatzEmail } from '@/lib/booking-types'
 import { campingplatzListThumbnailSrc } from '@/lib/campingplatz-photo-url'
@@ -58,7 +58,6 @@ type Props = {
 export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange, onSaved }: Props) {
   const t = useTranslations('buchung.station')
   const [editOpen, setEditOpen] = useState(false)
-  const { showBottomToast, bottomToast } = useBottomToast()
   const cp = stay.campingplatz
   const nights = stayNights(stay.start_datum, stay.end_datum)
   const platzplanUrl = buildPlatzplanUrl(cp, stay.platznummer)
@@ -154,14 +153,13 @@ export function StayDetailView({ stay, emails, canEdit, today, tab, onTabChange,
               onCancel={() => setEditOpen(false)}
               onSaved={() => {
                 setEditOpen(false)
-                showBottomToast(t('gespeichert'))
+                meldeErfolg(t('gespeichert'))
                 onSaved()
               }}
             />
           </div>
         </ResponsiveModal>
       )}
-      {bottomToast}
     </div>
   )
 }

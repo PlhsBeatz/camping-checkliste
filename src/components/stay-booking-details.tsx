@@ -2,8 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
-import { Copy } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
+import { useKopieren } from '@/hooks/use-kopieren'
 import { Button } from '@/components/ui/button'
 import { ListTile } from '@/components/list-tile'
 import type { VacationCampingStay } from '@/lib/db/types'
@@ -44,14 +45,10 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
   const tf = useTranslations('buchung.form')
   const currency = stay.waehrung ?? 'EUR'
 
+  const { kopiert, kopiere } = useKopieren()
+
   const copyPlatznummer = async () => {
-    if (!stay.platznummer) return
-    try {
-      await navigator.clipboard.writeText(stay.platznummer)
-      toast.success(t('nummerKopiert'))
-    } catch {
-      toast.error(t('kopierenFehler'))
-    }
+    if (stay.platznummer && !(await kopiere(stay.platznummer))) toast.error(t('kopierenFehler'))
   }
 
   const amPlatz: Entry[] = []
@@ -67,9 +64,9 @@ export function StayBookingDetails({ stay }: { stay: VacationCampingStay }) {
             size="icon"
             className="h-7 w-7"
             onClick={() => void copyPlatznummer()}
-            aria-label={t('nummerKopieren')}
+            aria-label={kopiert ? t('nummerKopiert') : t('nummerKopieren')}
           >
-            <Copy className="h-3.5 w-3.5" />
+            {kopiert ? <Check className="h-3.5 w-3.5 text-brand-heading" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
         </span>
       ),

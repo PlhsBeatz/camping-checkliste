@@ -317,7 +317,7 @@ export function FeedbackPage() {
                 required
               />
             </div>
-            {formError && <p className="text-sm text-red-600">{formError}</p>}
+            {formError && <p className="text-sm text-destructive">{formError}</p>}
             {pageSuccess && <p className="text-sm text-emerald-700">{pageSuccess}</p>}
             <div className="flex justify-end pt-1">
               <Button type="submit" disabled={submitting}>
@@ -345,7 +345,7 @@ export function FeedbackPage() {
           )}
 
           {mineLoading && <ZeilenSkeleton label={tc('laedt')} />}
-          {mineError && <p className="text-sm text-red-600">{mineError}</p>}
+          {mineError && <p className="text-sm text-destructive">{mineError}</p>}
           {!mineLoading && !mineError && mine.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('mine.empty')}</p>
           )}
@@ -390,7 +390,7 @@ export function FeedbackPage() {
       >
         <div className="space-y-4 p-1">
           {detailLoading && <p className="text-sm text-muted-foreground">{tc('pageLoading')}</p>}
-          {detailError && <p className="text-sm text-red-600">{detailError}</p>}
+          {detailError && <p className="text-sm text-destructive">{detailError}</p>}
           {detail && !detailLoading && (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -431,7 +431,7 @@ export function FeedbackPage() {
             disabled={promptSaving}
             bordered
           />
-          {promptError && <p className="text-sm text-red-600">{promptError}</p>}
+          {promptError && <p className="text-sm text-destructive">{promptError}</p>}
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
             <Button
               type="button"

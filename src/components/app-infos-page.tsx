@@ -366,7 +366,7 @@ export function AppInfosPage() {
             {t('roadmapIntro')}
           </p>
           {roadmapLoading && <ZeilenSkeleton label={tc('laedt')} />}
-          {roadmapError && <p className="text-sm text-red-600">{roadmapError}</p>}
+          {roadmapError && <p className="text-sm text-destructive">{roadmapError}</p>}
           {!roadmapLoading && !roadmapError && !hasActiveRoadmap && (
             <p className="text-sm text-muted-foreground">{t('noCurrentEntries')}</p>
           )}
@@ -423,7 +423,7 @@ export function AppInfosPage() {
           )}
           {releasesError && (
             <div className="space-y-3">
-              <p className="text-sm text-red-600">{releasesError}</p>
+              <p className="text-sm text-destructive">{releasesError}</p>
               <Button
                 type="button"
                 variant="outline"

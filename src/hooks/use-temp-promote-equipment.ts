@@ -17,7 +17,7 @@ import type { TempPromotePrefillHint } from '@/lib/temp-promote-prefill'
 import type { CategorySelectScrollTarget } from '@/components/category-select-grouped'
 import { useOptimisticMutation } from '@/hooks/use-optimistic-mutation'
 import { useCategorySuggestion, useGepacktFuerVorschlag } from '@/hooks/use-category-suggestion'
-import { showQueuedToast } from '@/lib/offline-toast'
+import { meldeOffline } from '@/lib/offline-toast'
 import { postSmartSuggestionAction } from '@/lib/smart-suggestion-client'
 import {
   cacheCategories,
@@ -360,7 +360,7 @@ export function useTempPromoteEquipment(opts?: {
         return
       }
       if (result.queued) {
-        showQueuedToast()
+        meldeOffline(t('offlineGespeichert'))
       }
       notifyEquipmentChanged()
 

@@ -198,11 +198,11 @@ export default function CampingplatzDetailPage() {
       const changes = data.data?.changes ?? []
       const suggestionId = data.data?.suggestionId
       if (changes.length === 0) {
-        toast.success(tp('keineAenderungen'))
+        toast.info(tp('keineAenderungen'))
         await load()
         return
       }
-      toast.success(tp('gefunden', { count: changes.length }))
+      toast.info(tp('gefunden', { count: changes.length }))
       const q = suggestionId
         ? `bearbeiten=1&vorschlag=${encodeURIComponent(suggestionId)}`
         : 'bearbeiten=1'

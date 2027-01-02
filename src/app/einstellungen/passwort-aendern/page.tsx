@@ -134,7 +134,7 @@ export default function PasswortAendernPage() {
                 className="space-y-4"
               >
                 {error && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+                  <div className="rounded-lg border border-destructive/30 bg-destructive-well px-4 py-3 text-sm text-destructive">
                     {error}
                   </div>
                 )}
@@ -147,7 +147,7 @@ export default function PasswortAendernPage() {
                     {...formMustChange.register('newPassword')}
                   />
                   {formMustChange.formState.errors.newPassword && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-sm text-destructive">
                       {formMustChange.formState.errors.newPassword.message}
                     </p>
                   )}
@@ -161,7 +161,7 @@ export default function PasswortAendernPage() {
                     {...formMustChange.register('newPasswordConfirm')}
                   />
                   {formMustChange.formState.errors.newPasswordConfirm && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-sm text-destructive">
                       {formMustChange.formState.errors.newPasswordConfirm.message}
                     </p>
                   )}
@@ -177,7 +177,7 @@ export default function PasswortAendernPage() {
             ) : (
               <form method="post" onSubmit={formNormal.handleSubmit(onSubmitNormal)} className="space-y-4">
                 {error && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+                  <div className="rounded-lg border border-destructive/30 bg-destructive-well px-4 py-3 text-sm text-destructive">
                     {error}
                   </div>
                 )}
@@ -190,7 +190,7 @@ export default function PasswortAendernPage() {
                     {...formNormal.register('currentPassword')}
                   />
                   {formNormal.formState.errors.currentPassword && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-sm text-destructive">
                       {formNormal.formState.errors.currentPassword.message}
                     </p>
                   )}
@@ -204,7 +204,7 @@ export default function PasswortAendernPage() {
                     {...formNormal.register('newPassword')}
                   />
                   {formNormal.formState.errors.newPassword && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-sm text-destructive">
                       {formNormal.formState.errors.newPassword.message}
                     </p>
                   )}
@@ -218,7 +218,7 @@ export default function PasswortAendernPage() {
                     {...formNormal.register('newPasswordConfirm')}
                   />
                   {formNormal.formState.errors.newPasswordConfirm && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-sm text-destructive">
                       {formNormal.formState.errors.newPasswordConfirm.message}
                     </p>
                   )}
