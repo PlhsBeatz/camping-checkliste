@@ -15,7 +15,9 @@ und werden hier eingebunden – so gelten für Cursor und Claude dieselben Regel
   und per PR mergen. Deployt wird nur, wenn auf `main` eine neue Version ohne Tag steht (Release-PR).
 - **Version nie von Hand ändern** (`package.json`, `src/lib/app-version.ts`) – Releases laufen über
   `pnpm release …` bzw. den Workflow „Release vorbereiten“ (siehe `docs/github-workflow.md`).
-  Release-Notizen liegen in `docs/releases/vX.Y.Z.md`. PRs möglichst mit `Closes #…` auf ein Issue mit Milestone verknüpfen.
+  Release-Notizen liegen in `docs/releases/vX.Y.Z.md`. PRs möglichst mit `Closes #…`
+  (Teil-PRs: `Teil von #…`) auf ein Issue mit Milestone verknüpfen. Der PR selbst bekommt nur dann einen Milestone,
+  wenn er zu keinem Issue gehört – sonst steht die Änderung doppelt in der Planung.
 - Vor dem Commit prüfen: `pnpm exec tsc --noEmit`, `pnpm lint` und `pnpm test`. Keine neuen Typfehler einführen.
 - Smoke-Tests lokal nur gezielt: die Specs, die die Änderung betreffen
   (`pnpm exec playwright test e2e/<datei>.spec.ts`, bei Bedarf `-g "<Testname>"`). Den Gesamtlauf übernimmt

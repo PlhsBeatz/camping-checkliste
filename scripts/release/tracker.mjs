@@ -11,6 +11,7 @@ import {
   bumpType,
   compareVersions,
   formatVersion,
+  geplanteVersion,
   gh,
   ghJson,
   info,
@@ -65,7 +66,7 @@ const oldest = Math.min(...prs.map((pr) => new Date(pr.mergedAt).getTime()))
 const days = Math.floor((Date.now() - oldest) / 86_400_000)
 
 const prLines = prs.map((pr) => {
-  const planned = pr.milestone || pr.issues.find((i) => i.milestone)?.milestone
+  const planned = geplanteVersion(pr)
   return `- #${pr.number} ${pr.title}${planned ? ` · _${planned}_` : ' · ⚠️ ohne Milestone'}`
 })
 

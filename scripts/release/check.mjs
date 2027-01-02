@@ -10,7 +10,8 @@
 //
 // PR ohne Versionsänderung (normaler Feature-/Fix-PR):
 //   ✖ release/-Branch ohne Versionsänderung
-//   ⚠ weder PR noch verknüpftes Issue hat einen Milestone (= Version nicht geplant)
+//   ⚠ weder PR noch zugehöriges Issue („Closes #…“, „Teil von #…“) hat einen Milestone (= Version nicht geplant)
+//   ⚠ PR hat einen Milestone, obwohl sein Issue denselben trägt (doppelt auf der Milestone-Seite)
 //
 // Env: BASE_REF, BASE_SHA, HEAD_REF, PR_NUMBER (setzt release-check.yml), GH_TOKEN für `gh`.
 // Verglichen wird mit BASE_SHA (Basis-Commit des PR-Ereignisses), sonst mit origin/BASE_REF.
@@ -26,8 +27,10 @@ import {
   bumpWarnings,
   compareVersions,
   error,
+  geplanteVersion,
   graphql,
   info,
+  issueMilestones,
   latestTagVersion,
   mergedPullRequests,
   notesPath,
@@ -38,6 +41,7 @@ import {
   repo,
   summary,
   tagExists,
+  teilVonIssues,
   warn,
 } from './lib.mjs'
 
@@ -88,13 +92,14 @@ export function validateRelease({ strictDraft = true, baseRef = 'HEAD' } = {}) {
   return { errors, warnings, version: pkg, previous: current, type }
 }
 
-/** Milestone des PRs bzw. seiner verknüpften Issues. */
+/** Milestone des PRs bzw. der Issues, zu denen er gehört. */
 function prPlanning(number) {
   const [owner, name] = repo().split('/')
   const data = graphql(
     `query($owner: String!, $name: String!, $number: Int!) {
       repository(owner: $owner, name: $name) {
         pullRequest(number: $number) {
+          title body
           milestone { title }
           closingIssuesReferences(first: 10) { nodes { number milestone { title } } }
         }
@@ -106,6 +111,7 @@ function prPlanning(number) {
   return {
     milestone: pr.milestone?.title ?? null,
     issues: pr.closingIssuesReferences.nodes.map((i) => ({ number: i.number, milestone: i.milestone?.title ?? null })),
+    teilVon: issueMilestones(teilVonIssues(pr)),
   }
 }
 
@@ -151,14 +157,21 @@ function main() {
     if (prNumber) {
       try {
         const plan = prPlanning(prNumber)
-        const planned = plan.milestone || plan.issues.find((i) => i.milestone)?.milestone
+        const planned = geplanteVersion(plan)
+        const zugehoerig = [...new Map([...plan.issues, ...plan.teilVon].map((i) => [i.number, i])).values()]
         if (planned) {
           lines.push(`**Geplant für:** ${planned}. Kein Deploy beim Merge – erst mit dem Release-PR.`)
+          const doppelt = plan.milestone && zugehoerig.find((i) => i.milestone === plan.milestone)
+          if (doppelt) {
+            warnings.push(
+              `Milestone ${plan.milestone} steht schon an Issue #${doppelt.number} – bitte am PR entfernen, sonst erscheint beides auf der Milestone-Seite.`
+            )
+          }
         } else {
           warnings.push(
-            plan.issues.length
-              ? `Verknüpfte Issues (${plan.issues.map((i) => `#${i.number}`).join(', ')}) haben keinen Milestone – für welche Version ist das geplant?`
-              : 'PR hat weder Milestone noch verknüpftes Issue („Closes #…“) – für welche Version ist das geplant?'
+            zugehoerig.length
+              ? `Verknüpfte Issues (${zugehoerig.map((i) => `#${i.number}`).join(', ')}) haben keinen Milestone – für welche Version ist das geplant?`
+              : 'PR hat weder Milestone noch zugehöriges Issue („Closes #…“ oder „Teil von #…“) – für welche Version ist das geplant?'
           )
         }
       } catch (e) {
