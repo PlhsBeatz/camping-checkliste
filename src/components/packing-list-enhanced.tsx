@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCheck, Clock, ChevronRight, Search, X } from "lucide-react";
-import { useId, useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type type ReactNode } from "react";
+import { useId, useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from "react";
 import {
   PackingItem as DBPackingItem,
   type Mitreisender,
